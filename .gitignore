@@ -55,3 +55,9 @@ apps/mobile/android/app/src/main/assets
 
 # Amp
 .amp/portals/*
+
+# Rust build output
+apps/desktop/target
+
+# Claude Code worktrees
+.claude/worktrees/
