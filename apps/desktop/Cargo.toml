@@ -104,8 +104,9 @@ depends = ["libpipewire-0.3-0t64 | libpipewire-0.3-0", "libxkbcommon-x11-0", "li
 [package.metadata.packager.appimage]
 # libmpv is loaded at runtime, so it's listed for linuxdeploy to bundle along with its libraries
 libs = ["libmpv.so.2"]
-# these front the host's daemons and GPU drivers, so they have to be the host's own
-excluded-libraries = ["libpipewire-0.3.so*", "libvulkan.so*", "libva*.so*", "libvdpau.so*", "libOpenCL.so*"]
+# these front the host's daemons and GPU drivers, so they have to be the host's own (a bundled
+# libwayland is older than what the host's mesa drivers link against, and they fail to load)
+excluded-libraries = ["libpipewire-0.3.so*", "libvulkan.so*", "libva*.so*", "libvdpau.so*", "libOpenCL.so*", "libwayland-*.so*"]
 
 [package.metadata.packager.macos]
 minimum-system-version = "12.0"
