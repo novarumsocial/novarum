@@ -12,6 +12,7 @@ use gpui_kit::{
 use crate::{
     api,
     state::{
+        electron_import,
         router::{self, Router},
         session::{LoginResult, MfaMethod, Session},
     },
@@ -34,6 +35,8 @@ pub struct LoginPage {
     email_sent: bool,
     sending_email: bool,
     show_login_options: bool,
+    can_import: bool,
+    importing: bool,
     redirect: Option<String>,
     _subscriptions: Vec<Subscription>,
 }
@@ -155,9 +158,39 @@ impl LoginPage {
             email_sent: false,
             sending_email: false,
             show_login_options: false,
+            can_import: electron_import::available(),
+            importing: false,
             redirect,
             _subscriptions: subscriptions,
         }
+    }
+
+    fn import_old_app(&mut self, cx: &mut Context<Self>) {
+        if self.loading {
+            return;
+        }
+        self.loading = true;
+        self.importing = true;
+        self.submit_error.clear();
+        cx.notify();
+        let import = Session::import_electron(cx);
+        cx.spawn(async move |this, cx| {
+            let result = import.await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    LoginResult::Ok(_) => {
+                        crate::app::restart_session(cx);
+                        router::goto(router::safe_redirect(this.redirect.as_deref()), cx);
+                    }
+                    LoginResult::Err(error) => this.submit_error = error,
+                    LoginResult::Mfa { .. } => {}
+                }
+                this.loading = false;
+                this.importing = false;
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn submit(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
@@ -520,8 +553,10 @@ impl LoginPage {
                     .large()
                     .w_full()
                     .disabled(self.loading)
-                    .when(self.loading, |b| b.loading(true).label("Signing in…"))
-                    .when(!self.loading, |b| {
+                    .when(self.loading && !self.importing, |b| {
+                        b.loading(true).label("Signing in…")
+                    })
+                    .when(!self.loading || self.importing, |b| {
                         b.child(
                             div()
                                 .flex()
@@ -533,6 +568,19 @@ impl LoginPage {
                     })
                     .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx))),
             )
+            .when(self.can_import, |form| {
+                form.child(
+                    Button::new("import-old-app")
+                        .outline()
+                        .w_full()
+                        .disabled(self.loading)
+                        .when(self.importing, |b| b.loading(true).label("Importing…"))
+                        .when(!self.importing, |b| {
+                            b.icon(icon("download")).label("Import from the old app")
+                        })
+                        .on_click(cx.listener(|this, _, _, cx| this.import_old_app(cx))),
+                )
+            })
             .when(!self.submit_error.is_empty(), |form| {
                 form.child(ui::error_text(self.submit_error.clone(), cx))
             })

@@ -19,9 +19,10 @@ fn hex(color: Hsla) -> String {
     )
 }
 
+/// sized at the display size, or gpui rasterizes the 24-unit viewBox and scales it up
 fn svg(body: &str, color: Hsla) -> Arc<Image> {
     let svg = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="{}">{body}</svg>"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{LOGO_SIZE}" height="{LOGO_SIZE}" viewBox="0 0 24 24" fill="{}">{body}</svg>"#,
         hex(color)
     );
     Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()))

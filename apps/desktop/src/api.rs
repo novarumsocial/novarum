@@ -77,7 +77,14 @@ pub fn http() -> &'static reqwest::Client {
     &HTTP
 }
 
-fn save_cookies() {
+/// Puts a cookie the old Electron app held into the jar, as if `url` had just sent `set_cookie`.
+pub fn import_cookie(set_cookie: &str, url: &str) {
+    if let (Ok(mut store), Ok(url)) = (JAR.lock(), url::Url::parse(url)) {
+        let _ = store.parse(set_cookie, &url);
+    }
+}
+
+pub fn save_cookies() {
     let Ok(store) = JAR.lock() else { return };
     let mut bytes = Vec::new();
     // the session cookie has no expiry of its own on some servers; keep it like a browser profile would

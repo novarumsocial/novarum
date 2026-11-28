@@ -7,6 +7,7 @@ pub mod bots;
 pub mod chat;
 #[allow(dead_code)]
 pub mod dms;
+pub mod electron_import;
 #[allow(dead_code)]
 pub mod friends;
 #[allow(dead_code)]

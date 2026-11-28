@@ -13,6 +13,7 @@ pub struct AppRoot {
     page: Option<Page>,
     view: Option<AnyView>,
     generation: usize,
+    focus: FocusHandle,
     _router: Subscription,
     _fullscreen: Subscription,
 }
@@ -37,6 +38,7 @@ impl AppRoot {
             page: None,
             view: None,
             generation: 0,
+            focus: cx.focus_handle(),
             _router,
             _fullscreen,
         };
@@ -71,12 +73,29 @@ pub fn restart_session(cx: &mut App) {
     Router::global(cx).update(cx, |_, cx| cx.notify());
 }
 
+/// the window manager already draws a title bar on Linux, so ours would stack under it
+fn server_decorated(window: &Window) -> bool {
+    cfg!(target_os = "linux") && !matches!(window.window_decorations(), Decorations::Client { .. })
+}
+
 impl Render for AppRoot {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         static FIRST: std::sync::Once = std::sync::Once::new();
         FIRST.call_once(|| crate::startup::mark("first frame"));
         let t = theme::tokens(cx);
+        let video = views::video_player::fullscreen_video(cx);
+        if video.is_some() && !self.focus.is_focused(window) {
+            window.focus(&self.focus, cx);
+        }
         div()
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+                let media = crate::media::Media::global(cx);
+                if event.keystroke.key == "escape" && media.read(cx).fullscreen().is_some() {
+                    media.update(cx, |media, cx| media.set_fullscreen(false, window, cx));
+                    cx.stop_propagation();
+                }
+            }))
             .relative()
             .size_full()
             .flex()
@@ -84,10 +103,11 @@ impl Render for AppRoot {
             .bg(t.background)
             .text_color(t.foreground)
             .font_family("IBM Plex Sans")
-            .when(!window.is_fullscreen(), |root| {
-                root.child(views::titlebar::titlebar(cx))
-            })
+            .when(
+                !window.is_fullscreen() && !server_decorated(window),
+                |root| root.child(views::titlebar::titlebar(cx)),
+            )
             .child(div().flex_1().min_h_0().children(self.view.clone()))
-            .children(views::video_player::fullscreen_video(cx))
+            .children(video)
     }
 }

@@ -3,7 +3,7 @@ use gpui_kit::*;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::{api, runtime, storage};
+use crate::{api, runtime, state::electron_import, storage};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -315,6 +315,65 @@ impl Session {
             }
         }
         unreachable!()
+    }
+
+    /// Signs in with the cookies of the old Electron app: every home server that still accepts
+    /// its session is remembered, and the first one becomes the active account.
+    pub fn import_electron(cx: &mut App) -> Task<LoginResult> {
+        let this = Self::global(cx);
+        cx.spawn(async move |cx| {
+            let read = cx
+                .background_executor()
+                .spawn(async { electron_import::cookies() });
+            let cookies = match read.await {
+                Ok(cookies) => cookies,
+                Err(error) => return LoginResult::Err(error),
+            };
+            for cookie in &cookies {
+                let (line, url) = cookie.set_cookie();
+                api::import_cookie(&line, &url);
+            }
+            api::save_cookies();
+
+            let original = api::anchor().home_server;
+            // the most recently used server first, so it ends up the active account
+            let mut hosts: Vec<String> = Vec::new();
+            for cookie in cookies.iter().rev() {
+                let host = cookie.host.trim_start_matches('.').to_string();
+                if !hosts.contains(&host) {
+                    hosts.push(host);
+                }
+            }
+
+            let mut imported: Vec<(String, SessionUser)> = Vec::new();
+            for host in &hosts {
+                for home_server in electron_import::home_server_candidates(host) {
+                    if api::set_home_server(home_server).await.is_err() {
+                        continue;
+                    }
+                    if let Ok(MePayload { user: Some(user) }) =
+                        api::get::<MePayload>("/auth/me").await
+                    {
+                        let _ = this.update(cx, |session, _| session.remember(&user));
+                        imported.push((api::anchor().home_server, user));
+                        break;
+                    }
+                }
+            }
+            let Some((home_server, user)) = imported.into_iter().next() else {
+                let _ = api::set_home_server(&original).await;
+                return LoginResult::Err(
+                    "The old app isn't signed in anymore. Sign in here instead.".into(),
+                );
+            };
+            let _ = api::set_home_server(&home_server).await;
+            let _ = this.update(cx, |session, cx| {
+                session.user = Some(user.clone());
+                session.initialized = true;
+                cx.notify();
+            });
+            LoginResult::Ok(user)
+        })
     }
 
     pub fn switch_account(home_server: String, cx: &mut App) {
