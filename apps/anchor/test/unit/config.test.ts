@@ -139,6 +139,12 @@ describe('getConfig', () => {
     expect(withProvider('half', { ...oauth2, token_endpoint: undefined })).toThrow();
     expect(withProvider('nosecret', { ...oidc, client_secret: '' })).toThrow();
     expect(withProvider('Bad Id', oidc)).toThrow();
+    expect(withProvider('icon', { ...oauth2, icon: 'https://github.com/logo.png' })).not.toThrow();
+    expect(withProvider('plainicon', { ...oidc, icon: 'http://cdn.example.test/a.png' })).toThrow();
+    expect(withProvider('jsicon', { ...oidc, icon: 'javascript:alert(1)' })).toThrow();
+    expect(
+      withProvider('darkicon', { ...oidc, icon_dark: 'http://cdn.example.test/a.png' })
+    ).toThrow();
   });
 
   test('CORS: an explicit empty list or a non-url is rejected', () => {

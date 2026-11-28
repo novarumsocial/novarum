@@ -12,6 +12,9 @@ const ssoProviderSchema = z.union([
   // OpenID Connect: everything is discovered from the issuer
   z.object({
     name: z.string().min(1),
+    // an image shown on the sign-on button instead of the key, and one for dark themes
+    icon: endpoint.optional(),
+    icon_dark: endpoint.optional(),
     issuer: endpoint,
     client_id: z.string().min(1),
     client_secret: z.string().min(1),
@@ -22,6 +25,9 @@ const ssoProviderSchema = z.union([
   // plain OAuth 2 (GitHub and the like): the identity comes from the userinfo endpoint
   z.object({
     name: z.string().min(1),
+    // an image shown on the sign-on button instead of the key, and one for dark themes
+    icon: endpoint.optional(),
+    icon_dark: endpoint.optional(),
     authorization_endpoint: endpoint,
     token_endpoint: endpoint,
     userinfo_endpoint: endpoint,

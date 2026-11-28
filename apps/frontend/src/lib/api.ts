@@ -23,7 +23,14 @@ const anchorInfoSchema = z.object({
     .object({
       passwordSignup: z.boolean(),
       inviteOnly: z.boolean(),
-      providers: z.array(z.object({ id: z.string(), name: z.string() })),
+      providers: z.array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          icon: z.string().optional(),
+          iconDark: z.string().optional(),
+        })
+      ),
     })
     .default({ passwordSignup: true, inviteOnly: false, providers: [] }),
 });

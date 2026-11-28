@@ -55,7 +55,12 @@ describe('discovery', () => {
       providers: [
         { id: 'idp', name: 'Fake IdP' },
         { id: 'trusting', name: 'Trusting IdP' },
-        { id: 'hub', name: 'FakeHub' },
+        {
+          id: 'hub',
+          name: 'FakeHub',
+          icon: `${idp.issuer}/logo.png`,
+          iconDark: `${idp.issuer}/logo-dark.png`,
+        },
         { id: 'bare', name: 'BareHub' },
       ],
     });

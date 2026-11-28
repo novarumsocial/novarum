@@ -1,7 +1,8 @@
 // Port of apps/frontend/src/lib/components/sso-buttons.svelte
 import { KeyRound } from 'lucide-react-native';
+import { useColorScheme } from 'nativewind';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Spinner } from '@/components/ui/spinner';
@@ -21,6 +22,7 @@ export function SsoButtons({
 }) {
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const { colorScheme } = useColorScheme();
 
   if (!providers.length) return null;
 
@@ -52,7 +54,18 @@ export function SsoButtons({
           disabled={pending !== null}
           onPress={() => signOn(provider.id)}
         >
-          {pending === provider.id ? <Spinner /> : <Icon as={KeyRound} size={16} />}
+          {pending === provider.id ? (
+            <Spinner />
+          ) : provider.icon ? (
+            <Image
+              source={{
+                uri: (colorScheme === 'dark' && provider.iconDark) || provider.icon,
+              }}
+              style={{ width: 16, height: 16 }}
+            />
+          ) : (
+            <Icon as={KeyRound} size={16} />
+          )}
           <Text>Continue with {provider.name}</Text>
         </Button>
       ))}

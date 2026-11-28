@@ -43,17 +43,20 @@ export const claimSignOnCode = (code: string) => !claimed.has(code) && !!claimed
 /** the sign-up rules and providers of whatever home server is typed in, refetched as it changes */
 export function useServerAuth(homeServer: string) {
   const [info, setInfo] = useState<AnchorAuthInfo | null>(null);
+  const [loading, setLoading] = useState(false);
   useEffect(() => {
     let current = true;
+    setLoading(!!homeServer.trim());
     const timer = setTimeout(() => {
       getAnchorInfo(homeServer)
         .then((result) => current && setInfo(result.auth))
-        .catch(() => current && setInfo(null));
+        .catch(() => current && setInfo(null))
+        .finally(() => current && setLoading(false));
     }, 400);
     return () => {
       current = false;
       clearTimeout(timer);
     };
   }, [homeServer]);
-  return info;
+  return { info, loading };
 }

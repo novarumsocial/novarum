@@ -11,7 +11,8 @@
   import { Input } from '$lib/components/ui/input/index.js';
   import { Label } from '$lib/components/ui/label/index.js';
   import ConstellationBackground from '$lib/components/constellation-background.svelte';
-  import { ArrowRight, AtSign, LoaderCircle, User } from '@lucide/svelte';
+  import Logo from '$lib/assets/favicon.svg';
+  import { LoaderCircle } from '@lucide/svelte';
 
   const session = useSession();
   const code = page.url.searchParams.get('code');
@@ -23,6 +24,7 @@
   let username = $state('');
   let displayName = $state('');
   let loading = $state(false);
+  const usernameValid = $derived(/^[a-zA-Z0-9._]{2,32}$/.test(username));
 
   onMount(async () => {
     if (error) return clearSignOn();
@@ -48,10 +50,7 @@
 
   async function createAccount(event: SubmitEvent) {
     event.preventDefault();
-    if (!/^[a-zA-Z0-9._]{2,32}$/.test(username)) {
-      error = 'Usernames are 2-32 letters, numbers, dots or underscores.';
-      return;
-    }
+    if (!usernameValid) return;
     loading = true;
     error = '';
     const result = await session.signOnSignup({
@@ -76,62 +75,91 @@
 
 <div class="dark relative min-h-svh overflow-hidden bg-background">
   <ConstellationBackground class="absolute inset-0 h-full w-full" />
+  <div
+    class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(130,175,235,0.10),transparent_58%)]"
+  ></div>
+  <div
+    class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(0,0,0,0.6)_100%)]"
+  ></div>
+
+  <div class="absolute top-6 left-6 z-20 flex items-center gap-2.5 select-none">
+    <div class="flex size-9 items-center justify-center bg-primary text-primary-foreground">
+      <img src={Logo} alt="novarum" class="absolute size-5" />
+    </div>
+    <span class="text-lg font-semibold tracking-tight">novarum</span>
+  </div>
 
   <div class="relative flex min-h-svh items-center justify-center p-4 py-10">
     <Card.Root
       class="w-full max-w-md border-white/10 bg-card/70 shadow-2xl shadow-black/50 ring-1 ring-white/5 backdrop-blur-xl"
     >
       {#if signup}
-        <Card.Header class="text-center">
-          <Card.Title class="text-xl">Pick your username</Card.Title>
+        <Card.Header class="mt-1.5 space-y-1 text-center">
+          <Card.Title class="text-xl">Choose your handle</Card.Title>
           <Card.Description>
-            You're new on {anchor.homeServer}. Your {signup.provider} account
-            {signup.email ? `(${signup.email})` : ''} will sign you in from now on.
+            Signed in with {signup.provider}{signup.email ? ` as ${signup.email}` : ''}. This is how
+            people will find and mention you.
           </Card.Description>
         </Card.Header>
         <Card.Content>
-          <form class="space-y-4" onsubmit={createAccount}>
-            <div class="space-y-1.5">
-              <Label for="sso-username">Username</Label>
-              <div class="relative">
-                <AtSign
-                  class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
-                  id="sso-username"
-                  bind:value={username}
-                  class="pl-8"
-                  autocomplete="username"
-                  autocapitalize="none"
-                  spellcheck="false"
-                  maxlength={32}
-                />
-              </div>
-              <p class="text-xs text-muted-foreground">
-                Handle preview:
-                <span class="font-mono text-foreground"
-                  >@{username || 'username'}:{anchor.homeServer}</span
-                >
+          <form class="space-y-5" onsubmit={createAccount}>
+            <div class="space-y-2">
+              <Label for="sso-username">Handle</Label>
+              <label
+                class="flex h-8 w-full cursor-text items-center border border-input bg-background/40 px-2.5 text-xs transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/50 has-[[aria-invalid=true]]:border-destructive dark:bg-input/30"
+              >
+                <span class="text-muted-foreground">@</span>
+                <span class="inline-grid min-w-0">
+                  <span class="invisible col-start-1 row-start-1 whitespace-pre" aria-hidden="true"
+                    >{username || 'username'}</span
+                  >
+                  <input
+                    id="sso-username"
+                    bind:value={username}
+                    size={1}
+                    class="col-start-1 row-start-1 w-full min-w-0 bg-transparent outline-none placeholder:text-muted-foreground"
+                    placeholder="username"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength={32}
+                    aria-invalid={username !== '' && !usernameValid}
+                    aria-describedby="sso-username-rules"
+                  />
+                </span>
+                <span class="min-w-0 truncate text-muted-foreground">:{anchor.homeServer}</span>
+              </label>
+              <p
+                id="sso-username-rules"
+                class={[
+                  'text-xs transition-colors',
+                  username !== '' && !usernameValid ? 'text-destructive' : 'text-muted-foreground',
+                ]}
+              >
+                2 to 32 letters, numbers, dots or underscores. You can't change it later.
               </p>
             </div>
-            <div class="space-y-1.5">
-              <Label for="sso-display-name">
-                Display name <span class="text-muted-foreground">(optional)</span>
-              </Label>
-              <div class="relative">
-                <User
-                  class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input id="sso-display-name" bind:value={displayName} class="pl-8" maxlength={64} />
+
+            <div class="space-y-2">
+              <div class="flex items-baseline justify-between">
+                <Label for="sso-display-name">Display name</Label>
+                <span class="text-xs text-muted-foreground">Optional</span>
               </div>
+              <Input
+                id="sso-display-name"
+                bind:value={displayName}
+                class="bg-background/40"
+                placeholder={username || 'Shown instead of your handle'}
+                maxlength={64}
+              />
             </div>
-            <Button type="submit" class="w-full" size="lg" disabled={loading}>
+
+            <Button type="submit" class="w-full" size="lg" disabled={loading || !usernameValid}>
               {#if loading}
                 <LoaderCircle class="size-4 animate-spin" />
                 <span>Creating account…</span>
               {:else}
                 <span>Create account</span>
-                <ArrowRight class="size-4" />
               {/if}
             </Button>
             {#if error}

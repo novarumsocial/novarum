@@ -53,13 +53,18 @@ export const clearSignOn = () => sessionStorage.removeItem(storageKey);
 
 /** the sign-up rules and providers of whatever home server is typed in, refetched as it changes */
 export function serverAuth(homeServer: () => string) {
-  const state = $state<{ info: AnchorAuthInfo | null }>({ info: null });
+  const state = $state<{ info: AnchorAuthInfo | null; loading: boolean }>({
+    info: null,
+    loading: false,
+  });
   $effect(() => {
     const server = homeServer();
+    state.loading = !!server.trim();
     const timer = setTimeout(() => {
       getAnchorInfo(server)
         .then((info) => homeServer() === server && (state.info = info.auth))
-        .catch(() => homeServer() === server && (state.info = null));
+        .catch(() => homeServer() === server && (state.info = null))
+        .finally(() => homeServer() === server && (state.loading = false));
     }, 400);
     return () => clearTimeout(timer);
   });

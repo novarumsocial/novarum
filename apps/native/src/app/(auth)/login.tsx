@@ -340,6 +340,13 @@ export default function Login() {
               name="homeServer"
               label="Home server"
               icon={Server}
+              right={
+                serverAuth.loading ? (
+                  <View className="pr-3">
+                    <Spinner />
+                  </View>
+                ) : null
+              }
               placeholder="novarum.me"
               autoComplete="url"
               keyboardType="url"
@@ -423,7 +430,7 @@ export default function Login() {
 
           <SsoButtons
             homeServer={homeServer}
-            providers={serverAuth?.providers ?? []}
+            providers={serverAuth.info?.providers ?? []}
             redirect={redirect}
           />
         </View>

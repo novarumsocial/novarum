@@ -89,14 +89,15 @@ export default function SignOn() {
   if (signup) {
     return (
       <AuthCard
-        title="Pick your username"
-        description={`You're new on ${anchor().homeServer}. Your ${signup.provider} account${signup.email ? ` (${signup.email})` : ''} will sign you in from now on.`}
+        title="Choose your handle"
+        description={`Signed in with ${signup.provider}${signup.email ? ` as ${signup.email}` : ''}. This is how people will find and mention you.`}
       >
         <View className="gap-4">
           <AuthField
             control={control}
             name="username"
-            label="Username"
+            label="Handle"
+            placeholder="username"
             icon={AtSign}
             autoCapitalize="none"
             autoCorrect={false}
@@ -104,20 +105,18 @@ export default function SignOn() {
             textContentType="username"
             maxLength={32}
           />
-          <Text className="text-xs text-muted-foreground">
-            Handle preview:{' '}
-            <Text className="font-mono text-xs">
+          <Text className="-mt-2 text-xs text-muted-foreground">
+            <Text className="text-xs text-foreground">
               @{username || 'username'}:{anchor().homeServer}
             </Text>
+            {'\n'}2 to 32 letters, numbers, dots or underscores. You can't change it later.
           </Text>
           <AuthField
             control={control}
             name="displayName"
-            label={
-              <>
-                Display name <Text className="text-sm text-muted-foreground">(optional)</Text>
-              </>
-            }
+            label="Display name"
+            labelRight={<Text className="text-xs text-muted-foreground">Optional</Text>}
+            placeholder={username || 'Shown instead of your handle'}
             icon={User}
             textContentType="nickname"
             maxLength={64}

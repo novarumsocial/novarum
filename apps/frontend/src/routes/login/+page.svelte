@@ -28,6 +28,7 @@
   import { safeRedirect } from '$lib/safeRedirect';
   import SsoButtons from '$lib/components/sso-buttons.svelte';
   import { serverAuth } from '$lib/sso.svelte';
+  import InputLoadingBar from '$lib/components/input-loading-bar.svelte';
 
   const loginSchema = z.object({
     homeServer: z
@@ -365,7 +366,9 @@
                       class="pl-8"
                       autocomplete="url"
                       spellcheck="false"
+                      aria-busy={server.loading}
                     />
+                    <InputLoadingBar loading={server.loading} />
                   </div>
                 {/snippet}
               </Form.Control>

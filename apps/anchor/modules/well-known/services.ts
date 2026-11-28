@@ -31,7 +31,12 @@ export const wellKnown = new Elysia({ prefix: '/.well-known/anchor', tags: ['Wel
       auth: {
         passwordSignup: auth.password_signup,
         inviteOnly: auth.invite_only,
-        providers: Object.entries(auth.providers).map(([id, { name }]) => ({ id, name })),
+        providers: Object.entries(auth.providers).map(([id, { name, icon, icon_dark }]) => ({
+          id,
+          name,
+          icon,
+          iconDark: icon_dark,
+        })),
       },
     };
   },
@@ -56,7 +61,14 @@ export const wellKnown = new Elysia({ prefix: '/.well-known/anchor', tags: ['Wel
         auth: z.object({
           passwordSignup: z.boolean(),
           inviteOnly: z.boolean(),
-          providers: z.array(z.object({ id: z.string(), name: z.string() })),
+          providers: z.array(
+            z.object({
+              id: z.string(),
+              name: z.string(),
+              icon: z.url().optional(),
+              iconDark: z.url().optional(),
+            })
+          ),
         }),
       }),
     },

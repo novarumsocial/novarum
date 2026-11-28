@@ -145,6 +145,8 @@ export async function startIdp() {
       },
       hub: {
         name: 'FakeHub',
+        icon: `${issuer}/logo.png`,
+        icon_dark: `${issuer}/logo-dark.png`,
         authorization_endpoint: `${issuer}/authorize`,
         token_endpoint: `${issuer}/token`,
         userinfo_endpoint: `${issuer}/user`,

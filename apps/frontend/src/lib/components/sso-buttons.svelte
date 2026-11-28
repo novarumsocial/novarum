@@ -47,6 +47,15 @@
       >
         {#if pending === provider.id}
           <LoaderCircle class="size-4 animate-spin" />
+        {:else if provider.icon}
+          <img
+            src={provider.icon}
+            alt=""
+            class={['size-4 object-contain', provider.iconDark && 'dark:hidden']}
+          />
+          {#if provider.iconDark}
+            <img src={provider.iconDark} alt="" class="hidden size-4 object-contain dark:block" />
+          {/if}
         {:else}
           <KeyRound class="size-4" />
         {/if}

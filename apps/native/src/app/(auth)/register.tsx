@@ -16,6 +16,7 @@ import {
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Pressable, View } from 'react-native';
+import { Spinner } from '@/components/ui/spinner';
 import { z } from 'zod';
 import { AuthCard, AuthField, ButtonLabel, TextLink } from '@/components/auth-card';
 import { Button } from '@/components/ui/button';
@@ -88,7 +89,7 @@ export default function Register() {
   });
   const handle = `@${username || 'username'}:${homeserver || 'server'}`;
   const serverAuth = useServerAuth(homeserver);
-  const passwordSignup = serverAuth?.passwordSignup ?? true;
+  const passwordSignup = serverAuth.info?.passwordSignup ?? true;
 
   const submit = handleSubmit(async (data) => {
     setLoading(true);
@@ -163,6 +164,13 @@ export default function Register() {
               </>
             }
             icon={Server}
+            right={
+              serverAuth.loading ? (
+                <View className="pr-3">
+                  <Spinner />
+                </View>
+              ) : null
+            }
             placeholder="novarum.me"
             autoComplete="url"
             keyboardType="url"
@@ -259,7 +267,7 @@ export default function Register() {
               {confirmPassword && confirmPassword === password && <Ok>Matches</Ok>}
             </View>
 
-            {serverAuth?.inviteOnly && (
+            {serverAuth.info?.inviteOnly && (
               <View className="gap-1.5">
                 <AuthField
                   control={control}
@@ -296,7 +304,7 @@ export default function Register() {
 
         <SsoButtons
           homeServer={homeserver}
-          providers={serverAuth?.providers ?? []}
+          providers={serverAuth.info?.providers ?? []}
           redirect={redirect}
         />
       </View>
