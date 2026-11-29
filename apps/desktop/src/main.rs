@@ -63,6 +63,7 @@ fn main() {
         .with_assets(assets::Assets)
         .with_quit_mode(QuitMode::Explicit);
     app.on_reopen(desktop::show_main_window);
+    app.on_open_urls(|urls| urls.into_iter().for_each(desktop::links::open));
     app.run(|cx| {
         startup::mark("app.run");
         gpui_kit::init(cx);

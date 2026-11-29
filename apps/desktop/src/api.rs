@@ -26,6 +26,36 @@ pub struct AnchorInfo {
     pub homeserver: String,
     pub base_url: String,
     pub version: Option<String>,
+    // older homeservers have no single sign-on and no invite-only mode
+    #[serde(default)]
+    pub auth: AnchorAuthInfo,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnchorAuthInfo {
+    pub password_signup: bool,
+    pub invite_only: bool,
+    pub providers: Vec<SsoProvider>,
+}
+
+impl Default for AnchorAuthInfo {
+    fn default() -> Self {
+        Self {
+            password_signup: true,
+            invite_only: false,
+            providers: vec![],
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SsoProvider {
+    pub id: String,
+    pub name: String,
+    pub icon: Option<String>,
+    pub icon_dark: Option<String>,
 }
 
 fn default_max_group_members() -> u32 {
@@ -38,6 +68,7 @@ pub struct AnchorState {
     pub base_url: String,
     pub max_file_size: f64,
     pub max_group_members: u32,
+    pub auth: AnchorAuthInfo,
 }
 
 static ANCHOR: LazyLock<RwLock<AnchorState>> = LazyLock::new(|| {
@@ -50,6 +81,7 @@ static ANCHOR: LazyLock<RwLock<AnchorState>> = LazyLock::new(|| {
         base_url,
         max_file_size: 10.0,
         max_group_members: 30,
+        auth: AnchorAuthInfo::default(),
     })
 });
 
@@ -175,6 +207,7 @@ pub async fn set_home_server(home_server: &str) -> Result<(), String> {
     anchor.base_url = info.base_url.trim_end_matches('/').into();
     anchor.max_file_size = info.max_file_size;
     anchor.max_group_members = info.max_group_members;
+    anchor.auth = info.auth;
     storage::set(HOME_SERVER_KEY, &normalized);
     storage::set(BASE_URL_KEY, &anchor.base_url);
     Ok(())
@@ -188,6 +221,7 @@ pub async fn refresh_info() {
         anchor.base_url = info.base_url.trim_end_matches('/').into();
         anchor.max_file_size = info.max_file_size;
         anchor.max_group_members = info.max_group_members;
+        anchor.auth = info.auth;
     }
 }
 

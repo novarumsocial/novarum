@@ -45,7 +45,10 @@ pub mod settings_devices;
 pub mod settings_dialog;
 pub mod settings_group;
 pub mod settings_row;
+pub mod settings_sso;
 pub mod shell;
+pub mod sso;
+pub mod sso_buttons;
 pub mod system_message;
 pub mod titlebar;
 pub mod user_area;
@@ -67,6 +70,7 @@ pub fn page_view(page: &Page, window: &mut Window, cx: &mut App) -> AnyView {
         Page::Authorize => cx
             .new(|cx| authorize::AuthorizePage::new(window, cx))
             .into(),
+        Page::Sso => cx.new(|cx| sso::SsoPage::new(window, cx)).into(),
         Page::Invite(code) => cx
             .new(|cx| invite::InvitePage::new(code.clone(), window, cx))
             .into(),

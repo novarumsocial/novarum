@@ -11,14 +11,58 @@ use crate::{
 
 /// `<Form.Field>`: label, an input with a leading icon (`pl-8`), and the field's error.
 pub fn field(label: Div, icon_name: &str, input: Input, error: &Option<String>, cx: &App) -> Div {
+    loading_field(label, icon_name, input, error, false, cx)
+}
+
+/// A `field` whose input shows `input-loading-bar.svelte` while `loading`.
+pub fn loading_field(
+    label: Div,
+    icon_name: &str,
+    input: Input,
+    error: &Option<String>,
+    loading: bool,
+    cx: &App,
+) -> Div {
     let t = theme::tokens(cx);
     div()
         .flex()
         .flex_col()
         .gap(px(6.0))
         .child(label)
-        .child(input.prefix(icon(icon_name).size_4().text_color(t.muted_foreground)))
+        .child(
+            div()
+                .relative()
+                .child(input.prefix(icon(icon_name).size_4().text_color(t.muted_foreground)))
+                .when(loading, |input| input.child(input_loading_bar(cx))),
+        )
         .child(field_errors(error, cx))
+}
+
+/// input-loading-bar.svelte: a third-width bar sliding along the input's bottom edge.
+fn input_loading_bar(cx: &App) -> impl IntoElement {
+    let t = theme::tokens(cx);
+    div()
+        .absolute()
+        .left(px(1.0))
+        .right(px(1.0))
+        .bottom(px(1.0))
+        .h(px(2.0))
+        .overflow_hidden()
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .h_full()
+                .w(relative(1.0 / 3.0))
+                .bg(t.primary)
+                .with_animation(
+                    "input-progress",
+                    Animation::new(std::time::Duration::from_millis(1100))
+                        .repeat()
+                        .with_easing(ease_in_out),
+                    |bar, delta| bar.left(relative(-1.0 / 3.0 + delta * 4.0 / 3.0)),
+                ),
+        )
 }
 
 pub fn field_errors(error: &Option<String>, cx: &App) -> impl IntoElement {

@@ -33,6 +33,7 @@ use crate::{
         settings_devices::SettingsDevices,
         settings_group::settings_group,
         settings_row::settings_row,
+        settings_sso::SettingsSso,
     },
 };
 
@@ -326,6 +327,7 @@ pub struct SettingsDialog {
     noise_level: Entity<SliderState>,
     mic_test: Entity<MicTest>,
     settings_devices: Entity<SettingsDevices>,
+    settings_sso: Entity<SettingsSso>,
     launch_prefs: LaunchPrefs,
     anchor_version: Option<String>,
     _timers: [Option<Task<()>>; 3],
@@ -433,8 +435,10 @@ impl SettingsDialog {
                 cx,
             )
         });
+        let settings_sso = cx.new(|cx| SettingsSso::new(window, cx));
 
         let mut subscriptions = vec![
+            cx.observe(&settings_sso, |_, _, cx| cx.notify()),
             cx.observe(&SettingsStore::global(cx), |_, _, cx| cx.notify()),
             cx.observe(&Session::global(cx), |_, _, cx| cx.notify()),
             cx.observe(&Updater::global(cx), |_, _, cx| cx.notify()),
@@ -585,6 +589,7 @@ impl SettingsDialog {
             noise_level,
             mic_test,
             settings_devices,
+            settings_sso,
             launch_prefs: updater::launch_prefs(),
             anchor_version: None,
             _timers: Default::default(),
@@ -1934,8 +1939,19 @@ impl SettingsDialog {
                 cx,
             )
             .into_any_element(),
+            self.settings_sso.clone().into_any_element(),
         ];
-        if self.mfa_loading && !self.mfa_loaded {
+        if self.settings_sso.read(cx).passwordless() {
+            sections.push(
+                div()
+                    .text_xs()
+                    .text_color(t.muted_foreground)
+                    .child(
+                        "This account signs in through single sign-on, so two-step verification is up to your sign-on provider.",
+                    )
+                    .into_any_element(),
+            );
+        } else if self.mfa_loading && !self.mfa_loaded {
             sections.push(
                 div()
                     .flex()

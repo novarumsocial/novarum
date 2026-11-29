@@ -41,7 +41,7 @@ mod platform {
             StandardItem {
                 label,
                 activate: Box::new(move |tray: &mut Self| {
-                    let _ = tray.actions.unbounded_send(action);
+                    let _ = tray.actions.unbounded_send(action.clone());
                 }),
                 ..Default::default()
             }

@@ -2,6 +2,7 @@
 // the unread badge, closing to the tray and opening links in the browser.
 mod badge;
 mod instance;
+pub mod links;
 mod tray;
 
 use futures::{StreamExt, channel::mpsc};
@@ -14,11 +15,13 @@ pub use instance::claim as claim_single_instance;
 pub use tray::update_tray;
 
 /// What the tray menu and later launches ask the running app to do.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
     Show,
     Install,
     Quit,
+    /// A `novarum://` link the browser handed back.
+    Open(String),
 }
 
 pub type Actions = mpsc::UnboundedSender<Action>;
@@ -28,6 +31,7 @@ pub type Actions = mpsc::UnboundedSender<Action>;
 pub fn init(cx: &mut App) {
     let (actions, mut requests) = mpsc::unbounded();
     instance::listen(actions.clone());
+    links::listen(actions.clone());
     tray::create(actions, cx);
     cx.spawn(async move |cx| {
         while let Some(action) = requests.next().await {
@@ -35,6 +39,7 @@ pub fn init(cx: &mut App) {
                 Action::Show => show_main_window(cx),
                 Action::Install => crate::updater::Updater::install(cx),
                 Action::Quit => cx.quit(),
+                Action::Open(url) => links::handle(&url, cx),
             });
         }
     })

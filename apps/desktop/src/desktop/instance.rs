@@ -18,14 +18,18 @@ fn port_file() -> std::path::PathBuf {
 }
 
 /// Whether this launch should go on. False when another Novarum is already running; it was told
-/// to show its window, unless this is a hidden (autostart) launch.
+/// to show its window (or open the link this launch got), unless this is a hidden (autostart) launch.
 pub fn claim() -> bool {
+    let link = super::links::from_args();
     let running = std::fs::read_to_string(port_file())
         .ok()
         .and_then(|port| port.trim().parse().ok())
-        .is_some_and(knock);
+        .is_some_and(|port| knock(port, link.as_deref()));
     if running {
         return false;
+    }
+    if let Some(link) = link {
+        super::links::open(link);
     }
     // without a listener there's no single instance, but Novarum still runs
     if let Ok(listener) = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
@@ -37,7 +41,7 @@ pub fn claim() -> bool {
     true
 }
 
-fn knock(port: u16) -> bool {
+fn knock(port: u16, link: Option<&str>) -> bool {
     let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let Ok(mut stream) = TcpStream::connect_timeout(&address, Duration::from_millis(500)) else {
         return false;
@@ -48,12 +52,12 @@ fn knock(port: u16) -> bool {
     if stream.read_exact(&mut hello).is_err() || hello != HELLO {
         return false;
     }
-    let request: &[u8] = if super::launch_hidden() {
-        b"\n"
-    } else {
-        b"show\n"
+    let request = match link {
+        Some(link) => format!("open {link}\n"),
+        None if super::launch_hidden() => "\n".into(),
+        None => "show\n".into(),
     };
-    stream.write_all(request).is_ok()
+    stream.write_all(request.as_bytes()).is_ok()
 }
 
 pub fn listen(actions: Actions) {
@@ -66,8 +70,11 @@ pub fn listen(actions: Actions) {
             let _ = stream.write_all(HELLO);
             let mut request = String::new();
             let _ = BufReader::new(&stream).read_line(&mut request);
-            if request.trim() == "show" {
+            let request = request.trim();
+            if request == "show" {
                 let _ = actions.unbounded_send(Action::Show);
+            } else if let Some(link) = request.strip_prefix("open ") {
+                let _ = actions.unbounded_send(Action::Open(link.into()));
             }
         }
     });
@@ -85,6 +92,6 @@ mod tests {
             let (mut stream, _) = listener.accept().unwrap();
             let _ = stream.write_all(b"SSH-2.0-OpenSSH\n");
         });
-        assert!(!super::knock(port));
+        assert!(!super::knock(port, None));
     }
 }

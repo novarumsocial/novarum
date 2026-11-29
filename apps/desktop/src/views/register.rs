@@ -10,13 +10,15 @@ use crate::{
     state::{
         router::{self, Router},
         session::{LoginResult, Session},
+        sso::ServerAuth,
     },
     theme,
     ui::{self, icon},
     views::{
-        auth::{auth_backdrop, field},
+        auth::{auth_backdrop, field, loading_field},
         auth_card::{check_hint, validate_email, validate_passwords},
         login::{validate_home_server, validate_username},
+        sso_buttons::SsoButtons,
     },
 };
 
@@ -26,19 +28,22 @@ const DISPLAY_NAME: usize = 2;
 const EMAIL: usize = 3;
 const PASSWORD: usize = 4;
 const CONFIRM: usize = 5;
+const INVITE_CODE: usize = 6;
 
 pub struct RegisterPage {
-    inputs: [Entity<InputState>; 6],
-    errors: [Option<String>; 6],
+    inputs: [Entity<InputState>; 7],
+    errors: [Option<String>; 7],
     loading: bool,
     show_password: bool,
     submit_error: String,
     redirect: Option<String>,
+    server: ServerAuth,
+    sso_buttons: Entity<SsoButtons>,
     _subscriptions: Vec<Subscription>,
 }
 
 /// `registerSchema`'s check for one field, given every field's value.
-fn validate(field: usize, values: &[String; 6]) -> Option<&'static str> {
+fn validate(field: usize, values: &[String; 7]) -> Option<&'static str> {
     match field {
         USERNAME => validate_username(&values[USERNAME]),
         HOME_SERVER => validate_home_server(&values[HOME_SERVER]),
@@ -46,6 +51,9 @@ fn validate(field: usize, values: &[String; 6]) -> Option<&'static str> {
             (values[DISPLAY_NAME].trim().chars().count() > 64).then_some("At most 64 characters.")
         }
         EMAIL => validate_email(&values[EMAIL]),
+        INVITE_CODE => {
+            (values[INVITE_CODE].trim().chars().count() > 64).then_some("At most 64 characters.")
+        }
         PASSWORD => validate_passwords(&values[PASSWORD], &values[CONFIRM])[0],
         _ => validate_passwords(&values[PASSWORD], &values[CONFIRM])[1],
     }
@@ -80,6 +88,7 @@ impl RegisterPage {
                     .placeholder("Re-enter your password")
                     .masked(true)
             }),
+            input("From the server's admins", window, cx),
         ];
 
         let subscriptions = inputs
@@ -92,7 +101,12 @@ impl RegisterPage {
                     move |this, _, event: &InputEvent, window, cx| match event {
                         // `validationMethod: 'oninput'`
                         InputEvent::Change => {
-                            this.errors[index] = validate(index, &this.values(cx)).map(Into::into);
+                            let values = this.values(cx);
+                            this.errors[index] = validate(index, &values).map(Into::into);
+                            if index == HOME_SERVER {
+                                let home_server = values[HOME_SERVER].clone();
+                                ServerAuth::watch(this, |this| &mut this.server, home_server, cx);
+                            }
                             cx.notify();
                         }
                         InputEvent::PressEnter { .. } => this.submit(window, cx),
@@ -102,25 +116,40 @@ impl RegisterPage {
             })
             .collect();
 
-        Self {
+        let redirect = Router::global(cx).read(cx).param("redirect");
+        let sso_buttons =
+            cx.new(|_| SsoButtons::new(Some(router::safe_redirect(redirect.as_deref()))));
+        let initial_server = inputs[HOME_SERVER].read(cx).value().to_string();
+        let mut this = Self {
             inputs,
             errors: Default::default(),
             loading: false,
             show_password: false,
             submit_error: String::new(),
-            redirect: Router::global(cx).read(cx).param("redirect"),
+            redirect,
+            server: ServerAuth::default(),
+            sso_buttons,
             _subscriptions: subscriptions,
-        }
+        };
+        ServerAuth::watch(&mut this, |this| &mut this.server, initial_server, cx);
+        this
     }
 
-    fn values(&self, cx: &App) -> [String; 6] {
+    fn password_signup(&self) -> bool {
+        self.server
+            .info
+            .as_ref()
+            .is_none_or(|info| info.password_signup)
+    }
+
+    fn values(&self, cx: &App) -> [String; 7] {
         self.inputs
             .each_ref()
             .map(|input| input.read(cx).value().to_string())
     }
 
     fn submit(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        if self.loading {
+        if self.loading || !self.password_signup() {
             return;
         }
         let values = self.values(cx);
@@ -133,13 +162,22 @@ impl RegisterPage {
         self.loading = true;
         cx.notify();
 
-        let [username, home_server, display_name, email, password, _] = values;
+        let [
+            username,
+            home_server,
+            display_name,
+            email,
+            password,
+            _,
+            invite_code,
+        ] = values;
         let signup = Session::signup(
             home_server.trim().into(),
             username.trim().into(),
             Some(display_name.trim().into()),
             email,
             password,
+            Some(invite_code.trim().into()),
             cx,
         );
         cx.spawn(async move |this, cx| {
@@ -205,123 +243,169 @@ impl Render for RegisterPage {
             .child(icon(if self.show_password { "eye-off" } else { "eye" }).size_4())
             .on_click(cx.listener(|this, _, window, cx| this.toggle_password(window, cx)));
 
-        let content = div()
-            .flex()
-            .flex_col()
-            .gap_4()
-            .child(
+        let password_signup = self.password_signup();
+        let home_server = values[HOME_SERVER].trim().to_string();
+        let server_field = loading_field(
+            Self::required("Home server", cx),
+            "server",
+            Input::new(&self.inputs[HOME_SERVER]).text_xs(),
+            &self.errors[HOME_SERVER],
+            self.server.loading,
+            cx,
+        )
+        .flex_1()
+        .min_w_0();
+
+        let mut content = div().flex().flex_col().gap_4();
+        if !password_signup {
+            content = content.child(server_field).child(
                 div()
-                    .flex()
-                    .flex_col()
-                    .gap_2()
-                    .child(
-                        div()
-                            .flex()
-                            .gap_3()
-                            .child(
-                                field(
-                                    Self::required("Username", cx),
-                                    "at-sign",
-                                    Input::new(&self.inputs[USERNAME]).text_xs(),
-                                    &self.errors[USERNAME],
-                                    cx,
-                                )
-                                .flex_1()
-                                .min_w_0(),
-                            )
-                            .child(
-                                field(
-                                    Self::required("Home server", cx),
-                                    "server",
-                                    Input::new(&self.inputs[HOME_SERVER]).text_xs(),
-                                    &self.errors[HOME_SERVER],
-                                    cx,
-                                )
-                                .flex_1()
-                                .min_w_0(),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .gap_1()
-                            .text_xs()
-                            .text_color(t.muted_foreground)
-                            .child("Handle preview:")
-                            .child(
-                                div()
-                                    .min_w_0()
-                                    .font_family(cx.theme().mono_font_family.clone())
-                                    .text_color(t.foreground)
-                                    .child(handle),
-                            ),
-                    ),
-            )
-            .child(field(
-                ui::label("Display name")
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(div().text_color(t.muted_foreground).child("(optional)")),
-                "user",
-                Input::new(&self.inputs[DISPLAY_NAME]).text_xs(),
-                &self.errors[DISPLAY_NAME],
-                cx,
-            ))
-            .child(field(
-                Self::required("Email", cx),
-                "mail",
-                Input::new(&self.inputs[EMAIL]).text_xs(),
-                &self.errors[EMAIL],
-                cx,
-            ))
-            .child(
-                field(
-                    Self::required("Password", cx),
-                    "lock",
-                    Input::new(&self.inputs[PASSWORD]).text_xs().suffix(eye),
-                    &self.errors[PASSWORD],
-                    cx,
-                )
-                .when(values[PASSWORD].chars().count() >= 8, |field| {
-                    field.child(check_hint("Looks good"))
-                }),
-            )
-            .child(
-                field(
-                    Self::required("Confirm password", cx),
-                    "lock",
-                    Input::new(&self.inputs[CONFIRM]).text_xs(),
-                    &self.errors[CONFIRM],
-                    cx,
-                )
-                .when(
-                    !values[CONFIRM].is_empty() && values[CONFIRM] == values[PASSWORD],
-                    |field| field.child(check_hint("Matches")),
-                ),
-            )
-            .child(
-                Button::new("create-account")
-                    .primary()
-                    .large()
-                    .w_full()
-                    .disabled(self.loading)
-                    .when(self.loading, |b| b.loading(true).label("Creating account…"))
-                    .when(!self.loading, |b| {
-                        b.child(
+                    .text_sm()
+                    .text_color(t.muted_foreground)
+                    .child(format!(
+                        "{home_server} only creates accounts through single sign-on."
+                    )),
+            );
+        } else {
+            content = content
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .child(
                             div()
                                 .flex()
-                                .items_center()
-                                .gap_2()
-                                .child("Create account")
-                                .child(icon("arrow-right").size_4()),
+                                .gap_3()
+                                .child(
+                                    field(
+                                        Self::required("Username", cx),
+                                        "at-sign",
+                                        Input::new(&self.inputs[USERNAME]).text_xs(),
+                                        &self.errors[USERNAME],
+                                        cx,
+                                    )
+                                    .flex_1()
+                                    .min_w_0(),
+                                )
+                                .child(server_field),
                         )
-                    })
-                    .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx))),
-            )
-            .when(!self.submit_error.is_empty(), |form| {
-                form.child(ui::error_text(self.submit_error.clone(), cx))
-            });
+                        .child(
+                            div()
+                                .flex()
+                                .gap_1()
+                                .text_xs()
+                                .text_color(t.muted_foreground)
+                                .child("Handle preview:")
+                                .child(
+                                    div()
+                                        .min_w_0()
+                                        .font_family(cx.theme().mono_font_family.clone())
+                                        .text_color(t.foreground)
+                                        .child(handle),
+                                ),
+                        ),
+                )
+                .child(field(
+                    ui::label("Display name")
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(div().text_color(t.muted_foreground).child("(optional)")),
+                    "user",
+                    Input::new(&self.inputs[DISPLAY_NAME]).text_xs(),
+                    &self.errors[DISPLAY_NAME],
+                    cx,
+                ))
+                .child(field(
+                    Self::required("Email", cx),
+                    "mail",
+                    Input::new(&self.inputs[EMAIL]).text_xs(),
+                    &self.errors[EMAIL],
+                    cx,
+                ))
+                .child(
+                    field(
+                        Self::required("Password", cx),
+                        "lock",
+                        Input::new(&self.inputs[PASSWORD]).text_xs().suffix(eye),
+                        &self.errors[PASSWORD],
+                        cx,
+                    )
+                    .when(values[PASSWORD].chars().count() >= 8, |field| {
+                        field.child(check_hint("Looks good"))
+                    }),
+                )
+                .child(
+                    field(
+                        Self::required("Confirm password", cx),
+                        "lock",
+                        Input::new(&self.inputs[CONFIRM]).text_xs(),
+                        &self.errors[CONFIRM],
+                        cx,
+                    )
+                    .when(
+                        !values[CONFIRM].is_empty() && values[CONFIRM] == values[PASSWORD],
+                        |field| field.child(check_hint("Matches")),
+                    ),
+                )
+                .when(
+                    self.server
+                        .info
+                        .as_ref()
+                        .is_some_and(|info| info.invite_only),
+                    |form| {
+                        form.child(
+                            field(
+                                Self::required("Invite code", cx),
+                                "ticket",
+                                Input::new(&self.inputs[INVITE_CODE]).text_xs(),
+                                &self.errors[INVITE_CODE],
+                                cx,
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(t.muted_foreground)
+                                    .child(format!("{home_server} is invite-only.")),
+                            ),
+                        )
+                    },
+                )
+                .child(
+                    Button::new("create-account")
+                        .primary()
+                        .large()
+                        .w_full()
+                        .disabled(self.loading)
+                        .when(self.loading, |b| b.loading(true).label("Creating account…"))
+                        .when(!self.loading, |b| {
+                            b.child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap_2()
+                                    .child("Create account")
+                                    .child(icon("arrow-right").size_4()),
+                            )
+                        })
+                        .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx))),
+                );
+        }
+        let content = content.when(!self.submit_error.is_empty(), |form| {
+            form.child(ui::error_text(self.submit_error.clone(), cx))
+        });
+
+        let providers = self
+            .server
+            .info
+            .as_ref()
+            .map(|info| info.providers.clone())
+            .unwrap_or_default();
+        self.sso_buttons.update(cx, |buttons, cx| {
+            buttons.set_server(values[HOME_SERVER].clone(), providers, cx)
+        });
+        let content = div().child(content).child(self.sso_buttons.clone());
 
         let footer = div().flex().child("Already have an account?").child(
             div()

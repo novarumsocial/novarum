@@ -15,10 +15,14 @@ use crate::{
         electron_import,
         router::{self, Router},
         session::{LoginResult, MfaMethod, Session},
+        sso::ServerAuth,
     },
     theme,
     ui::{self, icon},
-    views::auth::{auth_backdrop, field},
+    views::{
+        auth::{auth_backdrop, field, loading_field},
+        sso_buttons::SsoButtons,
+    },
 };
 
 pub struct LoginPage {
@@ -38,6 +42,8 @@ pub struct LoginPage {
     can_import: bool,
     importing: bool,
     redirect: Option<String>,
+    server: ServerAuth,
+    sso_buttons: Entity<SsoButtons>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -110,10 +116,13 @@ impl LoginPage {
             subscriptions.push(cx.subscribe_in(
                 input,
                 window,
-                |this, _, event: &InputEvent, window, cx| {
-                    if let InputEvent::PressEnter { .. } = event {
-                        this.submit(window, cx);
+                |this, input, event: &InputEvent, window, cx| match event {
+                    InputEvent::PressEnter { .. } => this.submit(window, cx),
+                    InputEvent::Change if *input == this.home_server => {
+                        let home_server = input.read(cx).value().to_string();
+                        ServerAuth::watch(this, |this| &mut this.server, home_server, cx);
                     }
+                    _ => {}
                 },
             ));
         }
@@ -144,7 +153,10 @@ impl LoginPage {
             .detach();
         }
 
-        Self {
+        let sso_buttons =
+            cx.new(|_| SsoButtons::new(Some(router::safe_redirect(redirect.as_deref()))));
+        let initial_server = home_server.read(cx).value().to_string();
+        let mut this = Self {
             home_server,
             username,
             password,
@@ -161,8 +173,12 @@ impl LoginPage {
             can_import: electron_import::available(),
             importing: false,
             redirect,
+            server: ServerAuth::default(),
+            sso_buttons,
             _subscriptions: subscriptions,
-        }
+        };
+        ServerAuth::watch(&mut this, |this| &mut this.server, initial_server, cx);
+        this
     }
 
     fn import_old_app(&mut self, cx: &mut Context<Self>) {
@@ -501,11 +517,12 @@ impl LoginPage {
             .flex()
             .flex_col()
             .gap_4()
-            .child(field(
+            .child(loading_field(
                 ui::label("Home server"),
                 "server",
                 Input::new(&self.home_server).text_xs(),
                 &self.errors[0],
+                self.server.loading,
                 cx,
             ))
             .child(field(
@@ -605,7 +622,19 @@ impl Render for LoginPage {
         let content = if mfa {
             self.render_mfa(cx)
         } else {
-            self.render_form(cx)
+            let home_server = self.home_server.read(cx).value().to_string();
+            let providers = self
+                .server
+                .info
+                .as_ref()
+                .map(|info| info.providers.clone())
+                .unwrap_or_default();
+            self.sso_buttons.update(cx, |buttons, cx| {
+                buttons.set_server(home_server, providers, cx)
+            });
+            div()
+                .child(self.render_form(cx))
+                .child(self.sso_buttons.clone())
         };
         let redirect = router::safe_redirect(self.redirect.as_deref());
 

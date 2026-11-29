@@ -18,6 +18,7 @@ pub mod router;
 pub mod screen_audio;
 pub mod session;
 pub mod settings;
+pub mod sso;
 pub mod video;
 pub mod voice;
 pub mod voice_capture;

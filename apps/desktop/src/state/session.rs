@@ -76,6 +76,23 @@ pub enum LoginResult {
     Err(String),
 }
 
+/// What `/auth/sso/exchange` answered, or why it failed.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum SignOnResult {
+    Linked,
+    Login,
+    #[serde(rename_all = "camelCase")]
+    Signup {
+        provider: String,
+        username: Option<String>,
+        display_name: Option<String>,
+        email: String,
+    },
+    #[serde(skip)]
+    Error(String),
+}
+
 #[derive(Deserialize)]
 struct MePayload {
     user: Option<SessionUser>,
@@ -244,6 +261,7 @@ impl Session {
         display_name: Option<String>,
         email: String,
         password: String,
+        invite_code: Option<String>,
         cx: &mut App,
     ) -> Task<LoginResult> {
         let this = Self::global(cx);
@@ -258,6 +276,61 @@ impl Session {
                     "displayName": display_name,
                     "email": email,
                     "password": password,
+                    "inviteCode": invite_code.filter(|code| !code.is_empty()),
+                }),
+            )
+            .await;
+            match result {
+                Err(error) => LoginResult::Err(api::error_message(
+                    &error.body,
+                    "Could not create your account.",
+                )),
+                Ok(_) => Self::verify_new_session(this, "Account creation", cx).await,
+            }
+        })
+    }
+
+    /// Redeems what the sign-on provider sent back; a known account is signed in right away.
+    pub fn finish_sign_on(code: String, verifier: String, cx: &mut App) -> Task<SignOnResult> {
+        let this = Self::global(cx);
+        cx.spawn(async move |cx| {
+            let exchange = api::post::<SignOnResult>(
+                "/auth/sso/exchange",
+                json!({ "code": code, "verifier": verifier }),
+            )
+            .await;
+            match exchange {
+                Err(error) => SignOnResult::Error(api::error_message(
+                    &error.body,
+                    "Could not finish signing in.",
+                )),
+                Ok(SignOnResult::Login) => {
+                    match Self::verify_new_session(this, "Sign-in", cx).await {
+                        LoginResult::Err(error) => SignOnResult::Error(error),
+                        _ => SignOnResult::Login,
+                    }
+                }
+                Ok(result) => result,
+            }
+        })
+    }
+
+    pub fn sign_on_signup(
+        code: String,
+        verifier: String,
+        username: String,
+        display_name: Option<String>,
+        cx: &mut App,
+    ) -> Task<LoginResult> {
+        let this = Self::global(cx);
+        cx.spawn(async move |cx| {
+            let result = api::post::<api::Ignored>(
+                "/auth/sso/signup",
+                json!({
+                    "code": code,
+                    "verifier": verifier,
+                    "username": username,
+                    "displayName": display_name,
                 }),
             )
             .await;
