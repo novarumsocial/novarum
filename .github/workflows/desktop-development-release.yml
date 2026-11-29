@@ -171,6 +171,8 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop
+          # a failed build still keeps the dependencies it got through
+          cache-on-failure: true
 
       - name: Install cargo-packager
         uses: taiki-e/install-action@v2
@@ -268,6 +270,27 @@ jobs:
           name: desktop-rs-${{ matrix.os }}-${{ matrix.arch }}
           path: apps/desktop/dist/release/*
           if-no-files-found: error
+
+  # rust-cache keys include the Cargo.lock and toolchain hashes, so every bump leaves the old
+  # multi-GB caches behind until GitHub evicts something; past its 10 GB budget it starts evicting
+  # the live ones too. Keep only the newest cache per target and branch.
+  prune-caches:
+    name: Prune old Rust caches
+    needs: build-desktop-rs
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - name: Delete superseded caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh cache list -L 100 --key v0-rust- --json id,key,ref,createdAt \
+            --jq 'group_by([(.key | split("-")[:-2] | join("-")), .ref])[] | sort_by(.createdAt) | .[:-1][] | .id' |
+            xargs -r -n1 gh cache delete
 
   release:
     name: Publish development release
