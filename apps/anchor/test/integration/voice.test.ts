@@ -85,7 +85,13 @@ describe.skipIf(!enabled)('voice @livekit', () => {
       expect(claims.sub).toBe(u.user.id);
       expect(claims.name).toBe('Vox Pop');
       expect(claims.video.room).toBe(`voice:${channelId}`);
-      expect(JSON.parse(claims.metadata)).toEqual({ channelId, guildId, userId: u.user.id });
+      expect(JSON.parse(claims.metadata)).toEqual({
+        channelId,
+        guildId,
+        userId: u.user.id,
+        username: u.user.username,
+        homeserver: u.user.homeserver,
+      });
       expect(claims.exp - claims.nbf).toBeGreaterThan(250);
       expect(claims.exp - claims.nbf).toBeLessThanOrEqual(310);
     });
