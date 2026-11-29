@@ -10,6 +10,9 @@ export const federationFeatures = [
   'bots',
   // group DMs: the host pushes each change to the members' homeservers (/federation/dms/sync)
   'group-dms',
+  // /federation/channels/:id/messages takes an `offset` and answers with that page of the newest
+  // messages, so listing a channel is one request instead of walking its whole history
+  'message-offset-pages',
 ] as const;
 
 export type FederationFeature = (typeof federationFeatures)[number];

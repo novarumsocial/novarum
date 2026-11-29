@@ -257,20 +257,26 @@ describe('talking in a remote guild through the user API', () => {
     expect(list.body.messages.map((m: any) => m.content)).toEqual(['owner says']);
   });
 
-  test('listing a long history follows the host cursor through every page', async () => {
+  test('listing a long history asks the host for one page of the newest messages at a time', async () => {
     const { owner, channel, code } = await hostedGuild();
     const joiner = await signup('b');
     await acceptRemote(joiner, code);
     for (let i = 0; i < 130; i++) await send(owner, channel.id, `m${i}`);
-    const list = await call(
-      joiner,
-      'GET',
-      `/message/list?channelId=${encodeURIComponent(fedChannelId(hostA, channel.id))}&cursor=0&amount=50`
-    );
-    // B walks A's pages of 100 until nextCursor is null
-    expect(list.body.messages).toHaveLength(130);
-    expect(list.body.messages[0].content).toBe('m0');
-    expect(list.body.messages[129].content).toBe('m129');
+    const page = async (cursor: number) =>
+      (
+        await call(
+          joiner,
+          'GET',
+          `/message/list?channelId=${encodeURIComponent(fedChannelId(hostA, channel.id))}&cursor=${cursor}&amount=50`
+        )
+      ).body.messages.map((m: any) => m.content);
+    const range = (from: number, to: number) =>
+      Array.from({ length: to - from }, (_, i) => `m${from + i}`);
+
+    expect(await page(0)).toEqual(range(80, 130));
+    expect(await page(50)).toEqual(range(30, 80));
+    expect(await page(100)).toEqual(range(0, 30));
+    expect(await page(150)).toEqual([]);
   });
 
   test("presign goes to A, the upload lands in A's storage, and the attachment is claimed on send", async () => {
