@@ -392,15 +392,17 @@ impl Render for AppShell {
             )
             .child(panels.user_area.clone());
 
-        let in_voice_channel = current_channel.as_ref().is_some_and(|channel| {
-            channel.kind == ChannelType::Voice
-                && Voice::global(cx).read(cx).channel_id.as_deref() == Some(channel.id.as_str())
+        let in_call = current_channel.as_ref().filter(|channel| {
+            Voice::global(cx).read(cx).channel_id.as_deref() == Some(channel.id.as_str())
         });
         if shell.read(cx).call_fullscreen {
-            if in_voice_channel {
-                return panels.voice_area.clone().into_any_element();
+            match in_call.map(|channel| channel.kind) {
+                Some(ChannelType::Voice) => return panels.voice_area.clone().into_any_element(),
+                Some(ChannelType::Dm) => {
+                    return panels.chat_area.read(cx).call().into_any_element();
+                }
+                _ => ShellState::set_call_fullscreen(false, window, cx),
             }
-            ShellState::set_call_fullscreen(false, window, cx);
         }
 
         let main: AnyElement = match (&route, &current_channel) {

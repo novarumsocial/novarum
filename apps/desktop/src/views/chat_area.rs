@@ -143,6 +143,11 @@ pub struct ChatArea {
 }
 
 impl ChatArea {
+    /// the embedded DM call, so the shell can draw it alone in fullscreen
+    pub fn call(&self) -> Entity<VoiceArea> {
+        self.call.clone()
+    }
+
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| MessageInput::new(window, cx));
         let call = cx.new(|cx| VoiceArea::embedded(window, cx));
@@ -779,8 +784,8 @@ impl ChatArea {
             })
     }
 
-    /// The DM call (voice_area, embedded): above the messages, half of the pane, or over them
-    /// when expanded, like the web's `dmCallHeight` handling.
+    /// The DM call (voice_area, embedded): above the messages, or filling the pane in their
+    /// place when expanded, like the web's `callExpanded` handling.
     fn dm_call_slot(
         &self,
         channel: &Channel,
@@ -788,12 +793,16 @@ impl ChatArea {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let expanded = ShellState::global(cx).read(cx).call_expanded;
-        let height = if expanded { tw(60.0) } else { tw(30.0) };
         in_call
             .then(|| {
                 div()
-                    .flex_shrink_0()
-                    .h(height)
+                    .map(|slot| {
+                        if expanded {
+                            slot.flex_1()
+                        } else {
+                            slot.flex_shrink_0().h(tw(30.0))
+                        }
+                    })
                     .min_h(px(160.0))
                     .border_b_1()
                     .border_color(theme::tokens(cx).border)
@@ -1076,6 +1085,9 @@ impl Render for ChatArea {
         };
 
         let input = self.input.clone();
+        let call_expanded = in_call
+            && channel.kind == ChannelType::Dm
+            && ShellState::global(cx).read(cx).call_expanded;
         div()
             .flex()
             .flex_col()
@@ -1109,6 +1121,7 @@ impl Render for ChatArea {
             .children(self.dm_call_slot(&channel, in_call, cx))
             .child(
                 div()
+                    .when(call_expanded, |column| column.hidden())
                     .relative()
                     .flex()
                     .flex_col()

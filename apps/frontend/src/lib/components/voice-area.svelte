@@ -16,6 +16,8 @@
     Minimize2,
     TriangleAlert,
     MonitorOff,
+    ChevronDown,
+    ChevronUp,
   } from '@lucide/svelte';
   import { ConnectionState } from 'livekit-client';
   import { BitsConfig } from 'bits-ui';
@@ -329,7 +331,7 @@
     <BitsConfig
       defaultPortalTo={fullscreen && nativeFullscreen ? (stageElement ?? undefined) : undefined}
     >
-      {#if fullscreen}
+      {#if fullscreen && !embedded}
         <Tooltip.Root>
           <Tooltip.Trigger>
             {#snippet child({ props })}
@@ -524,21 +526,41 @@
           </Button>
         </div>
 
-        {#if onToggleExpand}
+        {#if embedded}
+          {@const cornerClass = cn(
+            controlClass,
+            'absolute bottom-5 z-10 text-muted-foreground transition-opacity duration-300 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 sm:bottom-6',
+            !showControls && 'pointer-events-none opacity-0'
+          )}
+          {#if onToggleExpand && !fullscreen}
+            <Button
+              variant="ghost"
+              size="icon"
+              class={cn(cornerClass, 'left-3 sm:left-4')}
+              onclick={onToggleExpand}
+              onpointerenter={() => (hoveringControls = true)}
+              onpointerleave={() => (hoveringControls = false)}
+              aria-label={expanded ? 'Show messages' : 'Expand call'}
+              title={expanded ? 'Show messages' : 'Expand call'}
+            >
+              {#if expanded}
+                <ChevronUp class="size-4" />
+              {:else}
+                <ChevronDown class="size-4" />
+              {/if}
+            </Button>
+          {/if}
           <Button
             variant="ghost"
             size="icon"
-            class={cn(
-              controlClass,
-              'absolute right-3 bottom-5 z-10 text-muted-foreground transition-opacity duration-300 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 sm:right-4 sm:bottom-6',
-              !showControls && 'pointer-events-none opacity-0'
-            )}
-            onclick={onToggleExpand}
+            class={cn(cornerClass, 'right-3 sm:right-4')}
+            onclick={toggleFullscreen}
             onpointerenter={() => (hoveringControls = true)}
             onpointerleave={() => (hoveringControls = false)}
-            aria-label={expanded ? 'Show messages' : 'Expand call'}
+            aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
           >
-            {#if expanded}
+            {#if fullscreen}
               <Minimize2 class="size-4" />
             {:else}
               <Maximize2 class="size-4" />

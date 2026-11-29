@@ -1069,7 +1069,7 @@ impl Render for VoiceArea {
             )
         };
 
-        let fullscreen = !self.embedded && ShellState::global(cx).read(cx).call_fullscreen;
+        let fullscreen = ShellState::global(cx).read(cx).call_fullscreen;
         if fullscreen && !self.focus.is_focused(window) {
             window.focus(&self.focus, cx);
         }
@@ -1297,7 +1297,7 @@ impl Render for VoiceArea {
                             this.hide_controls(cx);
                         }
                     }))
-                    .when(fullscreen, |stage| {
+                    .when(fullscreen && !self.embedded, |stage| {
                         stage.child(
                             div()
                                 .absolute()
@@ -1336,40 +1336,53 @@ impl Render for VoiceArea {
                                     .when(!show_controls, |controls| controls.invisible()),
                             )
                             .when(self.embedded, |stage| {
-                                stage.child(
-                                    div()
-                                        .id("call-expand")
-                                        .when(!show_controls, |button| button.invisible())
-                                        .absolute()
-                                        .right_4()
-                                        .bottom_5()
-                                        .flex()
-                                        .size_8()
-                                        .items_center()
-                                        .justify_center()
-                                        .cursor_pointer()
-                                        .text_color(t.muted_foreground)
-                                        .hover(|button| button.text_color(t.foreground))
-                                        .child(
-                                            icon(if expanded {
-                                                "minimize-2"
-                                            } else {
-                                                "maximize-2"
-                                            })
-                                            .size_4(),
+                                stage
+                                    .when(!fullscreen, |stage| {
+                                        stage.child(
+                                            div()
+                                                .id("call-expand")
+                                                .when(!show_controls, |button| button.invisible())
+                                                .absolute()
+                                                .left_4()
+                                                .bottom_5()
+                                                .flex()
+                                                .size_8()
+                                                .items_center()
+                                                .justify_center()
+                                                .cursor_pointer()
+                                                .text_color(t.muted_foreground)
+                                                .hover(|button| button.text_color(t.foreground))
+                                                .child(
+                                                    icon(if expanded {
+                                                        "chevron-up"
+                                                    } else {
+                                                        "chevron-down"
+                                                    })
+                                                    .size_4(),
+                                                )
+                                                .tooltip(move |window, cx| {
+                                                    gpui_kit::component::tooltip::Tooltip::new(
+                                                        if expanded {
+                                                            "Show messages"
+                                                        } else {
+                                                            "Expand call"
+                                                        },
+                                                    )
+                                                    .build(window, cx)
+                                                })
+                                                .on_click(|_, _, cx| {
+                                                    ShellState::toggle_call_expanded(cx)
+                                                }),
                                         )
-                                        .tooltip(move |window, cx| {
-                                            gpui_kit::component::tooltip::Tooltip::new(
-                                                if expanded {
-                                                    "Show messages"
-                                                } else {
-                                                    "Expand call"
-                                                },
-                                            )
-                                            .build(window, cx)
-                                        })
-                                        .on_click(|_, _, cx| ShellState::toggle_call_expanded(cx)),
-                                )
+                                    })
+                                    .child(
+                                        div()
+                                            .when(!show_controls, |button| button.invisible())
+                                            .absolute()
+                                            .right_4()
+                                            .bottom_5()
+                                            .child(fullscreen_button("call-fullscreen")),
+                                    )
                             })
                     }),
             )
