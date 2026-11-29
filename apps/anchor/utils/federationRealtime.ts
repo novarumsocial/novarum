@@ -349,22 +349,24 @@ const refusedCloseCode = 1008;
 
 // a bridge's own socket, or the shared one, opened with the signed headers in the query because
 // a WebSocket can't carry custom headers
-async function openSignedSocket(remote: { baseUrl: string }, path: string) {
+export async function openSignedSocket(remote: { baseUrl: string }, path: string) {
   const url = new URL(path, remote.baseUrl);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  const config = getConfig();
 
   const { headers } = await signFederationRequest({
     method: 'GET',
     path,
     host: url.host,
-    homeserver: getConfig().server.homeserver,
+    homeserver: config.server.homeserver,
     body: '',
   });
   for (const [key, value] of Object.entries(headers)) {
     url.searchParams.set(key, value);
   }
 
-  return new WebSocket(url);
+  // unlike fetch, Bun's WebSocket ignores HTTP(S)_PROXY, so the egress proxy has to be passed here
+  return new WebSocket(url, { proxy: config.network.proxy_url });
 }
 
 // An event from the host: map its ids to ours, check who it claims to be from, remember who is in
