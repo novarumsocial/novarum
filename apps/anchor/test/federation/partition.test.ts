@@ -89,11 +89,15 @@ describe('B paused', () => {
     expect(local.ms).toBeLessThan(1500);
     expect((await hanging).status).toBe(502);
 
-    // the guild list reports the shadow guild as down (the remote unread-mentions call times out, it still answers)
+    // the guild list never waits on the remote and reports the shadow guild as down
     const listed = await timed(() => call(aUser, 'GET', '/guilds/list'));
     expect(listed.value.status).toBe(200);
     expect(listed.value.body.guilds.find((g: any) => g.id === shadowGuild).down).toBe(true);
-    expect(listed.ms).toBeLessThan(14_000);
+    expect(listed.ms).toBeLessThan(1500);
+    // the remote unread-mentions call times out, the mentions still answer without that guild
+    const mentions = await timed(() => call(aUser, 'GET', '/guilds/federated-mentions'));
+    expect([mentions.value.status, mentions.value.body]).toEqual([200, { channels: [] }]);
+    expect(mentions.ms).toBeLessThan(14_000);
 
     await release('b');
     // a discovery that failed during the outage is cached for 30s, so recovery takes up to that long; the next call that

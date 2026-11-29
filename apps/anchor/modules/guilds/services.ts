@@ -304,33 +304,6 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
         role,
         channels: allChannels.filter((channel) => channel.guildId === guild.id),
       }));
-      const federatedChannelsByHomeserver = new Map<
-        string,
-        { id: string; cursor: { createdAt: string; id: string } | null }[]
-      >();
-
-      for (const { id, channels } of guildChannels) {
-        const federatedGuild = parseFederatedGuildId(id);
-        if (!federatedGuild) continue;
-
-        const remoteChannels = federatedChannelsByHomeserver.get(federatedGuild.homeserver) ?? [];
-        for (const channel of channels) {
-          const remoteChannel = parseFederatedChannelId(channel.id);
-          if (!remoteChannel || remoteChannel.homeserver !== federatedGuild.homeserver) continue;
-
-          const readState = readStateByChannel.get(channel.id);
-          remoteChannels.push({
-            id: remoteChannel.id,
-            cursor: readState
-              ? {
-                  createdAt: new Date(readState.lastReadCreatedAt).toISOString(),
-                  id: readState.lastReadMessageId,
-                }
-              : null,
-          });
-        }
-        federatedChannelsByHomeserver.set(federatedGuild.homeserver, remoteChannels);
-      }
 
       const missingReadStates = allChannels.flatMap((channel) => {
         const latestMessage = latestByChannel.get(channel.id);
@@ -346,27 +319,9 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
           : [];
       });
 
-      await Promise.all([
-        missingReadStates.length &&
-          db.insert(channelReadStates).values(missingReadStates).onConflictDoNothing(),
-        ...[...federatedChannelsByHomeserver].map(async ([homeserver, channels]) => {
-          const result = await postSignedFederationJson(homeserver, '/federation/unread-mentions', {
-            user: federationUserPayload(session),
-            channels,
-          }).catch(() => null);
-          if (!result?.response.ok) return;
-
-          const response = unreadMentionsResponseSchema.safeParse(result.data);
-          if (!response.success) return;
-
-          for (const channel of response.data.channels) {
-            unreadPingsByChannel.set(
-              makeFederatedChannelId(homeserver, channel.id),
-              channel.mention
-            );
-          }
-        }),
-      ]);
+      if (missingReadStates.length) {
+        await db.insert(channelReadStates).values(missingReadStates).onConflictDoNothing();
+      }
 
       const guilds = guildChannels.map(({ id, guild, role, channels }) => {
         if (server && parseFederatedGuildId(id)) {
@@ -415,6 +370,77 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
     {
       response: {
         200: guildListResponseSchema,
+        401: genericResponseErrorSchema,
+      },
+    }
+  )
+  // unread mentions in federated guilds live on their hosts. They come apart from /list so a slow or
+  // down homeserver doesn't hold up the whole guild list.
+  .get(
+    '/federated-mentions',
+    async ({ session }) => {
+      const memberships = await db.query.guildMembers.findMany({
+        where: { userId: session.userId },
+      });
+      const guildIds = memberships
+        .map(({ guildId }) => guildId)
+        .filter((id) => parseFederatedGuildId(id));
+      const [guildChannels, readStates] = await Promise.all([
+        db.query.channels.findMany({ where: { guildId: { in: guildIds } } }),
+        db.query.channelReadStates.findMany({ where: { userId: session.userId } }),
+      ]);
+      const readStateByChannel = new Map(readStates.map((state) => [state.channelId, state]));
+      const channelsByHomeserver = new Map<
+        string,
+        { id: string; cursor: { createdAt: string; id: string } | null }[]
+      >();
+
+      for (const channel of guildChannels) {
+        const remoteChannel = parseFederatedChannelId(channel.id);
+        // the channel has to live on the same homeserver as its guild
+        if (
+          !remoteChannel ||
+          remoteChannel.homeserver !== parseFederatedGuildId(channel.guildId!)?.homeserver
+        ) {
+          continue;
+        }
+        const readState = readStateByChannel.get(channel.id);
+        const remoteChannels = channelsByHomeserver.get(remoteChannel.homeserver) ?? [];
+        remoteChannels.push({
+          id: remoteChannel.id,
+          cursor: readState
+            ? {
+                createdAt: new Date(readState.lastReadCreatedAt).toISOString(),
+                id: readState.lastReadMessageId,
+              }
+            : null,
+        });
+        channelsByHomeserver.set(remoteChannel.homeserver, remoteChannels);
+      }
+
+      const mentions = await Promise.all(
+        [...channelsByHomeserver].map(async ([homeserver, channels]) => {
+          const result = await postSignedFederationJson(homeserver, '/federation/unread-mentions', {
+            user: federationUserPayload(session),
+            channels,
+          }).catch(() => null);
+          const response = result?.response.ok
+            ? unreadMentionsResponseSchema.safeParse(result.data)
+            : null;
+          if (!response?.success) return [];
+
+          return response.data.channels.map((channel) => ({
+            id: makeFederatedChannelId(homeserver, channel.id),
+            mention: channel.mention,
+          }));
+        })
+      );
+
+      return { channels: mentions.flat() };
+    },
+    {
+      response: {
+        200: unreadMentionsResponseSchema,
         401: genericResponseErrorSchema,
       },
     }

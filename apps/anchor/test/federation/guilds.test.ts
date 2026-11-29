@@ -387,22 +387,29 @@ describe('talking in a remote guild through the user API', () => {
     rt.close();
   });
 
-  test('unread mentions of the remote guild show up in /guilds/list on B', async () => {
+  test('unread mentions of the remote guild show up in /guilds/federated-mentions on B', async () => {
     const { owner, channel, code } = await hostedGuild();
     const joiner = await signup('b');
     await acceptRemote(joiner, code);
+    const shadowChannel = fedChannelId(hostA, channel.id);
     const mentionText = `hey @${joiner.user.username}:${anchors.b.homeserver} look`;
     await send(owner, channel.id, mentionText);
-    const list = await eventually(
+    await eventually(
       async () => {
-        const l = await call(joiner, 'GET', '/guilds/list');
-        const g = l.body.guilds.find((x: any) =>
-          x.channels.some((c: any) => c.id === fedChannelId(hostA, channel.id))
-        );
-        return g?.channels[0].mention === 1 ? g : null;
+        const { body } = await call(joiner, 'GET', '/guilds/federated-mentions');
+        return body.channels.some((c: any) => c.id === shadowChannel && c.mention === 1);
       },
       { message: 'mention counted on B' }
     );
-    expect(list.channels[0]).toMatchObject({ unread: false, mention: 1 });
+    // the guild list itself doesn't ask the host
+    const list = (await call(joiner, 'GET', '/guilds/list')).body.guilds.find((g: any) =>
+      g.channels.some((c: any) => c.id === shadowChannel)
+    );
+    expect(list.channels[0]).toMatchObject({ unread: false, mention: 0 });
+    // another user's mentions are not theirs to see
+    const stranger = await signup('b');
+    expect((await call(stranger, 'GET', '/guilds/federated-mentions')).body).toEqual({
+      channels: [],
+    });
   });
 });
