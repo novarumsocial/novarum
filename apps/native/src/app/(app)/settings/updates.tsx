@@ -44,7 +44,10 @@ export default function Updates() {
       <SettingsGroup title="Running">
         <InfoRow label="Channel" value={channel} />
         <InfoRow label="Bundle" value={hotUpdater.getBundleId()} />
-        <InfoRow label="Native build" value={hotUpdater.getFingerprintHash()?.slice(0, 12) ?? '-'} />
+        <InfoRow
+          label="Native build"
+          value={hotUpdater.getFingerprintHash()?.slice(0, 12) ?? '-'}
+        />
       </SettingsGroup>
       <Button
         variant="outline"
@@ -68,7 +71,9 @@ export default function Updates() {
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="go"
-            onSubmitEditing={() => branch && run('switch', () => checkForUpdates(branchChannel(branch)))}
+            onSubmitEditing={() =>
+              branch && run('switch', () => checkForUpdates(branchChannel(branch)))
+            }
           />
           <Button
             disabled={!branchChannel(branch) || busy !== null}

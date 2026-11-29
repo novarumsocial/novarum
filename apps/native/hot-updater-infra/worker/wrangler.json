@@ -3,9 +3,7 @@
   "name": "novarum-hot-updater",
   "main": "./dist/index.js",
   "compatibility_date": "2026-08-13",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
+  "compatibility_flags": ["nodejs_compat"],
   "cache": {
     "enabled": true
   },

@@ -231,8 +231,5 @@
 
 <NewDmDialog bind:open={newDmOpen} />
 {#if settingsGroup}
-  <GroupSettingsDialog
-    bind:open={() => true, () => (settingsGroup = null)}
-    group={settingsGroup}
-  />
+  <GroupSettingsDialog bind:open={() => true, () => (settingsGroup = null)} group={settingsGroup} />
 {/if}
