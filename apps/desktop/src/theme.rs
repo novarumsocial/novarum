@@ -155,6 +155,8 @@ pub fn apply(dark: bool, rounded: bool, cx: &mut App) {
         c.background = t.background;
         c.foreground = t.foreground;
         c.border = t.border;
+        // dialog-overlay's `bg-background/60`; gpui can't do its `backdrop-blur-xs`
+        c.overlay = t.background.opacity(0.6);
         c.input = t.input;
         c.ring = t.ring;
         c.primary = t.primary;
