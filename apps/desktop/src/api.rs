@@ -121,7 +121,7 @@ pub fn save_cookies() {
     let mut bytes = Vec::new();
     // the session cookie has no expiry of its own on some servers; keep it like a browser profile would
     if cookie_store::serde::json::save_incl_expired_and_nonpersistent(&store, &mut bytes).is_ok() {
-        let _ = fs::write(cookie_path(), bytes);
+        storage::write_atomic(cookie_path(), &bytes);
     }
 }
 

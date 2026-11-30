@@ -16,6 +16,15 @@ pub fn data_dir() -> PathBuf {
     dir
 }
 
+/// Writes `bytes` to a temporary file and moves it over `path`, so a crash or kill mid-write
+/// leaves the old file instead of a truncated one (an empty cookie jar signs you out).
+pub fn write_atomic(path: PathBuf, bytes: &[u8]) {
+    let partial = path.with_extension("partial");
+    if fs::write(&partial, bytes).is_ok() {
+        let _ = fs::rename(partial, path);
+    }
+}
+
 fn path() -> PathBuf {
     data_dir().join("storage.json")
 }
@@ -40,17 +49,17 @@ pub fn set<T: Serialize>(key: &str, value: &T) {
         key.into(),
         serde_json::to_value(value).unwrap_or(Value::Null),
     );
-    let _ = fs::write(
+    write_atomic(
         path(),
-        serde_json::to_vec_pretty(&*store).unwrap_or_default(),
+        &serde_json::to_vec_pretty(&*store).unwrap_or_default(),
     );
 }
 
 pub fn remove(key: &str) {
     let mut store = STORE.lock().unwrap();
     store.remove(key);
-    let _ = fs::write(
+    write_atomic(
         path(),
-        serde_json::to_vec_pretty(&*store).unwrap_or_default(),
+        &serde_json::to_vec_pretty(&*store).unwrap_or_default(),
     );
 }
