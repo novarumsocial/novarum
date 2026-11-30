@@ -343,7 +343,8 @@ impl Voice {
     }
 
     pub fn leave(&mut self, cx: &mut Context<Self>) -> Task<()> {
-        self.channel_id = None;
+        // like the web's `if (!room) return`: leaving when not in a call (switching accounts) is silent
+        let in_call = self.channel_id.take().is_some();
         self.connection_state = ConnectionState::Disconnected;
         self.self_camera = false;
         self.self_screen_share = false;
@@ -352,8 +353,10 @@ impl Voice {
         self.handles.clear();
         self.local_identity = None;
         let _ = self.commands.unbounded_send(VoiceCommand::Leave);
-        Realtime::global(cx).update(cx, |realtime, _| realtime.leave_voice());
-        sounds::play("leave", 1.0);
+        if in_call {
+            Realtime::global(cx).update(cx, |realtime, _| realtime.leave_voice());
+            sounds::play("leave", 1.0);
+        }
         cx.notify();
         Task::ready(())
     }
