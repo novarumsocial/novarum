@@ -308,6 +308,17 @@ struct GuildList {
 }
 
 #[derive(Deserialize)]
+struct FederatedMention {
+    id: String,
+    mention: u32,
+}
+
+#[derive(Deserialize)]
+struct FederatedMentions {
+    channels: Vec<FederatedMention>,
+}
+
+#[derive(Deserialize)]
 struct MessageList {
     messages: Vec<MessageData>,
 }
@@ -1480,6 +1491,8 @@ impl Chat {
 
     fn load_guilds(&mut self, cx: &mut Context<Self>) -> Task<()> {
         let list = runtime::io(api::get::<GuildList>("/guilds/list"));
+        // asked alongside the list but never waited on: they come from the federated guilds' hosts
+        let mentions = runtime::io(api::get::<FederatedMentions>("/guilds/federated-mentions"));
         cx.spawn(async move |this, cx| {
             let Ok(list) = list.await else {
                 return;
@@ -1500,6 +1513,26 @@ impl Chat {
                         chat.add_channel(&channel, Some(read), cx);
                     }
                 }
+                cx.spawn(async move |this, cx| {
+                    let Ok(FederatedMentions { channels }) = mentions.await else {
+                        return;
+                    };
+                    let _ = this.update(cx, |chat, cx| {
+                        for FederatedMention { id, mention } in channels {
+                            let unread = chat
+                                .channels_by_server
+                                .values()
+                                .flatten()
+                                .flat_map(|category| &category.channels)
+                                .find(|channel| channel.id == id)
+                                .map(|channel| channel.unread || mention > 0);
+                            if let Some(unread) = unread {
+                                chat.set_channel_unread(&id, unread, None, Some(mention), cx);
+                            }
+                        }
+                    });
+                })
+                .detach();
             });
         })
     }
