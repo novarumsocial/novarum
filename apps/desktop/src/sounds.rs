@@ -64,4 +64,12 @@ mod tests {
             );
         }
     }
+
+    /// Opening the output on PipeWire loads ALSA's PipeWire plugin, whose `pw_*` calls land on
+    /// screen_audio's exported forwarders; they used to call themselves until the stack overflowed.
+    #[test]
+    fn playing_a_sound_does_not_crash() {
+        super::play("join", 0.0);
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
 }

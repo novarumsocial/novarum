@@ -184,14 +184,16 @@ mod capture {
         fn webrtc_initialize_pipewire(module: *mut c_void);
     }
 
+    const RTLD_NOW: c_int = 0x2;
+    const RTLD_GLOBAL: c_int = 0x100;
+
     /// libwebrtc links in its own `pw_*` stubs for its screen capturer, and they shadow libpipewire's
     /// symbols for us too. The few it lacks are forwarded below, so the binary never links
-    /// libpipewire and still starts on systems without it. Both point nowhere until the library is
-    /// loaded here, before touching any PipeWire API.
+    /// libpipewire and still starts on systems without it. webrtc's stubs point nowhere until the
+    /// library is loaded here, before touching any PipeWire API.
     fn load_pipewire() -> bool {
-        const RTLD_NOW_GLOBAL: c_int = 0x2 | 0x100;
         unsafe {
-            let module = dlopen(c"libpipewire-0.3.so.0".as_ptr(), RTLD_NOW_GLOBAL);
+            let module = dlopen(c"libpipewire-0.3.so.0".as_ptr(), RTLD_NOW | RTLD_GLOBAL);
             if module.is_null() {
                 return false;
             }
@@ -203,8 +205,17 @@ mod capture {
         }
     }
 
+    /// The forwarders are exported, so libraries that link libpipewire call them too (ALSA's
+    /// PipeWire plugin does as soon as a sound plays), possibly before `load_pipewire`. The lookup
+    /// goes through a handle to the library, which never finds the forwarders themselves:
+    /// `dlsym(NULL)` would, and they'd call themselves until the stack overflowed.
     fn pipewire_symbol(name: &CStr) -> *mut c_void {
-        unsafe { dlsym(LIBPIPEWIRE.load(Ordering::Relaxed), name.as_ptr()) }
+        let mut module = LIBPIPEWIRE.load(Ordering::Relaxed);
+        if module.is_null() {
+            module = unsafe { dlopen(c"libpipewire-0.3.so.0".as_ptr(), RTLD_NOW) };
+            LIBPIPEWIRE.store(module, Ordering::Relaxed);
+        }
+        unsafe { dlsym(module, name.as_ptr()) }
     }
 
     macro_rules! forward_to_pipewire {
