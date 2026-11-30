@@ -124,3 +124,6 @@ gpui-kit-assets = { git = "https://github.com/novarumsocial/gpui-kit", rev = "ef
 gpui-base = { git = "https://github.com/novarumsocial/gpui-kit", rev = "ef8553d4bc6392008a798e2653d163b537efeafe" }
 gpui-component = { git = "https://github.com/novarumsocial/gpui-kit", rev = "ef8553d4bc6392008a798e2653d163b537efeafe" }
 gpui-component-macros = { git = "https://github.com/novarumsocial/gpui-kit", rev = "ef8553d4bc6392008a798e2653d163b537efeafe" }
+# gpui's wgpu renderer, patched to skip the GL backend's ~50ms EGL setup when Vulkan works
+# (search for `novarum:`)
+gpui-pre-wgpu = { path = "patches/gpui-pre-wgpu" }
