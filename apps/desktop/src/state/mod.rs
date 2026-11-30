@@ -68,24 +68,25 @@ pub fn boot(cx: &mut App) -> Shared<Task<bool>> {
     if let Some(task) = cx.try_global::<BootTask>() {
         return task.0.clone();
     }
-    // started here rather than in the task, so the requests go out before the window opens.
-    // the session check runs against the cached base url while discovery refreshes it; if
-    // discovery moved the server, the check runs again against the new one. the lists load
-    // meanwhile, and are dropped if nobody turns out to be signed in
+    // started here rather than in the task, so the requests go out before the window opens
+    // (`main` already sent most of them). the session check runs against the cached base url
+    // while discovery refreshes it; only a failed check waits for discovery, and runs again if
+    // it moved the server. the lists load meanwhile, and are dropped if nobody is signed in
     let base_url = crate::api::base_url();
     let refresh = session::Session::refresh(cx);
     let lists = load_lists(cx);
+    crate::api::drop_prefetched();
     let info = crate::runtime::io(crate::api::refresh_info());
     let task = cx
         .spawn(async move |cx| {
-            let (user, _) = futures::join!(refresh, info);
-            let (user, lists) = match user {
-                None if crate::api::base_url() != base_url => {
-                    let user = cx.update(session::Session::refresh).await;
-                    (user, cx.update(load_lists))
+            let (mut user, mut lists) = (refresh.await, lists);
+            if user.is_none() {
+                info.await;
+                if crate::api::base_url() != base_url {
+                    user = cx.update(session::Session::refresh).await;
+                    lists = cx.update(load_lists);
                 }
-                user => (user, lists),
-            };
+            }
             if user.is_none() {
                 return false;
             }

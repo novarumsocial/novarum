@@ -58,6 +58,17 @@ fn main() {
     if !desktop::claim_single_instance() {
         return;
     }
+    // state::boot's requests, sent before gpui spends its first tens of milliseconds coming up
+    if !desktop::launch_hidden() {
+        api::prefetch(&[
+            "/auth/me",
+            "/guilds/list",
+            "/guilds/federated-mentions",
+            "/dm",
+            "/friends",
+            "/notifications/settings",
+        ]);
+    }
     // closing the main window hides Novarum to the tray; it quits from the tray or the dock
     let app = gpui_kit::application()
         .with_assets(assets::Assets)

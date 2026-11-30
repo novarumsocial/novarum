@@ -2,9 +2,10 @@
 // is `api::post(&format!("/a/b/{id}/c"), &body)` here. The session cookie lives in a persisted jar,
 // standing in for the browser's `credentials: 'include'`.
 use std::{
+    collections::HashMap,
     fs,
     io::BufReader,
-    sync::{Arc, LazyLock, RwLock},
+    sync::{Arc, LazyLock, Mutex, RwLock},
 };
 
 use reqwest::{Method, StatusCode};
@@ -289,6 +290,24 @@ fn decode<T: DeserializeOwned>(value: Value) -> ApiResult<T> {
     })
 }
 
+/// GETs sent from `main` before gpui is up, each handed to the first `get` of its path.
+static PREFETCHED: LazyLock<Mutex<HashMap<String, tokio::task::JoinHandle<ApiResult<Value>>>>> =
+    LazyLock::new(Default::default);
+
+pub fn prefetch(paths: &[&str]) {
+    let mut prefetched = PREFETCHED.lock().unwrap();
+    for path in paths {
+        let url = format!("{}{path}", base_url());
+        let response = runtime::handle().spawn(async move { send(HTTP.get(&url)).await });
+        prefetched.insert(path.to_string(), response);
+    }
+}
+
+/// Whatever nobody picked up would be stale by the time someone asks again.
+pub fn drop_prefetched() {
+    PREFETCHED.lock().unwrap().clear();
+}
+
 /// A JSON request to Anchor. `path` starts with `/`; `query` is appended for GETs.
 pub async fn request<T: DeserializeOwned + Send + 'static>(
     method: Method,
@@ -307,8 +326,19 @@ pub async fn request<T: DeserializeOwned + Send + 'static>(
     .await
 }
 
-pub async fn get<T: DeserializeOwned + Send + 'static>(path: impl Into<String>) -> ApiResult<T> {
-    request(Method::GET, path, vec![], None).await
+/// Not an `async fn`: a prefetched response is claimed by the call itself, so a
+/// `drop_prefetched` right after can't race it.
+pub fn get<T: DeserializeOwned + Send + 'static>(
+    path: impl Into<String>,
+) -> impl Future<Output = ApiResult<T>> {
+    let path = path.into();
+    let prefetched = PREFETCHED.lock().unwrap().remove(&path);
+    async move {
+        match prefetched {
+            Some(response) => decode(response.await.expect("io task panicked")?),
+            None => request(Method::GET, path, vec![], None).await,
+        }
+    }
 }
 
 pub async fn get_query<T: DeserializeOwned + Send + 'static>(
