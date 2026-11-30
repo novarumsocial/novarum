@@ -963,8 +963,9 @@ class ChatState {
     return result.data;
   }
 
-  async loadInitialData() {
-    await Promise.all([this.loadGuilds(), dms.load()]);
+  // `signedIn` settles once the session is known, so the lists load alongside it instead of after
+  async loadInitialData(signedIn?: Promise<unknown>) {
+    await Promise.all([this.loadGuilds(signedIn), dms.load(signedIn)]);
     await this.selectInitialChannel();
     await this.loadCurrentChannel();
   }
@@ -974,8 +975,9 @@ class ChatState {
     await this.loadCurrentChannel();
   }
 
-  private async loadGuilds() {
-    const result = await anchor.client.guilds.list.get();
+  // guilds are matched against the session user, so the result waits for it
+  private async loadGuilds(signedIn?: Promise<unknown>) {
+    const [result] = await Promise.all([anchor.client.guilds.list.get(), signedIn]);
 
     if (result.error || !result.data) return;
 

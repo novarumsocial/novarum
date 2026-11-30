@@ -146,13 +146,14 @@ class DmsState {
     );
   }
 
-  async load() {
+  async load(signedIn?: Promise<unknown>) {
     this.loading = true;
     this.error = null;
 
     const generation = ++this.#generation;
     try {
-      const result = await anchor.client.dm.get();
+      // previews are matched against the session user, so the result waits for it
+      const [result] = await Promise.all([anchor.client.dm.get(), signedIn]);
       if (generation !== this.#generation) return;
       if (result.error || !result.data) {
         this.error = 'Could not load your direct messages.';

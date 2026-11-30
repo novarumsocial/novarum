@@ -400,7 +400,8 @@ type ChatState = {
   ) => Promise<Channel | undefined>;
   createGuildInvite: (guildId: string) => Promise<unknown>;
   getGuildInvite: (inviteCode: string) => Promise<unknown>;
-  loadInitialData: () => Promise<void>;
+  // `signedIn` settles once the session is known, so the lists load alongside it instead of after
+  loadInitialData: (signedIn?: Promise<unknown>) => Promise<void>;
   recoverRealtimeState: () => Promise<void>;
   reorderGuilds: (guilds: string[]) => Promise<void>;
   reorderChannels: (guildId: string, channelIds: string[]) => void;
@@ -536,9 +537,10 @@ export const useChat = create<ChatState>((set, get) => {
       ? get().channelsByServer[serverId]?.[0]?.channels.filter((c) => c.type === 'TEXT')[0]
       : null;
 
-  const loadGuilds = async () => {
+  // guilds are matched against the session user, so the result waits for it
+  const loadGuilds = async (signedIn?: Promise<unknown>) => {
     const count = resetCount;
-    const result = await anchor().client.guilds.list.get();
+    const [result] = await Promise.all([anchor().client.guilds.list.get(), signedIn]);
 
     if (result.error || !result.data || count !== resetCount) return;
 
@@ -1191,8 +1193,8 @@ export const useChat = create<ChatState>((set, get) => {
       return result.data;
     },
 
-    async loadInitialData() {
-      await Promise.all([loadGuilds(), dms().load()]);
+    async loadInitialData(signedIn) {
+      await Promise.all([loadGuilds(signedIn), dms().load(signedIn)]);
       await selectInitialChannel();
       await loadCurrentChannel();
     },
