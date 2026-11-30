@@ -110,7 +110,7 @@ type DmsState = {
   setOutgoingCall: (channelId: string | null) => void;
   get: (channelId: string) => DmEntry | null;
   withUser: (userId: string) => DmEntry | null;
-  load: () => Promise<void>;
+  load: (signedIn?: Promise<unknown>) => Promise<void>;
   open: (userId: string) => Promise<string | null>;
   close: (channelId: string) => Promise<void>;
   createGroup: (userIds: string[], name?: string) => Promise<{ id: string } | { error: string }>;
@@ -186,12 +186,13 @@ export const useDms = create<DmsState>((set, get) => {
         (dm) => dm.type === 'DM' && dm.participants.some((user) => user.userId === userId)
       ) ?? null,
 
-    async load() {
+    async load(signedIn) {
       set({ loading: true, error: null });
 
       const current = ++generation;
       try {
-        const result = await anchor().client.dm.get();
+        // previews are matched against the session user, so the result waits for it
+        const [result] = await Promise.all([anchor().client.dm.get(), signedIn]);
         if (current !== generation) return;
         if (result.error || !result.data) {
           set({ error: 'Could not load your direct messages.' });

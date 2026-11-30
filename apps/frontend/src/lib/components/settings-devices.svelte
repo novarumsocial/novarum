@@ -134,7 +134,9 @@
           <p class="flex items-center gap-2 text-sm font-medium">
             <span class="truncate" title={device.host}>{device.host}</span>
             {#if device.current}
-              <span class="shrink-0 bg-primary/30 px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+              <span
+                class="shrink-0 bg-primary/30 px-1.5 py-0.5 text-[11px] font-medium text-foreground"
+              >
                 This device
               </span>
             {/if}

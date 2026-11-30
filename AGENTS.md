@@ -37,6 +37,7 @@
 - Packaging is cargo-packager (`[package.metadata.packager]` in `Cargo.toml`), built and signed in `.github/workflows/desktop-development-release.yml`; the updater (`src/updater.rs`) verifies releases against the public key there.
 
 ## Other apps
+
 - `apps/electron` (the previous desktop shell around the frontend), `apps/mobile` (Capacitor wrapper), `apps/native` (Expo/React Native rewrite, see `NATIVE_APP_PLAN.md`), `apps/landing` (Astro), and `worker` (Cloudflare Worker).
 
 ## Formatting

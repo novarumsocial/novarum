@@ -128,6 +128,12 @@ const guildRoutes: Route[] = [
     expected: [401, 200, 200, 200],
   },
   {
+    key: 'GET /guilds/federated-mentions',
+    method: 'GET',
+    path: () => '/guilds/federated-mentions',
+    expected: [401, 200, 200, 200],
+  },
+  {
     key: 'GET /guilds/avatar/{id}',
     method: 'GET',
     path: (fx) => `/guilds/avatar/${fx.guild.id}`,

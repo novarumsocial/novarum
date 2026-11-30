@@ -86,7 +86,11 @@ export class ZoomPan {
       if (this.#pointers.size === 2) {
         const distance = pinchDistance();
         const [a, b] = [...this.#pointers.values()];
-        this.zoomAt((a!.x + b!.x) / 2, (a!.y + b!.y) / 2, (this.scale * distance) / this.#pinchDistance);
+        this.zoomAt(
+          (a!.x + b!.x) / 2,
+          (a!.y + b!.y) / 2,
+          (this.scale * distance) / this.#pinchDistance
+        );
         this.#pinchDistance = distance;
         this.moved = true;
       } else if (this.zoomed && (event.pointerType !== 'mouse' || event.buttons === 1)) {

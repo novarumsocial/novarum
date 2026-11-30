@@ -7,9 +7,7 @@
   "infrastructureGeneration": 1,
   "clientAuth": {
     "plugin": "apiKeys",
-    "varyHeaders": [
-      "x-api-key"
-    ],
+    "varyHeaders": ["x-api-key"],
     "credential": {
       "label": "API key",
       "header": "x-api-key",
@@ -36,9 +34,7 @@
     "d1DatabaseName": null,
     "bucketName": null
   },
-  "upgradeRequirements": [
-    "1.0.0"
-  ],
+  "upgradeRequirements": ["1.0.0"],
   "operation": "setup",
   "build": "expo",
   "files": {

@@ -346,6 +346,25 @@ export const messageRoutes = new Elysia()
       if (!limit.success) return status(400, { error: 'Invalid message page limit' });
       const cursor = messageCursorSchema.safeParse(payload.cursor);
       if (!cursor.success) return status(400, { error: 'Invalid message cursor' });
+      const offset = z.number().int().min(0).optional().safeParse(payload.offset);
+      if (!offset.success) return status(400, { error: 'Invalid message offset' });
+
+      // newest first, skipping `offset`, like the local /message/list
+      if (offset.data !== undefined) {
+        const latest = await db.query.messages.findMany({
+          where: { channelId: params.id },
+          with: { author: true, attachments: true },
+          orderBy: { createdAt: 'desc', id: 'desc' },
+          limit: limit.data,
+          offset: offset.data,
+        });
+        return {
+          messages: latest
+            .reverse()
+            .map((message) => federatedMessageResponse(message, access.channel, message.author)),
+          nextCursor: null,
+        };
+      }
 
       // one more than asked for tells us whether there is a next page
       const found = await db.query.messages.findMany({

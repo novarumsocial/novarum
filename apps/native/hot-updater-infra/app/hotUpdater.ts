@@ -1,6 +1,6 @@
-import { d1Database, r2Storage } from "@hot-updater/cloudflare";
-import { createHotUpdater } from "@hot-updater/server";
-import { apiKeys, insights, remoteConfig } from "@hot-updater/server/plugins";
+import { d1Database, r2Storage } from '@hot-updater/cloudflare';
+import { createHotUpdater } from '@hot-updater/server';
+import { apiKeys, insights, remoteConfig } from '@hot-updater/server/plugins';
 
 /**
  * The deployed server's database, storage, and plugins, on which

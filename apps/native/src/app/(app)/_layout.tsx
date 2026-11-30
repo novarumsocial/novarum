@@ -41,16 +41,19 @@ export default function AppLayout() {
     pushSynced.current = false;
 
     async function boot() {
-      if (!(await session().refresh())) {
+      // everything starts at once: waiting for the session first cost a whole round trip on every launch
+      const signedIn = session().refresh();
+      const loading = Promise.all([
+        chat().loadInitialData(signedIn),
+        friends().load(),
+        notificationSettings().load(),
+      ]);
+      if (!(await signedIn)) {
         if (!cancelled) router.replace('/login');
         return;
       }
 
-      await Promise.all([
-        chat().loadInitialData(),
-        friends().load(),
-        notificationSettings().load(),
-      ]);
+      await loading;
       if (cancelled) return;
       setBootFinished(true);
       await new Promise((resolve) => setTimeout(resolve, 100));

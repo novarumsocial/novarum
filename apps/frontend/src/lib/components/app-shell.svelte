@@ -141,15 +141,21 @@
   });
 
   async function boot() {
-    const user = await session.refresh();
+    // everything starts at once: waiting for the session first cost a whole round trip on every load
+    const signedIn = session.refresh();
+    const loading = Promise.all([
+      chat.loadInitialData(signedIn),
+      friends.load(),
+      notificationSettings.load(),
+    ]);
 
-    if (!user) {
+    if (!(await signedIn)) {
       await goto('/login');
       window.electron?.appReady();
       return;
     }
 
-    await Promise.all([chat.loadInitialData(), friends.load(), notificationSettings.load()]);
+    await loading;
     bootFinished = true;
     await new Promise((resolve) => setTimeout(resolve, 100));
     booting = false;

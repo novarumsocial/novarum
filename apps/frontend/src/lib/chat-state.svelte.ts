@@ -963,8 +963,9 @@ class ChatState {
     return result.data;
   }
 
-  async loadInitialData() {
-    await Promise.all([this.loadGuilds(), dms.load()]);
+  // `signedIn` settles once the session is known, so the lists load alongside it instead of after
+  async loadInitialData(signedIn?: Promise<unknown>) {
+    await Promise.all([this.loadGuilds(signedIn), dms.load(signedIn)]);
     await this.selectInitialChannel();
     await this.loadCurrentChannel();
   }
@@ -974,8 +975,9 @@ class ChatState {
     await this.loadCurrentChannel();
   }
 
-  private async loadGuilds() {
-    const result = await anchor.client.guilds.list.get();
+  // guilds are matched against the session user, so the result waits for it
+  private async loadGuilds(signedIn?: Promise<unknown>) {
+    const [result] = await Promise.all([anchor.client.guilds.list.get(), signedIn]);
 
     if (result.error || !result.data) return;
 
@@ -985,6 +987,22 @@ class ChatState {
       for (const channel of guild.channels) {
         this.addChannel(channel);
       }
+    }
+
+    void this.loadFederatedMentions();
+  }
+
+  // federated guilds' mention counts come from their hosts, after the list so a slow host can't hold it up
+  private async loadFederatedMentions() {
+    const result = await anchor.client.guilds['federated-mentions'].get();
+    if (result.error || !result.data) return;
+
+    for (const { id, mention } of result.data.channels) {
+      const channel = Object.values(this.channelsByServer)
+        .flat()
+        .flatMap((category) => category.channels)
+        .find((c) => c.id === id);
+      if (channel) this.setChannelUnread(id, channel.unread || mention > 0, undefined, mention);
     }
   }
 
