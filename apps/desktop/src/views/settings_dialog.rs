@@ -3,6 +3,7 @@ use std::{io::Cursor, rc::Rc, sync::Arc, time::Duration};
 
 use gpui_kit::component::{
     ActiveTheme, IndexPath, WindowExt,
+    dialog::DialogEntrance,
     input::{Input, InputEvent, InputState, Textarea, TextareaState},
     popover::Popover,
     radio::Radio,
@@ -2594,6 +2595,8 @@ pub fn watch<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Subscripti
                     dialog
                         .w(px(896.0))
                         .p_0()
+                        .centered()
+                        .entrance(DialogEntrance::FadeSlide)
                         .child(view.clone())
                         .on_close(|_, _, cx| {
                             cx.set_global(Shown(false));
