@@ -1,12 +1,9 @@
-// Startup: production bundles drop unused exports (e.g. the ~1600 lucide icons we don't use) and only run a
-// module when it's first used. Tree shaking is what makes inlineRequires safe (it keeps side-effect order).
-process.env.EXPO_UNSTABLE_METRO_OPTIMIZE_GRAPH ??= '1';
-process.env.EXPO_UNSTABLE_TREE_SHAKING ??= '1';
-
 const { getDefaultConfig } = require('expo/metro-config');
 const { withNativeWind } = require('nativewind/metro');
 
 const config = getDefaultConfig(__dirname);
+// Startup: modules only run when first used. No Expo tree shaking: it empties NativeWind's compiled
+// global.css (injectData({})), so release builds render with no styles at all.
 const getTransformOptions = config.transformer.getTransformOptions;
 config.transformer.getTransformOptions = async (...args) => {
   const options = await getTransformOptions(...args);
