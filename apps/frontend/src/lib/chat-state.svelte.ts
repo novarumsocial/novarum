@@ -986,6 +986,22 @@ class ChatState {
         this.addChannel(channel);
       }
     }
+
+    void this.loadFederatedMentions();
+  }
+
+  // federated guilds' mention counts come from their hosts, after the list so a slow host can't hold it up
+  private async loadFederatedMentions() {
+    const result = await anchor.client.guilds['federated-mentions'].get();
+    if (result.error || !result.data) return;
+
+    for (const { id, mention } of result.data.channels) {
+      const channel = Object.values(this.channelsByServer)
+        .flat()
+        .flatMap((category) => category.channels)
+        .find((c) => c.id === id);
+      if (channel) this.setChannelUnread(id, channel.unread || mention > 0, undefined, mention);
+    }
   }
 
   private async loadCurrentChannel() {

@@ -75,13 +75,28 @@ export function normalizeFederationHomeserver(homeserver: unknown) {
 export async function discoverRemoteAnchor(homeserver: string, options?: { refresh?: boolean }) {
   const clean = normalizeFederationHomeserver(homeserver);
   const cached = discoveryCache.get(clean);
-  if (!options?.refresh && cached && cached.expiresAt > Date.now()) {
-    if (cached.value) return cached.value;
-    if (cached.promise) return cached.promise;
+  if (!options?.refresh && cached) {
+    const fresh = cached.expiresAt > Date.now();
+    if (cached.value) {
+      // an expired entry still answers right away while it is refreshed in the background
+      if (!fresh && !cached.promise) {
+        void refreshDiscovery(clean, homeserver, cached.value).catch(() => null);
+      }
+      return cached.value;
+    }
+    if (fresh && cached.promise) return cached.promise;
   }
 
+  return refreshDiscovery(clean, homeserver);
+}
+
+async function refreshDiscovery(clean: string, homeserver: string, stale?: DiscoveredAnchor) {
   const promise = discoverRemoteAnchorUncached(clean, homeserver);
-  discoveryCache.set(clean, { expiresAt: Date.now() + discoveryCacheTtlMs, promise });
+  discoveryCache.set(clean, {
+    expiresAt: Date.now() + discoveryCacheTtlMs,
+    value: stale,
+    promise,
+  });
 
   try {
     const value = await promise;

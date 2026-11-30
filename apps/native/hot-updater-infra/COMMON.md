@@ -102,7 +102,7 @@ command or generated files alone do not prove that a remote step is complete.
   target state. Reuse IDs and keys; apply only missing changes. Preserve resources,
   data, migration history, endpoints and custom settings. Never delete/recreate
   them to clear an error. Names alone do not establish ownership.
-- Fill every __HOT_UPDATER_*__ and %%BUCKET_NAME%% placeholder in deployment
+- Fill every _*HOT_UPDATER**__ and %%BUCKET_NAME%% placeholder in deployment
   inputs, generated code and SQL with verified values, preserving string/SQL
   escaping. Run `hot-updater doctor --scope scaffold --infra-dir <scaffold-path> --json`
   against the configured deployment inputs. Repair each fail/blocked result and
@@ -196,6 +196,7 @@ separate validation result.
     Doctor reads HOT_UPDATER_API_KEY from the local environment/.env.hotupdater
     or app/client-credential.local; it rejects conflicting values. Never put the
     API key in command arguments or probe output.
+
   - Verify/record: exit code 0, JSON `success: true`, and
     `details.verification.scope: "infrastructure"`. Every required check must
     have `status: "pass"`; missing inputs and blocked prerequisites cannot pass.
@@ -253,12 +254,12 @@ separate validation result.
     API key.
 
     ```ts
-    import { HotUpdater, insights } from "@hot-updater/react-native";
+    import { HotUpdater, insights } from '@hot-updater/react-native';
 
     export const hotUpdater = HotUpdater.init({
-      baseURL: "<verified-base-url>",
+      baseURL: '<verified-base-url>',
       requestHeaders: {
-        "x-api-key": "<registered-client-credential>",
+        'x-api-key': '<registered-client-credential>',
       },
       plugins: [insights()],
     });
@@ -277,6 +278,7 @@ separate validation result.
     Include this handoff for infrastructure-only setup too, with app integration
     and native OTA checks identified as remaining work. If registration or
     verification is blocked, report that blocker instead of a completed setup.
+
   - Verify/record: report created/reused resources, applied local configuration,
     server/catalog checks, artifact checks performed or unavailable, app integration
     completed or out of scope, and any blocker. Do not claim native OTA success

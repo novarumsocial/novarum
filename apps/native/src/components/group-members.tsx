@@ -96,7 +96,12 @@ export function GroupMembers({ group }: { group: DmEntry }) {
           return (
             <View key={member.userId} className="flex-row items-center">
               <ProfileCard user={member} className="flex-1">
-                <View className={cn('min-h-11 flex-row items-center gap-2 px-1', offline && 'opacity-60')}>
+                <View
+                  className={cn(
+                    'min-h-11 flex-row items-center gap-2 px-1',
+                    offline && 'opacity-60'
+                  )}
+                >
                   <View>
                     <Avatar
                       src={member.avatarUrl}
