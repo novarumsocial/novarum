@@ -149,6 +149,8 @@ pub fn apply(dark: bool, rounded: bool, cx: &mut App) {
         theme.radius = t.radius;
         theme.radius_lg = t.radius;
         theme.shadow = false;
+        // dialog-content's `duration-100`
+        theme.motion.duration_normal = std::time::Duration::from_millis(100);
         let c = &mut theme.colors;
         c.background = t.background;
         c.foreground = t.foreground;
