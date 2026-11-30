@@ -74,7 +74,9 @@ mod capture {
     use std::{
         cell::RefCell,
         collections::{HashMap, HashSet},
+        ffi::{CStr, CString, c_char, c_int, c_void},
         rc::Rc,
+        sync::atomic::{AtomicPtr, Ordering},
     };
 
     use pipewire::{
@@ -171,28 +173,69 @@ mod capture {
         }
     }
 
+    static LIBPIPEWIRE: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
+
+    unsafe extern "C" {
+        fn dlopen(file: *const c_char, mode: c_int) -> *mut c_void;
+        fn dlsym(module: *mut c_void, name: *const c_char) -> *mut c_void;
+        #[link_name = "_ZN14modules_portal21IsPipewireInitializedEv"]
+        fn webrtc_pipewire_initialized() -> bool;
+        #[link_name = "_ZN14modules_portal18InitializePipewireEPv"]
+        fn webrtc_initialize_pipewire(module: *mut c_void);
+    }
+
     /// libwebrtc links in its own `pw_*` stubs for its screen capturer, and they shadow libpipewire's
-    /// symbols for us too. They point nowhere until webrtc loads PipeWire itself, so fill them from the
-    /// already-loaded library before touching any PipeWire API.
-    fn fill_webrtc_stubs() {
-        use std::ffi::{c_char, c_int, c_void};
+    /// symbols for us too. The few it lacks are forwarded below, so the binary never links
+    /// libpipewire and still starts on systems without it. Both point nowhere until the library is
+    /// loaded here, before touching any PipeWire API.
+    fn load_pipewire() -> bool {
         const RTLD_NOW_GLOBAL: c_int = 0x2 | 0x100;
-        unsafe extern "C" {
-            fn dlopen(file: *const c_char, mode: c_int) -> *mut c_void;
-            #[link_name = "_ZN14modules_portal21IsPipewireInitializedEv"]
-            fn webrtc_pipewire_initialized() -> bool;
-            #[link_name = "_ZN14modules_portal18InitializePipewireEPv"]
-            fn webrtc_initialize_pipewire(module: *mut c_void);
-        }
         unsafe {
-            if webrtc_pipewire_initialized() {
-                return;
-            }
             let module = dlopen(c"libpipewire-0.3.so.0".as_ptr(), RTLD_NOW_GLOBAL);
-            if !module.is_null() {
+            if module.is_null() {
+                return false;
+            }
+            LIBPIPEWIRE.store(module, Ordering::Relaxed);
+            if !webrtc_pipewire_initialized() {
                 webrtc_initialize_pipewire(module);
             }
+            true
         }
+    }
+
+    fn pipewire_symbol(name: &CStr) -> *mut c_void {
+        unsafe { dlsym(LIBPIPEWIRE.load(Ordering::Relaxed), name.as_ptr()) }
+    }
+
+    macro_rules! forward_to_pipewire {
+        ($($name:ident($($arg:ident: $ty:ty),*) -> $ret:ty;)*) => {$(
+            #[unsafe(no_mangle)]
+            unsafe extern "C" fn $name($($arg: $ty),*) -> $ret {
+                let symbol = pipewire_symbol(&CString::new(stringify!($name)).unwrap());
+                let function: unsafe extern "C" fn($($ty),*) -> $ret =
+                    unsafe { std::mem::transmute(symbol) };
+                unsafe { function($($arg),*) }
+            }
+        )*};
+    }
+
+    forward_to_pipewire! {
+        pw_main_loop_new(props: *const c_void) -> *mut c_void;
+        pw_main_loop_destroy(main_loop: *mut c_void) -> ();
+        pw_main_loop_get_loop(main_loop: *mut c_void) -> *mut c_void;
+        pw_main_loop_quit(main_loop: *mut c_void) -> c_int;
+        pw_main_loop_run(main_loop: *mut c_void) -> c_int;
+        pw_properties_free(properties: *mut c_void) -> ();
+        pw_properties_set(properties: *mut c_void, key: *const c_char, value: *const c_char) -> c_int;
+        pw_proxy_get_type(proxy: *mut c_void, version: *mut u32) -> *const c_char;
+    }
+
+    /// Variadic in C; the pipewire crate only ever calls it with a null key, so nothing follows.
+    #[unsafe(no_mangle)]
+    unsafe extern "C" fn pw_properties_new(key: *const c_char) -> *mut c_void {
+        let function: unsafe extern "C" fn(*const c_char, ...) -> *mut c_void =
+            unsafe { std::mem::transmute(pipewire_symbol(c"pw_properties_new")) };
+        unsafe { function(key) }
     }
 
     fn run(
@@ -200,7 +243,9 @@ mod capture {
         quit: pw::channel::Receiver<()>,
         ready: oneshot::Sender<()>,
     ) -> Result<(), pw::Error> {
-        fill_webrtc_stubs();
+        if !load_pipewire() {
+            return Ok(());
+        }
         pw::init();
         let mainloop = pw::main_loop::MainLoopRc::new(None)?;
         let context = pw::context::ContextRc::new(&mainloop, None)?;

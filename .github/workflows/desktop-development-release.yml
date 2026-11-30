@@ -225,6 +225,11 @@ jobs:
       - name: Build
         run: cargo build --release
 
+      # PipeWire is loaded at runtime (see state/screen_audio.rs) so the app starts without it
+      - name: Check libpipewire isn't linked
+        if: matrix.os == 'linux'
+        run: "! readelf -d target/release/novarum | grep libpipewire"
+
       - name: Package
         env:
           DESKTOP_RS_VERSION: ${{ needs.version.outputs.desktop_rs_version }}
