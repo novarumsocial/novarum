@@ -71,6 +71,7 @@ export async function serveImage(key: string, type: string, current: boolean) {
   return new Response(await file.arrayBuffer(), {
     headers: {
       'content-type': type,
+      'x-content-type-options': 'nosniff',
       'cache-control': current ? 'public, max-age=31536000, immutable' : 'no-cache',
     },
   });

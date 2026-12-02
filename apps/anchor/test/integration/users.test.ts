@@ -100,6 +100,7 @@ describe('avatar', () => {
     const stored = await fetch(user.avatarUrl, { redirect: 'manual' });
     expect(stored.status).toBe(200);
     expect(stored.headers.get('content-type')).toBe('image/webp');
+    expect(stored.headers.get('x-content-type-options')).toBe('nosniff');
     const meta = await sharp(Buffer.from(await stored.arrayBuffer())).metadata();
     expect(meta.format).toBe('webp');
     expect(meta.width).toBe(16);
