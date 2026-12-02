@@ -3,11 +3,12 @@
 // `img`. The disk cache never revalidates: it relies on an image URL never changing content,
 // which is why avatar and guild icon URLs carry `?v=` and change on every upload.
 use std::{
+    cell::Cell,
     collections::HashMap,
     fs,
     path::PathBuf,
     sync::{Arc, LazyLock},
-    time::SystemTime,
+    time::{Duration, Instant, SystemTime},
 };
 
 use sha2::{Digest, Sha256};
@@ -17,6 +18,16 @@ use crate::prelude::*;
 use crate::{api, storage};
 
 const MAX_DISK_BYTES: u64 = 300 * 1024 * 1024;
+/// Cached files up to this size are decoded during render, so they show on the first frame
+/// instead of flashing their placeholder, until that takes `INSTANT_DECODE_BUDGET` of a frame.
+/// The rest (big files, or a whole member list at once) decode in the background.
+const INSTANT_DECODE_BYTES: u64 = 256 * 1024;
+const INSTANT_DECODE_BUDGET: Duration = Duration::from_millis(6);
+const FRAME: Duration = Duration::from_millis(16);
+
+thread_local! {
+    static DECODE_SPENT: Cell<(Instant, Duration)> = Cell::new((Instant::now(), Duration::ZERO));
+}
 
 static DISK_DIR: LazyLock<PathBuf> = LazyLock::new(|| {
     let dir = dirs::cache_dir()
@@ -66,7 +77,12 @@ fn read_disk(key: &str) -> Option<Vec<u8>> {
 
 /// Forgets every image, in memory and on disk, so nothing from the account outlives its session.
 pub fn clear(cx: &mut App) {
-    cx.set_global(ImageCache::default());
+    let cached = std::mem::take(&mut cx.default_global::<ImageCache>().0);
+    for entry in cached.into_values() {
+        if let Entry::Ready(image) = entry {
+            cx.drop_image(image, None);
+        }
+    }
     cx.background_executor()
         .spawn(async {
             if let Ok(entries) = fs::read_dir(&*DISK_DIR) {
@@ -106,7 +122,7 @@ pub fn prune_disk(cx: &App) {
 
 enum Entry {
     Loading,
-    Ready(Arc<Image>),
+    Ready(Arc<RenderImage>),
     Failed,
 }
 
@@ -140,9 +156,31 @@ fn format_for(bytes: &[u8]) -> Option<ImageFormat> {
     })
 }
 
+// decoded here rather than by gpui's `img(Arc<Image>)`, which decodes on a later frame
+fn decode(bytes: Vec<u8>, svg: SvgRenderer) -> Option<Arc<RenderImage>> {
+    let format = format_for(&bytes).unwrap_or(ImageFormat::Png);
+    Image::from_bytes(format, bytes).to_image_data(svg).ok()
+}
+
+fn decode_small_cached(key: &str, cx: &App) -> Option<Arc<RenderImage>> {
+    let (frame, spent) = DECODE_SPENT.get();
+    let (frame, spent) = match frame.elapsed() > FRAME {
+        true => (Instant::now(), Duration::ZERO),
+        false => (frame, spent),
+    };
+    let size = fs::metadata(disk_path(key)).ok()?.len();
+    if spent >= INSTANT_DECODE_BUDGET || size > INSTANT_DECODE_BYTES {
+        return None;
+    }
+    let started = Instant::now();
+    let image = decode(read_disk(key)?, cx.svg_renderer());
+    DECODE_SPENT.set((frame, spent + started.elapsed()));
+    image
+}
+
 /// The image at `url` if it has loaded; starts loading it otherwise. `Err(())` once it failed,
 /// so callers can show their fallback (like the web `onerror`).
-pub fn remote(url: &str, cx: &mut App) -> Result<Option<Arc<Image>>, ()> {
+pub fn remote(url: &str, cx: &mut App) -> Result<Option<Arc<RenderImage>>, ()> {
     let key = cache_key(url);
     let cache = cx.default_global::<ImageCache>();
     match cache.0.get(&key) {
@@ -151,8 +189,17 @@ pub fn remote(url: &str, cx: &mut App) -> Result<Option<Arc<Image>>, ()> {
         Some(Entry::Loading) => return Ok(None),
         None => {}
     }
-    cache.0.insert(key.clone(), Entry::Loading);
+    if let Some(image) = decode_small_cached(&key, cx) {
+        cx.default_global::<ImageCache>()
+            .0
+            .insert(key, Entry::Ready(image.clone()));
+        return Ok(Some(image));
+    }
+    cx.default_global::<ImageCache>()
+        .0
+        .insert(key.clone(), Entry::Loading);
     let url = url.to_string();
+    let svg = cx.svg_renderer();
     cx.spawn(async move |cx| {
         let background = cx.background_executor().clone();
         let disk_key = key.clone();
@@ -169,13 +216,11 @@ pub fn remote(url: &str, cx: &mut App) -> Result<Option<Arc<Image>>, ()> {
                     .detach();
             }),
         };
-        let entry = match bytes {
-            Ok(bytes) => Entry::Ready(Arc::new(Image::from_bytes(
-                format_for(&bytes).unwrap_or(ImageFormat::Png),
-                bytes,
-            ))),
-            Err(_) => Entry::Failed,
+        let image = match bytes {
+            Ok(bytes) => background.spawn(async move { decode(bytes, svg) }).await,
+            Err(_) => None,
         };
+        let entry = image.map_or(Entry::Failed, Entry::Ready);
         cx.update(|cx| {
             cx.default_global::<ImageCache>().0.insert(key, entry);
             cx.refresh_windows();
