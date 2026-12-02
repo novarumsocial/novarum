@@ -159,6 +159,9 @@ impl ChatArea {
             cx.observe(&Realtime::global(cx), |_, _, cx| cx.notify()),
             cx.observe(&SettingsStore::global(cx), |_, _, cx| cx.notify()),
             cx.observe(&ShellState::global(cx), |_, _, cx| cx.notify()),
+            // gpui keeps focus on elements that left the screen (another page, a closed dialog),
+            // which sends keys only to the window root; take it back so typing reaches the composer
+            cx.on_focus_lost(window, |this, window, cx| window.focus(&this.focus, cx)),
             cx.subscribe(
                 &input,
                 |this, _, event: &MessageInputEvent, cx| match event {
@@ -938,14 +941,18 @@ fn typing_dots(cx: &App) -> Div {
 
 impl Render for ChatArea {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // with nothing focused keys only reach the window root, so catch them here for the composer
+        // with nothing focused keys only reach the window root (e.g. at startup), so take focus
         if window.focused(cx).is_none() {
             window.focus(&self.focus, cx);
         }
         let t = theme::tokens(cx);
         let chat = Chat::global(cx).read(cx);
         let Some(channel) = chat.current_channel(cx) else {
-            return div().flex_1().bg(t.background).into_any_element();
+            return div()
+                .flex_1()
+                .bg(t.background)
+                .track_focus(&self.focus)
+                .into_any_element();
         };
         let loading = chat.current_messages_loading(cx);
         let can_send = chat.can_send_in_current_channel(cx);
