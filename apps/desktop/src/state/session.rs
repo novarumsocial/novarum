@@ -489,6 +489,7 @@ impl Session {
                 session.loading = false;
                 cx.notify();
             });
+            cx.update(crate::ui::image::clear);
         })
     }
 }
