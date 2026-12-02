@@ -32,7 +32,7 @@ import {
   guildInviteResponseSchema as inviteSchema,
   guildResponseSchema as guildSchema,
 } from '../../src/db/zod';
-import { processImage } from '../../utils/optimizeWebp';
+import { avatarSize, processImage } from '../../utils/optimizeWebp';
 
 const maxAvatarSize = getConfig().files.max_avatar_size * 1024 * 1024;
 const successResponseSchema = z.object({ success: z.boolean() });
@@ -114,7 +114,7 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
         return status(413, { error: 'Guild picture is too large' });
       }
 
-      const image = await processImage(await body.avatar.arrayBuffer());
+      const image = await processImage(await body.avatar.arrayBuffer(), avatarSize);
       await storage.write(`guild-avatars/${guild.id}.webp`, image.data, {
         type: 'image/webp',
       });

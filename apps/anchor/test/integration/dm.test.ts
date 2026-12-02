@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { S3Client } from 'bun';
 import sharp from 'sharp';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
+import { s3Endpoint } from '../harness/env';
 import { connect } from '../harness/db';
 import { signup } from '../harness/users';
 import { befriend, unfriend } from '../harness/friends';
@@ -599,7 +600,7 @@ describe('group DMs', () => {
 const bucket = new S3Client({
   accessKeyId: 'test-access-key',
   secretAccessKey: 'test-secret-key-0000',
-  endpoint: 'http://127.0.0.1:3900',
+  endpoint: s3Endpoint,
   region: 'garage',
   bucket: 'anchortest',
 });

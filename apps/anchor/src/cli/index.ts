@@ -1,9 +1,10 @@
 import { parseArgs } from 'node:util';
 import { db, guilds, signupInvites, users } from '../db';
 import { and, eq } from 'drizzle-orm';
+import sharp from 'sharp';
 import { getConfig } from '../../utils/config';
 import { getAverageColor } from 'fast-average-color-node';
-import { processImage } from '../../utils/optimizeWebp';
+import { avatarSize, bannerSize, processImage } from '../../utils/optimizeWebp';
 import { storage } from '../../utils/services/storage';
 import { generateKeys } from '../../utils/keys';
 import { randomString } from '../../utils/randomString';
@@ -121,7 +122,7 @@ if (command === 'reprocess-webp') {
       buffer = original;
     }
 
-    const image = await processImage(buffer);
+    const image = await processImage(buffer, avatarSize);
     await storage.write(webpKey, image.data, {
       type: 'image/webp',
     });
@@ -154,7 +155,7 @@ if (command === 'reprocess-webp') {
     }
     const buffer = await img.arrayBuffer();
 
-    const image = await processImage(buffer);
+    const image = await processImage(buffer, bannerSize);
     await storage.write(`banners/${user.id}.webp`, image.data, {
       type: 'image/webp',
     });
@@ -190,7 +191,7 @@ if (command === 'reprocess-webp') {
     }
     const buffer = await img.arrayBuffer();
 
-    const image = await processImage(buffer);
+    const image = await processImage(buffer, avatarSize);
     await storage.write(`guild-avatars/${guild.id}.webp`, image.data, {
       type: 'image/webp',
     });
@@ -212,6 +213,75 @@ if (command === 'reprocess-webp') {
     'migration complete! note that you may need to refresh the frontend to get the migrated images'
   );
 
+  process.exit(0);
+}
+
+if (command === 'resize-images') {
+  const baseUrl = getConfig().server.base_url;
+  const versioned = (path: string, animated: boolean) =>
+    new URL(`${path}?v=${Date.now()}${animated ? '&animated=1' : ''}`, baseUrl).toString();
+
+  // shrinks the stored webp in place; null when it's missing or already small enough
+  const resize = async (key: string, size: { width: number; height: number }, label: string) => {
+    try {
+      const file = storage.file(key);
+      if (!(await file.exists())) return null;
+      const buffer = await file.arrayBuffer();
+      const { width = 0, height = 0 } = await sharp(buffer).metadata();
+      if (width <= size.width && height <= size.height) return null;
+      const image = await processImage(buffer, size);
+      await storage.write(key, image.data, { type: 'image/webp' });
+      console.log(`resized ${label}`);
+      return image;
+    } catch (error) {
+      console.error(`failed to resize ${label}:`, error);
+      return null;
+    }
+  };
+
+  // a new ?v= so clients that cached the big one forever fetch the small one
+  for (const user of await db.query.users.findMany({ where: { homeserver } })) {
+    const avatar = user.avatarUrl
+      ? await resize(`avatars/${user.id}.webp`, avatarSize, `avatar of ${user.username}`)
+      : null;
+    const banner = user.bannerUrl
+      ? await resize(`banners/${user.id}.webp`, bannerSize, `banner of ${user.username}`)
+      : null;
+    if (!avatar && !banner) continue;
+    const id = encodeURIComponent(user.id);
+    await db
+      .update(users)
+      .set({
+        ...(avatar && { avatarUrl: versioned(`/user/avatar/${id}`, avatar.animated) }),
+        ...(banner && { bannerUrl: versioned(`/user/banner/${id}`, banner.animated) }),
+      })
+      .where(eq(users.id, user.id));
+  }
+
+  const localGuilds = await db.query.guilds.findMany({
+    where: { avatarUrl: { isNotNull: true }, id: { notLike: 'fed:%' } },
+  });
+  for (const guild of localGuilds) {
+    const image = await resize(
+      `guild-avatars/${guild.id}.webp`,
+      avatarSize,
+      `icon of ${guild.name}`
+    );
+    if (!image) continue;
+    const avatarUrl = versioned(`/guilds/avatar/${encodeURIComponent(guild.id)}`, image.animated);
+    await db.update(guilds).set({ avatarUrl }).where(eq(guilds.id, guild.id));
+  }
+
+  // group icon URLs already change on every upload, so these are shrunk without a new URL
+  const groups = await db.query.channels.findMany({
+    where: { iconUrl: { like: `${new URL('/dm/icon/', baseUrl)}%` } },
+  });
+  for (const group of groups) {
+    const key = new URL(group.iconUrl!).pathname.split('/').pop();
+    await resize(`dm-icons/${key}.webp`, avatarSize, `icon of group ${group.name}`);
+  }
+
+  console.log('done! clients pick up the new images the next time they load them.');
   process.exit(0);
 }
 

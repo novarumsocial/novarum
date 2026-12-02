@@ -140,6 +140,13 @@ describe('avatar', () => {
     expect(await avatarWidth(stale)).toBe(32);
   });
 
+  test('a big upload is shrunk to 256px', async () => {
+    const u = await signup(anchor.url);
+    const res = await upload(u, 'avatar', await png({ r: 9, g: 9, b: 9 }, 1024));
+    const { user } = (await res.json()) as any;
+    expect(await avatarWidth(await fetch(user.avatarUrl))).toBe(256);
+  });
+
   test('an animated gif is flagged animated', async () => {
     const u = await signup(anchor.url);
     const frame = (v: number) => png({ r: v, g: v, b: v }, 8);

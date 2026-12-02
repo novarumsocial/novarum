@@ -17,7 +17,7 @@ import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import { publicUser } from '../../utils/publicUser';
 import { publishRealtime } from '../../utils/publishRealtime';
 import type { RealtimeEvent } from '../../src';
-import { processImage } from '../../utils/optimizeWebp';
+import { avatarSize, bannerSize, processImage } from '../../utils/optimizeWebp';
 
 const maxAvatarSize = getConfig().files.max_avatar_size * 1024 * 1024;
 const userPayloadResponseSchema = z.object({ user: userResponseSchema });
@@ -65,7 +65,7 @@ export const user = new Elysia({ prefix: '/user', tags: ['User'] })
 
       const avatarArrayBuffer = await body.avatar.arrayBuffer();
 
-      const image = await processImage(avatarArrayBuffer);
+      const image = await processImage(avatarArrayBuffer, avatarSize);
       await storage.write(`avatars/${session.userId}.webp`, image.data, {
         type: 'image/webp',
       });
@@ -218,7 +218,7 @@ export const user = new Elysia({ prefix: '/user', tags: ['User'] })
         return status(413, { error: 'Banner is too large' });
       }
 
-      const image = await processImage(await body.banner.arrayBuffer());
+      const image = await processImage(await body.banner.arrayBuffer(), bannerSize);
       await storage.write(`banners/${session.userId}.webp`, image.data, {
         type: 'image/webp',
       });

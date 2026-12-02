@@ -37,6 +37,10 @@ To calculate existing avatars, run `compute-avatar-color` with no option. It wil
 
 User profile pictures, banners and guild icons are now stored in webp to save space and bandwith. To reprocess existing images, run `reprocess-webp` with no option. Note that it will take a bit!
 
+### Resizing images
+
+Anchor now shrinks uploaded profile pictures, guild icons and group icons to fit 256×256, and banners to fit 960×320, so they load faster and browsers can cache them. To shrink the ones uploaded before, run `resize-images` with no option. Images that are already small enough are left alone, so it's safe to run more than once.
+
 :::note
 Realtime user changes aren't sent to simplify the code, so real changes will only be visible after all clients have refreshed their app.
 :::
