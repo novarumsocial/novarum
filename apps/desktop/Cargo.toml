@@ -28,6 +28,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"
 tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
 futures = "0.3"
 url = "2"
+sha2 = "0.10"
 chrono = { version = "0.4", features = ["serde"] }
 dirs = "5"
 rusqlite = { version = "0.32", features = ["bundled"] }

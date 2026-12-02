@@ -83,6 +83,7 @@ fn main() {
         media::init(cx);
         updater::init(cx);
         desktop::init(cx);
+        ui::image::prune_disk(cx);
         startup::mark("state ready");
 
         let auto_update = updater::supported() && updater::launch_prefs().auto_update;
