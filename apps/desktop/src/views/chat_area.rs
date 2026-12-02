@@ -139,6 +139,7 @@ pub struct ChatArea {
     settled: Option<String>,
     jumped: Option<String>,
     flash: Option<Task<()>>,
+    focus: FocusHandle,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -189,6 +190,7 @@ impl ChatArea {
             settled: None,
             jumped: None,
             flash: None,
+            focus: cx.focus_handle(),
             _subscriptions: subscriptions,
         }
     }
@@ -936,6 +938,10 @@ fn typing_dots(cx: &App) -> Div {
 
 impl Render for ChatArea {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // with nothing focused keys only reach the window root, so catch them here for the composer
+        if window.focused(cx).is_none() {
+            window.focus(&self.focus, cx);
+        }
         let t = theme::tokens(cx);
         let chat = Chat::global(cx).read(cx);
         let Some(channel) = chat.current_channel(cx) else {
@@ -1096,6 +1102,7 @@ impl Render for ChatArea {
             .min_h_0()
             .h_full()
             .bg(t.background)
+            .track_focus(&self.focus)
             .capture_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
                 if event.keystroke.key == "escape" && this.unread_boundary.is_some() {
                     this.unread_boundary = None;
@@ -1105,14 +1112,18 @@ impl Render for ChatArea {
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 // typing anywhere in the chat goes to the composer
                 let modifiers = event.keystroke.modifiers;
-                let typed =
-                    event.keystroke.key_char.is_some() && !modifiers.control && !modifiers.platform;
-                if typed
+                let Some(text) = event.keystroke.key_char.as_ref() else {
+                    return;
+                };
+                if can_send
+                    && !modifiers.control
+                    && !modifiers.platform
                     && !Chat::global(cx).read(cx).editing_message
                     && input.read(cx).takes_typing()
                     && !input.read(cx).is_focused(window, cx)
                 {
-                    MessageInput::focus_entity(&input, window, cx);
+                    MessageInput::type_into(&input, text, window, cx);
+                    cx.stop_propagation();
                 }
             })
             .on_modifiers_changed(cx.listener(|_, _, _, cx| cx.notify()))

@@ -240,6 +240,16 @@ impl MessageInput {
         input.update(cx, |input, cx| input.focus(window, cx));
     }
 
+    /// Focuses the composer of `this` and types `text` into it, for typing that started outside it.
+    pub fn type_into(this: &Entity<Self>, text: &str, window: &mut Window, cx: &mut App) {
+        let input = this.read(cx).input.clone();
+        input.update(cx, |input, cx| {
+            input.focus(window, cx);
+            // the platform still holds last frame's (unfocused) text handler, so insert it here
+            input.replace_text_in_range(None, text, window, cx);
+        });
+    }
+
     /// Whether stray typing in the chat should land here (not while a command form is open).
     pub fn takes_typing(&self) -> bool {
         self.active_command.is_none()
