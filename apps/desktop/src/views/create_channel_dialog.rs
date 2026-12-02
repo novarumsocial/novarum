@@ -47,7 +47,7 @@ pub fn open_create_channel(
     let view = cx.new(|cx| CreateChannelDialog::new(guild_id, label, window, cx));
     let focus = view.read(cx).name.clone();
     let first = std::cell::Cell::new(true);
-    window.open_dialog(cx, move |dialog, window, cx| {
+    crate::ui::open_dialog(window, cx, move |dialog, window, cx| {
         if first.replace(false) {
             focus.update(cx, |input, cx| input.focus(window, cx));
         }

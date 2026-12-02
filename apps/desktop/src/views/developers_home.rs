@@ -535,7 +535,7 @@ impl DevelopersHome {
     fn open_create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.create_error = None;
         let view = cx.entity();
-        window.open_dialog(cx, move |dialog, _, cx| {
+        crate::ui::open_dialog(window, cx, move |dialog, _, cx| {
             let this = view.read(cx);
             let username = this.new_username.read(cx).value().trim().to_string();
             let can_create = !this.creating && username.chars().count() >= 2;
@@ -611,7 +611,7 @@ impl DevelopersHome {
 
     fn open_reset(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let view = cx.entity();
-        window.open_dialog(cx, move |dialog, _, cx| {
+        crate::ui::open_dialog(window, cx, move |dialog, _, cx| {
             let resetting = view.read(cx).resetting;
             let reset = view.clone();
             dialog
@@ -640,7 +640,7 @@ impl DevelopersHome {
 
     fn open_delete(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let view = cx.entity();
-        window.open_dialog(cx, move |dialog, _, cx| {
+        crate::ui::open_dialog(window, cx, move |dialog, _, cx| {
             let this = view.read(cx);
             let bot = Self::selected(cx);
             let username = bot

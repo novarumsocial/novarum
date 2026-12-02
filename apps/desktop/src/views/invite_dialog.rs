@@ -2,7 +2,7 @@
 use std::time::Duration;
 
 use gpui_kit::component::{
-    ActiveTheme, WindowExt,
+    ActiveTheme,
     dialog::{DialogDescription, DialogHeader, DialogTitle},
     input::{Input, InputEvent, InputState},
 };
@@ -67,7 +67,7 @@ pub fn visible_friends<'a>(
 
 pub fn open_invite(guild_id: String, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| InviteDialog::new(guild_id, window, cx));
-    window.open_dialog(cx, move |dialog, _, _| {
+    crate::ui::open_dialog(window, cx, move |dialog, _, _| {
         dialog.w(px(448.0)).p_6().child(view.clone())
     });
 }

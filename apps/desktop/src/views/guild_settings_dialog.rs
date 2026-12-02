@@ -2,7 +2,7 @@
 use std::{path::PathBuf, rc::Rc};
 
 use gpui_kit::component::{
-    ActiveTheme, WindowExt,
+    ActiveTheme,
     dialog::{DialogDescription, DialogHeader, DialogTitle},
     input::{Input, InputEvent, InputState},
     menu::{DropdownMenu, PopupMenuItem},
@@ -69,7 +69,7 @@ pub fn initials_for(name: &str) -> String {
 
 pub fn open_guild_settings(server: &Server, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| GuildSettingsDialog::new(server.id.clone(), window, cx));
-    window.open_dialog(cx, move |dialog, _, _| {
+    crate::ui::open_dialog(window, cx, move |dialog, _, _| {
         dialog.w(px(672.0)).p_6().child(view.clone())
     });
 }

@@ -352,7 +352,7 @@ pub fn open_avatar_crop(
     cx: &mut App,
 ) {
     let view = cx.new(|cx| CropView::new(image, options, cx));
-    window.open_dialog(cx, move |dialog, _, cx| {
+    crate::ui::open_dialog(window, cx, move |dialog, _, cx| {
         let t = theme::tokens(cx);
         let state = view.read(cx);
         let ready = state.loaded.is_some();

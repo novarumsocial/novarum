@@ -1,10 +1,7 @@
 // Port of apps/frontend/src/lib/components/group-settings-dialog.svelte
 use std::rc::Rc;
 
-use gpui_kit::component::{
-    WindowExt,
-    input::{Input, InputEvent, InputState},
-};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 
 use crate::{
     prelude::*,
@@ -24,7 +21,7 @@ const ICON_TYPES: [&str; 4] = ["image/gif", "image/jpeg", "image/png", "image/we
 /// Only the group's owner opens this; the server checks it again anyway.
 pub fn open_group_settings(group_id: String, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| GroupSettingsDialog::new(group_id, window, cx));
-    window.open_dialog(cx, move |dialog, _, _| {
+    crate::ui::open_dialog(window, cx, move |dialog, _, _| {
         dialog
             .title("Group Settings")
             .w(px(448.0))

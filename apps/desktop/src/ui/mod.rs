@@ -11,6 +11,24 @@ use gpui_kit::{component::Icon, *};
 
 use crate::theme;
 
+/// Opens a dialog like the web's dialog-content: centered, fading in where it rests. gpui-kit's
+/// default instead slides it down from the window's top edge.
+pub fn open_dialog(
+    window: &mut Window,
+    cx: &mut App,
+    build: impl Fn(component::dialog::Dialog, &mut Window, &mut App) -> component::dialog::Dialog
+    + 'static,
+) {
+    use component::{WindowExt, dialog::DialogEntrance};
+    window.open_dialog(cx, move |dialog, window, cx| {
+        build(
+            dialog.centered().entrance(DialogEntrance::FadeSlide),
+            window,
+            cx,
+        )
+    });
+}
+
 /// A Lucide icon by its kebab-case name, like `<Server />` → `icon("server")`.
 pub fn icon(name: &str) -> Icon {
     Icon::default().path(SharedString::from(format!("icons/{name}.svg")))

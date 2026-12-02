@@ -51,7 +51,7 @@ pub fn open_new_dm_dialog(add_to: Option<DmEntry>, window: &mut Window, cx: &mut
     } else {
         "New Message"
     };
-    window.open_dialog(cx, move |dialog, _, _| {
+    crate::ui::open_dialog(window, cx, move |dialog, _, _| {
         dialog.title(title).w(px(448.0)).child(view.clone())
     });
 }
