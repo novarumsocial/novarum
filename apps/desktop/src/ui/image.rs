@@ -230,12 +230,17 @@ pub fn remote(url: &str, cx: &mut App) -> Result<Option<Arc<RenderImage>>, ()> {
     Ok(None)
 }
 
+/// gpui only advances GIF/WebP frames for an `img` with an id, which keeps its frame state.
+pub fn animated_img(image: Arc<RenderImage>, url: &str) -> Stateful<Img> {
+    img(image).id(SharedString::from(url.to_string()))
+}
+
 /// An `<img>` that fills its box, or nothing while it loads.
-pub fn remote_img(url: &str, cx: &mut App) -> Option<Img> {
+pub fn remote_img(url: &str, cx: &mut App) -> Option<Stateful<Img>> {
     remote(url, cx)
         .ok()
         .flatten()
-        .map(|image| img(image).size_full())
+        .map(|image| animated_img(image, url).size_full())
 }
 
 #[cfg(test)]

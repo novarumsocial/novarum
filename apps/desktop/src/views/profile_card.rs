@@ -221,8 +221,8 @@ fn card(
         .children(
             user.banner_url
                 .as_deref()
-                .and_then(|url| ui::image::remote(url, cx).ok().flatten())
-                .map(|image| img(image).size_full().object_fit(ObjectFit::Contain)),
+                .and_then(|url| ui::image::remote_img(url, cx))
+                .map(|image| image.object_fit(ObjectFit::Contain)),
         );
 
     let friend_button = can_add_friend.then(|| {

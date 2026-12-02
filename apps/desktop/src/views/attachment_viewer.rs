@@ -356,7 +356,11 @@ impl AttachmentViewer {
                         .top(px(zoom.y))
                         .w(px(zoom.width * zoom.scale))
                         .h(px(zoom.height * zoom.scale))
-                        .child(img(image).size_full().object_fit(ObjectFit::Contain)),
+                        .child(
+                            crate::ui::image::animated_img(image, &attachment.url)
+                                .size_full()
+                                .object_fit(ObjectFit::Contain),
+                        ),
                 )
                 .into_any_element();
         }

@@ -19,8 +19,11 @@ pub fn accent(color: Option<u32>) -> Option<Hsla> {
     color.map(|color| rgb(color & 0xFF_FFFF).into())
 }
 
-fn remote(url: &str, cx: &mut App) -> Option<Img> {
-    crate::ui::image::remote(url, cx).ok().flatten().map(img)
+fn remote(url: &str, cx: &mut App) -> Option<Stateful<Img>> {
+    crate::ui::image::remote(url, cx)
+        .ok()
+        .flatten()
+        .map(|image| crate::ui::image::animated_img(image, url))
 }
 
 fn link(id: impl Into<ElementId>, label: String, url: Option<String>) -> Stateful<Div> {

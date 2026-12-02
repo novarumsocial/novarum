@@ -27,9 +27,8 @@ pub fn avatar_with_fallback(
 ) -> Div {
     let t = theme::tokens(cx);
     let circle = SettingsStore::get(cx).circle_icons;
-    let image = src
-        .filter(|src| !src.is_empty())
-        .and_then(|src| ui::image::remote(src, cx).ok());
+    let src = src.filter(|src| !src.is_empty());
+    let image = src.and_then(|src| ui::image::remote(src, cx).ok());
     let background = bg_color.and_then(ui::hex).unwrap_or(t.primary.opacity(0.2));
 
     let base = div()
@@ -49,7 +48,7 @@ pub fn avatar_with_fallback(
     match image {
         // gpui clips children to rectangles, so the image has to be rounded itself
         Some(Some(image)) => base.child(
-            img(image)
+            ui::image::animated_img(image, src.unwrap_or_default())
                 .size_full()
                 .object_fit(ObjectFit::Contain)
                 .when(circle, |img| img.rounded_full())
