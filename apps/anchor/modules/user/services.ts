@@ -1,5 +1,11 @@
 import Elysia, { t } from 'elysia';
-import { storage, publicPresign, noStoreRedirect } from '../../utils/services/storage';
+import {
+  storage,
+  publicPresign,
+  noStoreRedirect,
+  serveImage,
+  isCurrentVersion,
+} from '../../utils/services/storage';
 import { sessionCookieName, validateSessionToken } from '../auth/provider';
 import { getConfig } from '../../utils/config';
 import { userResponse, userResponseSchema } from '../auth/services';
@@ -20,29 +26,27 @@ export const user = new Elysia({ prefix: '/user', tags: ['User'] })
   .get(
     '/avatar/:userId',
     async ({ params, query, status }) => {
-      const { format } = query;
+      const { format, v } = query;
       const user = await db.query.users.findFirst({
         where: { id: params.userId },
       });
       if (!user?.avatarUrl) return status(404, { error: 'Avatar not found' });
 
       const key = `avatars/${user.id}${format ? (format === 'gif' ? '.gif' : '') : '.webp'}`;
-      const url = publicPresign(key, {
-        method: 'GET',
-        expiresIn: 5 * 60,
-        type: `image/${format || 'webp'}`,
-        contentDisposition: 'inline',
-      });
-
-      return noStoreRedirect(url);
+      const image = await serveImage(
+        key,
+        `image/${format || 'webp'}`,
+        isCurrentVersion(user.avatarUrl, v)
+      );
+      return image ?? status(404, { error: 'Avatar not found' });
     },
     {
       response: {
-        302: t.Void(),
         404: genericResponseErrorSchema,
       },
       query: t.Object({
         format: t.Optional(t.Enum({ png: 'png', gif: 'gif' })),
+        v: t.Optional(t.String()),
       }),
     }
   )

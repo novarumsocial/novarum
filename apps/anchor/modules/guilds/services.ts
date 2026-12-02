@@ -9,7 +9,7 @@ import {
 } from '../../utils/federationIds';
 import { isMessageAfter } from '../../utils/messageCursor';
 import { ensureFederatedGuildRealtimeBridge } from '../../utils/federationRealtime';
-import { storage, publicPresign, noStoreRedirect } from '../../utils/services/storage';
+import { storage, serveImage, isCurrentVersion } from '../../utils/services/storage';
 import { getConfig } from '../../utils/config';
 import { randomInt } from 'node:crypto';
 import { postSignedFederationJson } from '../../utils/discovery';
@@ -65,28 +65,26 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
   .get(
     '/avatar/:id',
     async ({ params, query, status }) => {
-      const { format } = query;
+      const { format, v } = query;
       const guild = await db.query.guilds.findFirst({
         where: { id: params.id },
       });
       if (!guild?.avatarUrl) return status(404, { error: 'Guild picture not found' });
 
-      const url = publicPresign(`guild-avatars/${guild.id}.${format || 'webp'}`, {
-        method: 'GET',
-        expiresIn: 5 * 60,
-        type: `image/${format || 'webp'}`,
-        contentDisposition: 'inline',
-      });
-
-      return noStoreRedirect(url);
+      const image = await serveImage(
+        `guild-avatars/${guild.id}.${format || 'webp'}`,
+        `image/${format || 'webp'}`,
+        isCurrentVersion(guild.avatarUrl, v)
+      );
+      return image ?? status(404, { error: 'Guild picture not found' });
     },
     {
       response: {
-        302: t.Void(),
         404: genericResponseErrorSchema,
       },
       query: t.Object({
         format: t.Optional(t.Enum({ png: 'png', gif: 'gif' })),
+        v: t.Optional(t.String()),
       }),
     }
   )

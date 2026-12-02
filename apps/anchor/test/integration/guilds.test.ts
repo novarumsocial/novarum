@@ -289,7 +289,7 @@ describe('avatar upload (needs Garage)', () => {
     (c) => c.charCodeAt(0)
   );
 
-  test('the owner uploads a png, the guild gets an avatarUrl that redirects to storage', async () => {
+  test('the owner uploads a png, the guild gets an avatarUrl served with cache headers', async () => {
     const owner = await signup(s3.url);
     const { guild } = await createGuild(owner);
     const form = new FormData();
@@ -301,8 +301,13 @@ describe('avatar upload (needs Garage)', () => {
 
     const { guilds } = (await call(owner, 'GET', '/guilds/list')).body;
     expect(guilds[0].avatarUrl).toBe(avatarUrl);
-    const redirect = await fetch(`${s3.url}/guilds/avatar/${guild.id}`, { redirect: 'manual' });
-    expect(redirect.status).toBe(302);
-    expect(redirect.headers.get('cache-control')).toContain('no-store');
+    const image = await fetch(avatarUrl, { redirect: 'manual' });
+    expect(image.status).toBe(200);
+    expect(image.headers.get('content-type')).toBe('image/webp');
+    expect(image.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect((await image.arrayBuffer()).byteLength).toBeGreaterThan(0);
+    const unversioned = await fetch(`${s3.url}/guilds/avatar/${guild.id}`);
+    expect(unversioned.status).toBe(200);
+    expect(unversioned.headers.get('cache-control')).toBe('no-cache');
   });
 });

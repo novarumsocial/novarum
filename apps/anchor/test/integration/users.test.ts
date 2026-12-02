@@ -36,6 +36,9 @@ const redirectTarget = async (path: string) => {
   return { res, location: res.headers.get('location') };
 };
 
+const avatarWidth = async (res: Response) =>
+  (await sharp(Buffer.from(await res.arrayBuffer())).metadata()).width;
+
 describe('about', () => {
   test('defaults to null, can be set, read by anyone and cleared', async () => {
     const u = await signup(anchor.url);
@@ -84,7 +87,7 @@ describe('about', () => {
 });
 
 describe('avatar', () => {
-  test('upload converts to webp, computes the colour and is served via a presigned redirect', async () => {
+  test('upload converts to webp, computes the colour and is served directly', async () => {
     const u = await signup(anchor.url);
     expect((await fetch(`${anchor.url}/user/avatar/${u.user.id}`)).status).toBe(404);
 
@@ -94,11 +97,9 @@ describe('avatar', () => {
     expect(user.avatarUrl).toContain(`/user/avatar/${u.user.id}?v=`);
     expect(user.avatarColor).toMatch(/^#FF0000$/i);
 
-    const { res: redirect, location } = await redirectTarget(`/user/avatar/${u.user.id}`);
-    expect(redirect.status).toBe(302);
-    expect(redirect.headers.get('cache-control')).toBe('no-store');
-    const stored = await fetch(location!);
+    const stored = await fetch(user.avatarUrl, { redirect: 'manual' });
     expect(stored.status).toBe(200);
+    expect(stored.headers.get('content-type')).toBe('image/webp');
     const meta = await sharp(Buffer.from(await stored.arrayBuffer())).metadata();
     expect(meta.format).toBe('webp');
     expect(meta.width).toBe(16);
@@ -114,9 +115,28 @@ describe('avatar', () => {
       await upload(u, 'avatar', await png({ r: 0, g: 0, b: 255 }, 32))
     ).json()) as any;
     expect(second.user.avatarColor).toMatch(/^#0000FF$/i);
-    const { location } = await redirectTarget(`/user/avatar/${u.user.id}`);
-    const meta = await sharp(Buffer.from(await (await fetch(location!)).arrayBuffer())).metadata();
-    expect(meta.width).toBe(32);
+    expect(await avatarWidth(await fetch(second.user.avatarUrl))).toBe(32);
+  });
+
+  test('only the current ?v= is cacheable forever, so a new upload is never hidden', async () => {
+    const u = await signup(anchor.url);
+    const first = (await (
+      await upload(u, 'avatar', await png({ r: 255, g: 0, b: 0 }))
+    ).json()) as any;
+    const current = await fetch(first.user.avatarUrl);
+    expect(current.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    const unversioned = await fetch(`${anchor.url}/user/avatar/${u.user.id}`);
+    expect(unversioned.headers.get('cache-control')).toBe('no-cache');
+    const future = await fetch(`${anchor.url}/user/avatar/${u.user.id}?v=99999999999999`);
+    expect(future.headers.get('cache-control')).toBe('no-cache');
+
+    const second = (await (
+      await upload(u, 'avatar', await png({ r: 0, g: 0, b: 255 }, 32))
+    ).json()) as any;
+    expect(second.user.avatarUrl).not.toBe(first.user.avatarUrl);
+    const stale = await fetch(first.user.avatarUrl);
+    expect(stale.headers.get('cache-control')).toBe('no-cache');
+    expect(await avatarWidth(stale)).toBe(32);
   });
 
   test('an animated gif is flagged animated', async () => {
@@ -157,11 +177,10 @@ describe('avatar', () => {
   });
 
   // gap: only avatars/<id>.webp is ever written, but ?format=png|gif redirects to other keys
-  test.failing('?format=png redirects to an object that exists', async () => {
+  test.failing('?format=png serves an object that exists', async () => {
     const u = await signup(anchor.url);
     await upload(u, 'avatar', await png({ r: 255, g: 0, b: 0 }));
-    const { location } = await redirectTarget(`/user/avatar/${u.user.id}?format=png`);
-    expect((await fetch(location!)).status).toBe(200);
+    expect((await fetch(`${anchor.url}/user/avatar/${u.user.id}?format=png`)).status).toBe(200);
   });
 
   test('uploading requires a session', async () => {
