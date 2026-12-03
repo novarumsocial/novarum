@@ -21,6 +21,7 @@
   import SettingsDialog from './settings-dialog.svelte';
   import MicTest from './mic-test.svelte';
   import VoiceDebugDialog from './voice-debug-dialog.svelte';
+  import GoLivePopover from './go-live-popover.svelte';
   import type { Voice } from '$lib/voice.svelte';
   import { cn } from '$lib/utils';
   import Avatar from './avatar.svelte';
@@ -220,17 +221,21 @@
           voice.selfCamera,
           voice.selfCamera ? 'Turn off camera' : 'Turn on camera',
           'Camera',
-          () => voice.setCamera(!voice.selfCamera),
+          { onclick: () => voice.setCamera(!voice.selfCamera) },
           true
         )}
         {#if canScreenShare}
-          {@render mediaToggle(
-            voice.selfScreenShare,
-            voice.selfScreenShare ? 'Stop sharing your screen' : 'Share your screen',
-            'Screen',
-            () => voice.setScreenShare(!voice.selfScreenShare),
-            false
-          )}
+          <GoLivePopover {voice} align="end">
+            {#snippet children(props)}
+              {@render mediaToggle(
+                voice.selfScreenShare,
+                voice.selfScreenShare ? 'Stop sharing your screen' : 'Share your screen',
+                'Screen',
+                props,
+                false
+              )}
+            {/snippet}
+          </GoLivePopover>
         {/if}
       </div>
     </div>
@@ -240,10 +245,11 @@
     on: boolean,
     label: string,
     text: string,
-    toggle: () => void,
+    props: Record<string, unknown>,
     camera: boolean
   )}
     <button
+      {...props}
       type="button"
       class={cn(
         'flex h-8 items-center justify-center gap-1.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
@@ -256,7 +262,6 @@
       aria-label={label}
       aria-pressed={on}
       title={label}
-      onclick={toggle}
     >
       {#if camera}
         {#if on}<Video class="size-4" />{:else}<VideoOff class="size-4" />{/if}

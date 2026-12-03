@@ -31,6 +31,7 @@
   import { settings } from '$lib/settings.svelte';
   import VoiceStage from './voice-stage.svelte';
   import ScreenShareQuality from './screen-share-quality.svelte';
+  import GoLivePopover from './go-live-popover.svelte';
 
   let {
     channel,
@@ -186,8 +187,11 @@
   let hoveringControls = $state(false);
   let volumeOpen = $state(false);
   let qualityOpen = $state(false);
+  let goLiveOpen = $state(false);
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
-  const showControls = $derived(controlsVisible || hoveringControls || volumeOpen || qualityOpen);
+  const showControls = $derived(
+    controlsVisible || hoveringControls || volumeOpen || qualityOpen || goLiveOpen
+  );
 
   function wakeControls() {
     controlsVisible = true;
@@ -458,16 +462,22 @@
           </Button>
 
           {#if canScreenShare}
-            <Button
-              variant={voice.selfScreenShare ? 'default' : 'secondary'}
-              size="icon"
-              class={controlClass}
-              aria-label={screenLabel}
-              aria-pressed={voice.selfScreenShare}
-              onclick={() => voice.setScreenShare(!voice.selfScreenShare)}
-            >
-              <MonitorUp class="size-3.5" />
-            </Button>
+            <GoLivePopover {voice} bind:open={goLiveOpen}>
+              {#snippet children(props)}
+                <Button
+                  {...props}
+                  variant={voice.selfScreenShare ? 'default' : 'secondary'}
+                  size="icon"
+                  class={controlClass}
+                  aria-label={screenLabel}
+                  aria-pressed={voice.selfScreenShare}
+                >
+                  <MonitorUp class="size-3.5" />
+                </Button>
+              {/snippet}
+            </GoLivePopover>
+          {/if}
+          {#if voice.selfScreenShare}
             <Popover.Root bind:open={qualityOpen}>
               <Popover.Trigger
                 class={cn(
