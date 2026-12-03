@@ -20,6 +20,7 @@
   } from '@lucide/svelte';
   import SettingsDialog from './settings-dialog.svelte';
   import MicTest from './mic-test.svelte';
+  import VoiceDebugDialog from './voice-debug-dialog.svelte';
   import type { Voice } from '$lib/voice.svelte';
   import { cn } from '$lib/utils';
   import Avatar from './avatar.svelte';
@@ -56,6 +57,7 @@
     session.accounts.filter((account) => account.homeServer !== anchor.homeServer)
   );
   let latency = $state<number | null>(null);
+  let debugOpen = $state(false);
 
   const tiers = [
     { max: 60, icon: Signal, color: 'bg-emerald-500/10 text-emerald-400' },
@@ -96,12 +98,14 @@
         <Tooltip.Root>
           <Tooltip.Trigger
             class="flex size-8 items-center justify-center text-xs font-bold transition-colors {tier.color}"
+            aria-label="Voice debug"
+            onclick={() => (debugOpen = true)}
           >
             <tier.icon class="size-4" />
           </Tooltip.Trigger>
-          {#if latency !== null}
-            <Tooltip.Content side="top">{latency} ms</Tooltip.Content>
-          {/if}
+          <Tooltip.Content side="top">
+            {latency === null ? 'Voice debug' : `${latency} ms · Voice debug`}
+          </Tooltip.Content>
         </Tooltip.Root>
         <div class="min-w-0 flex-1">
           <p
@@ -392,3 +396,4 @@
 </div>
 
 <SettingsDialog bind:open={settingsDialog.open} {voice} />
+<VoiceDebugDialog bind:open={debugOpen} {voice} />
