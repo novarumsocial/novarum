@@ -105,7 +105,7 @@
             <tier.icon class="size-4" />
           </Tooltip.Trigger>
           <Tooltip.Content side="top">
-            {latency === null ? 'Voice debug' : `${latency} ms · Voice debug`}
+            {latency === null ? 'Voice debug' : `${latency} ms`}
           </Tooltip.Content>
         </Tooltip.Root>
         <div class="min-w-0 flex-1">
