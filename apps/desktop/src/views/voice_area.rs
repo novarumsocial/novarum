@@ -26,8 +26,9 @@ use crate::{
         zoom_pan::ZoomPan,
     },
     views::{
-        channel_sidebar::avatar_bg, participant_context_menu::participant_context_menu,
-        shell::ShellState,
+        channel_sidebar::avatar_bg, go_live_popover::go_live_popover,
+        participant_context_menu::participant_context_menu,
+        screen_share_quality::ScreenShareQuality, shell::ShellState,
     },
 };
 
@@ -71,6 +72,9 @@ pub struct VoiceArea {
     /// the controls fade after a few idle seconds, or when the pointer leaves the call
     controls_visible: bool,
     hovering_controls: bool,
+    /// the Go live and quality popovers keep the controls up while open
+    popover_open: bool,
+    screen_share_quality: Entity<ScreenShareQuality>,
     idle: Option<Task<()>>,
     /// the spotlit stream's volume slider, for whoever is sharing
     stream_volume: Option<(String, Entity<SliderState>)>,
@@ -85,16 +89,16 @@ pub struct VoiceArea {
 }
 
 impl VoiceArea {
-    pub fn new(_window: &mut Window, cx: &mut Context<Self>) -> Self {
-        Self::build(false, cx)
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        Self::build(false, window, cx)
     }
 
     /// The DM call, embedded above the messages (chat_area's `dmCallSlot`).
-    pub fn embedded(_window: &mut Window, cx: &mut Context<Self>) -> Self {
-        Self::build(true, cx)
+    pub fn embedded(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        Self::build(true, window, cx)
     }
 
-    fn build(embedded: bool, cx: &mut Context<Self>) -> Self {
+    fn build(embedded: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let _subscriptions = vec![
             cx.observe(&Voice::global(cx), |this, _, cx| {
                 this.auto_watch(cx);
@@ -116,6 +120,8 @@ impl VoiceArea {
             focus: cx.focus_handle(),
             controls_visible: true,
             hovering_controls: false,
+            popover_open: false,
+            screen_share_quality: cx.new(|cx| ScreenShareQuality::new(window, cx)),
             idle: None,
             stream_volume: None,
             zoom: ZoomPan::new(5.0),
@@ -863,8 +869,7 @@ impl VoiceArea {
             )
         };
         let control = |id: &'static str, icon_name: &'static str, label: SharedString| {
-            div()
-                .id(id)
+            crate::ui::trigger::trigger(id)
                 .flex()
                 .size_8()
                 .items_center()
@@ -879,13 +884,20 @@ impl VoiceArea {
                     gpui_kit::component::tooltip::Tooltip::new(label.clone()).build(window, cx)
                 })
         };
-        let active = |button: Stateful<Div>, on: bool| {
+        let active = |button: crate::ui::trigger::Trigger, on: bool| {
             button.when(on, |button| {
                 button.bg(t.primary).text_color(t.primary_foreground)
             })
         };
-        let danger = |button: Stateful<Div>, on: bool| {
+        let danger = |button: crate::ui::trigger::Trigger, on: bool| {
             button.when(on, |button| button.bg(rose).text_color(white()))
+        };
+        let this = cx.entity().downgrade();
+        let popover_open = move |open: &bool, _: &mut Window, cx: &mut App| {
+            let _ = this.update(cx, |this, cx| {
+                this.popover_open = *open;
+                cx.notify();
+            });
         };
 
         let bar = div()
@@ -965,7 +977,8 @@ impl VoiceArea {
                     Voice::global(cx).update(cx, |voice, cx| voice.set_camera(!camera, cx))
                 }),
             )
-            .child(
+            .child(go_live_popover(
+                "call-go-live",
                 active(
                     control(
                         "call-screen",
@@ -978,11 +991,53 @@ impl VoiceArea {
                         .into(),
                     ),
                     screen,
+                ),
+                self.screen_share_quality.clone(),
+                Anchor::BottomCenter,
+                popover_open.clone(),
+                cx,
+            ))
+            .when(screen, |bar| {
+                let quality = self.screen_share_quality.clone();
+                bar.child(
+                    Popover::new("call-screen-quality")
+                        .anchor(Anchor::BottomCenter)
+                        .w(px(256.0))
+                        .on_open_change(popover_open.clone())
+                        .trigger(
+                            crate::ui::trigger::trigger("call-screen-quality-trigger")
+                                .flex()
+                                .h_8()
+                                .w_5()
+                                .items_center()
+                                .justify_center()
+                                .cursor_pointer()
+                                .text_color(t.muted_foreground)
+                                .hover(|button| button.text_color(t.foreground))
+                                .child(icon("chevron-up").size(px(14.0)))
+                                .tooltip(|window, cx| {
+                                    gpui_kit::component::tooltip::Tooltip::new(
+                                        "Screen share quality",
+                                    )
+                                    .build(window, cx)
+                                }),
+                        )
+                        .content(move |_, _, _| {
+                            div()
+                                .flex()
+                                .flex_col()
+                                .w_full()
+                                .gap_2()
+                                .child(
+                                    div()
+                                        .text_sm()
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .child("Screen share quality"),
+                                )
+                                .child(quality.clone())
+                        }),
                 )
-                .on_click(move |_, _, cx| {
-                    Voice::global(cx).update(cx, |voice, cx| voice.set_screen_share(!screen, cx))
-                }),
-            )
+            })
             .when_some(stream_slider, |bar, slider| {
                 bar.child(
                     Popover::new("call-stream-volume")
@@ -1246,7 +1301,7 @@ impl Render for VoiceArea {
             .as_ref()
             .map(|(identity, _)| self.stream_slider(identity, cx));
         let expanded = ShellState::global(cx).read(cx).call_expanded;
-        let show_controls = self.controls_visible || self.hovering_controls;
+        let show_controls = self.controls_visible || self.hovering_controls || self.popover_open;
         div()
             .track_focus(&self.focus)
             .on_mouse_down(

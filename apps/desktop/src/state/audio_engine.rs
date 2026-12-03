@@ -26,7 +26,10 @@ use livekit::webrtc::{
     prelude::{AudioFrame, RtcAudioTrack},
 };
 
-use crate::util::noise_floor::{auto_attenuation, rms_db};
+use crate::util::{
+    dfn_leveler::Leveler,
+    noise_floor::{auto_attenuation, rms_db},
+};
 
 const RATE: u32 = 48_000;
 /// 10 ms at 48 kHz, what WebRTC, RNNoise and DeepFilterNet all work in
@@ -320,14 +323,25 @@ fn to_i16(sample: f32) -> i16 {
 
 enum Denoiser {
     Rnnoise(Box<nnnoiseless::DenoiseState<'static>>),
-    DeepFilter(Box<deep_filter_rt::tract::DfTract>),
+    DeepFilter(Box<deep_filter_rt::tract::DfTract>, Box<Leveler>),
 }
 
 impl Denoiser {
     fn new(model: NoiseModel) -> Self {
         match model {
             NoiseModel::Rnnoise => Self::Rnnoise(nnnoiseless::DenoiseState::new()),
-            NoiseModel::DeepFilter => Self::DeepFilter(Box::default()),
+            NoiseModel::DeepFilter => {
+                use deep_filter_rt::tract::{DfParams, DfTract, RuntimeParams};
+                // libDF rates every frame by its SNR: over 30dB it passes, under 20dB it gets both
+                // stages, and in between only the ERB stage, which leaves everything under 4.8kHz
+                // to the second stage and so cut ~12dB off loud syllables in any noise. With both
+                // cutoffs at 30dB a frame is either untouched or fully processed, like the web's
+                // dfn-stages.ts.
+                let params = RuntimeParams::default().with_thresholds(-10.0, 30.0, 30.0);
+                let df = DfTract::new(DfParams::default(), &params).expect("DeepFilterNet model");
+                let leveler = Leveler::new(RATE as f32, df.delay());
+                Self::DeepFilter(Box::new(df), Box::new(leveler))
+            }
         }
     }
 
@@ -342,14 +356,16 @@ impl Denoiser {
                     *slot = sample / 32768.0;
                 }
             }
-            Self::DeepFilter(df) => {
+            Self::DeepFilter(df, leveler) => {
                 df.set_atten_lim(level);
                 let noisy = ndarray::ArrayView2::from_shape((1, FRAME), &frame[..]).unwrap();
                 let mut enhanced = ndarray::Array2::<f32>::zeros((1, FRAME));
                 if df.process(noisy, enhanced.view_mut()).is_ok() {
+                    let raw = *frame;
                     for (slot, sample) in frame.iter_mut().zip(enhanced.iter()) {
                         *slot = *sample;
                     }
+                    leveler.process(frame, &raw);
                 }
             }
         }

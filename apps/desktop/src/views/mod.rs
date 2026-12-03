@@ -19,6 +19,7 @@ pub mod dm_sidebar;
 pub mod edit_channel_dialog;
 pub mod emoji_text;
 pub mod friends_home;
+pub mod go_live_popover;
 pub mod group_members;
 pub mod group_settings_dialog;
 pub mod guild_settings_dialog;
@@ -41,6 +42,7 @@ pub mod participant_context_menu;
 pub mod profile_card;
 pub mod register;
 pub mod reset_password;
+pub mod screen_share_quality;
 pub mod settings_devices;
 pub mod settings_dialog;
 pub mod settings_group;
@@ -54,6 +56,7 @@ pub mod titlebar;
 pub mod user_area;
 pub mod video_player;
 pub mod voice_area;
+pub mod voice_debug_dialog;
 
 use crate::prelude::*;
 

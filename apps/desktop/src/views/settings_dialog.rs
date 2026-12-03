@@ -30,6 +30,7 @@ use crate::{
         avatar_crop_dialog::{CropOptions, open_avatar_crop, pick_image},
         color_picker::ColorPicker,
         mic_test::{AudioDevices, MicTest, audio_devices},
+        screen_share_quality::ScreenShareQuality,
         settings_devices::SettingsDevices,
         settings_group::settings_group,
         settings_row::settings_row,
@@ -322,6 +323,7 @@ pub struct SettingsDialog {
     output_select: ChoiceSelect,
     camera_select: ChoiceSelect,
     model_select: ChoiceSelect,
+    screen_share_quality: Entity<ScreenShareQuality>,
     language_select: ChoiceSelect,
     volume: Entity<SliderState>,
     noise_level: Entity<SliderState>,
@@ -584,6 +586,7 @@ impl SettingsDialog {
             output_select,
             camera_select,
             model_select,
+            screen_share_quality: cx.new(|cx| ScreenShareQuality::new(window, cx)),
             language_select,
             volume,
             noise_level,
@@ -2335,15 +2338,24 @@ impl SettingsDialog {
             settings_group(
                 Some("Screen sharing"),
                 None,
-                [settings_row(
-                    "Share system audio",
-                    Some("Include your computer's sound when you share your screen.".into()),
-                    false,
-                    Self::setting_switch("system-audio", settings.screen_share_system_audio, |s, v| {
-                        s.screen_share_system_audio = v
-                    }),
-                    cx,
-                )],
+                [
+                    settings_row(
+                        "Share system audio",
+                        Some("Include your computer's sound when you share your screen.".into()),
+                        false,
+                        Self::setting_switch("system-audio", settings.screen_share_system_audio, |s, v| {
+                            s.screen_share_system_audio = v
+                        }),
+                        cx,
+                    ),
+                    settings_row(
+                        "Quality",
+                        Some("Higher resolutions and frame rates look sharper but use more bandwidth. Changes apply to a share that's already live.".into()),
+                        true,
+                        self.screen_share_quality.clone(),
+                        cx,
+                    ),
+                ],
                 cx,
             )
             .into_any_element(),

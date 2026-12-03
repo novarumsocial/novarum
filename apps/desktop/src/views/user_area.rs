@@ -18,7 +18,10 @@ use crate::{
         voice::Voice,
     },
     ui::{avatar::avatar, trigger::trigger},
-    views::shell::ShellState,
+    views::{
+        go_live_popover::go_live_popover, screen_share_quality::ScreenShareQuality,
+        shell::ShellState, voice_debug_dialog,
+    },
 };
 
 const EMERALD_400: u32 = 0x34d399;
@@ -45,11 +48,12 @@ pub fn signal_tier(connecting: bool, latency: Option<u32>) -> (&'static str, u32
 }
 
 pub struct UserArea {
+    screen_share_quality: Entity<ScreenShareQuality>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl UserArea {
-    pub fn new(_window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let subscriptions = vec![
             cx.observe(&Voice::global(cx), |_, _, cx| cx.notify()),
             cx.observe(&Session::global(cx), |_, _, cx| cx.notify()),
@@ -58,6 +62,7 @@ impl UserArea {
             cx.observe(&SettingsStore::global(cx), |_, _, cx| cx.notify()),
         ];
         Self {
+            screen_share_quality: cx.new(|cx| ScreenShareQuality::new(window, cx)),
             _subscriptions: subscriptions,
         }
     }
@@ -98,8 +103,7 @@ impl UserArea {
                             label: &'static str,
                             text: &'static str,
                             icon_name: &'static str| {
-            div()
-                .id(id)
+            trigger(id)
                 .flex()
                 .h_8()
                 .items_center()
@@ -183,14 +187,21 @@ impl UserArea {
                     .gap_2()
                     .child(
                         div()
+                            .id("voice-debug")
                             .flex()
                             .size_8()
                             .flex_shrink_0()
                             .items_center()
                             .justify_center()
+                            .cursor_pointer()
                             .bg(rgba((tier_bg << 8) | 0x1a))
                             .text_color(rgb(tier_text))
-                            .child(icon(tier_icon).size_4()),
+                            .child(icon(tier_icon).size_4())
+                            .tooltip(|window, cx| {
+                                gpui_kit::component::tooltip::Tooltip::new("Voice debug")
+                                    .build(window, cx)
+                            })
+                            .on_click(|_, window, cx| voice_debug_dialog::open(window, cx)),
                     )
                     .child(
                         div()
@@ -278,8 +289,8 @@ impl UserArea {
                             })
                         }),
                     )
-                    .child(
-                        media_toggle(
+                    .child({
+                        let toggle = media_toggle(
                             "screen-toggle",
                             screen,
                             if screen {
@@ -289,14 +300,20 @@ impl UserArea {
                             },
                             "Screen",
                             "monitor-up",
-                        )
-                        .when(connected, |toggle| {
-                            toggle.on_click(move |_, _, cx| {
-                                Voice::global(cx)
-                                    .update(cx, |voice, cx| voice.set_screen_share(!screen, cx))
-                            })
-                        }),
-                    ),
+                        );
+                        if connected {
+                            go_live_popover(
+                                "go-live-user-area",
+                                toggle,
+                                self.screen_share_quality.clone(),
+                                Anchor::BottomRight,
+                                |_, _, _| {},
+                                cx,
+                            )
+                        } else {
+                            toggle.into_any_element()
+                        }
+                    }),
             )
     }
 

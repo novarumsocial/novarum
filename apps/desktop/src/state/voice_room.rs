@@ -1,9 +1,16 @@
 // The LiveKit side of `Voice` (apps/frontend/src/lib/voice.svelte.ts's `Room` and its event
 // handlers). Lives on the tokio IO runtime because the SDK needs one; the UI-facing `state::voice`
 // entity talks to it through `VoiceCommand`s in and `VoiceRoomEvent`s out.
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{Arc, atomic::Ordering},
+};
 
-use livekit::{prelude::*, webrtc::video_stream::native::NativeVideoStream};
+use livekit::{
+    options::{AudioEncoding, VideoEncoding},
+    prelude::*,
+    webrtc::{stats::RtcStats, video_stream::native::NativeVideoStream},
+};
 
 use futures::{StreamExt, channel::mpsc};
 use serde::Deserialize;
@@ -14,11 +21,23 @@ use crate::{
         audio_engine::AudioEngine,
         video::{FeedKey, FrameSink},
         voice::ConnectionState as UiState,
-        voice_capture::{self, Capture},
+        voice_capture::{self, Capture, ScreenQuality},
     },
 };
 
 const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
+/// every audio track in a call (mic and screen share audio) is sent as 160kbps opus
+const AUDIO_BITRATE: u64 = 160_000;
+
+fn audio_options(source: TrackSource) -> TrackPublishOptions {
+    TrackPublishOptions {
+        source,
+        audio_encoding: Some(AudioEncoding {
+            max_bitrate: AUDIO_BITRATE,
+        }),
+        ..TrackPublishOptions::default()
+    }
+}
 
 pub use crate::state::audio_engine::{NoiseModel, Processing as AudioProcessing};
 
@@ -48,6 +67,37 @@ pub struct ParticipantAudio {
 pub struct ParticipantHandle {
     pub username: String,
     pub homeserver: String,
+}
+
+/// The screen share's size, frame rate and the bitrate it's sent at.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScreenShareQuality {
+    /// 0 leaves the screen at its own size
+    pub height: u32,
+    pub frame_rate: u32,
+    pub max_bitrate: u64,
+}
+
+/// Everything the voice debug dialog shows, raw; `util::voice_debug` reads it.
+pub struct DebugSnapshot {
+    pub publisher: Vec<RtcStats>,
+    pub subscriber: Vec<RtcStats>,
+    pub participants: Vec<DebugParticipant>,
+}
+
+pub struct DebugParticipant {
+    pub identity: String,
+    pub name: String,
+    pub local: bool,
+    pub quality: ConnectionQuality,
+    pub tracks: Vec<DebugTrack>,
+}
+
+pub struct DebugTrack {
+    pub source: TrackSource,
+    pub muted: bool,
+    pub subscribed: bool,
+    pub stats: Vec<RtcStats>,
 }
 
 /// `VoiceState`, keyed by participant identity.
@@ -96,6 +146,16 @@ pub enum VoiceCommand {
     SetScreenShare {
         on: bool,
         system_audio: bool,
+        quality: ScreenShareQuality,
+    },
+    /// A live share follows the new size and frame rate right away; libwebrtc's sender isn't
+    /// public in the Rust SDK, so the bitrate it was published at stays until the next share.
+    SetScreenShareQuality {
+        quality: ScreenShareQuality,
+    },
+    /// The voice debug dialog's stats; dropped (so `None`) while disconnected.
+    DebugStats {
+        reply: futures::channel::oneshot::Sender<DebugSnapshot>,
     },
     /// A capture started in the background (a picker can stay open for a while) has finished
     /// starting; sent by the room itself.
@@ -197,6 +257,8 @@ struct Actor {
     want_camera: bool,
     want_screen: bool,
     system_audio: bool,
+    screen_quality: Arc<ScreenQuality>,
+    screen_bitrate: u64,
     screen_audio: Option<(crate::state::screen_audio::ScreenAudio, TrackSid)>,
     remote_video: HashMap<TrackSid, RemoteVideo>,
 }
@@ -233,10 +295,7 @@ impl Actor {
             .local_participant()
             .publish_track(
                 LocalTrack::Audio(track.clone()),
-                TrackPublishOptions {
-                    source: TrackSource::Microphone,
-                    ..TrackPublishOptions::default()
-                },
+                audio_options(TrackSource::Microphone),
             )
             .await;
         match publication {
@@ -398,24 +457,32 @@ impl Actor {
                 }
                 self.send_sync(session, UiState::Connected);
             }
-            VoiceCommand::SetScreenShare { on, system_audio } => {
+            VoiceCommand::SetScreenShare {
+                on,
+                system_audio,
+                quality,
+            } => {
                 self.want_screen = on;
                 self.system_audio = system_audio;
+                self.set_screen_quality(quality);
                 if !on {
                     self.unpublish(session, true).await;
                 } else if self.screen.is_none() {
                     let key =
                         FeedKey::new(session.room.local_participant().identity().as_str(), true);
                     let (frames, commands) = (self.frames.clone(), self.commands.clone());
+                    let screen_quality = self.screen_quality.clone();
                     tokio::spawn(async move {
                         let ended = commands.clone();
-                        let result = voice_capture::screen(frames, key, move || {
-                            let _ = ended.unbounded_send(VoiceCommand::SetScreenShare {
-                                on: false,
-                                system_audio: false,
-                            });
-                        })
-                        .await;
+                        let result =
+                            voice_capture::screen(frames, key, screen_quality, move || {
+                                let _ = ended.unbounded_send(VoiceCommand::SetScreenShare {
+                                    on: false,
+                                    system_audio: false,
+                                    quality,
+                                });
+                            })
+                            .await;
                         let _ = commands.unbounded_send(VoiceCommand::Captured {
                             screen: true,
                             result,
@@ -423,6 +490,10 @@ impl Actor {
                     });
                 }
                 self.send_sync(session, UiState::Connected);
+            }
+            VoiceCommand::SetScreenShareQuality { quality } => self.set_screen_quality(quality),
+            VoiceCommand::DebugStats { reply } => {
+                let _ = reply.send(self.debug_snapshot(session).await);
             }
             VoiceCommand::Captured { screen, result } => {
                 let wanted = if screen {
@@ -453,6 +524,79 @@ impl Actor {
         }
     }
 
+    fn set_screen_quality(&mut self, quality: ScreenShareQuality) {
+        self.screen_quality
+            .height
+            .store(quality.height, Ordering::Relaxed);
+        self.screen_quality
+            .frame_rate
+            .store(quality.frame_rate, Ordering::Relaxed);
+        self.screen_bitrate = quality.max_bitrate;
+    }
+
+    async fn debug_snapshot(&self, session: &Session) -> DebugSnapshot {
+        let stats = session.room.get_stats().await.ok();
+        let local = session.room.local_participant();
+        let mut participants = vec![DebugParticipant {
+            identity: local.identity().to_string(),
+            name: local.name(),
+            local: true,
+            quality: local.connection_quality(),
+            tracks: Vec::new(),
+        }];
+        for publication in local.track_publications().into_values() {
+            let stats = match publication.track() {
+                Some(track) => track.get_stats().await.unwrap_or_default(),
+                None => Vec::new(),
+            };
+            participants[0].tracks.push(DebugTrack {
+                source: publication.source(),
+                muted: publication.is_muted(),
+                subscribed: true,
+                stats,
+            });
+        }
+        for participant in session.room.remote_participants().into_values() {
+            let mut tracks = Vec::new();
+            for publication in participant.track_publications().into_values() {
+                let track = publication.track();
+                let stats = match &track {
+                    Some(track) => track.get_stats().await.unwrap_or_default(),
+                    None => Vec::new(),
+                };
+                tracks.push(DebugTrack {
+                    source: publication.source(),
+                    muted: publication.is_muted(),
+                    subscribed: track.is_some(),
+                    stats,
+                });
+            }
+            participants.push(DebugParticipant {
+                identity: participant.identity().to_string(),
+                name: participant.name(),
+                local: false,
+                quality: participant.connection_quality(),
+                tracks,
+            });
+        }
+        for participant in &mut participants {
+            participant.tracks.sort_by_key(|track| match track.source {
+                TrackSource::Microphone => 0,
+                TrackSource::ScreenshareAudio => 1,
+                TrackSource::Camera => 2,
+                _ => 3,
+            });
+        }
+        let (publisher, subscriber) = stats
+            .map(|stats| (stats.publisher_stats, stats.subscriber_stats))
+            .unwrap_or_default();
+        DebugSnapshot {
+            publisher,
+            subscriber,
+            participants,
+        }
+    }
+
     async fn publish_video(
         &mut self,
         session: &Session,
@@ -466,6 +610,10 @@ impl Actor {
                 TrackSource::Camera
             },
             simulcast: !screen,
+            video_encoding: screen.then(|| VideoEncoding {
+                max_bitrate: self.screen_bitrate,
+                max_framerate: self.screen_quality.frame_rate.load(Ordering::Relaxed) as f64,
+            }),
             ..TrackPublishOptions::default()
         };
         let publication = session
@@ -495,14 +643,13 @@ impl Actor {
             Ok(audio) => audio,
             Err(error) => return eprintln!("Could not capture system audio: {error}"),
         };
-        let options = TrackPublishOptions {
-            source: TrackSource::ScreenshareAudio,
-            ..TrackPublishOptions::default()
-        };
         match session
             .room
             .local_participant()
-            .publish_track(LocalTrack::Audio(audio.track.clone()), options)
+            .publish_track(
+                LocalTrack::Audio(audio.track.clone()),
+                audio_options(TrackSource::ScreenshareAudio),
+            )
             .await
         {
             Ok(publication) => self.screen_audio = Some((audio, publication.sid())),
@@ -846,6 +993,11 @@ pub fn spawn(
             want_camera: false,
             want_screen: false,
             system_audio: false,
+            screen_quality: Arc::new(ScreenQuality {
+                height: 1080.into(),
+                frame_rate: 30.into(),
+            }),
+            screen_bitrate: 5_000_000,
             screen_audio: None,
             remote_video: HashMap::new(),
         };

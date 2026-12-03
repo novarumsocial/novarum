@@ -11,7 +11,7 @@ use crate::{
     sounds,
     state::{
         realtime::Realtime,
-        settings::{NoiseSuppressionModel, Settings, SettingsStore},
+        settings::{NoiseSuppressionModel, ScreenShareResolution, Settings, SettingsStore},
         video::{self, VideoFeeds},
         voice_room::{self, ParticipantAudio, ParticipantHandle, VoiceCommand, VoiceRoomEvent},
     },
@@ -107,6 +107,33 @@ fn processing(settings: &Settings) -> voice_room::AudioProcessing {
                 NoiseSuppressionModel::Deepfilternet => voice_room::NoiseModel::DeepFilter,
             }),
         noise_level: (!settings.noise_suppression_auto).then_some(settings.noise_suppression_level),
+    }
+}
+
+/// vp9 bitrates for each screen share quality; low frame rates still get plenty so text stays sharp
+fn screen_share_bitrate(resolution: ScreenShareResolution, frame_rate: u32) -> u64 {
+    let [low, mid, high] = match resolution {
+        ScreenShareResolution::P720 => [1_500_000, 2_500_000, 4_000_000],
+        ScreenShareResolution::P1080 => [3_000_000, 5_000_000, 8_000_000],
+        ScreenShareResolution::P1440 => [5_000_000, 8_000_000, 12_000_000],
+        ScreenShareResolution::Source => [6_000_000, 10_000_000, 15_000_000],
+    };
+    match frame_rate {
+        ..=15 => low,
+        16..=30 => mid,
+        _ => high,
+    }
+}
+
+fn screen_share_quality(settings: &Settings) -> voice_room::ScreenShareQuality {
+    let (resolution, frame_rate) = (
+        settings.screen_share_resolution,
+        settings.screen_share_frame_rate,
+    );
+    voice_room::ScreenShareQuality {
+        height: resolution.height(),
+        frame_rate,
+        max_bitrate: screen_share_bitrate(resolution, frame_rate),
     }
 }
 
@@ -521,10 +548,37 @@ impl Voice {
     }
 
     pub fn set_screen_share(&mut self, on: bool, cx: &mut Context<Self>) {
-        let system_audio = SettingsStore::get(cx).screen_share_system_audio;
+        let settings = SettingsStore::get(cx);
+        let _ = self.commands.unbounded_send(VoiceCommand::SetScreenShare {
+            on,
+            system_audio: settings.screen_share_system_audio,
+            quality: screen_share_quality(&settings),
+        });
+    }
+
+    pub fn set_screen_share_quality(
+        &mut self,
+        resolution: ScreenShareResolution,
+        frame_rate: u32,
+        cx: &mut Context<Self>,
+    ) {
+        SettingsStore::update(cx, |settings| {
+            settings.screen_share_resolution = resolution;
+            settings.screen_share_frame_rate = frame_rate;
+        });
+        let quality = screen_share_quality(&SettingsStore::get(cx));
         let _ = self
             .commands
-            .unbounded_send(VoiceCommand::SetScreenShare { on, system_audio });
+            .unbounded_send(VoiceCommand::SetScreenShareQuality { quality });
+    }
+
+    /// The voice debug dialog's stats, `None` when not in a call.
+    pub fn debug_stats(&self) -> impl Future<Output = Option<voice_room::DebugSnapshot>> + use<> {
+        let (reply, stats) = futures::channel::oneshot::channel();
+        let _ = self
+            .commands
+            .unbounded_send(VoiceCommand::DebugStats { reply });
+        async move { stats.await.ok() }
     }
 
     pub fn set_noise_cancellation(&mut self, enabled: bool, cx: &mut Context<Self>) {

@@ -5,7 +5,7 @@
 use std::{
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
     time::Duration,
 };
@@ -22,7 +22,13 @@ use tokio::sync::oneshot;
 
 use crate::state::video::{FeedKey, FrameSink};
 
-const SCREEN_FPS: u64 = 30;
+/// The screen share's size and frame rate, which a live share follows as they change (the web's
+/// `applyConstraints`).
+pub struct ScreenQuality {
+    /// 0 leaves the screen at its own size
+    pub height: AtomicU32,
+    pub frame_rate: AtomicU32,
+}
 
 pub struct Capture {
     pub track: LocalVideoTrack,
@@ -43,7 +49,16 @@ struct Feeder {
 }
 
 impl Feeder {
-    fn feed(&self, pixels: &[u8], stride: u32, width: u32, height: u32, bgra: bool) {
+    /// `max_height` scales down anything taller; 0 sends it as is.
+    fn feed(
+        &self,
+        pixels: &[u8],
+        stride: u32,
+        width: u32,
+        height: u32,
+        bgra: bool,
+        max_height: u32,
+    ) {
         let mut buffer = I420Buffer::new(width, height);
         let (stride_y, stride_u, stride_v) = buffer.strides();
         let (y, u, v) = buffer.data_mut();
@@ -64,6 +79,11 @@ impl Feeder {
             width as i32,
             height as i32,
         );
+        if max_height > 0 && height > max_height {
+            // even sizes, which I420's half-size chroma needs
+            let scaled_width = (width * max_height / height) & !1;
+            buffer = buffer.scale(scaled_width as i32, max_height as i32);
+        }
         let timestamp_us = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |time| time.as_micros() as i64);
@@ -180,7 +200,7 @@ pub async fn camera(device: String, preview: FrameSink, key: FeedKey) -> Result<
                 continue;
             };
             let (width, height) = (image.width(), image.height());
-            feeder.feed(image.as_raw(), width * 4, width, height, false);
+            feeder.feed(image.as_raw(), width * 4, width, height, false, 0);
         }
         let _ = camera.stop_stream();
         preview.push(key, None);
@@ -196,6 +216,7 @@ pub async fn camera(device: String, preview: FrameSink, key: FeedKey) -> Result<
 pub async fn screen(
     preview: FrameSink,
     key: FeedKey,
+    quality: Arc<ScreenQuality>,
     on_end: impl FnOnce() + Send + 'static,
 ) -> Result<Capture, String> {
     use livekit::webrtc::desktop_capturer::{
@@ -235,6 +256,7 @@ pub async fn screen(
         let streaming = Arc::new(AtomicBool::new(false));
         capturer.start_capture(source, {
             let (ready, failed, streaming) = (ready.clone(), failed.clone(), streaming.clone());
+            let quality = quality.clone();
             move |result| {
                 let report = |result| {
                     if let Some(ready) = ready.lock().unwrap().take() {
@@ -251,6 +273,7 @@ pub async fn screen(
                             frame.width() as u32,
                             frame.height() as u32,
                             true,
+                            quality.height.load(Ordering::Relaxed),
                         );
                     }
                     Err(CaptureError::Permanent) => {
@@ -262,8 +285,10 @@ pub async fn screen(
             }
         });
         while !stop.load(Ordering::Relaxed) && !failed.load(Ordering::Relaxed) {
+            let frame_rate = quality.frame_rate.load(Ordering::Relaxed).max(1);
+            let next = std::time::Instant::now() + Duration::from_secs(1) / frame_rate;
             capturer.capture_frame();
-            std::thread::sleep(Duration::from_millis(1000 / SCREEN_FPS));
+            std::thread::sleep(next.saturating_duration_since(std::time::Instant::now()));
         }
         drop(capturer);
         preview.push(key, None);

@@ -30,6 +30,43 @@ impl NoiseSuppressionModel {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ScreenShareResolution {
+    #[serde(rename = "720")]
+    P720,
+    #[serde(rename = "1080")]
+    P1080,
+    #[serde(rename = "1440")]
+    P1440,
+    #[serde(rename = "source")]
+    Source,
+}
+
+impl ScreenShareResolution {
+    pub const ALL: [Self; 4] = [Self::P720, Self::P1080, Self::P1440, Self::Source];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::P720 => "720p",
+            Self::P1080 => "1080p",
+            Self::P1440 => "1440p",
+            Self::Source => "Source",
+        }
+    }
+
+    /// 0 leaves the screen at its own size
+    pub fn height(self) -> u32 {
+        match self {
+            Self::P720 => 720,
+            Self::P1080 => 1080,
+            Self::P1440 => 1440,
+            Self::Source => 0,
+        }
+    }
+}
+
+pub const SCREEN_SHARE_FRAME_RATES: [u32; 3] = [15, 30, 60];
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -52,6 +89,8 @@ pub struct Settings {
     pub voice_output_device_id: String,
     pub video_input_device_id: String,
     pub screen_share_system_audio: bool,
+    pub screen_share_resolution: ScreenShareResolution,
+    pub screen_share_frame_rate: u32,
     pub others_call_sounds: bool,
     pub notification_volume: f32,
     pub time_format: TimeFormat,
@@ -81,6 +120,8 @@ impl Default for Settings {
             voice_output_device_id: "default".into(),
             video_input_device_id: "default".into(),
             screen_share_system_audio: true,
+            screen_share_resolution: ScreenShareResolution::P1080,
+            screen_share_frame_rate: 30,
             others_call_sounds: true,
             notification_volume: 0.5,
             time_format: TimeFormat::Auto,
