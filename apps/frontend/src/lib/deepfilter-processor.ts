@@ -1,11 +1,19 @@
-import { DeepFilterNet3Core } from 'deepfilternet3-noise-filter';
+import { DeepFilterNet3Core, getAssetLoader } from 'deepfilternet3-noise-filter';
 import { Track, type AudioProcessorOptions, type TrackProcessor } from 'livekit-client';
 import { settings } from './settings.svelte';
 import { autoAttenuation, rmsDb } from './noise-floor';
+import { withoutErbOnlyStage } from './dfn-stages';
 import levelerUrl from './dfn-leveler.worklet.js?url';
 
 // shared so the ~24MB of wasm + model is only downloaded and compiled once
 const core = new DeepFilterNet3Core({ assetConfig: { cdnUrl: 'https://dfn3.srizan.dev' } });
+// the core fetches through this shared loader, so the wasm can be fixed up before it's compiled
+const loader = getAssetLoader();
+const fetchAsset = loader.fetchAsset.bind(loader);
+loader.fetchAsset = async (url) => {
+  const bytes = await fetchAsset(url);
+  return url === loader.getAssetUrls().wasm ? withoutErbOnlyStage(bytes) : bytes;
+};
 
 let appliedLevel: number | undefined;
 export const deepFilterLevel = () => appliedLevel;

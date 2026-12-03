@@ -1,8 +1,8 @@
 // @ts-nocheck: runs in the AudioWorkletGlobalScope, which the DOM types do not describe
-// DeepFilterNet 3 passes frames it rates as clean speech straight through and masks the frames around
-// them, so a voice can drop ~10dB for a few hundred ms mid-sentence and jump back. While the mic still
-// hears the voice, this keeps the output from falling below the gain DFN last allowed, filling the gap
-// with the raw mic, and lets it fall quickly once the voice stops so noise stays suppressed.
+// DeepFilterNet 3 now and then decides part of a voice is noise mid-sentence and cuts it for a few
+// hundred ms. While the mic still hears the voice, this keeps the output from falling below the gain
+// DFN last allowed, filling the gap with the raw mic, and lets it fall quickly once the voice stops so
+// noise stays suppressed.
 
 // how far deepfilternet3-noise-filter 1.3.0's worklet delays its output at 48kHz (lookahead + buffering)
 export const DFN_LATENCY = 1952;
