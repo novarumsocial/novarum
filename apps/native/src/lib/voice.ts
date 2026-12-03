@@ -31,6 +31,8 @@ import { z } from 'zod';
 registerGlobals();
 
 const livekitConnectionTimeoutMs = 15_000;
+// every audio track in a call is sent as 160kbps opus, like on the web
+const audioBitrate = 160_000;
 const microphoneCaptureOptions = () => ({
   echoCancellation: settings().voiceEchoCancellation,
   autoGainControl: settings().voiceAutoGainControl,
@@ -461,6 +463,7 @@ export const useVoice = create<VoiceStore>((set, get) => {
         dynacast: true,
         audioCaptureDefaults: microphoneCaptureOptions(),
         videoCaptureDefaults: { facingMode: get().cameraFacing },
+        publishDefaults: { audioPreset: { maxBitrate: audioBitrate } },
       });
       set({ room });
       bindRoomEvents(room);

@@ -16,6 +16,7 @@
     Minimize2,
     TriangleAlert,
     MonitorOff,
+    ChevronUp,
   } from '@lucide/svelte';
   import { ConnectionState } from 'livekit-client';
   import { BitsConfig } from 'bits-ui';
@@ -29,6 +30,8 @@
   import { Slider } from '$lib/components/ui/slider/index.js';
   import { settings } from '$lib/settings.svelte';
   import VoiceStage from './voice-stage.svelte';
+  import ScreenShareQuality from './screen-share-quality.svelte';
+  import GoLivePopover from './go-live-popover.svelte';
 
   let {
     channel,
@@ -183,8 +186,12 @@
   let controlsVisible = $state(true);
   let hoveringControls = $state(false);
   let volumeOpen = $state(false);
+  let qualityOpen = $state(false);
+  let goLiveOpen = $state(false);
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
-  const showControls = $derived(controlsVisible || hoveringControls || volumeOpen);
+  const showControls = $derived(
+    controlsVisible || hoveringControls || volumeOpen || qualityOpen || goLiveOpen
+  );
 
   function wakeControls() {
     controlsVisible = true;
@@ -455,16 +462,38 @@
           </Button>
 
           {#if canScreenShare}
-            <Button
-              variant={voice.selfScreenShare ? 'default' : 'secondary'}
-              size="icon"
-              class={controlClass}
-              aria-label={screenLabel}
-              aria-pressed={voice.selfScreenShare}
-              onclick={() => voice.setScreenShare(!voice.selfScreenShare)}
-            >
-              <MonitorUp class="size-3.5" />
-            </Button>
+            <GoLivePopover {voice} bind:open={goLiveOpen}>
+              {#snippet children(props)}
+                <Button
+                  {...props}
+                  variant={voice.selfScreenShare ? 'default' : 'secondary'}
+                  size="icon"
+                  class={controlClass}
+                  aria-label={screenLabel}
+                  aria-pressed={voice.selfScreenShare}
+                >
+                  <MonitorUp class="size-3.5" />
+                </Button>
+              {/snippet}
+            </GoLivePopover>
+          {/if}
+          {#if voice.selfScreenShare}
+            <Popover.Root bind:open={qualityOpen}>
+              <Popover.Trigger
+                class={cn(
+                  controlClass,
+                  'inline-flex w-5 items-center justify-center text-muted-foreground hover:text-foreground sm:w-5'
+                )}
+                aria-label="Screen share quality"
+                title="Screen share quality"
+              >
+                <ChevronUp class="size-3.5" />
+              </Popover.Trigger>
+              <Popover.Content side="top" align="center" class="w-64 flex-col items-stretch gap-2">
+                <p class="text-sm font-medium">Screen share quality</p>
+                <ScreenShareQuality {voice} />
+              </Popover.Content>
+            </Popover.Root>
           {/if}
 
           {#if spotlightScreenShare}
