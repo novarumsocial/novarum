@@ -291,8 +291,10 @@ export class VoiceConnection extends EventEmitter<VoiceConnectionEvents> {
     );
     await this.room.connect(serverUrl, token, { autoSubscribe: true, dynacast: false });
     const track = LocalAudioTrack.createAudioTrack('audio', this.source);
-    const options = new TrackPublishOptions();
-    options.source = TrackSource.SOURCE_MICROPHONE;
+    const options = new TrackPublishOptions({
+      source: TrackSource.SOURCE_MICROPHONE,
+      audioEncoding: { maxBitrate: 160_000n },
+    });
     await this.room.localParticipant!.publishTrack(track, options);
     this.#setStatus(VoiceConnectionStatus.Ready);
   }

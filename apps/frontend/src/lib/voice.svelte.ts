@@ -33,6 +33,8 @@ import { RnnoiseProcessor } from './rnnoise-processor';
 import { DeepFilterProcessor, deepFilterLevel, setDeepFilterLevel } from './deepfilter-processor';
 
 const livekitConnectionTimeoutMs = 15_000;
+// every audio track in a call (mic and screen share audio) is sent as 160kbps opus
+const audioBitrate = 160_000;
 
 const handleMetadataSchema = z.object({ username: z.string(), homeserver: z.string() });
 const safeJson = (text?: string) => {
@@ -192,7 +194,11 @@ export class Voice {
       audioCaptureDefaults: microphoneCaptureOptions(),
       audioOutput: { deviceId: settings.value.voiceOutputDeviceId },
       videoCaptureDefaults: { deviceId: settings.value.videoInputDeviceId },
-      publishDefaults: { videoCodec: 'vp9', backupCodec: false },
+      publishDefaults: {
+        videoCodec: 'vp9',
+        backupCodec: false,
+        audioPreset: { maxBitrate: audioBitrate },
+      },
     });
     this.room = room;
     this.bindRoomEvents(room, channelId);
