@@ -21,7 +21,7 @@ import { makeFederatedChannelId, parseFederatedChannelId } from '../../utils/fed
 import { publishRealtime } from '../../utils/publishRealtime';
 import { ensureFederatedDmRealtimeBridge } from '../../utils/federationRealtime';
 import { callRemote, passThrough } from '../../utils/federationClient';
-import { processImage } from '../../utils/optimizeWebp';
+import { avatarSize, processImage } from '../../utils/optimizeWebp';
 import { noStoreRedirect, publicPresign, storage } from '../../utils/services/storage';
 import { okResponseSchema } from '../federation/schemas';
 import { createGrant } from '../bots/membership';
@@ -325,7 +325,7 @@ export const dm = new Elysia({ prefix: '/dm', tags: ['DM'] })
       if (body.icon.size > maxIconSize) return status(413, { error: 'Group icon is too large' });
 
       const key = randomString();
-      const image = await processImage(await body.icon.arrayBuffer());
+      const image = await processImage(await body.icon.arrayBuffer(), avatarSize);
       await storage.write(`dm-icons/${key}.webp`, image.data, { type: 'image/webp' });
       const iconUrl = new URL(`/dm/icon/${key}`, getConfig().server.base_url).toString();
 

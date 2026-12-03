@@ -1,5 +1,11 @@
 import Elysia, { t } from 'elysia';
-import { storage, publicPresign, noStoreRedirect } from '../../utils/services/storage';
+import {
+  storage,
+  publicPresign,
+  noStoreRedirect,
+  serveImage,
+  isCurrentVersion,
+} from '../../utils/services/storage';
 import { sessionCookieName, validateSessionToken } from '../auth/provider';
 import { getConfig } from '../../utils/config';
 import { userResponse, userResponseSchema } from '../auth/services';
@@ -11,7 +17,7 @@ import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import { publicUser } from '../../utils/publicUser';
 import { publishRealtime } from '../../utils/publishRealtime';
 import type { RealtimeEvent } from '../../src';
-import { processImage } from '../../utils/optimizeWebp';
+import { avatarSize, bannerSize, processImage } from '../../utils/optimizeWebp';
 
 const maxAvatarSize = getConfig().files.max_avatar_size * 1024 * 1024;
 const userPayloadResponseSchema = z.object({ user: userResponseSchema });
@@ -20,29 +26,27 @@ export const user = new Elysia({ prefix: '/user', tags: ['User'] })
   .get(
     '/avatar/:userId',
     async ({ params, query, status }) => {
-      const { format } = query;
+      const { format, v } = query;
       const user = await db.query.users.findFirst({
         where: { id: params.userId },
       });
       if (!user?.avatarUrl) return status(404, { error: 'Avatar not found' });
 
       const key = `avatars/${user.id}${format ? (format === 'gif' ? '.gif' : '') : '.webp'}`;
-      const url = publicPresign(key, {
-        method: 'GET',
-        expiresIn: 5 * 60,
-        type: `image/${format || 'webp'}`,
-        contentDisposition: 'inline',
-      });
-
-      return noStoreRedirect(url);
+      const image = await serveImage(
+        key,
+        `image/${format || 'webp'}`,
+        isCurrentVersion(user.avatarUrl, v)
+      );
+      return image ?? status(404, { error: 'Avatar not found' });
     },
     {
       response: {
-        302: t.Void(),
         404: genericResponseErrorSchema,
       },
       query: t.Object({
         format: t.Optional(t.Enum({ png: 'png', gif: 'gif' })),
+        v: t.Optional(t.String()),
       }),
     }
   )
@@ -61,7 +65,7 @@ export const user = new Elysia({ prefix: '/user', tags: ['User'] })
 
       const avatarArrayBuffer = await body.avatar.arrayBuffer();
 
-      const image = await processImage(avatarArrayBuffer);
+      const image = await processImage(avatarArrayBuffer, avatarSize);
       await storage.write(`avatars/${session.userId}.webp`, image.data, {
         type: 'image/webp',
       });
@@ -214,7 +218,7 @@ export const user = new Elysia({ prefix: '/user', tags: ['User'] })
         return status(413, { error: 'Banner is too large' });
       }
 
-      const image = await processImage(await body.banner.arrayBuffer());
+      const image = await processImage(await body.banner.arrayBuffer(), bannerSize);
       await storage.write(`banners/${session.userId}.webp`, image.data, {
         type: 'image/webp',
       });

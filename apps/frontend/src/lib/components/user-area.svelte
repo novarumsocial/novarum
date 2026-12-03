@@ -20,6 +20,8 @@
   } from '@lucide/svelte';
   import SettingsDialog from './settings-dialog.svelte';
   import MicTest from './mic-test.svelte';
+  import VoiceDebugDialog from './voice-debug-dialog.svelte';
+  import GoLivePopover from './go-live-popover.svelte';
   import type { Voice } from '$lib/voice.svelte';
   import { cn } from '$lib/utils';
   import Avatar from './avatar.svelte';
@@ -56,6 +58,7 @@
     session.accounts.filter((account) => account.homeServer !== anchor.homeServer)
   );
   let latency = $state<number | null>(null);
+  let debugOpen = $state(false);
 
   const tiers = [
     { max: 60, icon: Signal, color: 'bg-emerald-500/10 text-emerald-400' },
@@ -96,12 +99,14 @@
         <Tooltip.Root>
           <Tooltip.Trigger
             class="flex size-8 items-center justify-center text-xs font-bold transition-colors {tier.color}"
+            aria-label="Voice debug"
+            onclick={() => (debugOpen = true)}
           >
             <tier.icon class="size-4" />
           </Tooltip.Trigger>
-          {#if latency !== null}
-            <Tooltip.Content side="top">{latency} ms</Tooltip.Content>
-          {/if}
+          <Tooltip.Content side="top">
+            {latency === null ? 'Voice debug' : `${latency} ms`}
+          </Tooltip.Content>
         </Tooltip.Root>
         <div class="min-w-0 flex-1">
           <p
@@ -216,17 +221,21 @@
           voice.selfCamera,
           voice.selfCamera ? 'Turn off camera' : 'Turn on camera',
           'Camera',
-          () => voice.setCamera(!voice.selfCamera),
+          { onclick: () => voice.setCamera(!voice.selfCamera) },
           true
         )}
         {#if canScreenShare}
-          {@render mediaToggle(
-            voice.selfScreenShare,
-            voice.selfScreenShare ? 'Stop sharing your screen' : 'Share your screen',
-            'Screen',
-            () => voice.setScreenShare(!voice.selfScreenShare),
-            false
-          )}
+          <GoLivePopover {voice} align="end">
+            {#snippet children(props)}
+              {@render mediaToggle(
+                voice.selfScreenShare,
+                voice.selfScreenShare ? 'Stop sharing your screen' : 'Share your screen',
+                'Screen',
+                props,
+                false
+              )}
+            {/snippet}
+          </GoLivePopover>
         {/if}
       </div>
     </div>
@@ -236,10 +245,11 @@
     on: boolean,
     label: string,
     text: string,
-    toggle: () => void,
+    props: Record<string, unknown>,
     camera: boolean
   )}
     <button
+      {...props}
       type="button"
       class={cn(
         'flex h-8 items-center justify-center gap-1.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
@@ -252,7 +262,6 @@
       aria-label={label}
       aria-pressed={on}
       title={label}
-      onclick={toggle}
     >
       {#if camera}
         {#if on}<Video class="size-4" />{:else}<VideoOff class="size-4" />{/if}
@@ -392,3 +401,4 @@
 </div>
 
 <SettingsDialog bind:open={settingsDialog.open} {voice} />
+<VoiceDebugDialog bind:open={debugOpen} {voice} />

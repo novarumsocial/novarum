@@ -19,7 +19,7 @@ import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import { publicUser, publicUserSchema, userProfileSchema } from '../../utils/publicUser';
 import { publishRealtime } from '../../utils/publishRealtime';
 import { storage } from '../../utils/services/storage';
-import { processImage } from '../../utils/optimizeWebp';
+import { avatarSize, processImage } from '../../utils/optimizeWebp';
 import { commandListSchema } from '../../utils/botSchemas';
 import type { RealtimeEvent } from '../../utils/types';
 import { hostRemoveBot, leaveGuild, lookupBot, requestAddBot } from './membership';
@@ -208,7 +208,7 @@ export const developers = new Elysia({ prefix: '/developers/bots', tags: ['Bots'
       }
 
       const buffer = await body.avatar.arrayBuffer();
-      const image = await processImage(buffer);
+      const image = await processImage(buffer, avatarSize);
       await storage.write(`avatars/${bot.userId}.webp`, image.data, { type: 'image/webp' });
       const color = await getAverageColor(Buffer.from(buffer));
       const avatarUrl = new URL(

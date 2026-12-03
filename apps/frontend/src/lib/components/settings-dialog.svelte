@@ -60,6 +60,7 @@
   import SettingsGroup from './settings-group.svelte';
   import SettingsSso from './settings-sso.svelte';
   import SettingsRow from './settings-row.svelte';
+  import ScreenShareQuality from './screen-share-quality.svelte';
   import SettingsDevices from './settings-devices.svelte';
   import MicTest from './mic-test.svelte';
 
@@ -1491,6 +1492,14 @@
                   checked={settings.value.screenShareSystemAudio}
                   onCheckedChange={(enabled) => voice.setScreenShareSystemAudio(enabled)}
                 />
+              </SettingsRow>
+              <SettingsRow
+                title="Quality"
+                description="Higher resolutions and frame rates look sharper but use more bandwidth. Changes apply to a share that's already live."
+                stacked
+                id="screen-share-quality"
+              >
+                <ScreenShareQuality {voice} />
               </SettingsRow>
             </SettingsGroup>
 
