@@ -28,7 +28,12 @@ import ScreenOff from './sounds/screen-off.opus?url';
 
 // guille: no freedesktop? :(
 
-import { settings, type NoiseSuppressionModel } from './settings.svelte';
+import {
+  settings,
+  type NoiseSuppressionModel,
+  type ScreenShareFrameRate,
+  type ScreenShareResolution,
+} from './settings.svelte';
 import { RnnoiseProcessor } from './rnnoise-processor';
 import { DeepFilterProcessor, deepFilterLevel, setDeepFilterLevel } from './deepfilter-processor';
 
@@ -80,6 +85,23 @@ const microphoneCaptureOptions = () => ({
   sampleRate: 48000,
   deviceId: settings.value.voiceInputDeviceId,
 });
+
+// vp9 bitrates for each screen share quality; low frame rates still get plenty so text stays sharp
+const screenShareBitrates: Record<ScreenShareResolution, Record<ScreenShareFrameRate, number>> = {
+  '720': { 15: 1_500_000, 30: 2_500_000, 60: 4_000_000 },
+  '1080': { 15: 3_000_000, 30: 5_000_000, 60: 8_000_000 },
+  '1440': { 15: 5_000_000, 30: 8_000_000, 60: 12_000_000 },
+  source: { 15: 6_000_000, 30: 10_000_000, 60: 15_000_000 },
+};
+const screenShareQuality = () => {
+  const { screenShareResolution: resolution, screenShareFrameRate: frameRate } = settings.value;
+  // livekit leaves a 0x0 resolution uncapped
+  const height = resolution === 'source' ? 0 : Number(resolution);
+  return {
+    resolution: { width: Math.round((height * 16) / 9), height, frameRate },
+    encoding: { maxBitrate: screenShareBitrates[resolution][frameRate], maxFramerate: frameRate },
+  };
+};
 
 // the fixed device label @vencord/venmic gives the virtual mic it patches system
 // audio into on linux - baked into the native addon, not something we control.
@@ -491,9 +513,16 @@ export class Voice {
 
     try {
       if (enabled) {
-        await this.room.localParticipant.setScreenShareEnabled(true, {
-          audio: settings.value.screenShareSystemAudio && { restrictOwnAudio: true },
-        });
+        const { resolution, encoding } = screenShareQuality();
+        await this.room.localParticipant.setScreenShareEnabled(
+          true,
+          {
+            audio: settings.value.screenShareSystemAudio && { restrictOwnAudio: true },
+            resolution,
+          },
+          { screenShareEncoding: encoding }
+        );
+        await this.applyScreenShareQuality();
         await this.startScreenShareAudio();
       } else {
         await this.stopScreenShareAudio();
@@ -517,6 +546,43 @@ export class Voice {
 
   setScreenShareSystemAudio(enabled: boolean) {
     settings.value.screenShareSystemAudio = enabled;
+  }
+
+  async setScreenShareQuality(resolution: ScreenShareResolution, frameRate: ScreenShareFrameRate) {
+    settings.value.screenShareResolution = resolution;
+    settings.value.screenShareFrameRate = frameRate;
+    await this.applyScreenShareQuality();
+  }
+
+  // changes a live share in place, so the screen picker doesn't come up again
+  private async applyScreenShareQuality() {
+    const publication = this.room?.localParticipant.getTrackPublication(Track.Source.ScreenShare);
+    const track = publication?.videoTrack;
+    if (!track) return;
+
+    const { resolution, encoding } = screenShareQuality();
+    try {
+      await track.mediaStreamTrack.applyConstraints(
+        resolution.height
+          ? {
+              width: { ideal: resolution.width },
+              height: { ideal: resolution.height },
+              frameRate: resolution.frameRate,
+            }
+          : { frameRate: resolution.frameRate }
+      );
+      if (!track.sender) return;
+      const parameters = track.sender.getParameters();
+      for (const layer of parameters.encodings) {
+        layer.maxFramerate = encoding.maxFramerate;
+        // livekit's smaller simulcast layer gets bitrate in proportion to its size
+        const scale = layer.scaleResolutionDownBy ?? 1;
+        layer.maxBitrate = Math.max(150_000, encoding.maxBitrate / scale ** 2);
+      }
+      await track.sender.setParameters(parameters);
+    } catch (error) {
+      console.error('could not change screen share quality', error);
+    }
   }
 
   /**

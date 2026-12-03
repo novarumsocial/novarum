@@ -8,6 +8,17 @@ export const noiseModelLabels: Record<NoiseSuppressionModel, string> = {
   rnnoise: 'RNNoise',
 };
 
+export type ScreenShareResolution = '720' | '1080' | '1440' | 'source';
+export type ScreenShareFrameRate = 15 | 30 | 60;
+
+export const screenShareResolutionLabels: Record<ScreenShareResolution, string> = {
+  '720': '720p',
+  '1080': '1080p',
+  '1440': '1440p',
+  source: 'Source',
+};
+export const screenShareFrameRates: ScreenShareFrameRate[] = [15, 30, 60];
+
 type Settings = {
   pushNotifications: boolean;
   messagePreview: boolean;
@@ -28,6 +39,8 @@ type Settings = {
   voiceOutputDeviceId: string;
   videoInputDeviceId: string;
   screenShareSystemAudio: boolean;
+  screenShareResolution: ScreenShareResolution;
+  screenShareFrameRate: ScreenShareFrameRate;
   othersCallSounds: boolean;
   notificationVolume?: number;
   timeFormat: TimeFormat;
@@ -55,6 +68,8 @@ const defaults: Settings = {
   voiceOutputDeviceId: 'default',
   videoInputDeviceId: 'default',
   screenShareSystemAudio: true,
+  screenShareResolution: '1080',
+  screenShareFrameRate: 30,
   othersCallSounds: true,
   notificationVolume: 0.5,
   timeFormat: 'auto',
