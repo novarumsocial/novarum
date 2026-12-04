@@ -106,16 +106,26 @@ function untrack(ws: Socket) {
   }
 }
 
-/** Stops `homeserver` from following a DM, after its last member there was removed. */
-export function stopFollowingDm(channelId: string, homeserver: string) {
+function stopFollowing(source: Source, id: string, homeserver: string) {
   for (const ws of socketsByHomeserver.get(homeserver.toLowerCase()) ?? []) {
-    if (ws.isSubscribed(dmSource.topic(channelId))) ws.close(policyViolation, 'Forbidden');
-    const shared = sharedSocketTopic('dm', channelId);
+    if (ws.isSubscribed(source.topic(id))) ws.close(policyViolation, 'Forbidden');
+    const shared = sharedSocketTopic(source.kind, id);
     if (ws.isSubscribed(shared)) {
       ws.unsubscribe(shared);
-      ws.send(sharedRefusedFrame('dm', channelId));
+      ws.send(sharedRefusedFrame(source.kind, id));
     }
   }
+}
+
+/** Stops `homeserver` from following a DM, after its last member there was removed. */
+export function stopFollowingDm(channelId: string, homeserver: string) {
+  stopFollowing(dmSource, channelId, homeserver);
+}
+
+/** Stops `homeserver` getting the guild's events, unless one of its users is still in it. */
+export async function stopFollowingGuild(homeserver: string, guildId: string) {
+  if ((await guildSource.followable([guildId], homeserver)).has(guildId)) return;
+  stopFollowing(guildSource, guildId, homeserver);
 }
 
 // checks who is on the other end of a new socket: the signature covers `signedPath`
