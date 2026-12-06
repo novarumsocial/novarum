@@ -7,7 +7,12 @@ import {
   Track,
   TrackEvent,
 } from 'livekit-client';
-import { LocalAudioTrack, type RemoteTrack, type RemoteTrackPublication } from 'livekit-client';
+import {
+  LocalAudioTrack,
+  type RemoteTrack,
+  type RemoteTrackPublication,
+  type TrackPublication,
+} from 'livekit-client';
 import { anchor } from './anchor.svelte';
 import { realtime } from './realtime.svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
@@ -110,6 +115,13 @@ const screenShareQuality = () => {
     degradationPreference: motion ? ('balanced' as const) : ('maintain-resolution' as const),
   };
 };
+
+// another publication of the same source means a track is being swapped for a new one (the
+// desktop app republishes its screen share to change quality), so viewers keep watching quietly
+const replacesPublication = (publication: TrackPublication, participant: Participant) =>
+  [...participant.trackPublications.values()].some(
+    (other) => other !== publication && other.source === publication.source
+  );
 
 // the fixed device label @vencord/venmic gives the virtual mic it patches system
 // audio into on linux - baked into the native addon, not something we control.
@@ -920,14 +932,18 @@ export class Voice {
         this.syncParticipant(participant, channelId);
       })
       .on(RoomEvent.TrackPublished, (publication, participant) => {
-        this.playRemoteSound(publication.source, true, true);
+        if (!replacesPublication(publication, participant)) {
+          this.playRemoteSound(publication.source, true, true);
+        }
         this.syncSubscription(publication, participant.identity);
         this.syncParticipant(participant, channelId);
       })
       .on(RoomEvent.TrackUnpublished, (publication, participant) => {
-        this.playRemoteSound(publication.source, false, true);
-        if (publication.source === Track.Source.ScreenShare) {
-          this.watchedStreams.delete(participant.identity);
+        if (!replacesPublication(publication, participant)) {
+          this.playRemoteSound(publication.source, false, true);
+          if (publication.source === Track.Source.ScreenShare) {
+            this.watchedStreams.delete(participant.identity);
+          }
         }
         this.syncParticipant(participant, channelId);
       })
@@ -962,7 +978,7 @@ export class Voice {
 
   private syncParticipant(participant: Participant, channelId: string) {
     const micPub = participant.getTrackPublication(Track.Source.Microphone);
-    const screenPub = participant.getTrackPublication(Track.Source.ScreenShare);
+    const screenPub = this.screenPublication(participant);
     const cameraPub = participant.getTrackPublication(Track.Source.Camera);
 
     const isLocal = participant.isLocal;
@@ -1012,6 +1028,19 @@ export class Voice {
       screenTrack,
       speaking: participant.isSpeaking,
     });
+  }
+
+  // a share moved to a new track (the desktop app changing quality) briefly has two
+  // publications, so show whichever is actually streaming
+  private screenPublication(participant: Participant) {
+    const shares = [...participant.trackPublications.values()].filter(
+      (publication) => publication.source === Track.Source.ScreenShare
+    );
+    return (
+      shares.findLast((publication) =>
+        this.activeVideoTrack(publication.isMuted, publication.track)
+      ) ?? shares[0]
+    );
   }
 
   private activeVideoTrack(isMuted: boolean | undefined, track: unknown): VoiceVideoTrack | null {
