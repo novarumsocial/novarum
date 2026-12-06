@@ -110,13 +110,13 @@ fn processing(settings: &Settings) -> voice_room::AudioProcessing {
     }
 }
 
-/// vp9 bitrates for each screen share quality; low frame rates still get plenty so text stays sharp
+/// h264 bitrates for each screen share quality; low frame rates still get plenty so text stays sharp
 fn screen_share_bitrate(resolution: ScreenShareResolution, frame_rate: u32) -> u64 {
     let [low, mid, high] = match resolution {
-        ScreenShareResolution::P720 => [1_500_000, 2_500_000, 4_000_000],
-        ScreenShareResolution::P1080 => [3_000_000, 5_000_000, 8_000_000],
-        ScreenShareResolution::P1440 => [5_000_000, 8_000_000, 12_000_000],
-        ScreenShareResolution::Source => [6_000_000, 10_000_000, 15_000_000],
+        ScreenShareResolution::P720 => [2_000_000, 3_000_000, 5_000_000],
+        ScreenShareResolution::P1080 => [3_500_000, 6_000_000, 9_000_000],
+        ScreenShareResolution::P1440 => [6_000_000, 9_000_000, 14_000_000],
+        ScreenShareResolution::Source => [7_000_000, 12_000_000, 18_000_000],
     };
     match frame_rate {
         ..=15 => low,

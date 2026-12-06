@@ -7,7 +7,7 @@ use std::{
 };
 
 use livekit::{
-    options::{AudioEncoding, VideoEncoding},
+    options::{AudioEncoding, DegradationPreference, VideoCodec, VideoEncoding},
     prelude::*,
     webrtc::{stats::RtcStats, video_stream::native::NativeVideoStream},
 };
@@ -603,6 +603,7 @@ impl Actor {
         capture: Capture,
         screen: bool,
     ) -> Result<(), String> {
+        let frame_rate = self.screen_quality.frame_rate.load(Ordering::Relaxed);
         let options = TrackPublishOptions {
             source: if screen {
                 TrackSource::Screenshare
@@ -612,8 +613,18 @@ impl Actor {
             simulcast: !screen,
             video_encoding: screen.then(|| VideoEncoding {
                 max_bitrate: self.screen_bitrate,
-                max_framerate: self.screen_quality.frame_rate.load(Ordering::Relaxed) as f64,
+                max_framerate: frame_rate as f64,
             }),
+            // like the web: h264 gets a hardware encoder (vaapi, nvenc, videotoolbox) where vp8
+            // is always software and can't keep up with 1080p30+, so frames queue up and drop
+            video_codec: if screen {
+                VideoCodec::H264
+            } else {
+                VideoCodec::VP8
+            },
+            // from 30fps up smooth motion matters more than keeping every pixel sharp
+            degradation_preference: (screen && voice_capture::is_motion(frame_rate))
+                .then_some(DegradationPreference::Balanced),
             ..TrackPublishOptions::default()
         };
         let publication = session

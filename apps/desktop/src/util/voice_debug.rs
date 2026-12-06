@@ -40,6 +40,8 @@ pub struct StreamStats {
     pub freezes: Option<u32>,
     pub target_bitrate: Option<f64>,
     pub quality_limitation: Option<&'static str>,
+    /// the video encoder or decoder in use, with "(hardware)" when webrtc says it's power efficient
+    pub coder: Option<String>,
     pub nacks: Option<u32>,
     pub plis: Option<u32>,
 }
@@ -55,6 +57,15 @@ fn codec_label(mime_type: &str, clock_rate: u32) -> String {
     } else {
         name.to_string()
     }
+}
+
+fn coder_label(name: &str, hardware: bool) -> Option<String> {
+    let name = Some(name).filter(|name| !name.is_empty())?;
+    Some(if hardware {
+        format!("{name} (hardware)")
+    } else {
+        name.to_string()
+    })
 }
 
 fn positive(value: f64) -> Option<f64> {
@@ -128,6 +139,14 @@ pub fn stream_stats(stats: &[RtcStats], counters: &mut Counters, now: Instant) -
                             QualityLimitationReason::Other => "other",
                         },
                     ),
+                    coder: video
+                        .then(|| {
+                            coder_label(
+                                &s.outbound.encoder_implementation,
+                                s.outbound.power_efficient_encoder,
+                            )
+                        })
+                        .flatten(),
                     nacks: video.then_some(s.outbound.nack_count),
                     plis: video.then_some(s.outbound.pli_count),
                     ..StreamStats::default()
@@ -164,6 +183,14 @@ pub fn stream_stats(stats: &[RtcStats], counters: &mut Counters, now: Instant) -
                     frame_rate: video.then_some(s.inbound.frames_per_second),
                     frames_dropped: video.then_some(s.inbound.frames_dropped),
                     freezes: video.then_some(s.inbound.freeze_count),
+                    coder: video
+                        .then(|| {
+                            coder_label(
+                                &s.inbound.decoder_implementation,
+                                s.inbound.power_efficient_decoder,
+                            )
+                        })
+                        .flatten(),
                     nacks: video.then_some(s.inbound.nack_count),
                     plis: video.then_some(s.inbound.pli_count),
                     ..StreamStats::default()
@@ -332,6 +359,25 @@ mod tests {
                 route: Some("udp relay (turn over tls)".into()),
                 remote_address: Some("203.0.113.7:3478".into()),
             })
+        );
+    }
+
+    #[test]
+    fn names_the_video_encoder_and_whether_it_runs_in_hardware() {
+        let coder = |stat: serde_json::Value| {
+            stream_stats(&report(json!([stat])), &mut Counters::new(), Instant::now())
+                .remove(0)
+                .coder
+        };
+        assert_eq!(
+            coder(json!({ "type": "outbound-rtp", "id": "o1", "kind": "video",
+                          "encoderImplementation": "VAAPI", "powerEfficientEncoder": true })),
+            Some("VAAPI (hardware)".into())
+        );
+        assert_eq!(
+            coder(json!({ "type": "inbound-rtp", "id": "i1", "kind": "video",
+                          "decoderImplementation": "libvpx" })),
+            Some("libvpx".into())
         );
     }
 

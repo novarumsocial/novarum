@@ -30,6 +30,12 @@ pub struct ScreenQuality {
     pub frame_rate: AtomicU32,
 }
 
+/// From this frame rate up a share is treated as video rather than a screencast, which libwebrtc
+/// would rather drop frames from than soften (the web's `contentHint = 'motion'`).
+pub fn is_motion(frame_rate: u32) -> bool {
+    frame_rate >= 30
+}
+
 pub struct Capture {
     pub track: LocalVideoTrack,
     stop: Arc<AtomicBool>,
@@ -229,7 +235,7 @@ pub async fn screen(
             width: 1920,
             height: 1080,
         },
-        true,
+        !is_motion(quality.frame_rate.load(Ordering::Relaxed)),
         preview.clone(),
         key.clone(),
     );

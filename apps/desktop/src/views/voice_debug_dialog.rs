@@ -85,6 +85,10 @@ fn fields(stream: &StreamStats) -> Vec<(&'static str, Option<String>)> {
     vec![
         ("Codec", stream.codec.clone()),
         (
+            if send { "Encoder" } else { "Decoder" },
+            stream.coder.clone(),
+        ),
+        (
             "Bitrate",
             stream.bitrate.map(|bps| format_bitrate(Some(bps))),
         ),
