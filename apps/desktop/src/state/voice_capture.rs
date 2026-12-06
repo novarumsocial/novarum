@@ -4,7 +4,7 @@
 // preview, until the returned `Capture` is dropped.
 use std::{
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicU32, Ordering},
     },
     time::Duration,
@@ -38,7 +38,21 @@ pub fn is_motion(frame_rate: u32) -> bool {
 
 pub struct Capture {
     pub track: LocalVideoTrack,
+    source: Arc<Mutex<NativeVideoSource>>,
     stop: Arc<AtomicBool>,
+}
+
+impl Capture {
+    /// Moves the capture onto a fresh source and track, for republishing with what libwebrtc only
+    /// reads at publish time (the screencast flag, bitrate, frame rate cap).
+    pub fn replace_track(&mut self, screencast: bool) {
+        let mut source = self.source.lock().unwrap();
+        *source = NativeVideoSource::new(source.video_resolution(), screencast);
+        self.track = LocalVideoTrack::create_video_track(
+            &self.track.name(),
+            RtcVideoSource::Native(source.clone()),
+        );
+    }
 }
 
 impl Drop for Capture {
@@ -49,7 +63,7 @@ impl Drop for Capture {
 
 /// Packs a BGRA ("ARGB" to libyuv) or RGBA ("ABGR") frame into I420, sends it and previews it.
 struct Feeder {
-    source: NativeVideoSource,
+    source: Arc<Mutex<NativeVideoSource>>,
     preview: FrameSink,
     key: FeedKey,
 }
@@ -99,7 +113,7 @@ impl Feeder {
             frame_metadata: None,
             buffer,
         };
-        self.source.capture_frame(&frame);
+        self.source.lock().unwrap().capture_frame(&frame);
         self.preview.push_buffer(self.key.clone(), &frame.buffer);
     }
 }
@@ -113,9 +127,10 @@ fn start(
 ) -> (Feeder, Capture, Arc<AtomicBool>) {
     let source = NativeVideoSource::new(resolution, screencast);
     let track = LocalVideoTrack::create_video_track(name, RtcVideoSource::Native(source.clone()));
+    let source = Arc::new(Mutex::new(source));
     let stop = Arc::new(AtomicBool::new(false));
     let feeder = Feeder {
-        source,
+        source: source.clone(),
         preview,
         key,
     };
@@ -123,6 +138,7 @@ fn start(
         feeder,
         Capture {
             track,
+            source,
             stop: stop.clone(),
         },
         stop,

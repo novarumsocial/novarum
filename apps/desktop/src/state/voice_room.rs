@@ -225,7 +225,7 @@ struct Session {
 
 /// A local camera or screen share, published into the room.
 struct Published {
-    _capture: Capture,
+    capture: Capture,
     sid: TrackSid,
 }
 
@@ -491,7 +491,14 @@ impl Actor {
                 }
                 self.send_sync(session, UiState::Connected);
             }
-            VoiceCommand::SetScreenShareQuality { quality } => self.set_screen_quality(quality),
+            VoiceCommand::SetScreenShareQuality { quality } => {
+                let republish = quality.max_bitrate != self.screen_bitrate
+                    || quality.frame_rate != self.screen_quality.frame_rate.load(Ordering::Relaxed);
+                self.set_screen_quality(quality);
+                if republish {
+                    self.republish_screen(session).await;
+                }
+            }
             VoiceCommand::DebugStats { reply } => {
                 let _ = reply.send(self.debug_snapshot(session).await);
             }
@@ -522,6 +529,26 @@ impl Actor {
                 self.send_sync(session, UiState::Connected);
             }
         }
+    }
+
+    /// libwebrtc fixes a sender's bitrate, frame rate cap and degradation when it's published, so a
+    /// live share takes new quality as a fresh track. It goes up before the old one comes down, so
+    /// viewers see the share carry on instead of ending and starting again.
+    async fn republish_screen(&mut self, session: &Session) {
+        let Some(Published { mut capture, sid }) = self.screen.take() else {
+            return;
+        };
+        let frame_rate = self.screen_quality.frame_rate.load(Ordering::Relaxed);
+        capture.replace_track(!voice_capture::is_motion(frame_rate));
+        let result = self.publish_video(session, capture, true).await;
+        let _ = session.room.local_participant().unpublish_track(&sid).await;
+        if let Err(error) = result {
+            eprintln!("Could not republish screen share: {error}");
+            self.unpublish(session, true).await;
+            self.want_screen = false;
+            self.send(VoiceRoomEvent::CaptureFailed);
+        }
+        self.send_sync(session, UiState::Connected);
     }
 
     fn set_screen_quality(&mut self, quality: ScreenShareQuality) {
@@ -634,7 +661,7 @@ impl Actor {
             .await
             .map_err(|error| error.to_string())?;
         let published = Some(Published {
-            _capture: capture,
+            capture,
             sid: publication.sid(),
         });
         if screen {
@@ -642,7 +669,7 @@ impl Actor {
         } else {
             self.camera = published
         }
-        if screen && self.system_audio {
+        if screen && self.system_audio && self.screen_audio.is_none() {
             self.publish_screen_audio(session).await;
         }
         Ok(())
@@ -704,7 +731,14 @@ impl Actor {
     fn unwatch_video(&mut self, sid: &TrackSid) {
         if let Some(video) = self.remote_video.remove(sid) {
             video.task.abort();
-            self.frames.push(video.key, None);
+            // a share republished on a new track already feeds the same tile
+            if !self
+                .remote_video
+                .values()
+                .any(|other| other.key == video.key)
+            {
+                self.frames.push(video.key, None);
+            }
         }
     }
 

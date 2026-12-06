@@ -449,9 +449,15 @@ impl Voice {
                 }
             }
             VoiceRoomEvent::ScreenChanged { identity, on } => {
-                if self.voice_states.contains_key(&identity)
-                    && SettingsStore::get(cx).others_call_sounds
-                {
+                // a share that moved to a new track (a quality change) carries on silently
+                let was_on = self
+                    .voice_states
+                    .get(&identity)
+                    .map(|state| state.screen_share);
+                if was_on == Some(on) {
+                    return;
+                }
+                if was_on.is_some() && SettingsStore::get(cx).others_call_sounds {
                     sounds::play(if on { "screen" } else { "screen-off" }, 1.0);
                 }
                 if !on {
