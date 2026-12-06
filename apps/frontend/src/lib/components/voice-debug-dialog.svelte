@@ -128,6 +128,7 @@
     const send = stream.direction === 'send';
     return [
       ['Codec', stream.codec],
+      [send ? 'Encoder' : 'Decoder', video ? stream.coder : undefined],
       ['Bitrate', stream.bitrate === undefined ? undefined : formatBitrate(stream.bitrate)],
       ['Target', send && video ? formatBitrate(stream.targetBitrate) : undefined],
       ['Resolution', stream.resolution],

@@ -86,20 +86,28 @@ const microphoneCaptureOptions = () => ({
   deviceId: settings.value.voiceInputDeviceId,
 });
 
-// vp9 bitrates for each screen share quality; low frame rates still get plenty so text stays sharp
+// screen shares go out as h264: it has a hardware encoder almost everywhere, while vp9 is
+// software only in chromium and can't keep up with 1080p30+, so frames queue up and get dropped
+const screenShareCodec = 'h264';
+// h264 bitrates for each screen share quality; low frame rates still get plenty so text stays sharp
 const screenShareBitrates: Record<ScreenShareResolution, Record<ScreenShareFrameRate, number>> = {
-  '720': { 15: 1_500_000, 30: 2_500_000, 60: 4_000_000 },
-  '1080': { 15: 3_000_000, 30: 5_000_000, 60: 8_000_000 },
-  '1440': { 15: 5_000_000, 30: 8_000_000, 60: 12_000_000 },
-  source: { 15: 6_000_000, 30: 10_000_000, 60: 15_000_000 },
+  '720': { 15: 2_000_000, 30: 3_000_000, 60: 5_000_000 },
+  '1080': { 15: 3_500_000, 30: 6_000_000, 60: 9_000_000 },
+  '1440': { 15: 6_000_000, 30: 9_000_000, 60: 14_000_000 },
+  source: { 15: 7_000_000, 30: 12_000_000, 60: 18_000_000 },
 };
 const screenShareQuality = () => {
   const { screenShareResolution: resolution, screenShareFrameRate: frameRate } = settings.value;
   // livekit leaves a 0x0 resolution uncapped
   const height = resolution === 'source' ? 0 : Number(resolution);
+  // at 15fps sharp text matters most; from 30fps up the user asked for smooth motion, and
+  // chromium's screencast mode would drop frames rather than soften the picture to keep it
+  const motion = frameRate >= 30;
   return {
     resolution: { width: Math.round((height * 16) / 9), height, frameRate },
     encoding: { maxBitrate: screenShareBitrates[resolution][frameRate], maxFramerate: frameRate },
+    contentHint: motion ? ('motion' as const) : ('detail' as const),
+    degradationPreference: motion ? ('balanced' as const) : ('maintain-resolution' as const),
   };
 };
 
@@ -513,14 +521,15 @@ export class Voice {
 
     try {
       if (enabled) {
-        const { resolution, encoding } = screenShareQuality();
+        const { resolution, encoding, contentHint, degradationPreference } = screenShareQuality();
         await this.room.localParticipant.setScreenShareEnabled(
           true,
           {
             audio: settings.value.screenShareSystemAudio && { restrictOwnAudio: true },
             resolution,
+            contentHint,
           },
-          { screenShareEncoding: encoding }
+          { screenShareEncoding: encoding, videoCodec: screenShareCodec, degradationPreference }
         );
         await this.applyScreenShareQuality();
         await this.startScreenShareAudio();
@@ -560,8 +569,10 @@ export class Voice {
     const track = publication?.videoTrack;
     if (!track) return;
 
-    const { resolution, encoding } = screenShareQuality();
+    const { resolution, encoding, contentHint, degradationPreference } = screenShareQuality();
     try {
+      track.mediaStreamTrack.contentHint = contentHint;
+      await track.setDegradationPreference(degradationPreference);
       await track.mediaStreamTrack.applyConstraints(
         resolution.height
           ? {

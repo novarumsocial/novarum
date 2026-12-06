@@ -28,6 +28,10 @@ const rtpSchema = z.object({
   freezeCount: num,
   targetBitrate: num,
   qualityLimitationReason: z.string().optional(),
+  encoderImplementation: z.string().optional(),
+  decoderImplementation: z.string().optional(),
+  powerEfficientEncoder: z.boolean().optional(),
+  powerEfficientDecoder: z.boolean().optional(),
   nackCount: num,
   pliCount: num,
 });
@@ -83,6 +87,8 @@ export type StreamStats = {
   freezes?: number;
   targetBitrate?: number;
   qualityLimitation?: string;
+  /** the video encoder or decoder in use, with "(hardware)" when the browser says it's power efficient */
+  coder?: string;
   nacks?: number;
   plis?: number;
 };
@@ -99,6 +105,9 @@ function codecLabel(codec: z.infer<typeof codecSchema>) {
     ? `${name} ${codec.clockRate / 1000}kHz`
     : name;
 }
+
+const coderLabel = (name?: string, hardware?: boolean) =>
+  name && (hardware ? `${name} (hardware)` : name);
 
 export function streamStats(report: RTCStatsReport, counters: Counters): StreamStats[] {
   const stats = new Map<string, unknown>();
@@ -154,6 +163,10 @@ export function streamStats(report: RTCStatsReport, counters: Counters): StreamS
         freezes: s.freezeCount,
         targetBitrate: s.targetBitrate,
         qualityLimitation: s.qualityLimitationReason,
+        coder: coderLabel(
+          send ? s.encoderImplementation : s.decoderImplementation,
+          send ? s.powerEfficientEncoder : s.powerEfficientDecoder
+        ),
         nacks: s.nackCount,
         plis: s.pliCount,
       },
