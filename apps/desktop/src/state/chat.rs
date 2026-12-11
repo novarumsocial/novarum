@@ -161,6 +161,7 @@ fn message_from_input(message: MessageData, thinking: bool) -> Message {
 fn member_from_input(member: &MemberUser) -> Author {
     Author {
         status: Some(member.status),
+        role: member.role,
         ..Author::from(&member.user)
     }
 }
@@ -262,6 +263,7 @@ pub struct GuildInput {
     pub name: String,
     pub down: bool,
     pub owner_id: Option<String>,
+    pub owner: Option<bool>,
     pub can_manage_channels: Option<bool>,
     pub avatar_url: Option<String>,
     pub description: Option<String>,
@@ -296,6 +298,8 @@ struct GuildListEntry {
     name: String,
     #[serde(default)]
     down: bool,
+    #[serde(default)]
+    owner: bool,
     can_manage_channels: bool,
     avatar_url: Option<String>,
     description: Option<String>,
@@ -646,15 +650,18 @@ impl Chat {
 
     pub fn add_guild(&mut self, guild: GuildInput, cx: &mut Context<Self>) {
         let me = Session::user(cx).map(|user| user.id);
-        let can_manage_channels = guild
-            .can_manage_channels
-            .unwrap_or_else(|| guild.owner_id.is_some() && guild.owner_id == me);
+        // our copy of a remote guild names whoever joined first as its owner
+        let owner = guild.owner.unwrap_or_else(|| {
+            !guild.id.starts_with("fed:") && guild.owner_id.is_some() && guild.owner_id == me
+        });
+        let can_manage_channels = guild.can_manage_channels.unwrap_or(owner);
         match self.servers.iter_mut().find(|server| server.id == guild.id) {
             Some(server) => {
                 server.initials = initials_for(&guild.name);
                 server.name = guild.name;
                 server.down = guild.down;
                 server.can_manage_channels = can_manage_channels;
+                server.owner = owner;
                 server.avatar_url = guild.avatar_url;
                 server.description = guild.description;
             }
@@ -664,6 +671,7 @@ impl Chat {
                 name: guild.name,
                 down: guild.down,
                 can_manage_channels,
+                owner,
                 avatar_url: guild.avatar_url,
                 description: guild.description,
                 color: None,
@@ -869,8 +877,21 @@ impl Chat {
         }
     }
 
-    pub fn remove_member(&mut self, user_id: &str, cx: &mut Context<Self>) {
+    pub fn remove_member(&mut self, guild_id: &str, user_id: &str, cx: &mut Context<Self>) {
+        if self.active_server(cx).as_deref() != Some(guild_id) {
+            return;
+        }
         self.members.retain(|member| member.user_id != user_id);
+        cx.notify();
+    }
+
+    /// we left the guild or were removed from it
+    pub fn remove_guild(&mut self, guild_id: &str, cx: &mut Context<Self>) {
+        self.servers.retain(|server| server.id != guild_id);
+        self.channels_by_server.remove(guild_id);
+        if self.active_server(cx).as_deref() == Some(guild_id) {
+            crate::state::router::goto("/guilds", cx);
+        }
         cx.notify();
     }
 
@@ -1498,12 +1519,23 @@ impl Chat {
                 return;
             };
             let _ = this.update(cx, |chat, cx| {
+                // guilds we left or were removed from while disconnected
+                let gone: Vec<String> = chat
+                    .servers
+                    .iter()
+                    .filter(|server| list.guilds.iter().all(|guild| guild.id != server.id))
+                    .map(|server| server.id.clone())
+                    .collect();
+                for id in gone {
+                    chat.remove_guild(&id, cx);
+                }
                 for guild in list.guilds {
                     let input = GuildInput {
                         id: guild.id,
                         name: guild.name,
                         down: guild.down,
                         owner_id: None,
+                        owner: Some(guild.owner),
                         can_manage_channels: Some(guild.can_manage_channels),
                         avatar_url: guild.avatar_url,
                         description: guild.description,
@@ -1726,6 +1758,7 @@ mod tests {
                 about: None,
                 is_bot: false,
                 status: None,
+                role: None,
             },
             content: String::new(),
             timestamp: Utc::now(),

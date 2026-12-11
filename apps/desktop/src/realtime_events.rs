@@ -41,6 +41,24 @@ pub struct MemberUser {
     #[serde(flatten)]
     pub user: PublicUser,
     pub status: UserStatus,
+    #[serde(default)]
+    pub role: Option<MemberRole>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RemovalReason {
+    Kicked,
+    Banned,
+}
+
+/// We left the guild or were removed from it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuildDeleted {
+    pub guild_id: String,
+    #[serde(default)]
+    pub reason: Option<RemovalReason>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -161,6 +179,8 @@ pub enum RealtimeEvent {
     DmUpdated(DmUpdate),
     #[serde(rename = "dm.removed")]
     DmRemoved(Removed),
+    #[serde(rename = "guild.deleted")]
+    GuildDeleted(GuildDeleted),
     #[serde(rename = "member.left")]
     MemberLeft(MemberLeft),
     #[serde(rename = "user.status.changed")]
@@ -219,6 +239,24 @@ mod tests {
         };
         assert_eq!(message.content.as_deref(), Some("hi"));
         assert!(message.system.is_none());
+    }
+
+    #[test]
+    fn parses_a_guild_deleted_event() {
+        let event = parse(r#"{"type":"guild.deleted","data":{"guildId":"g1","reason":"banned"}}"#);
+        let Some(RealtimeEvent::GuildDeleted(deleted)) = event else {
+            panic!("{event:?}")
+        };
+        assert_eq!(deleted.guild_id, "g1");
+        assert_eq!(deleted.reason, Some(RemovalReason::Banned));
+        let left = parse(r#"{"type":"guild.deleted","data":{"guildId":"g1"}}"#);
+        assert!(matches!(
+            left,
+            Some(RealtimeEvent::GuildDeleted(GuildDeleted {
+                reason: None,
+                ..
+            }))
+        ));
     }
 
     #[test]

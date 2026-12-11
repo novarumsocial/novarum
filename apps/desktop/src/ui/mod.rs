@@ -29,6 +29,18 @@ pub fn open_dialog(
     });
 }
 
+/// svelte-sonner's `toast`: a notification in the corner of the focused window.
+pub fn toast(note: component::notification::Notification, cx: &mut App) {
+    use component::WindowExt;
+    let Some(window) = cx
+        .active_window()
+        .or_else(|| cx.windows().into_iter().next())
+    else {
+        return;
+    };
+    let _ = window.update(cx, |_, window, cx| window.push_notification(note, cx));
+}
+
 /// A Lucide icon by its kebab-case name, like `<Server />` → `icon("server")`.
 pub fn icon(name: &str) -> Icon {
     Icon::default().path(SharedString::from(format!("icons/{name}.svg")))

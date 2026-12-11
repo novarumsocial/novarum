@@ -1,5 +1,8 @@
 // Port of apps/frontend/src/lib/components/guild-sidebar.svelte.
-use gpui_kit::component::{menu::ContextMenuExt, tooltip::Tooltip};
+use gpui_kit::component::{
+    menu::{ContextMenuExt, PopupMenuItem},
+    tooltip::Tooltip,
+};
 
 use crate::prelude::*;
 
@@ -9,6 +12,7 @@ use crate::{
         chat::Chat,
         dms::{DmEntry, Dms, dm_display, dm_path},
         friends::Friends,
+        moderation::Pending,
         notification_settings::{NotificationSettings, Target},
         router,
         settings::SettingsStore,
@@ -16,6 +20,7 @@ use crate::{
     ui::avatar::{avatar, avatar_with_fallback},
     views::{
         create_server_dialog::open_create_server,
+        moderation_dialog::open_moderation,
         notification_menu::{Noun, notification_menu},
     },
 };
@@ -279,6 +284,7 @@ impl GuildSidebar {
         let mentions = Self::mentions(&server.id, cx);
         let id = server.id.clone();
         let menu_id = server.id.clone();
+        let leave = server.clone();
         let drag = ServerDrag {
             server: server.clone(),
             circle,
@@ -359,6 +365,8 @@ impl GuildSidebar {
                 }
             }))
             .context_menu(move |menu, window, cx| {
+                let destructive = theme::tokens(cx).destructive;
+                let leave = leave.clone();
                 notification_menu(
                     menu.min_w(px(224.0)),
                     &menu_id,
@@ -367,6 +375,16 @@ impl GuildSidebar {
                     window,
                     cx,
                 )
+                .when(!leave.owner, |menu| {
+                    menu.separator().item(
+                        PopupMenuItem::element(move |_, _| {
+                            div().text_color(destructive).child("Leave server")
+                        })
+                        .on_click(move |_, window, cx| {
+                            open_moderation(Pending::Leave(leave.clone()), window, cx)
+                        }),
+                    )
+                })
             })
             .into_any_element()
     }

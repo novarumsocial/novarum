@@ -1188,6 +1188,7 @@ mod tests {
                 about: None,
                 is_bot: false,
                 status: None,
+                role: None,
             },
             content: String::new(),
             timestamp: Utc.with_ymd_and_hms(2026, 11, 22, 12, 0, 0).unwrap()

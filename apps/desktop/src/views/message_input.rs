@@ -1205,6 +1205,7 @@ mod tests {
             about: None,
             is_bot: false,
             status: None,
+            role: None,
         }
     }
 

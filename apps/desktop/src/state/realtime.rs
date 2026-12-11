@@ -326,9 +326,12 @@ impl Realtime {
             RealtimeEvent::MemberJoined(joined) => chat.update(cx, |chat, cx| {
                 chat.add_or_update_member(&joined.guild_id, &joined.user, cx)
             }),
-            RealtimeEvent::MemberLeft(left) => {
-                chat.update(cx, |chat, cx| chat.remove_member(&left.user_id, cx))
+            RealtimeEvent::GuildDeleted(deleted) => {
+                crate::state::moderation::guild_removed(&deleted.guild_id, deleted.reason, cx)
             }
+            RealtimeEvent::MemberLeft(left) => chat.update(cx, |chat, cx| {
+                chat.remove_member(&left.guild_id, &left.user_id, cx)
+            }),
             RealtimeEvent::MessageEphemeral(mut message) => {
                 message.ephemeral = true;
                 chat.update(cx, |chat, cx| chat.add_ephemeral(message, cx));

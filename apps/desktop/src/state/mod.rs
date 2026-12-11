@@ -10,6 +10,7 @@ pub mod dms;
 pub mod electron_import;
 #[allow(dead_code)]
 pub mod friends;
+pub mod moderation;
 #[allow(dead_code)]
 pub mod notification_settings;
 #[allow(dead_code)]

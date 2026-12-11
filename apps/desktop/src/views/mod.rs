@@ -36,6 +36,7 @@ pub mod message_embed;
 pub mod message_input;
 pub mod mic_level_meter;
 pub mod mic_test;
+pub mod moderation_dialog;
 pub mod new_dm_dialog;
 pub mod notification_menu;
 pub mod participant_context_menu;

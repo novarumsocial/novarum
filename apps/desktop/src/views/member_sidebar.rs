@@ -4,16 +4,18 @@ use std::rc::Rc;
 use gpui_kit::component::menu::{ContextMenuExt, PopupMenu, PopupMenuItem};
 
 use crate::{
-    models::{Author, UserStatus},
+    models::{Author, Server, UserStatus},
     prelude::*,
     state::{
         chat::Chat,
         dms::Dms,
         friends::{FriendStatus, Friends},
+        moderation::{Pending, can_moderate},
         router::Router,
         settings::SettingsStore,
     },
     views::{
+        moderation_dialog::open_moderation,
         profile_card::{OnCall, bot_badge, emerald, profile_card_row},
         shell::ShellState,
     },
@@ -54,7 +56,7 @@ fn open_dm(member: &Author, cx: &mut App) -> Task<Option<String>> {
     Dms::global(cx).update(cx, |dms, cx| dms.open(user_id, cx))
 }
 
-fn member_menu(menu: PopupMenu, member: &Author, can_manage: bool, cx: &App) -> PopupMenu {
+fn member_menu(menu: PopupMenu, member: &Author, server: Option<&Server>, cx: &App) -> PopupMenu {
     let destructive = theme::tokens(cx).destructive;
     let danger = move |label: String| {
         PopupMenuItem::element(move |_, _| div().text_color(destructive).child(label.clone()))
@@ -93,13 +95,25 @@ fn member_menu(menu: PopupMenu, member: &Author, can_manage: bool, cx: &App) -> 
         .separator()
         .item(PopupMenuItem::new("Mute"))
         .item(danger("Block".into()));
-    if can_manage {
+    let Some(server) = server else {
+        return menu;
+    };
+    if server.can_manage_channels {
+        menu = menu.separator().item(PopupMenuItem::new("Roles"));
+    }
+    if can_moderate(server, member, cx) {
+        let kick = Pending::Kick(server.clone(), member.clone());
+        let ban = Pending::Ban(server.clone(), member.clone());
         menu = menu
             .separator()
-            .item(PopupMenuItem::new("Roles"))
-            .separator()
-            .item(danger(format!("Kick {}", member.username)))
-            .item(danger(format!("Ban {}", member.username)));
+            .item(
+                danger(format!("Kick {}", member.username))
+                    .on_click(move |_, window, cx| open_moderation(kick.clone(), window, cx)),
+            )
+            .item(
+                danger(format!("Ban {}", member.username))
+                    .on_click(move |_, window, cx| open_moderation(ban.clone(), window, cx)),
+            );
     }
     menu
 }
@@ -109,9 +123,7 @@ impl Render for MemberSidebar {
         let t = theme::tokens(cx);
         let circle = SettingsStore::get(cx).circle_icons;
         let chat = Chat::global(cx).read(cx);
-        let can_manage = chat
-            .current_server(cx)
-            .is_some_and(|server| server.can_manage_channels);
+        let server = chat.current_server(cx).cloned();
         let (online, offline) = split_by_status(&chat.members);
         let on_call: OnCall = Rc::new(|id, _, cx| ShellState::start_call(id, cx));
 
@@ -177,7 +189,7 @@ impl Render for MemberSidebar {
                                 .child(format!("({})", member.server)),
                         ),
                 );
-            let menu_member = member.clone();
+            let (menu_member, menu_server) = (member.clone(), server.clone());
             div()
                 .id(SharedString::from(format!("member-{}", member.user_id)))
                 .child(profile_card_row(
@@ -186,7 +198,9 @@ impl Render for MemberSidebar {
                     Some(on_call.clone()),
                     trigger,
                 ))
-                .context_menu(move |menu, _, cx| member_menu(menu, &menu_member, can_manage, cx))
+                .context_menu(move |menu, _, cx| {
+                    member_menu(menu, &menu_member, menu_server.as_ref(), cx)
+                })
         };
         let online_rows: Vec<_> = online.iter().map(|member| row(member, true, cx)).collect();
         let offline_rows: Vec<_> = offline
@@ -268,6 +282,7 @@ mod tests {
             about: None,
             is_bot: false,
             status,
+            role: None,
         }
     }
 

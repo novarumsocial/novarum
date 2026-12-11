@@ -42,6 +42,14 @@ pub enum UserStatus {
     Offline,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum MemberRole {
+    Owner,
+    Admin,
+    Member,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Attachment {
@@ -317,6 +325,8 @@ pub struct Server {
     pub initials: String,
     pub down: bool,
     pub can_manage_channels: bool,
+    /// the owner is the only one who can't leave
+    pub owner: bool,
     pub avatar_url: Option<String>,
     pub description: Option<String>,
     pub color: Option<String>,
@@ -361,6 +371,8 @@ pub struct Author {
     pub about: Option<String>,
     pub is_bot: bool,
     pub status: Option<UserStatus>,
+    /// only known in a guild's member list
+    pub role: Option<MemberRole>,
 }
 
 #[allow(dead_code)]
@@ -391,6 +403,7 @@ impl From<&PublicUser> for Author {
             about: user.about.clone(),
             is_bot: user.is_bot,
             status: None,
+            role: None,
         }
     }
 }

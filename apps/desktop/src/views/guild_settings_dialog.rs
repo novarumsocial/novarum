@@ -13,26 +13,33 @@ use crate::prelude::*;
 
 use crate::{
     api,
-    models::Server,
+    models::{Author, Server},
     state::{
         bots::{add_bot_to_guild, parse_bot_handle, remove_bot_from_guild},
         chat::{Chat, UploadFile, content_type_for},
+        moderation::{GuildBan, Pending, can_moderate, list_bans, unban},
     },
     ui::avatar::{avatar, avatar_with_fallback},
-    views::avatar_crop_dialog::{CropOptions, open_avatar_crop},
+    util::format_date::format_date,
+    views::{
+        avatar_crop_dialog::{CropOptions, open_avatar_crop},
+        moderation_dialog::open_moderation,
+    },
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
     Server,
     Members,
+    Bans,
     Bots,
     Roles,
 }
 
-const TABS: [(Tab, &str, &str); 4] = [
+const TABS: [(Tab, &str, &str); 5] = [
     (Tab::Server, "Server Profile", "cog"),
     (Tab::Members, "Members", "users"),
+    (Tab::Bans, "Bans", "ban"),
     (Tab::Bots, "Bots", "bot"),
     (Tab::Roles, "Roles", "tags"),
 ];
@@ -54,6 +61,9 @@ pub struct GuildSettingsDialog {
     bot_message: Option<(bool, String)>,
     uploading: bool,
     upload_error: Option<String>,
+    bans: Vec<GuildBan>,
+    bans_error: Option<String>,
+    bans_busy: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -99,8 +109,48 @@ impl GuildSettingsDialog {
             bot_message: None,
             uploading: false,
             upload_error: None,
+            bans: vec![],
+            bans_error: None,
+            bans_busy: false,
             _subscriptions: subscriptions,
         }
+    }
+
+    /// a ban made from the members tab shows up here the next time the tab opens
+    fn load_bans(&mut self, cx: &mut Context<Self>) {
+        self.bans_busy = true;
+        cx.notify();
+        let guild_id = self.server_id.clone();
+        cx.spawn(async move |this, cx| {
+            let result = list_bans(guild_id).await;
+            let _ = this.update(cx, |this, cx| {
+                this.bans_busy = false;
+                match result {
+                    Ok(bans) => (this.bans, this.bans_error) = (bans, None),
+                    Err(error) => this.bans_error = Some(error),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn lift_ban(&mut self, user_id: String, cx: &mut Context<Self>) {
+        self.bans_busy = true;
+        cx.notify();
+        let guild_id = self.server_id.clone();
+        cx.spawn(async move |this, cx| {
+            let result = unban(guild_id, user_id.clone()).await;
+            let _ = this.update(cx, |this, cx| {
+                this.bans_busy = false;
+                this.bans_error = result.err();
+                if this.bans_error.is_none() {
+                    this.bans.retain(|ban| ban.user.user_id != user_id);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn add_bot(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -389,7 +439,7 @@ impl GuildSettingsDialog {
             .rounded(t.radius)
     }
 
-    fn render_members(&mut self, cx: &mut Context<Self>) -> Div {
+    fn render_members(&mut self, server: &Server, cx: &mut Context<Self>) -> Div {
         let t = theme::tokens(cx);
         let members = Chat::global(cx).read(cx).members.clone();
         let count = members.len();
@@ -400,6 +450,11 @@ impl GuildSettingsDialog {
                 .filter(|name| !name.is_empty())
                 .unwrap_or(member.username.clone());
             let id = SharedString::from(member.user_id.clone());
+            let moderate = can_moderate(server, &member, cx);
+            let (kick, ban) = (
+                Pending::Kick(server.clone(), member.clone()),
+                Pending::Ban(server.clone(), member.clone()),
+            );
             self.member_row(cx)
                 .child(avatar_with_fallback(
                     member.avatar_url.as_deref(),
@@ -428,26 +483,32 @@ impl GuildSettingsDialog {
                                 .child(format!("@{}:{}", member.username, member.server)),
                         ),
                 )
-                .child(
-                    div()
-                        .flex()
-                        .flex_shrink_0()
-                        .gap(px(6.0))
-                        .child(
-                            Button::new(SharedString::from(format!("kick-{id}")))
-                                .danger()
-                                .xsmall()
-                                .label("Kick")
-                                .disabled(true),
-                        )
-                        .child(
-                            Button::new(SharedString::from(format!("ban-{id}")))
-                                .danger()
-                                .xsmall()
-                                .label("Ban")
-                                .disabled(true),
-                        ),
-                )
+                .when(moderate, |row| {
+                    row.child(
+                        div()
+                            .flex()
+                            .flex_shrink_0()
+                            .gap(px(6.0))
+                            .child(
+                                Button::new(SharedString::from(format!("kick-{id}")))
+                                    .danger()
+                                    .xsmall()
+                                    .label("Kick")
+                                    .on_click(move |_, window, cx| {
+                                        open_moderation(kick.clone(), window, cx)
+                                    }),
+                            )
+                            .child(
+                                Button::new(SharedString::from(format!("ban-{id}")))
+                                    .danger()
+                                    .xsmall()
+                                    .label("Ban")
+                                    .on_click(move |_, window, cx| {
+                                        open_moderation(ban.clone(), window, cx)
+                                    }),
+                            ),
+                    )
+                })
         });
         div()
             .flex()
@@ -477,6 +538,110 @@ impl GuildSettingsDialog {
                                 .text_size(px(11.0))
                                 .text_color(t.muted_foreground)
                                 .child("No members found."),
+                        )
+                    }),
+            )
+    }
+
+    fn render_bans(&mut self, cx: &mut Context<Self>) -> Div {
+        let t = theme::tokens(cx);
+        let busy = self.bans_busy;
+        let now = chrono::Local::now();
+        let rows = self.bans.clone().into_iter().map(|ban| {
+            let user = Author::from(&ban.user);
+            let name = user.name().to_string();
+            let mut detail = ban
+                .reason
+                .clone()
+                .filter(|reason| !reason.is_empty())
+                .unwrap_or("No reason given".into());
+            if let Some(by) = &ban.banned_by {
+                detail += &format!(" · by {}", Author::from(by).name());
+            }
+            if let Ok(date) = chrono::DateTime::parse_from_rfc3339(&ban.created_at) {
+                detail += &format!(
+                    " · {}",
+                    format_date(&date.with_timezone(&chrono::Local), &now)
+                );
+            }
+            let user_id = user.user_id.clone();
+            self.member_row(cx)
+                .child(avatar(
+                    user.avatar_url.as_deref(),
+                    &name,
+                    user.avatar_color.as_deref(),
+                    32.0,
+                    cx,
+                ))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            div()
+                                .truncate()
+                                .text_sm()
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(format!("{name} "))
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .font_weight(FontWeight::NORMAL)
+                                        .text_color(t.muted_foreground)
+                                        .child(user.handle()),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .truncate()
+                                .text_xs()
+                                .text_color(t.muted_foreground)
+                                .child(detail),
+                        ),
+                )
+                .child(
+                    Button::new(SharedString::from(format!("unban-{user_id}")))
+                        .outline()
+                        .xsmall()
+                        .label("Unban")
+                        .disabled(busy)
+                        .on_click(
+                            cx.listener(move |this, _, _, cx| this.lift_ban(user_id.clone(), cx)),
+                        ),
+                )
+        });
+        let empty = self.bans.is_empty() && !busy && self.bans_error.is_none();
+        div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .pb_1()
+            .child(
+                div()
+                    .text_xs()
+                    .font_weight(FontWeight::MEDIUM)
+                    .child("Banned ")
+                    .child(
+                        div()
+                            .text_color(t.muted_foreground)
+                            .child(format!("({})", self.bans.len())),
+                    ),
+            )
+            .when_some(self.bans_error.clone(), |list, error| {
+                list.child(div().text_xs().text_color(t.destructive).child(error))
+            })
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.0))
+                    .children(rows)
+                    .when(empty, |list| {
+                        list.child(
+                            div()
+                                .text_size(px(11.0))
+                                .text_color(t.muted_foreground)
+                                .child("Nobody is banned."),
                         )
                     }),
             )
@@ -660,7 +825,8 @@ impl Render for GuildSettingsDialog {
         };
         let content = match self.tab {
             Tab::Server => self.render_server(&server, cx),
-            Tab::Members => self.render_members(cx),
+            Tab::Members => self.render_members(&server, cx),
+            Tab::Bans => self.render_bans(cx),
             Tab::Bots => self.render_bots(cx),
             Tab::Roles => div()
                 .text_size(px(11.0))
@@ -695,6 +861,9 @@ impl Render for GuildSettingsDialog {
                 .child(label)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.tab = tab;
+                    if tab == Tab::Bans {
+                        this.load_bans(cx);
+                    }
                     cx.notify();
                 }))
         });

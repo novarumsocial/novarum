@@ -15,6 +15,7 @@ use crate::{
     models::{Author, Channel, ChannelCategory, ChannelType, Server},
     state::{
         chat::Chat,
+        moderation::Pending,
         notification_settings::{NotificationSettings, Target},
         settings::SettingsStore,
         voice::{Voice, VoiceState},
@@ -29,6 +30,7 @@ use crate::{
         guild_settings_dialog::{initials_for, open_guild_settings},
         guild_sidebar::{move_to, sync_order},
         invite_dialog::open_invite,
+        moderation_dialog::open_moderation,
         notification_menu::{Noun, notification_menu},
         participant_context_menu::participant_context_menu,
         profile_card::profile_card,
@@ -269,8 +271,12 @@ impl ChannelSidebar {
             )
             .dropdown_menu_with_anchor(Anchor::TopCenter, move |menu, _, _| {
                 let manage = server.can_manage_channels;
-                let (invite_id, settings_server, copy_id) =
-                    (server.id.clone(), server.clone(), server.id.clone());
+                let (invite_id, settings_server, copy_id, leave) = (
+                    server.id.clone(),
+                    server.clone(),
+                    server.id.clone(),
+                    server.clone(),
+                );
                 menu.min_w(px(208.0))
                     .when(manage, |menu| {
                         menu.item(shortcut("Invite", "user-round-plus", false).on_click(
@@ -286,8 +292,14 @@ impl ChannelSidebar {
                     })
                     .separator()
                     .item(shortcut("Notification Settings", "bell", false))
-                    .separator()
-                    .item(shortcut("Leave Guild", "log-out", true))
+                    .when(!server.owner, |menu| {
+                        menu.separator()
+                            .item(shortcut("Leave Server", "log-out", true).on_click(
+                                move |_, window, cx| {
+                                    open_moderation(Pending::Leave(leave.clone()), window, cx)
+                                },
+                            ))
+                    })
                     .separator()
                     .item(
                         shortcut("Copy Guild ID", "id-card-lanyard", false).on_click(
@@ -671,6 +683,7 @@ impl ChannelSidebar {
                 about: None,
                 is_bot: false,
                 status: None,
+                role: None,
             });
             div()
                 .group("voice-user")
