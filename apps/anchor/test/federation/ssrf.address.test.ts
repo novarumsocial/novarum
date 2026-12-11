@@ -101,14 +101,9 @@ describe('A. malformed names are rejected before any network I/O', () => {
   });
 });
 
-// found while writing this suite: open() builds the verification headers from the query string, `headers.set` throws a TypeError
-// for a non-latin1 X-Novarum-Homeserver, and nothing closes the (unauthenticated) socket, so it stays open until the client leaves
-test.failing(
-  'known gap: a bridge WebSocket with a non-latin1 homeserver is closed, not left open',
-  async () => {
-    expect(await bridgeSocket('p', 'ex\u0430mple.test')).toMatchObject({ status: 1008 });
-  }
-);
+test('a bridge WebSocket with a non-latin1 homeserver is closed, not left open', async () => {
+  expect(await bridgeSocket('p', 'ex\u0430mple.test')).toMatchObject({ status: 1008 });
+});
 
 describe('A. DNS answers', () => {
   const seq = (() => {

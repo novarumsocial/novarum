@@ -28,7 +28,7 @@ const signedQuery = (homeserver: string) => ({
 describe('federation realtime sockets', () => {
   for (const path of ['/federation/realtime/guilds/x', '/federation/realtime/dms/x']) {
     test(`${path} closes a socket whose headers can't be rebuilt`, async () => {
-      expect(await closeCode(path, signedQuery('✓.example'))).toBe(1011);
+      expect(await closeCode(path, signedQuery('✓.example'))).toBe(1008);
     });
 
     test(`${path} refuses a socket without signed headers`, async () => {
@@ -36,7 +36,7 @@ describe('federation realtime sockets', () => {
     });
   }
 
-  test('the shared socket closes one whose headers can\'t be rebuilt', async () => {
-    expect(await closeCode('/federation/realtime', signedQuery('✓.example'))).toBe(1011);
+  test("the shared socket closes one whose headers can't be rebuilt", async () => {
+    expect(await closeCode('/federation/realtime', signedQuery('✓.example'))).toBe(1008);
   });
 });
