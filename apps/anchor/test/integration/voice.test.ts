@@ -225,6 +225,29 @@ describe.skipIf(!enabled)('voice @livekit', () => {
       for (const r of [rt, fresh, fresh2]) r.close();
     });
 
+    test('participant_joined from someone kicked with a still-valid token does not put them in the call', async () => {
+      const owner = await signup(anchor.url);
+      const kicked = await signup(anchor.url);
+      const { guildId, channelId } = await voiceChannel(owner);
+      await joinGuild(owner, kicked, guildId);
+      expect((await kicked.fetch(`/channel/${channelId}/call/token`)).status).toBe(200);
+      expect(
+        (await owner.fetch(`/guilds/${guildId}/members/${kicked.user.id}`, { method: 'DELETE' }))
+          .status
+      ).toBe(200);
+      const rt = await connect(owner);
+      rt.send({ type: 'subscribe.guild', guildId });
+      await rt.waitFor('voice.states.snapshot', (e) => e.data.guildIds[0] === guildId);
+
+      expect((await webhook(anchor, joinedEvent(kicked, channelId))).status).toBe(200);
+      await Bun.sleep(300);
+      expect(rt.events.filter((e) => e.type === 'voice.state.changed')).toHaveLength(0);
+      const fresh = await connect(owner);
+      expect((await fresh.waitFor('voice.states.snapshot')).data.states).toEqual([]);
+      rt.close();
+      fresh.close();
+    });
+
     test('participant_left for a room the user is not in is ignored; unrelated events and unknown channels are ok', async () => {
       const owner = await signup(anchor.url);
       const { guildId, channelId } = await voiceChannel(owner);
