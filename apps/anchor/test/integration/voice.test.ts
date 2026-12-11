@@ -1,9 +1,13 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { createHash } from 'node:crypto';
 import { AccessToken, TokenVerifier } from 'livekit-server-sdk';
 import { z } from 'zod';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
 import { livekitUrl } from '../harness/env';
+import {
+  livekitKey as key,
+  livekitSecret as secret,
+  livekitWebhook as webhook,
+} from '../harness/livekit';
 import { befriend, connect, createGuild, joinGuild, post } from '../harness/realtime';
 import { signup, type TestUser } from '../harness/users';
 
@@ -11,10 +15,6 @@ import { signup, type TestUser } from '../harness/users';
 //   docker compose -f test/compose.yml --profile livekit up -d livekit
 //   ANCHOR_TEST_LIVEKIT=1 ANCHOR_TEST_LIVEKIT_URL=ws://127.0.0.1:$TEST_LIVEKIT_PORT bun test test/integration/voice.test.ts
 const enabled = process.env.ANCHOR_TEST_LIVEKIT === '1';
-
-// same values as test/config.toml [voice]
-const key = 'devkey';
-const secret = 'test-livekit-secret-not-real-0123456789';
 
 setDefaultTimeout(30_000);
 
@@ -33,27 +33,6 @@ const claimsSchema = z.object({
     canPublishData: z.literal(true),
   }),
 });
-
-/** what livekit does: POST the event body with a JWT whose sha256 claim is the body's base64 sha256 */
-async function webhook(
-  anchor: RunningAnchor,
-  event: object,
-  signWith = secret,
-  tamperBody = false
-) {
-  const body = JSON.stringify({
-    id: crypto.randomUUID(),
-    createdAt: Math.floor(Date.now() / 1000),
-    ...event,
-  });
-  const token = new AccessToken(key, signWith);
-  token.sha256 = createHash('sha256').update(body).digest('base64');
-  return fetch(`${anchor.url}/channel/livekit/webhook`, {
-    method: 'POST',
-    headers: { authorization: await token.toJwt(), 'content-type': 'application/webhook+json' },
-    body: tamperBody ? `${body} ` : body,
-  });
-}
 
 describe.skipIf(!enabled)('voice @livekit', () => {
   let anchor: RunningAnchor;

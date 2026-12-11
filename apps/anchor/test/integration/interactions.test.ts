@@ -5,6 +5,7 @@ import { anonymous, call, createGuild, join, list, send } from '../harness/chat'
 import { connect } from '../harness/realtime';
 import { addBot, connectBot, createBot, type TestBot } from '../harness/bots';
 import { befriend } from '../harness/friends';
+import { joinedCall } from '../harness/livekit';
 
 let anchor: RunningAnchor;
 beforeAll(async () => {
@@ -851,5 +852,80 @@ describe('bots in group DMs', () => {
     const after = (await call(g.owner, 'GET', '/dm')).body.dms.find((d: any) => d.id === g.groupId);
     expect(after.participants.map((p: any) => p.userId)).toEqual([g.member.user.id]);
     g.rt.close();
+  });
+});
+
+describe("the caller's call", () => {
+  const ping = async (w: World, user: TestUser, channelId = w.channel.id) =>
+    (
+      await interact(
+        w,
+        () =>
+          call(user, 'POST', '/interactions', {
+            channelId,
+            type: 'command',
+            botId: w.bot.bot.userId,
+            name: 'ping',
+          }),
+        (i) => respond(w.bot, i, 'callback', { type: 'message', data: { content: 'pong' } })
+      )
+    ).interaction;
+
+  test('interactions name the voice channel the user is in within the same guild', async () => {
+    const w = await world();
+    expect((await ping(w, w.member)).voiceChannelId).toBeNull();
+
+    const voice = await call(w.owner, 'POST', '/channel/create', {
+      name: 'voice',
+      guildId: w.guild.id,
+      type: 'VOICE',
+    });
+    expect((await joinedCall(anchor, w.member.user.id, voice.body.id)).status).toBe(200);
+    expect((await ping(w, w.member)).voiceChannelId).toBe(voice.body.id);
+    // somebody else's call is not the caller's
+    expect((await ping(w, w.owner)).voiceChannelId).toBeNull();
+    w.rt.close();
+  });
+
+  test('a call in a guild the bot is not in is never revealed', async () => {
+    const w = await world();
+    const elsewhere = await createGuild(w.member);
+    const voice = await call(w.member, 'POST', '/channel/create', {
+      name: 'secret',
+      guildId: elsewhere.guild.id,
+      type: 'VOICE',
+    });
+    await joinedCall(anchor, w.member.user.id, voice.body.id);
+    expect((await ping(w, w.member)).voiceChannelId).toBeNull();
+    w.rt.close();
+  });
+
+  test('in a group DM it is the group itself, and only when the caller is in its call', async () => {
+    const w = await world();
+    await befriend(w.owner, w.member);
+    const groupId = (await call(w.owner, 'POST', '/dm/group', { userIds: [w.member.user.id] })).body
+      .id as string;
+    await call(w.owner, 'POST', `/dm/${groupId}/bots`, {
+      username: w.bot.bot.username,
+      homeserver: w.bot.bot.homeserver,
+    });
+    await w.rt.waitFor('dm.created', (e) => e.data.id === groupId);
+
+    const voice = await call(w.owner, 'POST', '/channel/create', {
+      name: 'voice',
+      guildId: w.guild.id,
+      type: 'VOICE',
+    });
+    await joinedCall(anchor, w.member.user.id, voice.body.id);
+    expect((await ping(w, w.member, groupId)).voiceChannelId).toBeNull();
+
+    await joinedCall(anchor, w.member.user.id, groupId);
+    const interaction = await ping(w, w.member, groupId);
+    expect(interaction).toMatchObject({
+      guildId: null,
+      channelId: groupId,
+      voiceChannelId: groupId,
+    });
+    w.rt.close();
   });
 });
