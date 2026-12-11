@@ -246,6 +246,13 @@ jobs:
           mkdir -p dist/release
           case "${{ matrix.os }}" in
             linux)
+              # cargo-packager writes AppRun as 0744, which appimagetool now rejects since other
+              # users couldn't run the AppImage; it skips files already cached, so fetch it as 0755
+              tools="$HOME/.cache/.cargo-packager/AppImage"
+              mkdir -p "$tools"
+              curl -fsSL -o "$tools/AppRun-${{ matrix.arch }}" \
+                "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-${{ matrix.arch }}"
+              chmod 755 "$tools/AppRun-${{ matrix.arch }}"
               cargo packager --release -f appimage,deb
               mv dist/*.AppImage "dist/release/${name}-linux-${{ matrix.arch }}.AppImage"
               mv dist/*.AppImage.sig "dist/release/${name}-linux-${{ matrix.arch }}.AppImage.sig"
