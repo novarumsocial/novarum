@@ -518,14 +518,13 @@ impl MessageView {
                 cx,
             )));
         }
-        let grid: Vec<&Attachment> = attachments
+        let grid: Vec<&Attachment> = attachments.iter().filter(|a| kind(a, "image/")).collect();
+        let files: Vec<&Attachment> = attachments
             .iter()
-            .filter(|a| !kind(a, "video/") && !kind(a, "audio/"))
+            .filter(|a| !kind(a, "image/") && !kind(a, "video/") && !kind(a, "audio/"))
             .collect();
-        if grid.is_empty() {
-            return Some(column);
-        }
-        let single_image = grid.len() == 1 && kind(grid[0], "image/");
+        let has_files = !files.is_empty();
+        let (has_images, single_image) = (!grid.is_empty(), grid.len() == 1);
         let columns = if window.viewport_size().width >= px(640.0) {
             3.0
         } else {
@@ -541,7 +540,7 @@ impl MessageView {
         for attachment in grid {
             let attachment = attachment.clone();
             let id = SharedString::from(format!("attachment-{}", attachment.id));
-            let element = if kind(&attachment, "image/") {
+            cells = cells.child({
                 let frame = if single_image {
                     let max_width = if window.viewport_size().width >= px(640.0) {
                         320.0
@@ -582,13 +581,16 @@ impl MessageView {
                     .on_click(
                         cx.listener(move |this, _, window, cx| this.view(&clicked, window, cx)),
                     )
-                    .into_any_element()
-            } else {
+            });
+        }
+        let mut list = div().mt_2().flex().flex_col().gap_1().max_w(px(320.0));
+        for attachment in files {
+            let id = SharedString::from(format!("attachment-{}", attachment.id));
+            let element = {
                 let pdf = attachment.content_type == "application/pdf";
                 let clicked = attachment.clone();
                 let file = div()
                     .id(id)
-                    .w(px(cell))
                     .flex()
                     .items_center()
                     .gap_2()
@@ -646,9 +648,13 @@ impl MessageView {
                     .into_any_element()
                 }
             };
-            cells = cells.child(element);
+            list = list.child(element);
         }
-        Some(column.child(cells))
+        Some(
+            column
+                .when(has_images, |c| c.child(cells))
+                .when(has_files, |c| c.child(list)),
+        )
     }
 
     fn render_reply(
