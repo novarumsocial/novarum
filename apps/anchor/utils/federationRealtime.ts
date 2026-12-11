@@ -372,8 +372,10 @@ export async function openSignedSocket(remote: { baseUrl: string }, path: string
     url.searchParams.set(key, value);
   }
 
-  // unlike fetch, Bun's WebSocket ignores HTTP(S)_PROXY, so the egress proxy has to be passed here
-  return new WebSocket(url, { proxy: config.network.proxy_url });
+  // unlike fetch, Bun's WebSocket ignores HTTP(S)_PROXY, so the egress proxy has to be passed here.
+  // The cast is for the frontend, which typechecks this file against the DOM WebSocket (no options).
+  const options = { proxy: config.network.proxy_url } as unknown as string[];
+  return new WebSocket(url, options);
 }
 
 // An event from the host: map its ids to ours, check who it claims to be from, remember who is in
