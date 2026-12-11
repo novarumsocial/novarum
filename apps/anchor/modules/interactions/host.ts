@@ -12,6 +12,7 @@ import { rateLimiter } from '../../utils/rateLimit';
 import { canAccessChannel, canSendInChannel } from '../../utils/channelAccess';
 import { commandListSchema, type Command, type CommandOption } from '../../utils/botSchemas';
 import { messagePayload } from '../../utils/messagePayload';
+import { getVoicePresence } from '../../utils/services/livekit';
 import { createMessage, editMessage } from '../message/store';
 import { getPingRecipients } from '../message/services';
 import type {
@@ -235,6 +236,15 @@ async function resolveOption(
   }
 }
 
+function callInSameContext(channel: Channel, userId: string) {
+  const presence = getVoicePresence(userId);
+  if (!presence) return null;
+  const same = channel.guildId
+    ? presence.guildId === channel.guildId
+    : presence.channelId === channel.id;
+  return same ? presence.channelId : null;
+}
+
 // ---- starting an interaction ------------------------------------------------------------------
 
 /** On the guild's host: `user` (one of our rows) starts an interaction in `channel`. */
@@ -303,6 +313,7 @@ export async function startInteraction(
     type: input.type,
     guildId: channel.guildId,
     channelId: channel.id,
+    voiceChannelId: callInSameContext(channel, user.id),
     user: publicUser(user),
     data,
     message,

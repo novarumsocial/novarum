@@ -161,9 +161,20 @@ export interface APIInteraction {
   /** null when the interaction happened in a group DM */
   guildId: string | null;
   channelId: string;
+  /** the call the user is in, if it's in this guild or is this group DM (older servers omit it) */
+  voiceChannelId?: string | null;
   user: APIUser;
   data: { name: string; options?: APIResolvedOption[]; customId?: string };
   message?: { id: string; ephemeral: boolean; content: string | null };
+}
+
+/** Someone in a call. */
+export interface APIVoiceState {
+  /** null for group DM calls */
+  guildId: string | null;
+  channelId: string;
+  userId: string;
+  name: string | null;
 }
 
 export interface APIMessageBody {
@@ -208,6 +219,11 @@ export type APIRealtimeEvent =
       data: Pick<APIGroupDM, 'id' | 'name' | 'iconUrl' | 'ownerId' | 'participants'>;
     }
   | { type: 'dm.removed'; data: { id: string } }
-  | { type: 'voice.states.snapshot'; data: { guildIds: string[]; states: unknown[] } }
+  | {
+      type: 'voice.states.snapshot';
+      /** every call in these guilds and group DMs, replacing what was known about them */
+      data: { guildIds: string[]; dmIds?: string[]; states: APIVoiceState[] };
+    }
+  | { type: 'voice.state.changed'; data: APIVoiceState & { connected: boolean } }
   | { type: 'misc.ping' }
   | { type: string; data?: unknown };

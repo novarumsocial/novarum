@@ -26,7 +26,8 @@ import { createAudioPlayer, createAudioResource, joinVoiceChannel } from '@novar
 
 client.on('interactionCreate', async (interaction) => {
   if (!interaction.isCommand() || interaction.commandName !== 'play') return;
-  const connection = await joinVoiceChannel(client, interaction.options.getString('channel', true));
+  if (!interaction.voiceChannelId) return interaction.reply('Join a call first!');
+  const connection = await joinVoiceChannel(client, interaction.voiceChannelId);
   const player = createAudioPlayer();
   connection.subscribe(player);
   player.play(createAudioResource('song.mp3'));
@@ -41,6 +42,39 @@ have 48kHz stereo s16le PCM, pass `{ inputType: StreamType.Raw }` to skip ffmpeg
 The player has `pause()`, `unpause()` and `stop()`, a `status` (`idle`, `playing`, `paused`) and emits an
 event for each. Set `resource.volume` (0 to 2) to change the volume while it plays. One player can play
 into several calls at once.
+
+## Joining the caller's call
+
+`interaction.voiceChannelId` is the call the person who used the command is in, so the bot can follow them
+without asking for a channel:
+
+- in a guild, it's the voice channel they are in, if it's in the same guild;
+- in a group DM, the whole group is the call, so it's the group's own id while they are in its call;
+- otherwise it's `null`. Calls in places the bot isn't are never revealed.
+
+Since a group DM has no guild, key per-call state (players, queues) by `interaction.guildId ?? interaction.channelId`
+or by the voice channel id, not by `guildId` alone.
+
+## Who is in a call
+
+The client keeps track of every call in the bot's guilds and group DMs:
+
+```ts
+client.voiceStates.get(userId); // { guildId, channelId, userId, name } or undefined
+guild.voiceStates; // everyone in a call in the guild
+channel.voiceStates; // everyone in this channel's call, the bot included
+
+client.on('voiceStateUpdate', (oldState, newState) => {
+  // leave when the bot is alone
+  const left = oldState && !newState ? oldState.channelId : null;
+  if (!left) return;
+  const others = client.channel(left)?.voiceStates.filter((s) => s.userId !== client.user!.id);
+  if (others?.length === 0) getVoiceConnection(client, left)?.destroy();
+});
+```
+
+`oldState` is `null` when someone joins a call, and `newState` is `null` when they leave; moving between calls
+gives both.
 
 ## Hearing people
 
