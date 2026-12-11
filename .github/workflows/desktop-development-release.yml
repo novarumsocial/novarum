@@ -230,6 +230,11 @@ jobs:
         if: matrix.os == 'linux'
         run: "! readelf -d target/release/novarum | grep libpipewire"
 
+      # the Swift bridge links @rpath/libswift*.dylib; without this rpath dyld kills the app at launch
+      - name: Check the Swift runtime rpath is set
+        if: matrix.os == 'macos'
+        run: otool -l target/release/novarum | grep -A2 LC_RPATH | grep -q /usr/lib/swift
+
       - name: Package
         env:
           DESKTOP_RS_VERSION: ${{ needs.version.outputs.desktop_rs_version }}
