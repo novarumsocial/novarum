@@ -30,6 +30,12 @@ export const createApp = () =>
   })
     .use(cors({ credentials: true, origin: getConfig().files.s3_cors_origins }))
     .use(csrf())
+    .onError({ as: 'global' }, ({ code, error, status }) => {
+      // anything thrown that isn't an http error, like a failed query, must not reach the client
+      if (code !== 'UNKNOWN' && code !== 'INTERNAL_SERVER_ERROR') return;
+      console.error(error);
+      return status(500, { error: 'Internal server error' });
+    })
     .use(serverTiming({ enabled: getConfig().server.server_timing }))
     .use(
       openapi({

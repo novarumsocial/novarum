@@ -7,7 +7,7 @@ import { federationUserPayload } from '../../utils/federationPayload';
 import { publishRealtime } from '../../utils/publishRealtime';
 import { ensureFederatedGuildRealtimeBridge } from '../../utils/federationRealtime';
 import { db, guildMembers, guilds, channels as dbChannels } from '../../src/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { publicUser, publicUserSchema } from '../../utils/publicUser';
 import { z } from 'zod';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
@@ -175,25 +175,24 @@ export const invite = new Elysia({ prefix: '/invite', tags: ['Invite'] })
         return status(404, { error: 'Guild not found' });
       }
 
-      const membership = await db.query.guildMembers.findFirst({
-        where: { guildId: invite.guildId, userId: session.userId },
+      const joined = await db.transaction(async (tx) => {
+        const inserted = await tx
+          .insert(guildMembers)
+          .values({ guildId: invite.guildId, userId: session.userId, role: 'MEMBER', position: 0 })
+          .onConflictDoNothing()
+          .returning({ guildId: guildMembers.guildId });
+        if (!inserted.length) return false;
+
+        // move the user's other guilds down one so this one sits at position 0
+        await tx
+          .update(guildMembers)
+          .set({ position: sql`${guildMembers.position} + 1` })
+          .where(
+            and(eq(guildMembers.userId, session.userId), ne(guildMembers.guildId, invite.guildId))
+          );
+        return true;
       });
-      if (!membership) {
-        await db.transaction(async (tx) => {
-          // increase by one so we can put the guild at position 0
-          await tx
-            .update(guildMembers)
-            .set({ position: sql`${guildMembers.position} + 1` })
-            .where(and(eq(guildMembers.userId, session.userId)));
-
-          await tx.insert(guildMembers).values({
-            guildId: invite.guildId,
-            userId: session.userId,
-            role: 'MEMBER',
-            position: 0,
-          });
-        });
-
+      if (joined) {
         if (server) {
           publishRealtime(server, `guildEvents:${invite.guildId}`, {
             type: 'member.joined',
