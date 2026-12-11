@@ -1098,6 +1098,7 @@ impl Render for ChatArea {
         };
 
         let input = self.input.clone();
+        let focus = self.focus.clone();
         let call_expanded = in_call
             && channel.kind == ChannelType::Dm
             && ShellState::global(cx).read(cx).call_expanded;
@@ -1117,7 +1118,8 @@ impl Render for ChatArea {
                 }
             }))
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                // typing anywhere in the chat goes to the composer
+                // typing anywhere in the chat goes to the composer, unless a field inside it
+                // (like a profile popover's message box) has focus
                 let modifiers = event.keystroke.modifiers;
                 let Some(text) = event.keystroke.key_char.as_ref() else {
                     return;
@@ -1127,7 +1129,7 @@ impl Render for ChatArea {
                     && !modifiers.platform
                     && !Chat::global(cx).read(cx).editing_message
                     && input.read(cx).takes_typing()
-                    && !input.read(cx).is_focused(window, cx)
+                    && focus.is_focused(window)
                 {
                     MessageInput::type_into(&input, text, window, cx);
                     cx.stop_propagation();
