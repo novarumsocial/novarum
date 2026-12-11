@@ -3,12 +3,8 @@ import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, guildMembers, users } from '../../src/db';
 import { getConfig } from '../../utils/config';
-import {
-  assertSafeFederationUrl,
-  discoverRemoteAnchor,
-  federationRequestTimeoutMs,
-  postSignedFederationJson,
-} from '../../utils/discovery';
+import { discoverRemoteAnchor, postSignedFederationJson } from '../../utils/discovery';
+import { federationFetch } from '../../utils/safePost';
 import { readJson } from '../../utils/parseJson';
 import { remoteSupports } from '../../utils/federationFeatures';
 import { makeFederatedGuildId, parseFederatedGuildId } from '../../utils/federationIds';
@@ -478,18 +474,9 @@ export async function lookupBot(bot: BotRef) {
   const remote = await discoverRemoteAnchor(bot.homeserver).catch(() => null);
   if (!remote || !remoteSupports(remote, 'bots')) return null;
   const url = new URL(`/federation/bots/${encodeURIComponent(bot.username)}`, remote.baseUrl);
-  if (
-    !(await assertSafeFederationUrl(url).then(
-      () => true,
-      () => false
-    ))
-  )
-    return null;
-  const response = await fetch(url, {
-    headers: { accept: 'application/json' },
-    redirect: 'error',
-    signal: AbortSignal.timeout(federationRequestTimeoutMs),
-  }).catch(() => null);
+  const response = await federationFetch(url, { headers: { accept: 'application/json' } }).catch(
+    () => null
+  );
   if (!response?.ok) return null;
   const parsed = remoteBotSchema.safeParse(await readJson(response, 64 * 1024));
   if (

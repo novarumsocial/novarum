@@ -6,7 +6,8 @@ import path from 'node:path';
 // TESTING_PLAN §7 "outbound fetch policy": a grep-level check over utils/, modules/ and src/.
 // Every fetch( / new WebSocket( must either be allow-listed (it only talks to our own storage or
 // is the emoji CDN fetch) or: be preceded, in its function, by assertSafeFederationUrl, and (for
-// fetch) pass redirect: 'error'. The behavioural side lives in the federation tests.
+// fetch) pass redirect: 'error'. Federation code calls federationFetch (utils/safePost.ts), so the
+// raw fetch there is the one held to it. The behavioural side lives in the federation tests.
 const root = path.resolve(import.meta.dir, '../..');
 
 type Site = { file: string; line: number; kind: 'fetch' | 'WebSocket'; text: string };
@@ -36,18 +37,7 @@ const allowList = [
 
 // today's code violates the policy here (TESTING_PLAN §0). each is a test.failing that goes red
 // once the gap is fixed: then delete the entry and the code is held to the policy like the rest.
-const knownOffenders = [
-  {
-    file: 'utils/federationPayload.ts',
-    kind: 'fetch',
-    gap: 'fetchFederatedUser reuses the cached baseUrl without assertSafeFederationUrl (§5.4 E)',
-  },
-  {
-    file: 'utils/federationRealtime.ts',
-    kind: 'WebSocket',
-    gap: 'bridge reuses the cached baseUrl without assertSafeFederationUrl (§5.4 E/F)',
-  },
-] as const;
+const knownOffenders: { file: string; kind: Site['kind']; gap: string }[] = [];
 
 function findSites(file: string, source: string): Site[] {
   return source.split('\n').flatMap((text, i) => {
@@ -100,8 +90,7 @@ describe('outbound fetch policy', () => {
   test('the scan finds the known call sites', () => {
     const files = new Set(sites.map((s) => `${s.file}:${s.kind}`));
     for (const f of [
-      'utils/discovery.ts:fetch',
-      'utils/federationPayload.ts:fetch',
+      'utils/safePost.ts:fetch',
       'utils/federationRealtime.ts:WebSocket',
       'utils/emojiWriter.ts:fetch',
     ])

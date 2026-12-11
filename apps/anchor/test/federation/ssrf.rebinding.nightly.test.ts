@@ -1,6 +1,6 @@
 // TESTING_PLAN.md 5.4 E: DNS rebinding / time-of-check vs time-of-use. `dns.rebind(name, [public, private])` (TTL 0) answers the
 // safety check with the public address and the next lookup (the one fetch does) with the private one.
-//  - anchor-p resolves in-process, so the request lands on the canary: known gap, written as test.failing.
+//  - anchor-p checks the address again when it connects (federationFetch), so the private answer is refused there.
 //  - anchor-q goes through smokescreen, which resolves again and denies the private answer: the same rows pass.
 import {
   afterAll,
@@ -73,7 +73,7 @@ async function warm(name: 'p' | 'q') {
 const noCanaryHits = async () => expect(await canary.allHits()).toEqual([]);
 
 describe('E1. discovery: the check sees the public answer, fetch the private one', () => {
-  test.failing('anchor-p: known gap, the discovery request reaches the canary', async () => {
+  test('anchor-p: the connect-time check refuses the second answer', async () => {
     await dns.rebind('rb1.test', [pub, '172.30.0.99']);
     await t1('p', 'rb1.test');
     await noCanaryHits();
@@ -108,8 +108,7 @@ describe('E2. baseUrl rebinds to a private address inside the 5 minute cache, th
   );
 });
 
-describe('E3. same rebind, then the paths that never re-check the address', () => {
-  // fetchFederatedUser and the bridge reuse the cached baseUrl without calling assertSafeFederationUrl
+describe('E3. same rebind, then the paths that reuse the cached baseUrl', () => {
   const warmAndRebind = async (name: 'p' | 'q') => {
     await warm(name);
     await dns.set('evil.test', '172.30.0.99');
@@ -117,15 +116,13 @@ describe('E3. same rebind, then the paths that never re-check the address', () =
     await Bun.sleep(31_000);
   };
 
-  // not a fix: the stale baseUrl is the homeserver's own name now, and in this stack the lookup still lands on the public
-  // address (most likely discovery's pooled connection). The gap itself is still pinned by the T5 row below.
-  test('anchor-p: the user lookup (T3) does not reach the canary in this setup', async () => {
+  test('anchor-p: the user lookup (T3) does not reach the canary', async () => {
     await warmAndRebind('p');
     await runTriggers(ctxs.p, 'evil.test', ['T3']);
     await noCanaryHits();
   });
 
-  test.failing('anchor-p: known gap, the bridge WebSocket (T5) reaches the canary', async () => {
+  test('anchor-p: the bridge WebSocket (T5) checks the stale baseUrl again', async () => {
     await warmAndRebind('p');
     await runTriggers(ctxs.p, 'evil.test', ['T5']);
     await Bun.sleep(1500);
@@ -144,7 +141,7 @@ describe('E3. same rebind, then the paths that never re-check the address', () =
 
 describe('E4. rebind to the anchor itself (127.0.0.1)', () => {
   // https://127.0.0.1 is anchor-p's own loopback:443, where canary-p listens; a successful attack could call its own unauthenticated routes
-  test.failing('anchor-p: known gap, the request reaches its own loopback', async () => {
+  test('anchor-p: the request never reaches its own loopback', async () => {
     await dns.rebind('rb4.test', [pub, '127.0.0.1']);
     await t1('p', 'rb4.test');
     expect(await canary.hits('p')).toEqual([]);

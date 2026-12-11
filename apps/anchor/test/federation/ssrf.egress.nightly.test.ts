@@ -105,8 +105,8 @@ describe('F. positive control: evil.test through the proxy', () => {
 });
 
 describe('F. WebSockets bypass the proxy', () => {
-  // Bun's WebSocket ignores HTTP(S)_PROXY. anchor-q has no direct route, so the bridge to a perfectly public homeserver never connects.
-  test.failing('known gap: the bridge (T5) to evil.test goes through the proxy', async () => {
+  // Bun's WebSocket ignores HTTP(S)_PROXY, so openSignedSocket hands it network.proxy_url itself
+  test('the bridge (T5) to evil.test goes through the proxy', async () => {
     await freshAnchor('q');
     await publicDiscovery();
     await runTriggers(ctx, 'evil.test', ['T5']);

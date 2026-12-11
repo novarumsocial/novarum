@@ -1,7 +1,7 @@
 import { followRing } from '../modules/dm/ringing';
 import type { Server } from 'elysia/universal';
 import { z } from 'zod';
-import { discoverRemoteAnchor, signFederationRequest } from './discovery';
+import { assertSafeFederationUrl, discoverRemoteAnchor, signFederationRequest } from './discovery';
 import { getConfig } from './config';
 import { db, channelMembers, channels } from '../src/db';
 import { and, eq, sql } from 'drizzle-orm';
@@ -351,6 +351,9 @@ const refusedCloseCode = 1008;
 // a WebSocket can't carry custom headers
 export async function openSignedSocket(remote: { baseUrl: string }, path: string) {
   const url = new URL(path, remote.baseUrl);
+  // Bun's WebSocket can't check the address when it connects like federationFetch does, so this
+  // check is all it gets (the baseUrl may be cached from a discovery minutes ago)
+  await assertSafeFederationUrl(url);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   const config = getConfig();
 
