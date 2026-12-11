@@ -629,6 +629,13 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
         },
       });
       if (!channel) return { ok: true };
+      // a token stays valid for minutes after its holder was kicked, banned or left
+      if (!(await canAccessChannel(channel, userId, true))) {
+        await livekitServiceClient
+          .removeParticipant(event.room?.name ?? `voice:${channel.id}`, userId)
+          .catch(() => null);
+        return { ok: true };
+      }
 
       const state = {
         guildId: channel.guildId,

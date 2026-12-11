@@ -44,6 +44,8 @@ package-lock.json
 config.toml
 keys/
 !test/config.toml
+test/config-*.toml
+test/sandbox.config.toml
 test/.keys/
 
 # federation test CA and generated artifacts

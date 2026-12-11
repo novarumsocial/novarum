@@ -113,6 +113,10 @@ export const realtimeEventSchema = z.discriminatedUnion('type', [
     }),
   }),
   z.object({
+    type: z.literal('member.left'),
+    data: z.object({ guildId: z.string(), userId: z.string() }),
+  }),
+  z.object({
     type: z.literal('voice.states.snapshot'),
     data: z.object({
       guildIds: z.array(z.string()),
@@ -368,8 +372,10 @@ export async function openSignedSocket(remote: { baseUrl: string }, path: string
     url.searchParams.set(key, value);
   }
 
-  // unlike fetch, Bun's WebSocket ignores HTTP(S)_PROXY, so the egress proxy has to be passed here
-  return new WebSocket(url, { proxy: config.network.proxy_url });
+  // unlike fetch, Bun's WebSocket ignores HTTP(S)_PROXY, so the egress proxy has to be passed here.
+  // The cast is for the frontend, which typechecks this file against the DOM WebSocket (no options).
+  const options = { proxy: config.network.proxy_url } as unknown as string[];
+  return new WebSocket(url, options);
 }
 
 // An event from the host: map its ids to ours, check who it claims to be from, remember who is in
@@ -421,6 +427,7 @@ export async function vetBridgedEvent(
       return user && { ...event, data: { ...event.data, displayName: user.displayName } };
     }
     case 'user.status.changed':
+    case 'member.left':
     case 'voice.state.changed':
       return (await localUserIds([event.data.userId])).size ? null : event;
     case 'voice.states.snapshot': {
@@ -678,6 +685,8 @@ export function mapFederatedRealtimeEvent(event: RealtimeEvent, homeserver: stri
         },
       };
     case 'member.joined':
+      return { ...event, data: { ...event.data, guildId: guild(event.data.guildId) } };
+    case 'member.left':
       return { ...event, data: { ...event.data, guildId: guild(event.data.guildId) } };
     case 'voice.states.snapshot':
       return {
