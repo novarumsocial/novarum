@@ -115,10 +115,11 @@ export function closeSessionSockets(matches: (session: SessionWithUser) => boole
   }
 }
 
-// someone left (or was removed from) a guild: their open sockets stop getting its events
-export function unsubscribeUserFromGuild(userId: string, guildId: string) {
+// someone left (or was removed from) a guild or DM: their open sockets stop getting its events
+export function unsubscribeUser(userId: string, topics: string[]) {
   for (const socket of openSockets.values()) {
-    if (socket.session.userId === userId) socket.unsubscribe(`guildEvents:${guildId}`);
+    if (socket.session.userId !== userId) continue;
+    for (const topic of topics) socket.unsubscribe(topic);
   }
 }
 

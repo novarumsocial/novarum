@@ -22,6 +22,8 @@ import { dropGrant, grantFits } from '../bots/membership';
 import { findFriendship } from '../friends/model';
 import { createMessage } from '../message/store';
 import { stopFollowingDm } from '../federation/routes/realtime';
+import { unsubscribeUser } from '../realtime/services';
+import { canvasTopic } from '../../utils/canvas';
 import { dmResponse } from './services';
 
 // Group DMs. The homeserver of whoever created a group hosts it: it keeps the members, owner,
@@ -370,6 +372,7 @@ export async function hostRemoveMember(
     .where(and(eq(channelMembers.channelId, group.id), eq(channelMembers.userId, target.id)))
     .returning();
   if (!removed) return fail(404, 'Member not found');
+  unsubscribeUser(target.id, [canvasTopic(group.id)]);
 
   await postSystemMessage(server, group, actor, {
     type: target.isBot ? 'bot.removed' : 'member.removed',
@@ -397,6 +400,7 @@ export async function hostLeave(
 
   if (!people.length) {
     await db.delete(channels).where(eq(channels.id, group.id));
+    for (const userId of localIds(before)) unsubscribeUser(userId, [canvasTopic(group.id)]);
     await pushState(
       group.id,
       [],
@@ -409,6 +413,7 @@ export async function hostLeave(
   await db
     .delete(channelMembers)
     .where(and(eq(channelMembers.channelId, group.id), eq(channelMembers.userId, user.id)));
+  unsubscribeUser(user.id, [canvasTopic(group.id)]);
   let updated = group;
   if (group.ownerId === user.id) {
     [updated = group] = await db

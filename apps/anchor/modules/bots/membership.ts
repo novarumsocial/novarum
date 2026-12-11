@@ -24,7 +24,8 @@ import { publishRealtime } from '../../utils/publishRealtime';
 import { randomString } from '../../utils/randomString';
 import { rateLimiter } from '../../utils/rateLimit';
 import { guildChannels, persistFederatedInviteSnapshot } from '../invite/services';
-import { unsubscribeUserFromGuild } from '../realtime/services';
+import { unsubscribeUser } from '../realtime/services';
+import { canvasTopic } from '../../utils/canvas';
 
 // Adding bots to guilds and taking them out again. The guild's host decides who may add a bot;
 // the bot's homeserver decides whether the bot may join (public, or asked for by its owner).
@@ -420,7 +421,11 @@ export async function removeMember(server: Server | null, guildId: string, user:
   await db
     .delete(guildMembers)
     .where(and(eq(guildMembers.guildId, guildId), eq(guildMembers.userId, user.id)));
-  unsubscribeUserFromGuild(user.id, guildId);
+  const channels = await db.query.channels.findMany({ where: { guildId }, columns: { id: true } });
+  unsubscribeUser(user.id, [
+    `guildEvents:${guildId}`,
+    ...channels.map((channel) => canvasTopic(channel.id)),
+  ]);
   if (!server) return;
   if (!parseFederatedGuildId(guildId)) {
     publishRealtime(server, `guildEvents:${guildId}`, {
