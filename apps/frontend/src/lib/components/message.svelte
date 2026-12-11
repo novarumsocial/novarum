@@ -4,8 +4,6 @@
   import { isSelf, useSession } from '#lib/session.svelte.ts';
   import { Button, type ButtonVariant } from '#lib/components/ui/button/index.js';
   import {
-    Download,
-    FileText,
     Reply,
     Ellipsis,
     Trash2,
@@ -22,8 +20,9 @@
   import MessageComponents from './message-components.svelte';
   import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
   import AttachmentViewer from './attachment-viewer.svelte';
-  import { cn, formatBytes, mentionsEveryone } from '#lib/utils.ts';
+  import { cn, mentionsEveryone } from '#lib/utils.ts';
   import VideoPlayer from './video-player.svelte';
+  import FileAttachment from './file-attachment.svelte';
   import AudioPlayer from './audio-player.svelte';
   import Avatar from './avatar.svelte';
   import ProfileCard from './profile-card.svelte';
@@ -206,14 +205,14 @@
     message.attachments.filter((attachment) => attachment.contentType.startsWith('audio/'))
   );
   const gridAttachments = $derived(
+    message.attachments.filter((attachment) => attachment.contentType.startsWith('image/'))
+  );
+  const fileAttachments = $derived(
     message.attachments.filter(
-      (attachment) =>
-        !attachment.contentType.startsWith('video/') && !attachment.contentType.startsWith('audio/')
+      (attachment) => !/^(image|video|audio)\//.test(attachment.contentType)
     )
   );
-  const singleImage = $derived(
-    gridAttachments.length === 1 && gridAttachments[0].contentType.startsWith('image/')
-  );
+  const singleImage = $derived(gridAttachments.length === 1);
   let viewerOpen = $state(false);
   let viewerIndex = $state(0);
 
@@ -531,68 +530,35 @@
                 )}
               >
                 {#each gridAttachments as attachment (attachment.id)}
-                  {#if attachment.contentType.startsWith('image/')}
-                    <Button
-                      variant="ghost"
+                  <Button
+                    variant="ghost"
+                    class={cn(
+                      'group relative h-auto min-w-0 overflow-hidden rounded-none border border-border bg-muted/30 p-0 hover:border-primary/50 hover:bg-muted/30',
+                      singleImage ? 'w-fit max-w-full' : 'aspect-square'
+                    )}
+                    aria-label={`View ${attachment.filename}`}
+                    onclick={() => viewAttachment(attachment.id)}
+                  >
+                    <img
+                      src={attachment.previewUrl}
+                      alt={attachment.filename}
+                      loading="lazy"
+                      decoding="async"
                       class={cn(
-                        'group relative h-auto min-w-0 overflow-hidden rounded-none border border-border bg-muted/30 p-0 hover:border-primary/50 hover:bg-muted/30',
-                        singleImage ? 'w-fit max-w-full' : 'aspect-square'
+                        'block transition-[filter] group-hover:brightness-110',
+                        singleImage
+                          ? 'h-auto max-h-64 w-auto min-w-32 max-w-full object-contain sm:max-w-80'
+                          : 'size-full object-cover'
                       )}
-                      aria-label={`View ${attachment.filename}`}
-                      onclick={() => viewAttachment(attachment.id)}
-                    >
-                      <img
-                        src={attachment.previewUrl}
-                        alt={attachment.filename}
-                        loading="lazy"
-                        decoding="async"
-                        class={cn(
-                          'block transition-[filter] group-hover:brightness-110',
-                          singleImage
-                            ? 'h-auto max-h-64 w-auto min-w-32 max-w-full object-contain sm:max-w-80'
-                            : 'size-full object-cover'
-                        )}
-                      />
-                    </Button>
-                  {:else if attachment.contentType === 'application/pdf'}
-                    <Button
-                      variant="outline"
-                      class="h-auto min-w-0 justify-start gap-2 p-2 text-left"
-                      onclick={() => viewAttachment(attachment.id)}
-                    >
-                      <div class="flex size-8 shrink-0 items-center justify-center bg-muted">
-                        <FileText class="size-4 text-primary" />
-                      </div>
-                      <span class="min-w-0 flex-1">
-                        <span class="block truncate text-[11px] font-medium"
-                          >{attachment.filename}</span
-                        >
-                        <span class="font-mono text-[9px] uppercase text-muted-foreground"
-                          >View</span
-                        >
-                      </span>
-                    </Button>
-                  {:else}
-                    <Button
-                      href={attachment.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      variant="outline"
-                      class="h-auto min-w-0 justify-start gap-2 p-2 text-left"
-                    >
-                      <div class="flex size-9 shrink-0 items-center justify-center bg-muted">
-                        <FileText class="size-4 text-primary" />
-                      </div>
-                      <span class="min-w-0 flex-1">
-                        <span class="block truncate text-xs font-medium">{attachment.filename}</span
-                        >
-                        <span class="font-mono text-[10px] uppercase text-muted-foreground">
-                          {formatBytes(attachment.size)}
-                        </span>
-                      </span>
-                      <Download class="size-3.5 shrink-0 text-muted-foreground" />
-                    </Button>
-                  {/if}
+                    />
+                  </Button>
+                {/each}
+              </div>
+            {/if}
+            {#if fileAttachments.length > 0}
+              <div class="mt-2 flex max-w-80 flex-col gap-1">
+                {#each fileAttachments as attachment (attachment.id)}
+                  <FileAttachment {attachment} onview={() => viewAttachment(attachment.id)} />
                 {/each}
               </div>
             {/if}
