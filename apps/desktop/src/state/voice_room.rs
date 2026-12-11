@@ -958,10 +958,13 @@ impl Actor {
                 .track_publications()
                 .into_values()
                 .find(|publication| publication.source() == TrackSource::Microphone);
-            let screen = participant
+            // a share moving to a new track (a quality change) briefly has two publications
+            let screen_share = participant
                 .track_publications()
                 .into_values()
-                .find(|publication| publication.source() == TrackSource::Screenshare);
+                .any(|publication| {
+                    publication.source() == TrackSource::Screenshare && !publication.is_muted()
+                });
             let camera = participant
                 .track_publications()
                 .into_values()
@@ -973,7 +976,7 @@ impl Actor {
                     self_muted: mic.is_none_or(|publication| publication.is_muted()),
                     self_deafened: false,
                     camera: camera.is_some_and(|publication| !publication.is_muted()),
-                    screen_share: screen.is_some_and(|publication| !publication.is_muted()),
+                    screen_share,
                 },
             );
         }

@@ -335,33 +335,42 @@ impl Render for DmSidebar {
                     )
                     .children(rows)
                     .children(pending.into_iter().map(|homeserver| {
+                        let bar = |width: f32, height: f32, faded: bool| {
+                            div().w(px(width)).h(px(height)).bg(if faded {
+                                t.muted.opacity(0.7)
+                            } else {
+                                t.muted
+                            })
+                        };
                         div()
                             .flex()
                             .items_center()
                             .gap(px(6.0))
                             .px_2()
                             .py_1()
-                            .text_xs()
-                            .text_color(t.muted_foreground)
                             .child(
-                                icon("loader-circle")
-                                    .size(px(14.0))
+                                div()
+                                    .size_6()
                                     .flex_shrink_0()
-                                    .with_animation(
-                                        SharedString::from(format!("pending-{homeserver}")),
-                                        Animation::new(std::time::Duration::from_secs(1)).repeat(),
-                                        |icon, delta| {
-                                            icon.transform(Transformation::rotate(percentage(
-                                                delta,
-                                            )))
-                                        },
-                                    ),
+                                    .bg(t.muted)
+                                    .when(circle, |avatar| avatar.rounded_full()),
                             )
                             .child(
                                 div()
+                                    .flex()
                                     .flex_1()
-                                    .truncate()
-                                    .child(format!("Waiting for {homeserver}…")),
+                                    .flex_col()
+                                    .gap(px(6.0))
+                                    .py_0p5()
+                                    .child(bar(96.0, 12.0, false))
+                                    .child(bar(128.0, 8.0, true)),
+                            )
+                            .with_animation(
+                                SharedString::from(format!("pending-{homeserver}")),
+                                Animation::new(std::time::Duration::from_secs(2)).repeat(),
+                                |row, delta| {
+                                    row.opacity(1.0 - 0.5 * (delta * std::f32::consts::PI).sin())
+                                },
                             )
                     }))
                     .when(empty, |list| {
