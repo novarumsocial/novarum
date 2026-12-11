@@ -1,10 +1,10 @@
 <script lang="ts">
-  import * as Dialog from '$lib/components/ui/dialog/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
   import { Hash, LoaderCircle, Plus, Volume2 } from '@lucide/svelte';
-  import type { Channel } from '$lib/types/chat';
-  import { cn } from '$lib/utils';
+  import type { Channel } from '#lib/types/chat.ts';
+  import { cn } from '#lib/utils.ts';
 
   let {
     open = $bindable(false),

@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { anchor } from '$lib/anchor.svelte';
-import { chat } from '$lib/chat-state.svelte';
-import { dms } from '$lib/dms.svelte';
+import { anchor } from '#lib/anchor.svelte.ts';
+import { chat } from '#lib/chat-state.svelte.ts';
+import { dms } from '#lib/dms.svelte.ts';
 import type { Command } from 'anchor/bot-schemas';
 import type { PublicUser } from 'anchor/public-user';
 

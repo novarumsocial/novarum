@@ -1,15 +1,16 @@
 <script lang="ts">
   import BotBadge from './bot-badge.svelte';
   import { Users } from '@lucide/svelte';
-  import type { Author } from '$lib/types/chat';
+  import type { Author } from '#lib/types/chat.ts';
   import Avatar from './avatar.svelte';
   import ProfileCard from './profile-card.svelte';
-  import { settings } from '$lib/settings.svelte';
-  import type { Server } from '$lib/types/chat';
-  import * as ContextMenu from '$lib/components/ui/context-menu/index.js';
-  import { chat } from '$lib/chat-state.svelte';
-  import { dms } from '$lib/dms.svelte';
-  import { friends } from '$lib/friends.svelte';
+  import { settings } from '#lib/settings.svelte.ts';
+  import type { Server } from '#lib/types/chat.ts';
+  import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { dms } from '#lib/dms.svelte.ts';
+  import { friends } from '#lib/friends.svelte.ts';
+  import { canModerate, moderation } from '#lib/moderation.svelte.ts';
 
   let {
     server,
@@ -112,9 +113,19 @@
             {#if server.canManageChannels}
               <ContextMenu.Separator />
               <ContextMenu.Item>Roles</ContextMenu.Item>
+            {/if}
+            {#if canModerate(server, member)}
               <ContextMenu.Separator />
-              <ContextMenu.Item variant="destructive">Kick {member.username}</ContextMenu.Item>
-              <ContextMenu.Item variant="destructive">Ban {member.username}</ContextMenu.Item>
+              <ContextMenu.Item
+                variant="destructive"
+                onclick={() => moderation.ask({ kind: 'kick', server, member })}
+                >Kick {member.username}</ContextMenu.Item
+              >
+              <ContextMenu.Item
+                variant="destructive"
+                onclick={() => moderation.ask({ kind: 'ban', server, member })}
+                >Ban {member.username}</ContextMenu.Item
+              >
             {/if}
           </ContextMenu.Content>
         </ContextMenu.Root>
@@ -175,9 +186,19 @@
               {#if server.canManageChannels}
                 <ContextMenu.Separator />
                 <ContextMenu.Item>Roles</ContextMenu.Item>
+              {/if}
+              {#if canModerate(server, member)}
                 <ContextMenu.Separator />
-                <ContextMenu.Item variant="destructive">Kick {member.username}</ContextMenu.Item>
-                <ContextMenu.Item variant="destructive">Ban {member.username}</ContextMenu.Item>
+                <ContextMenu.Item
+                  variant="destructive"
+                  onclick={() => moderation.ask({ kind: 'kick', server, member })}
+                  >Kick {member.username}</ContextMenu.Item
+                >
+                <ContextMenu.Item
+                  variant="destructive"
+                  onclick={() => moderation.ask({ kind: 'ban', server, member })}
+                  >Ban {member.username}</ContextMenu.Item
+                >
               {/if}
             </ContextMenu.Content>
           </ContextMenu.Root>

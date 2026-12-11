@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { anchor } from '$lib/anchor.svelte';
-  import { getErrorMessage } from '$lib/session.svelte';
-  import { signOnSupported, startSignOn } from '$lib/sso.svelte';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import { getErrorMessage } from '#lib/session.svelte.ts';
+  import { signOnSupported, startSignOn } from '#lib/sso.svelte.ts';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
   import SettingsGroup from './settings-group.svelte';
   import SettingsRow from './settings-row.svelte';
 

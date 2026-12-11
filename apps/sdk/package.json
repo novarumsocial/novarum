@@ -1,6 +1,6 @@
 {
   "name": "@novarum/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Build bots for Novarum: a typed client for the Anchor bot API, slash commands, embeds, buttons and voice.",
   "license": "MIT",
   "type": "module",

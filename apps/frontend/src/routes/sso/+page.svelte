@@ -1,23 +1,22 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { anchor } from '$lib/anchor.svelte';
-  import { useSession } from '$lib/session.svelte';
-  import { clearSignOn, pendingSignOn } from '$lib/sso.svelte';
-  import { safeRedirect } from '$lib/safeRedirect';
-  import * as Card from '$lib/components/ui/card/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Label } from '$lib/components/ui/label/index.js';
-  import ConstellationBackground from '$lib/components/constellation-background.svelte';
-  import Logo from '$lib/assets/favicon.svg';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import { useSession } from '#lib/session.svelte.ts';
+  import { clearSignOn, pendingSignOn } from '#lib/sso.svelte.ts';
+  import { gotoRedirect } from '#lib/safeRedirect.ts';
+  import * as Card from '#lib/components/ui/card/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Label } from '#lib/components/ui/label/index.js';
+  import ConstellationBackground from '#lib/components/constellation-background.svelte';
+  import Logo from '#lib/assets/favicon.svg';
   import { LoaderCircle } from '@lucide/svelte';
 
   const session = useSession();
   const code = page.url.searchParams.get('code');
   const pending = pendingSignOn();
-  const next = safeRedirect(pending?.redirect ?? null);
+  const next = pending?.redirect ?? null;
 
   let error = $state(page.url.searchParams.get('error') ?? '');
   let signup = $state<{ provider: string; email: string | null } | null>(null);
@@ -45,7 +44,7 @@
       return;
     }
     clearSignOn();
-    await goto(next);
+    await gotoRedirect(next);
   });
 
   async function createAccount(event: SubmitEvent) {
@@ -65,7 +64,7 @@
       return;
     }
     clearSignOn();
-    await goto(next);
+    await gotoRedirect(next);
   }
 </script>
 

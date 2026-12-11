@@ -8,6 +8,7 @@ import { getConfig } from './config';
 import { db, guilds } from '../src/db';
 import { like } from 'drizzle-orm';
 import { z } from 'zod';
+import { federationFetch } from './safePost';
 
 const homeserverPattern = /^[a-zA-Z0-9.-]+$/;
 const discoveryCacheTtlMs = 5 * 60 * 1000;
@@ -109,16 +110,7 @@ async function refreshDiscovery(clean: string, homeserver: string, stale?: Disco
 }
 
 async function fetchAnchorInfo(discoveryUrl: URL, clean: string) {
-  await assertSafeFederationUrl(discoveryUrl);
-
-  const response = await fetch(discoveryUrl, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/json',
-    },
-    redirect: 'error',
-    signal: AbortSignal.timeout(federationRequestTimeoutMs),
-  });
+  const response = await federationFetch(discoveryUrl, { headers: { Accept: 'application/json' } });
 
   if (!response.ok) {
     await markHomeserverGuildStatus(clean, false);
@@ -220,8 +212,6 @@ export async function signFederationRequest(data: SignedRequestData) {
 export async function postSignedFederationJson(homeserver: string, path: string, body: unknown) {
   const remote = await discoverRemoteAnchor(homeserver);
   const url = new URL(path, remote.baseUrl);
-  await assertSafeFederationUrl(url);
-
   const requestBody = JSON.stringify(body);
   const { headers } = await signFederationRequest({
     method: 'POST',
@@ -231,16 +221,10 @@ export async function postSignedFederationJson(homeserver: string, path: string,
     body: requestBody,
   });
 
-  const response = await fetch(url, {
+  const response = await federationFetch(url, {
     method: 'POST',
-    headers: {
-      ...headers,
-      'content-type': 'application/json',
-      accept: 'application/json',
-    },
+    headers: { ...headers, 'content-type': 'application/json', accept: 'application/json' },
     body: requestBody,
-    redirect: 'error',
-    signal: AbortSignal.timeout(federationRequestTimeoutMs),
   }).catch(async (error) => {
     // drop the cached discovery so the next call re-discovers and flips extAnchorDown back
     discoveryCache.delete(remote.homeserver);
@@ -258,7 +242,8 @@ export async function assertSafeFederationUrl(url: URL) {
     throw new Error('Federation URL must use HTTPS');
   }
 
-  const hostname = url.hostname.toLowerCase();
+  // an IPv6 literal keeps its brackets in URL.hostname
+  const hostname = url.hostname.toLowerCase().replace(/^\[(.*)\]$/, '$1');
   const localOrIpPrivate = isLocalHostname(hostname) || isPrivateIp(hostname);
   if (localOrIpPrivate) {
     if (!allowLocal) throw new Error('Federation URL cannot target local or private addresses');
@@ -289,7 +274,7 @@ export function isLocalHostname(hostname: string) {
   return hostname === 'localhost' || hostname.endsWith('.localhost');
 }
 
-export function isPrivateIp(address: string) {
+export function isPrivateIp(address: string): boolean {
   const version = net.isIP(address);
   if (version === 4) {
     const parts = address.split('.').map((part) => Number(part));
@@ -310,15 +295,49 @@ export function isPrivateIp(address: string) {
   }
 
   if (version === 6) {
-    const lower = address.toLowerCase();
-    if (lower === '::' || lower === '::1') return true;
-    if (lower.startsWith('::ffff:')) return isPrivateIp(lower.slice('::ffff:'.length));
-
-    const first = Number.parseInt(lower.split(':')[0] || '0', 16);
-    return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80;
+    const g = ipv6Groups(address);
+    const v4 = (high: number, low: number) => `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
+    const zeros = (from: number, to: number) => g.slice(from, to).every((group) => group === 0);
+    // forms that carry an IPv4 address are as private as that address: ::a.b.c.d (also :: and ::1),
+    // ::ffff:a.b.c.d, ::ffff:0:a.b.c.d, NAT64 64:ff9b::a.b.c.d and 6to4 2002:aabb:ccdd::
+    if (
+      zeros(0, 6) ||
+      (zeros(0, 5) && g[5] === 0xffff) ||
+      (zeros(0, 4) && g[4] === 0xffff && !g[5])
+    ) {
+      return isPrivateIp(v4(g[6]!, g[7]!));
+    }
+    if (g[0] === 0x64 && g[1] === 0xff9b) return !zeros(2, 6) || isPrivateIp(v4(g[6]!, g[7]!));
+    if (g[0] === 0x2002) return isPrivateIp(v4(g[1]!, g[2]!));
+    // unique local, link-local, site-local and multicast
+    const first = g[0]!;
+    return (
+      (first & 0xfe00) === 0xfc00 ||
+      (first & 0xffc0) === 0xfe80 ||
+      (first & 0xffc0) === 0xfec0 ||
+      (first & 0xff00) === 0xff00
+    );
   }
 
   return false;
+}
+
+// the eight 16-bit groups of an IPv6 address, with `::` and a dotted IPv4 tail expanded
+function ipv6Groups(address: string) {
+  const text = address
+    .toLowerCase()
+    .split('%')[0]!
+    .replace(
+      /(\d+)\.(\d+)\.(\d+)\.(\d+)$/,
+      (_, a, b, c, d) => `${((+a << 8) | +b).toString(16)}:${((+c << 8) | +d).toString(16)}`
+    );
+  const [head, tail] = text.split('::');
+  const groups = (part?: string) =>
+    part ? part.split(':').map((group) => parseInt(group, 16)) : [];
+  if (tail === undefined) return groups(head);
+  const left = groups(head);
+  const right = groups(tail);
+  return [...left, ...Array(8 - left.length - right.length).fill(0), ...right];
 }
 
 async function markHomeserverGuildStatus(homeserver: string, up = true) {

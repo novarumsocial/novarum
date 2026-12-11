@@ -1,18 +1,18 @@
 <script lang="ts">
   import BotBadge from './bot-badge.svelte';
   import type { Snippet } from 'svelte';
-  import type { Author } from '$lib/types/chat';
-  import * as Popover from '$lib/components/ui/popover/index.js';
-  import * as Drawer from '$lib/components/ui/drawer/index.js';
-  import { device } from '$lib/device.svelte';
-  import { settings, settingsDialog } from '$lib/settings.svelte';
-  import { friends } from '$lib/friends.svelte';
-  import { dms } from '$lib/dms.svelte';
-  import { chat } from '$lib/chat-state.svelte';
-  import { useSession } from '$lib/session.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Separator } from '$lib/components/ui/separator/index.js';
+  import type { Author } from '#lib/types/chat.ts';
+  import * as Popover from '#lib/components/ui/popover/index.js';
+  import * as Drawer from '#lib/components/ui/drawer/index.js';
+  import { device } from '#lib/device.svelte.ts';
+  import { settings, settingsDialog } from '#lib/settings.svelte.ts';
+  import { friends } from '#lib/friends.svelte.ts';
+  import { dms } from '#lib/dms.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { useSession } from '#lib/session.svelte.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Separator } from '#lib/components/ui/separator/index.js';
   import {
     MessageCircle,
     Phone,

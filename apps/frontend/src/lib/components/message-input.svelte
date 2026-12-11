@@ -1,16 +1,16 @@
 <script lang="ts">
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { realtime } from '$lib/realtime.svelte';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { realtime } from '#lib/realtime.svelte.ts';
   import { FileText, Paperclip, SendHorizontal, X } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
-  import { cn } from '$lib/utils';
-  import { chat, maxMessageLength } from '$lib/chat-state.svelte';
-  import { anchor } from '$lib/anchor.svelte';
-  import type { Author } from '$lib/types/chat';
-  import { device } from '$lib/device.svelte';
-  import { isSelf } from '$lib/session.svelte';
-  import { formatBytes } from '$lib/utils';
-  import { interactions, type GuildBotCommands } from '$lib/bots.svelte';
+  import { cn } from '#lib/utils.ts';
+  import { chat, maxMessageLength } from '#lib/chat-state.svelte.ts';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import type { Author } from '#lib/types/chat.ts';
+  import { device } from '#lib/device.svelte.ts';
+  import { isSelf } from '#lib/session.svelte.ts';
+  import { formatBytes } from '#lib/utils.ts';
+  import { interactions, type GuildBotCommands } from '#lib/bots.svelte.ts';
   import type { Command } from 'anchor/bot-schemas';
   import CommandForm from './command-form.svelte';
   import Avatar from './avatar.svelte';

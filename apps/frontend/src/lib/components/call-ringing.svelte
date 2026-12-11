@@ -1,14 +1,14 @@
 <script lang="ts">
   import { Phone, PhoneOff } from '@lucide/svelte';
   import { fly } from 'svelte/transition';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { chat } from '$lib/chat-state.svelte';
-  import { dms, dmDisplay, RING_TIMEOUT } from '$lib/dms.svelte';
-  import { realtime } from '$lib/realtime.svelte';
-  import { notificationSound } from '$lib/notifications';
-  import { settings } from '$lib/settings.svelte';
-  import { cn } from '$lib/utils';
-  import type { Voice } from '$lib/voice.svelte';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { dms, dmDisplay, RING_TIMEOUT } from '#lib/dms.svelte.ts';
+  import { realtime } from '#lib/realtime.svelte.ts';
+  import { notificationSound } from '#lib/notifications.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { cn } from '#lib/utils.ts';
+  import type { Voice } from '#lib/voice.svelte.ts';
   import Avatar from './avatar.svelte';
 
   let { voice, onAccept }: { voice: Voice; onAccept: (channelId: string) => void } = $props();

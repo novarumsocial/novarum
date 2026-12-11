@@ -43,11 +43,15 @@ Bots can join calls too. Install `@livekit/rtc-node` (and have `ffmpeg` around t
 ```ts
 import { createAudioPlayer, createAudioResource, joinVoiceChannel } from '@novarum/sdk/voice';
 
-const connection = await joinVoiceChannel(client, voiceChannelId);
+// the call the person who used /play is in (a voice channel in this guild, or the group DM itself)
+const connection = await joinVoiceChannel(client, interaction.voiceChannelId!);
 const player = createAudioPlayer();
 connection.subscribe(player);
 player.play(createAudioResource('song.mp3'));
 ```
+
+`client.voiceStates`, `guild.voiceStates`, `channel.voiceStates` and the `voiceStateUpdate` event tell you who is in
+which call.
 
 Works on Bun and Node.js 20+. The full guide lives in the [Novarum docs](https://novarum.me/bots/getting-started/).
 

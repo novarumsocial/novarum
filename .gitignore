@@ -61,3 +61,6 @@ apps/desktop/target
 
 # Claude Code worktrees
 .claude/worktrees/
+
+
+strix_runs/

@@ -23,6 +23,7 @@ await client.login(); // resolves once `ready` fired
 | `client.application`         | the bot's settings: `public`, `commands`, `guildCount`, …     |
 | `client.guilds`              | `Map<id, Guild>` of the guilds it is in, kept up to date      |
 | `client.channel(id)`         | finds a channel in any of them                                |
+| `client.voiceStates`         | `Map<userId, voice state>` of who is in which call            |
 | `client.commands.set([...])` | replaces the global slash commands                            |
 | `client.commands.fetch()`    | the registered commands                                       |
 | `client.sendMessage(id, …)`  | sends to a channel by id                                      |
@@ -50,6 +51,7 @@ The client reconnects with backoff when the connection drops, and reloads its gu
 | `typingStart`       | `{ channelId, user }`                                                  |
 | `presenceUpdate`    | `{ userId, status }`                                                   |
 | `userUpdate`        | `User`                                                                 |
+| `voiceStateUpdate`  | `oldState, newState` (`null` on join or leave)                         |
 | `disconnect`        | `code, reason`                                                         |
 | `error`             | `Error`                                                                |
 | `raw`               | every event as the server sent it                                      |
@@ -64,13 +66,15 @@ Bots get every event of every guild they are in, including the content of every 
 **`User`**: `id`, `username`, `homeserver`, `displayName`, `bot`, `avatarUrl`, `tag` (`@name:homeserver`, which also
 mentions them in a message). The raw profile is in `data`.
 
-**`Guild`**: `id`, `name`, `channels` (`Map<id, Channel>`), `members()`, `leave()`.
+**`Guild`**: `id`, `name`, `channels` (`Map<id, Channel>`), `voiceStates`, `members()`, `leave()`.
 
 **`Channel`**: `id`, `name`, `type` (`TEXT` or `VOICE`), `guild`, `isText()`, `isVoice()`, `send(...)`,
-`sendTyping()`, `messages(amount)`, `members()`. To join a voice channel's call, see [Voice](/bots/voice/).
+`sendTyping()`, `messages(amount)`, `members()`, `voiceStates` (who is in its call). To join a voice channel's call,
+see [Voice](/bots/voice/).
 
-**Interactions** share `id`, `user`, `channelId`, `guildId`, `channel`, `guild`, and the type checks `isCommand()`,
-`isButton()`, `isAutocomplete()`.
+**Interactions** share `id`, `user`, `channelId`, `guildId`, `channel`, `guild`, `voiceChannelId` (the call the user is
+in, see [Voice](/bots/voice/#joining-the-callers-call)), and the type checks `isCommand()`, `isButton()`,
+`isAutocomplete()`. In a group DM, `guildId` is `null` and `guild` is `undefined`.
 
 - `CommandInteraction`: `commandName`, `options`, `reply`, `deferReply`, `editReply`, `followUp`.
 - `ButtonInteraction`: `customId`, `message`, the same four, plus `update` and `deferUpdate`.

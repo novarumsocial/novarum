@@ -1,9 +1,13 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { createHash } from 'node:crypto';
 import { AccessToken, TokenVerifier } from 'livekit-server-sdk';
 import { z } from 'zod';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
 import { livekitUrl } from '../harness/env';
+import {
+  livekitKey as key,
+  livekitSecret as secret,
+  livekitWebhook as webhook,
+} from '../harness/livekit';
 import { befriend, connect, createGuild, joinGuild, post } from '../harness/realtime';
 import { signup, type TestUser } from '../harness/users';
 
@@ -11,10 +15,6 @@ import { signup, type TestUser } from '../harness/users';
 //   docker compose -f test/compose.yml --profile livekit up -d livekit
 //   ANCHOR_TEST_LIVEKIT=1 ANCHOR_TEST_LIVEKIT_URL=ws://127.0.0.1:$TEST_LIVEKIT_PORT bun test test/integration/voice.test.ts
 const enabled = process.env.ANCHOR_TEST_LIVEKIT === '1';
-
-// same values as test/config.toml [voice]
-const key = 'devkey';
-const secret = 'test-livekit-secret-not-real-0123456789';
 
 setDefaultTimeout(30_000);
 
@@ -33,27 +33,6 @@ const claimsSchema = z.object({
     canPublishData: z.literal(true),
   }),
 });
-
-/** what livekit does: POST the event body with a JWT whose sha256 claim is the body's base64 sha256 */
-async function webhook(
-  anchor: RunningAnchor,
-  event: object,
-  signWith = secret,
-  tamperBody = false
-) {
-  const body = JSON.stringify({
-    id: crypto.randomUUID(),
-    createdAt: Math.floor(Date.now() / 1000),
-    ...event,
-  });
-  const token = new AccessToken(key, signWith);
-  token.sha256 = createHash('sha256').update(body).digest('base64');
-  return fetch(`${anchor.url}/channel/livekit/webhook`, {
-    method: 'POST',
-    headers: { authorization: await token.toJwt(), 'content-type': 'application/webhook+json' },
-    body: tamperBody ? `${body} ` : body,
-  });
-}
 
 describe.skipIf(!enabled)('voice @livekit', () => {
   let anchor: RunningAnchor;
@@ -244,6 +223,29 @@ describe.skipIf(!enabled)('voice @livekit', () => {
       const fresh2 = await connect(owner);
       expect((await fresh2.waitFor('voice.states.snapshot')).data.states).toEqual([]);
       for (const r of [rt, fresh, fresh2]) r.close();
+    });
+
+    test('participant_joined from someone kicked with a still-valid token does not put them in the call', async () => {
+      const owner = await signup(anchor.url);
+      const kicked = await signup(anchor.url);
+      const { guildId, channelId } = await voiceChannel(owner);
+      await joinGuild(owner, kicked, guildId);
+      expect((await kicked.fetch(`/channel/${channelId}/call/token`)).status).toBe(200);
+      expect(
+        (await owner.fetch(`/guilds/${guildId}/members/${kicked.user.id}`, { method: 'DELETE' }))
+          .status
+      ).toBe(200);
+      const rt = await connect(owner);
+      rt.send({ type: 'subscribe.guild', guildId });
+      await rt.waitFor('voice.states.snapshot', (e) => e.data.guildIds[0] === guildId);
+
+      expect((await webhook(anchor, joinedEvent(kicked, channelId))).status).toBe(200);
+      await Bun.sleep(300);
+      expect(rt.events.filter((e) => e.type === 'voice.state.changed')).toHaveLength(0);
+      const fresh = await connect(owner);
+      expect((await fresh.waitFor('voice.states.snapshot')).data.states).toEqual([]);
+      rt.close();
+      fresh.close();
     });
 
     test('participant_left for a room the user is not in is ignored; unrelated events and unknown channels are ok', async () => {

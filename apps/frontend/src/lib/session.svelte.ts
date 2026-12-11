@@ -1,4 +1,4 @@
-import { anchor } from '$lib/anchor.svelte';
+import { anchor } from '#lib/anchor.svelte.ts';
 import { z } from 'zod';
 
 type MeData = Awaited<ReturnType<typeof anchor.client.auth.me.get>>['data'];

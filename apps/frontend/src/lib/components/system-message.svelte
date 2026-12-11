@@ -10,8 +10,8 @@
     UserPlus,
     Users,
   } from '@lucide/svelte';
-  import { systemText } from '$lib/system-message';
-  import type { Message } from '$lib/types/chat';
+  import { systemText } from '#lib/system-message.ts';
+  import type { Message } from '#lib/types/chat.ts';
 
   let { message }: { message: Message & { system: NonNullable<Message['system']> } } = $props();
 

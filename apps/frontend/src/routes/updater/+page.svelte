@@ -2,8 +2,8 @@
 <script lang="ts">
   import { cubicOut } from 'svelte/easing';
   import { prefersReducedMotion, Tween } from 'svelte/motion';
-  import type { UpdateStatus } from '$lib/electron-api';
-  import { settings } from '$lib/settings.svelte';
+  import type { UpdateStatus } from '#lib/electron-api.ts';
+  import { settings } from '#lib/settings.svelte.ts';
 
   let update = $state<UpdateStatus>({ status: 'checking' });
   $effect(() => {

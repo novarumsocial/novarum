@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { Message } from '$lib/types/chat';
-  import { chat, maxMessageLength } from '$lib/chat-state.svelte';
-  import { isSelf, useSession } from '$lib/session.svelte';
-  import { Button, type ButtonVariant } from '$lib/components/ui/button/index.js';
+  import type { Message } from '#lib/types/chat.ts';
+  import { chat, maxMessageLength } from '#lib/chat-state.svelte.ts';
+  import { isSelf, useSession } from '#lib/session.svelte.ts';
+  import { Button, type ButtonVariant } from '#lib/components/ui/button/index.js';
   import {
     Download,
     FileText,
@@ -20,23 +20,23 @@
   import BotBadge from './bot-badge.svelte';
   import MessageEmbed from './message-embed.svelte';
   import MessageComponents from './message-components.svelte';
-  import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
+  import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
   import AttachmentViewer from './attachment-viewer.svelte';
-  import { cn, formatBytes, mentionsEveryone } from '$lib/utils';
+  import { cn, formatBytes, mentionsEveryone } from '#lib/utils.ts';
   import VideoPlayer from './video-player.svelte';
   import AudioPlayer from './audio-player.svelte';
   import Avatar from './avatar.svelte';
   import ProfileCard from './profile-card.svelte';
   import Markdown from './markdown.svelte';
-  import * as ButtonGroup from '$lib/components/ui/button-group/index.js';
+  import * as ButtonGroup from '#lib/components/ui/button-group/index.js';
   import type { LucideProps } from '@lucide/svelte';
   import type { Component } from 'svelte';
   import { goto } from '$app/navigation';
-  import { settings } from '$lib/settings.svelte';
+  import { settings } from '#lib/settings.svelte.ts';
   import Textarea from './ui/textarea/textarea.svelte';
-  import * as Tooltip from '$lib/components/ui/tooltip/index.js';
-  import { formatDate, formatTime } from '$lib/formatDate';
-  import * as ContextMenu from '$lib/components/ui/context-menu/index.js';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+  import { formatDate, formatTime } from '#lib/formatDate.ts';
+  import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
 
   let {
     message,
@@ -299,11 +299,7 @@
         class:animate-message-flash={chat.activeMessage === message.id}
         onanimationend={() => {
           if (chat.activeMessage === message.id) {
-            goto(chat.existingChannelPath(), {
-              replaceState: true,
-              noScroll: true,
-              keepFocus: true,
-            });
+            goto(chat.existingChannelPath(), { replace: true, reset: false });
           }
         }}
         class:mt-0.5={grouped}

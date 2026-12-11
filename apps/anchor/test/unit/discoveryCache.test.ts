@@ -14,8 +14,9 @@ const info = (keyId: string) => ({
 
 let discoverRemoteAnchor: typeof import('../../utils/discovery').discoverRemoteAnchor;
 let answer: () => Promise<Response>;
-const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((() =>
-  answer()) as unknown as typeof fetch);
+const fetchSpy = spyOn(await import('../../utils/safePost'), 'federationFetch').mockImplementation(
+  () => answer()
+);
 
 beforeAll(async () => {
   mockDb({ update: () => ({ set: () => ({ where: async () => undefined }) }) });

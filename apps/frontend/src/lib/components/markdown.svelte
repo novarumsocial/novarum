@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { parseInline, parseMarkdown, type Block, type Inline } from '$lib/markdown';
+  import { parseInline, parseMarkdown, type Block, type Inline } from '#lib/markdown.ts';
   import EmojiText from './emoji-text.svelte';
-  import { linkTarget } from '$lib/utils';
+  import { linkTarget } from '#lib/utils.ts';
 
   // `inline` flattens everything to one line (reply previews); `compact` shrinks and truncates headings (profile cards);
   // `trailing` goes at the end of the last paragraph ("(edited)")

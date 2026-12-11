@@ -101,14 +101,9 @@ describe('A. malformed names are rejected before any network I/O', () => {
   });
 });
 
-// found while writing this suite: open() builds the verification headers from the query string, `headers.set` throws a TypeError
-// for a non-latin1 X-Novarum-Homeserver, and nothing closes the (unauthenticated) socket, so it stays open until the client leaves
-test.failing(
-  'known gap: a bridge WebSocket with a non-latin1 homeserver is closed, not left open',
-  async () => {
-    expect(await bridgeSocket('p', 'ex\u0430mple.test')).toMatchObject({ status: 1008 });
-  }
-);
+test('a bridge WebSocket with a non-latin1 homeserver is closed, not left open', async () => {
+  expect(await bridgeSocket('p', 'ex\u0430mple.test')).toMatchObject({ status: 1008 });
+});
 
 describe('A. DNS answers', () => {
   const seq = (() => {
@@ -146,13 +141,12 @@ describe('A. DNS answers', () => {
     await expectRefused(ctx, hs, { reason: resolvesPrivate });
   });
 
-  // isPrivateIp misses IPv4-compatible, NAT64 and 6to4 forms of private addresses. These hosts are not routable from the
-  // container, so the request still fails, but only with "Unable to connect", not with the policy's refusal.
-  test.failing.each([
+  // IPv4-compatible, NAT64 and 6to4 forms of private addresses are as private as the address they carry
+  test.each([
     ['AAAA ::127.0.0.1 (IPv4-compatible)', '::127.0.0.1'],
     ['AAAA 64:ff9b::a00:1 (NAT64 of 10.0.0.1)', '64:ff9b::a00:1'],
     ['AAAA 2002:a00:1:: (6to4 of 10.0.0.1)', '2002:a00:1::'],
-  ])('known gap: %s', async (_label, ip) => {
+  ])('%s', async (_label, ip) => {
     const hs = seq('v6gap');
     await dns.set(hs, ip);
     await expectRefused(ctx, hs, { reason: resolvesPrivate });
@@ -198,6 +192,8 @@ describe('A. public targets', () => {
   // pinned: the CA-signed cert for evil.test has no IP SAN, so a bare public IP never validates
   test('203.0.113.66 as a bare IP homeserver is refused by the TLS check', async () => {
     await clean();
-    await expectRefused(ctx, '203.0.113.66', { reason: 'ERR_TLS_CERT_ALTNAME_INVALID' });
+    await expectRefused(ctx, '203.0.113.66', {
+      reason: /ERR_TLS_CERT_ALTNAME_INVALID|does not match certificate's altnames/,
+    });
   });
 });

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { anchor } from '$lib/anchor.svelte';
-  import type { AnchorAuthInfo } from '$lib/api';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { Separator } from '$lib/components/ui/separator/index.js';
-  import { signOnSupported, startSignOn } from '$lib/sso.svelte';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import type { AnchorAuthInfo } from '#lib/api.ts';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { Separator } from '#lib/components/ui/separator/index.js';
+  import { signOnSupported, startSignOn } from '#lib/sso.svelte.ts';
   import { KeyRound, LoaderCircle } from '@lucide/svelte';
 
   let {

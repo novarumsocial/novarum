@@ -7,7 +7,12 @@ import {
   Track,
   TrackEvent,
 } from 'livekit-client';
-import { LocalAudioTrack, type RemoteTrack, type RemoteTrackPublication } from 'livekit-client';
+import {
+  LocalAudioTrack,
+  type RemoteTrack,
+  type RemoteTrackPublication,
+  type TrackPublication,
+} from 'livekit-client';
 import { anchor } from './anchor.svelte';
 import { realtime } from './realtime.svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
@@ -86,22 +91,37 @@ const microphoneCaptureOptions = () => ({
   deviceId: settings.value.voiceInputDeviceId,
 });
 
-// vp9 bitrates for each screen share quality; low frame rates still get plenty so text stays sharp
+// screen shares go out as h264: it has a hardware encoder almost everywhere, while vp9 is
+// software only in chromium and can't keep up with 1080p30+, so frames queue up and get dropped
+const screenShareCodec = 'h264';
+// h264 bitrates for each screen share quality; low frame rates still get plenty so text stays sharp
 const screenShareBitrates: Record<ScreenShareResolution, Record<ScreenShareFrameRate, number>> = {
-  '720': { 15: 1_500_000, 30: 2_500_000, 60: 4_000_000 },
-  '1080': { 15: 3_000_000, 30: 5_000_000, 60: 8_000_000 },
-  '1440': { 15: 5_000_000, 30: 8_000_000, 60: 12_000_000 },
-  source: { 15: 6_000_000, 30: 10_000_000, 60: 15_000_000 },
+  '720': { 15: 2_000_000, 30: 3_000_000, 60: 5_000_000 },
+  '1080': { 15: 3_500_000, 30: 6_000_000, 60: 9_000_000 },
+  '1440': { 15: 6_000_000, 30: 9_000_000, 60: 14_000_000 },
+  source: { 15: 7_000_000, 30: 12_000_000, 60: 18_000_000 },
 };
 const screenShareQuality = () => {
   const { screenShareResolution: resolution, screenShareFrameRate: frameRate } = settings.value;
   // livekit leaves a 0x0 resolution uncapped
   const height = resolution === 'source' ? 0 : Number(resolution);
+  // at 15fps sharp text matters most; from 30fps up the user asked for smooth motion, and
+  // chromium's screencast mode would drop frames rather than soften the picture to keep it
+  const motion = frameRate >= 30;
   return {
     resolution: { width: Math.round((height * 16) / 9), height, frameRate },
     encoding: { maxBitrate: screenShareBitrates[resolution][frameRate], maxFramerate: frameRate },
+    contentHint: motion ? ('motion' as const) : ('detail' as const),
+    degradationPreference: motion ? ('balanced' as const) : ('maintain-resolution' as const),
   };
 };
+
+// another publication of the same source means a track is being swapped for a new one (the
+// desktop app republishes its screen share to change quality), so viewers keep watching quietly
+const replacesPublication = (publication: TrackPublication, participant: Participant) =>
+  [...participant.trackPublications.values()].some(
+    (other) => other !== publication && other.source === publication.source
+  );
 
 // the fixed device label @vencord/venmic gives the virtual mic it patches system
 // audio into on linux - baked into the native addon, not something we control.
@@ -513,14 +533,15 @@ export class Voice {
 
     try {
       if (enabled) {
-        const { resolution, encoding } = screenShareQuality();
+        const { resolution, encoding, contentHint, degradationPreference } = screenShareQuality();
         await this.room.localParticipant.setScreenShareEnabled(
           true,
           {
             audio: settings.value.screenShareSystemAudio && { restrictOwnAudio: true },
             resolution,
+            contentHint,
           },
-          { screenShareEncoding: encoding }
+          { screenShareEncoding: encoding, videoCodec: screenShareCodec, degradationPreference }
         );
         await this.applyScreenShareQuality();
         await this.startScreenShareAudio();
@@ -560,8 +581,10 @@ export class Voice {
     const track = publication?.videoTrack;
     if (!track) return;
 
-    const { resolution, encoding } = screenShareQuality();
+    const { resolution, encoding, contentHint, degradationPreference } = screenShareQuality();
     try {
+      track.mediaStreamTrack.contentHint = contentHint;
+      await track.setDegradationPreference(degradationPreference);
       await track.mediaStreamTrack.applyConstraints(
         resolution.height
           ? {
@@ -909,14 +932,18 @@ export class Voice {
         this.syncParticipant(participant, channelId);
       })
       .on(RoomEvent.TrackPublished, (publication, participant) => {
-        this.playRemoteSound(publication.source, true, true);
+        if (!replacesPublication(publication, participant)) {
+          this.playRemoteSound(publication.source, true, true);
+        }
         this.syncSubscription(publication, participant.identity);
         this.syncParticipant(participant, channelId);
       })
       .on(RoomEvent.TrackUnpublished, (publication, participant) => {
-        this.playRemoteSound(publication.source, false, true);
-        if (publication.source === Track.Source.ScreenShare) {
-          this.watchedStreams.delete(participant.identity);
+        if (!replacesPublication(publication, participant)) {
+          this.playRemoteSound(publication.source, false, true);
+          if (publication.source === Track.Source.ScreenShare) {
+            this.watchedStreams.delete(participant.identity);
+          }
         }
         this.syncParticipant(participant, channelId);
       })
@@ -951,7 +978,7 @@ export class Voice {
 
   private syncParticipant(participant: Participant, channelId: string) {
     const micPub = participant.getTrackPublication(Track.Source.Microphone);
-    const screenPub = participant.getTrackPublication(Track.Source.ScreenShare);
+    const screenPub = this.screenPublication(participant);
     const cameraPub = participant.getTrackPublication(Track.Source.Camera);
 
     const isLocal = participant.isLocal;
@@ -1001,6 +1028,19 @@ export class Voice {
       screenTrack,
       speaking: participant.isSpeaking,
     });
+  }
+
+  // a share moved to a new track (the desktop app changing quality) briefly has two
+  // publications, so show whichever is actually streaming
+  private screenPublication(participant: Participant) {
+    const shares = [...participant.trackPublications.values()].filter(
+      (publication) => publication.source === Track.Source.ScreenShare
+    );
+    return (
+      shares.findLast((publication) =>
+        this.activeVideoTrack(publication.isMuted, publication.track)
+      ) ?? shares[0]
+    );
   }
 
   private activeVideoTrack(isMuted: boolean | undefined, track: unknown): VoiceVideoTrack | null {

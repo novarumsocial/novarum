@@ -1,13 +1,13 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { Crown, LogOut, Settings, UserPlus, Users } from '@lucide/svelte';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import * as ContextMenu from '$lib/components/ui/context-menu/index.js';
-  import { dms, type DmEntry } from '$lib/dms.svelte';
-  import { friends } from '$lib/friends.svelte';
-  import { cn } from '$lib/utils.js';
-  import { useSession } from '$lib/session.svelte';
-  import type { Author } from '$lib/types/chat';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
+  import { dms, type DmEntry } from '#lib/dms.svelte.ts';
+  import { friends } from '#lib/friends.svelte.ts';
+  import { cn } from '#lib/utils.js';
+  import { useSession } from '#lib/session.svelte.ts';
+  import type { Author } from '#lib/types/chat.ts';
   import Avatar from './avatar.svelte';
   import BotBadge from './bot-badge.svelte';
   import ProfileCard from './profile-card.svelte';

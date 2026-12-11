@@ -1,20 +1,20 @@
 <script lang="ts">
-  import { Bot, LoaderCircle, Phone, Plus, Users, X, IdCardLanyard } from '@lucide/svelte';
+  import { Bot, Phone, Plus, Users, X, IdCardLanyard } from '@lucide/svelte';
   import { goto } from '$app/navigation';
-  import { dms, dmDisplay, dmPath, dmPreviewText } from '$lib/dms.svelte';
-  import { friends } from '$lib/friends.svelte';
-  import { settings } from '$lib/settings.svelte';
-  import { chat } from '$lib/chat-state.svelte';
+  import { dms, dmDisplay, dmPath, dmPreviewText } from '#lib/dms.svelte.ts';
+  import { friends } from '#lib/friends.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
   import Avatar from './avatar.svelte';
-  import { useSession } from '$lib/session.svelte';
-  import type { DmEntry } from '$lib/dms.svelte';
+  import { useSession } from '#lib/session.svelte.ts';
+  import type { DmEntry } from '#lib/dms.svelte.ts';
   import GroupSettingsDialog from './group-settings-dialog.svelte';
   import NewDmDialog from './new-dm-dialog.svelte';
-  import { Separator } from '$lib/components/ui/separator/index.js';
-  import { device } from '$lib/device.svelte';
-  import { notificationSettings } from '$lib/notification-settings.svelte';
+  import { Separator } from '#lib/components/ui/separator/index.js';
+  import { device } from '#lib/device.svelte.ts';
+  import { notificationSettings } from '#lib/notification-settings.svelte.ts';
   import NotificationMenu from './notification-menu.svelte';
-  import * as ContextMenu from '$lib/components/ui/context-menu/index.js';
+  import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
 
   const entries = $derived(
     [...dms.list].sort(
@@ -213,9 +213,20 @@
     {/each}
 
     {#each dms.pending as homeserver (homeserver)}
-      <div class="flex items-center gap-1.5 px-2 py-1 text-xs text-muted-foreground select-none">
-        <LoaderCircle class="size-3.5 shrink-0 animate-spin" />
-        <span class="flex-1 truncate">Waiting for {homeserver}…</span>
+      <div
+        class="flex items-center gap-1.5 px-2 py-1"
+        role="status"
+        aria-label="Loading direct messages from {homeserver}"
+        title={homeserver}
+      >
+        <div
+          class="size-6 shrink-0 animate-pulse bg-muted"
+          class:rounded-full={settings.value.circleIcons}
+        ></div>
+        <div class="flex flex-1 flex-col gap-1.5 py-0.5">
+          <div class="h-3 w-24 animate-pulse bg-muted"></div>
+          <div class="h-2 w-32 animate-pulse bg-muted/70"></div>
+        </div>
       </div>
     {/each}
 

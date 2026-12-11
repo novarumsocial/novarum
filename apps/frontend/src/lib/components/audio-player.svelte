@@ -1,10 +1,10 @@
 <script lang="ts">
   import '@videojs/html/audio/player';
   import '@videojs/html/audio/skin';
-  import type { Attachment } from '$lib/types/chat';
-  import { Button } from '$lib/components/ui/button/index.js';
+  import type { Attachment } from '#lib/types/chat.ts';
+  import { Button } from '#lib/components/ui/button/index.js';
   import { Download } from '@lucide/svelte';
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils.ts';
 
   let { attachment, hovered }: { attachment: Attachment; hovered: boolean } = $props();
 

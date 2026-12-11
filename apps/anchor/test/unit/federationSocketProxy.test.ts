@@ -18,11 +18,13 @@ mock.module(configPath, () => ({
   ...realConfig,
   getConfig: () => ({ ...realConfig.getConfig(), network: { proxy_url: proxyUrl } }),
 }));
-// signing needs the homeserver keys from the database, which unit tests don't have
+// signing needs the homeserver keys from the database, which unit tests don't have, and
+// remote.example doesn't resolve, which only the proxy may care about
 const discoveryPath = '../../utils/discovery';
 const realDiscovery = { ...(await import(discoveryPath)) };
 mock.module(discoveryPath, () => ({
   ...realDiscovery,
+  assertSafeFederationUrl: async () => {},
   signFederationRequest: async () => ({ signingString: '', headers: {} }),
 }));
 const { openSignedSocket } = await import('../../utils/federationRealtime');

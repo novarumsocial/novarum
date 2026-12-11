@@ -1,13 +1,14 @@
 <script lang="ts">
   import './layout.css';
-  import { browser } from '$app/environment';
+  import { browser } from '$app/env';
   import { page } from '$app/state';
-  import favicon from '$lib/assets/favicon.svg';
-  import { settings } from '$lib/settings.svelte';
+  import favicon from '#lib/assets/favicon.svg';
+  import { settings } from '#lib/settings.svelte.ts';
   import { onMount } from 'svelte';
   import { Capacitor } from '@capacitor/core';
-  import { checkForUpdates } from '$lib/ota';
-  import * as Tooltip from '$lib/components/ui/tooltip/index.js';
+  import { checkForUpdates } from '#lib/ota.ts';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+  import { Toaster } from '#lib/components/ui/sonner/index.js';
 
   let { children } = $props();
   const desktop = $derived(
@@ -44,3 +45,4 @@
 <Tooltip.Provider delayDuration={250}>
   {@render children()}
 </Tooltip.Provider>
+<Toaster />

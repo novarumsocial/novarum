@@ -4,16 +4,7 @@
 // field finds DMs and channels in every server, the "new message" button sits in thumb reach at the bottom right,
 // and when two people share a display name their handles tell them apart.
 import * as Haptics from 'expo-haptics';
-import {
-  Bell,
-  Hash,
-  LoaderCircle,
-  LogOut,
-  Phone,
-  SquarePen,
-  Volume2,
-  X,
-} from 'lucide-react-native';
+import { Bell, Hash, LogOut, Phone, SquarePen, Volume2, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -267,11 +258,18 @@ export function DmSidebar() {
         ListFooterComponent={
           <>
             {pending.map((homeserver) => (
-              <View key={homeserver} className="min-h-9 flex-row items-center gap-1.5 px-4">
-                <Icon as={LoaderCircle} size={14} className="text-muted-foreground" />
-                <Text numberOfLines={1} className="flex-1 text-xs text-muted-foreground">
-                  Waiting for {homeserver}…
-                </Text>
+              <View
+                key={homeserver}
+                accessibilityLabel={`Loading direct messages from ${homeserver}`}
+                className="min-h-16 flex-row items-center gap-3 px-3"
+              >
+                <View
+                  className={cn('size-10 animate-pulse bg-muted', circleIcons && 'rounded-full')}
+                />
+                <View className="flex-1 gap-2">
+                  <View className="h-3.5 w-28 animate-pulse bg-muted" />
+                  <View className="h-3 w-40 animate-pulse bg-muted/70" />
+                </View>
               </View>
             ))}
             {needle && shownDms.length === 0 && channelResults.length === 0 ? (

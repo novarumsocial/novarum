@@ -71,6 +71,23 @@ describe('streamStats', () => {
       jitterBufferMs: 50,
     });
   });
+
+  test('names the video encoder and whether it runs in hardware', () => {
+    const video = (stat: Record<string, unknown>) =>
+      streamStats(report({ id: 'v1', kind: 'video', timestamp: 1000, ...stat }), new Map())[0]
+        ?.coder;
+    expect(
+      video({ type: 'outbound-rtp', encoderImplementation: 'NvEnc', powerEfficientEncoder: true })
+    ).toBe('NvEnc (hardware)');
+    expect(
+      video({
+        type: 'outbound-rtp',
+        encoderImplementation: 'OpenH264',
+        powerEfficientEncoder: false,
+      })
+    ).toBe('OpenH264');
+    expect(video({ type: 'inbound-rtp', decoderImplementation: 'FFmpeg' })).toBe('FFmpeg');
+  });
 });
 
 test('connectionStats describes the pair media actually flows over', () => {

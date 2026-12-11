@@ -1,8 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 import { goto } from '$app/navigation';
-import { anchor } from '$lib/anchor.svelte';
-import { getAnchorInfo, type AnchorAuthInfo } from '$lib/api';
-import { getErrorMessage } from '$lib/session.svelte';
+import { anchor } from '#lib/anchor.svelte.ts';
+import { getAnchorInfo, type AnchorAuthInfo } from '#lib/api.ts';
+import { getErrorMessage } from '#lib/session.svelte.ts';
 
 const storageKey = 'novarum:sso';
 

@@ -100,6 +100,10 @@ export class Channel {
   isVoice() {
     return this.data.type === 'VOICE';
   }
+  /** Who is in this channel's call right now (the bot too, if it joined). */
+  get voiceStates() {
+    return [...this.client.voiceStates.values()].filter((state) => state.channelId === this.id);
+  }
   send(options: MessageOptions) {
     return this.client.sendMessage(this.id, options);
   }
@@ -174,6 +178,10 @@ export class Guild {
   }
   get name() {
     return this.data.name;
+  }
+  /** Who is in a call in this guild right now. */
+  get voiceStates() {
+    return [...this.client.voiceStates.values()].filter((state) => state.guildId === this.id);
   }
   /** Members of the guild (asked from the server every time). */
   async members() {
@@ -320,6 +328,18 @@ abstract class BaseInteraction {
   /** undefined in group DMs */
   get guild() {
     return this.guildId ? this.client.guilds.get(this.guildId) : undefined;
+  }
+  /**
+   * The call the user is in, when it's in this guild, or this group DM's own call; null otherwise.
+   * Pass it to `joinVoiceChannel` to join them.
+   */
+  get voiceChannelId(): string | null {
+    if (this.data.voiceChannelId !== undefined) return this.data.voiceChannelId;
+    const state = this.client.voiceStates.get(this.user.id);
+    if (!state) return null;
+    return (this.guildId ? state.guildId === this.guildId : state.channelId === this.channelId)
+      ? state.channelId
+      : null;
   }
   isCommand(): this is CommandInteraction {
     return this.data.type === 'command';

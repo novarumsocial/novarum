@@ -1,8 +1,8 @@
 <script lang="ts">
-  import * as Dialog from '$lib/components/ui/dialog/index.js';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
   import { Track } from 'livekit-client';
-  import { cn } from '$lib/utils';
-  import type { Voice } from '$lib/voice.svelte';
+  import { cn } from '#lib/utils.ts';
+  import type { Voice } from '#lib/voice.svelte.ts';
   import {
     connectionStats,
     formatBitrate,
@@ -10,7 +10,7 @@
     type ConnectionStats,
     type Counters,
     type StreamStats,
-  } from '$lib/voice-debug';
+  } from '#lib/voice-debug.ts';
 
   let { voice, open = $bindable(false) }: { voice: Voice; open?: boolean } = $props();
 
@@ -128,6 +128,7 @@
     const send = stream.direction === 'send';
     return [
       ['Codec', stream.codec],
+      [send ? 'Encoder' : 'Decoder', video ? stream.coder : undefined],
       ['Bitrate', stream.bitrate === undefined ? undefined : formatBitrate(stream.bitrate)],
       ['Target', send && video ? formatBitrate(stream.targetBitrate) : undefined],
       ['Resolution', stream.resolution],

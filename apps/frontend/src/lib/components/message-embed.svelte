@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Embed } from 'anchor/bot-schemas';
   import Markdown from './markdown.svelte';
-  import { formatDate, formatTime } from '$lib/formatDate';
+  import { formatDate, formatTime } from '#lib/formatDate.ts';
 
   let { embed }: { embed: Embed } = $props();
 

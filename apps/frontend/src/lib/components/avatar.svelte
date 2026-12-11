@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { settings } from '$lib/settings.svelte';
+  import { settings } from '#lib/settings.svelte.ts';
   import AnimatedImage from './animated-image.svelte';
 
   let {
