@@ -4,6 +4,7 @@ use std::{rc::Rc, time::Duration};
 
 use chrono::{DateTime, Local};
 use gpui_kit::component::{
+    ActiveTheme,
     input::{InputEvent, Textarea, TextareaState},
     menu::{ContextMenuExt, DropdownMenu, PopupMenu, PopupMenuItem},
     tooltip::Tooltip,
@@ -585,70 +586,82 @@ impl MessageView {
         }
         let mut list = div().mt_2().flex().flex_col().gap_1().max_w(px(320.0));
         for attachment in files {
-            let id = SharedString::from(format!("attachment-{}", attachment.id));
-            let element = {
-                let pdf = attachment.content_type == "application/pdf";
-                let clicked = attachment.clone();
-                let file = div()
-                    .id(id)
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .p_2()
-                    .border_1()
-                    .border_color(t.input)
-                    .bg(t.input.opacity(0.3))
-                    .cursor_pointer()
-                    .hover(|s| s.bg(t.input.opacity(0.5)))
-                    .child(
-                        div()
-                            .flex()
-                            .flex_shrink_0()
-                            .items_center()
-                            .justify_center()
-                            .bg(t.muted)
-                            .size(px(if pdf { 32.0 } else { 36.0 }))
-                            .child(icon("file-text").size_4().text_color(t.primary)),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .truncate()
-                                    .text_size(px(if pdf { 11.0 } else { 12.0 }))
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .child(attachment.filename.clone()),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(if pdf { 9.0 } else { 10.0 }))
-                                    .text_color(t.muted_foreground)
-                                    .child(if pdf {
-                                        "VIEW".to_string()
-                                    } else {
-                                        format_bytes(attachment.size).to_uppercase()
-                                    }),
-                            ),
-                    );
-                if pdf {
-                    file.on_click(
-                        cx.listener(move |this, _, window, cx| this.view(&clicked, window, cx)),
-                    )
-                    .into_any_element()
-                } else {
-                    file.child(
-                        icon("download")
-                            .size(px(14.0))
-                            .flex_shrink_0()
-                            .text_color(t.muted_foreground),
-                    )
-                    .on_click(move |_, _, cx| download(&clicked.url, &clicked.filename, cx))
-                    .into_any_element()
-                }
-            };
-            list = list.child(element);
+            let pdf = attachment.content_type == "application/pdf";
+            let extension = attachment
+                .filename
+                .rsplit_once('.')
+                .map(|(_, extension)| extension.to_lowercase())
+                .unwrap_or_default();
+            let clicked = attachment.clone();
+            let group = SharedString::from(format!("file-{}", attachment.id));
+            let file = div()
+                .id(SharedString::from(format!("attachment-{}", attachment.id)))
+                .group(group.clone())
+                .flex()
+                .items_center()
+                .gap_3()
+                .p(px(10.0))
+                .pr_3()
+                .border_1()
+                .border_color(t.border)
+                .bg(t.card.opacity(0.6))
+                .cursor_pointer()
+                .hover(|s| s.border_color(t.primary.opacity(0.5)).bg(t.card))
+                .child(
+                    div()
+                        .flex()
+                        .flex_shrink_0()
+                        .items_center()
+                        .justify_center()
+                        .size_9()
+                        .bg(t.primary.opacity(0.1))
+                        .text_color(t.primary)
+                        .child(icon(file_icon(&extension)).size(px(18.0))),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            div()
+                                .truncate()
+                                .text_sm()
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(attachment.filename.clone()),
+                        )
+                        .child(
+                            div()
+                                .font_family(cx.theme().mono_font_family.clone())
+                                .text_size(px(10.0))
+                                .text_color(t.muted_foreground)
+                                .child(
+                                    format!(
+                                        "{} · {}",
+                                        if extension.is_empty() {
+                                            "file"
+                                        } else {
+                                            &extension
+                                        },
+                                        format_bytes(attachment.size)
+                                    )
+                                    .to_uppercase(),
+                                ),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex_shrink_0()
+                        .text_color(t.muted_foreground)
+                        .group_hover(group, |s| s.text_color(t.primary))
+                        .child(icon(if pdf { "eye" } else { "download" }).size_4()),
+                );
+            list = list.child(if pdf {
+                file.on_click(
+                    cx.listener(move |this, _, window, cx| this.view(&clicked, window, cx)),
+                )
+            } else {
+                file.on_click(move |_, _, cx| download(&clicked.url, &clicked.filename, cx))
+            });
         }
         Some(
             column
@@ -1171,4 +1184,17 @@ mod tests {
 
 fn ease_out_quad(t: f32) -> f32 {
     1.0 - (1.0 - t) * (1.0 - t)
+}
+
+/// `file-attachment.svelte`'s icon by extension.
+fn file_icon(extension: &str) -> &'static str {
+    match extension {
+        "zip" | "rar" | "7z" | "tar" | "gz" | "tgz" | "bz2" | "xz" => "file-archive",
+        "csv" | "tsv" | "xls" | "xlsx" | "ods" => "file-spreadsheet",
+        "pdf" | "txt" | "md" | "doc" | "docx" | "odt" | "rtf" => "file-text",
+        "js" | "ts" | "json" | "py" | "rs" | "go" | "c" | "cpp" | "h" | "java" | "sh" | "html" => {
+            "file-code"
+        }
+        _ => "file",
+    }
 }
