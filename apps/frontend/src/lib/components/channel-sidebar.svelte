@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils.ts';
   import {
     ChevronDown,
     ChevronRight,
@@ -25,20 +25,20 @@
   import { untrack } from 'svelte';
   import { flip } from 'svelte/animate';
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
-  import type { Author, Channel, ChannelCategory, Server } from '$lib/types/chat';
-  import type { Voice } from '$lib/voice.svelte';
-  import { settings } from '$lib/settings.svelte';
+  import type { Author, Channel, ChannelCategory, Server } from '#lib/types/chat.ts';
+  import type { Voice } from '#lib/voice.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
   import CreateChannelDialog from './create-channel-dialog.svelte';
   import EditChannelDialog from './edit-channel-dialog.svelte';
   import InviteDialog from './invite-dialog.svelte';
   import GuildSettingsDialog from './guild-settings-dialog.svelte';
   import Avatar from './avatar.svelte';
   import ParticipantContextMenu from './participant-context-menu.svelte';
-  import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
-  import * as ContextMenu from '$lib/components/ui/context-menu/index.js';
+  import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+  import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
   import ProfileCard from './profile-card.svelte';
   import NotificationMenu from './notification-menu.svelte';
-  import { notificationSettings } from '$lib/notification-settings.svelte';
+  import { notificationSettings } from '#lib/notification-settings.svelte.ts';
 
   let {
     server,

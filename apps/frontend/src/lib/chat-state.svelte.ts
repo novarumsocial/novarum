@@ -1,7 +1,14 @@
 import { page } from '$app/state';
 import { goto } from '$app/navigation';
-import { anchor } from '$lib/anchor.svelte';
-import type { Author, Channel, ChannelCategory, ChatRoute, Message, Server } from '$lib/types/chat';
+import { anchor } from '#lib/anchor.svelte.ts';
+import type {
+  Author,
+  Channel,
+  ChannelCategory,
+  ChatRoute,
+  Message,
+  Server,
+} from '#lib/types/chat.ts';
 import { useSession } from './session.svelte';
 import type { PublicUser } from 'anchor/public-user';
 import { dms, dmDisplay, dmPath } from './dms.svelte';
@@ -185,7 +192,7 @@ function errorStatus(error: unknown) {
 function sendToGuildsIfFederatedServerDown(error: unknown) {
   if (errorStatus(error) !== 502) return false;
 
-  void goto('/guilds', { replaceState: true });
+  void goto('/guilds', { replace: true });
   return true;
 }
 
@@ -1039,14 +1046,14 @@ class ChatState {
     if (!this.activeServer) return;
 
     if (this.currentServer?.down) {
-      return goto('/guilds', { replaceState: true });
+      return goto('/guilds', { replace: true });
     }
 
     const serverId = this.currentServer?.id;
     const channelId = this.currentChannel?.id ?? this.firstChannelForServer(serverId)?.id ?? null;
 
     if (serverId !== this.activeServer || channelId !== this.activeChannel) {
-      return goto(guildPath(serverId, channelId ?? undefined), { replaceState: true });
+      return goto(guildPath(serverId, channelId ?? undefined), { replace: true });
     }
   }
 

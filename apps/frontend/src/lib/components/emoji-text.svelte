@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { chat } from '$lib/chat-state.svelte';
-  import { realtime } from '$lib/realtime.svelte';
-  import { useSession } from '$lib/session.svelte';
-  import type { Author } from '$lib/types/chat';
-  import { everyonePattern, isUrl, linkTarget, urlPattern } from '$lib/utils';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { realtime } from '#lib/realtime.svelte.ts';
+  import { useSession } from '#lib/session.svelte.ts';
+  import type { Author } from '#lib/types/chat.ts';
+  import { everyonePattern, isUrl, linkTarget, urlPattern } from '#lib/utils.ts';
   import ProfileCard from './profile-card.svelte';
 
   let { content, links = false }: { content: string; links?: boolean } = $props();

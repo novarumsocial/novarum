@@ -1,11 +1,11 @@
 <script lang="ts">
-  import * as Dialog from '$lib/components/ui/dialog/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
   import { Check, Search } from '@lucide/svelte';
-  import { friends, type FriendEntry } from '$lib/friends.svelte';
-  import { dms, type DmEntry } from '$lib/dms.svelte';
-  import { anchor } from '$lib/anchor.svelte';
+  import { friends, type FriendEntry } from '#lib/friends.svelte.ts';
+  import { dms, type DmEntry } from '#lib/dms.svelte.ts';
+  import { anchor } from '#lib/anchor.svelte.ts';
   import Avatar from './avatar.svelte';
 
   // without `addTo`, one friend opens a 1:1 and more start a group. With a group, the picked

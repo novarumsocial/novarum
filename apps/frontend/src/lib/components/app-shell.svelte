@@ -1,16 +1,16 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
-  import { useSession } from '$lib/session.svelte';
-  import { chat } from '$lib/chat-state.svelte';
-  import { realtime } from '$lib/realtime.svelte';
-  import { friends } from '$lib/friends.svelte';
-  import { dms, dmDisplay, dmPath } from '$lib/dms.svelte';
-  import { device } from '$lib/device.svelte';
-  import { settings } from '$lib/settings.svelte';
-  import { syncPush, watchNotificationTaps } from '$lib/push';
-  import { notificationSettings } from '$lib/notification-settings.svelte';
-  import { Voice } from '$lib/voice.svelte';
+  import { useSession } from '#lib/session.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { realtime } from '#lib/realtime.svelte.ts';
+  import { friends } from '#lib/friends.svelte.ts';
+  import { dms, dmDisplay, dmPath } from '#lib/dms.svelte.ts';
+  import { device } from '#lib/device.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { syncPush, watchNotificationTaps } from '#lib/push.ts';
+  import { notificationSettings } from '#lib/notification-settings.svelte.ts';
+  import { Voice } from '#lib/voice.svelte.ts';
   import ServerSidebar from './guild-sidebar.svelte';
   import ChannelSidebar from './channel-sidebar.svelte';
   import ChatArea from './chat-area.svelte';
@@ -18,7 +18,7 @@
   import InitialLoader from './initial-loader.svelte';
   import MemberSidebar from './member-sidebar.svelte';
   import GroupMembers from './group-members.svelte';
-  import type { Channel } from '$lib/types/chat';
+  import type { Channel } from '#lib/types/chat.ts';
   import UserArea from './user-area.svelte';
   import FriendsHome from './friends-home.svelte';
   import DevelopersHome from './developers-home.svelte';

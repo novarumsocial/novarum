@@ -22,11 +22,11 @@
   import MicTest from './mic-test.svelte';
   import VoiceDebugDialog from './voice-debug-dialog.svelte';
   import GoLivePopover from './go-live-popover.svelte';
-  import type { Voice } from '$lib/voice.svelte';
-  import { cn } from '$lib/utils';
+  import type { Voice } from '#lib/voice.svelte.ts';
+  import { cn } from '#lib/utils.ts';
   import Avatar from './avatar.svelte';
-  import * as Popover from '$lib/components/ui/popover/index.js';
-  import * as Select from '$lib/components/ui/select/index.js';
+  import * as Popover from '#lib/components/ui/popover/index.js';
+  import * as Select from '#lib/components/ui/select/index.js';
   import Switch from './ui/switch/switch.svelte';
   import Label from './ui/label/label.svelte';
   import {
@@ -34,11 +34,11 @@
     settings,
     settingsDialog,
     type NoiseSuppressionModel,
-  } from '$lib/settings.svelte';
-  import * as Tooltip from '$lib/components/ui/tooltip/index.js';
-  import { session, type SessionUser } from '$lib/session.svelte';
-  import { anchor } from '$lib/anchor.svelte';
-  import { chat } from '$lib/chat-state.svelte';
+  } from '#lib/settings.svelte.ts';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+  import { session, type SessionUser } from '#lib/session.svelte.ts';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
   import { goto } from '$app/navigation';
 
   let {

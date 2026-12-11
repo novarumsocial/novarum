@@ -1,7 +1,3 @@
-/// <reference types="@sveltejs/kit" />
-/// <reference no-default-lib="true"/>
-/// <reference lib="esnext" />
-/// <reference lib="webworker" />
 import { z } from 'zod';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;

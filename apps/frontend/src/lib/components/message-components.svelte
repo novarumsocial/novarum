@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { ActionRow } from 'anchor/bot-schemas';
   import { ExternalLink, LoaderCircle } from '@lucide/svelte';
-  import { Button, type ButtonVariant } from '$lib/components/ui/button/index.js';
-  import { interactions } from '$lib/bots.svelte';
-  import { cn } from '$lib/utils';
+  import { Button, type ButtonVariant } from '#lib/components/ui/button/index.js';
+  import { interactions } from '#lib/bots.svelte.ts';
+  import { cn } from '#lib/utils.ts';
 
   let { rows, channelId, messageId }: { rows: ActionRow[]; channelId: string; messageId: string } =
     $props();

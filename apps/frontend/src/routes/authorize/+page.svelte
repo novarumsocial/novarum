@@ -2,19 +2,19 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { Check, LoaderCircle, ShieldCheck, Lock } from '@lucide/svelte';
-  import * as Card from '$lib/components/ui/card/index.js';
-  import * as RadioGroup from '$lib/components/ui/radio-group/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { Label } from '$lib/components/ui/label/index.js';
-  import ConstellationBackground from '$lib/components/constellation-background.svelte';
-  import Avatar from '$lib/components/avatar.svelte';
-  import BotBadge from '$lib/components/bot-badge.svelte';
-  import Markdown from '$lib/components/markdown.svelte';
-  import { anchor } from '$lib/anchor.svelte';
-  import { useSession } from '$lib/session.svelte';
-  import { addBotToGuild, lookupBot, parseBotHandle } from '$lib/bots.svelte';
+  import * as Card from '#lib/components/ui/card/index.js';
+  import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { Label } from '#lib/components/ui/label/index.js';
+  import ConstellationBackground from '#lib/components/constellation-background.svelte';
+  import Avatar from '#lib/components/avatar.svelte';
+  import BotBadge from '#lib/components/bot-badge.svelte';
+  import Markdown from '#lib/components/markdown.svelte';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import { useSession } from '#lib/session.svelte.ts';
+  import { addBotToGuild, lookupBot, parseBotHandle } from '#lib/bots.svelte.ts';
   import type { PublicUser } from 'anchor/public-user';
-  import Logo from '$lib/assets/favicon.svg';
+  import Logo from '#lib/assets/favicon.svg';
 
   type Guild = { id: string; name: string; avatarUrl: string | null };
 

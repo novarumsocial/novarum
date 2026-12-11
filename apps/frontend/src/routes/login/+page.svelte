@@ -1,18 +1,17 @@
 <script lang="ts">
-  import { anchor } from '$lib/anchor.svelte';
+  import { anchor } from '#lib/anchor.svelte.ts';
   import { z } from 'zod';
   import { defaults, superForm } from 'sveltekit-superforms';
   import { zod4, zod4Client } from 'sveltekit-superforms/adapters';
-  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { onMount } from 'svelte';
-  import { useSession, type MfaMethod } from '$lib/session.svelte';
-  import * as Card from '$lib/components/ui/card/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import * as Form from '$lib/components/ui/form/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import * as InputOTP from '$lib/components/ui/input-otp/index.js';
-  import Logo from '$lib/assets/favicon.svg';
+  import { useSession, type MfaMethod } from '#lib/session.svelte.ts';
+  import * as Card from '#lib/components/ui/card/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import * as Form from '#lib/components/ui/form/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import * as InputOTP from '#lib/components/ui/input-otp/index.js';
+  import Logo from '#lib/assets/favicon.svg';
   import {
     Server,
     AtSign,
@@ -24,11 +23,11 @@
     Smartphone,
     LogIn,
   } from '@lucide/svelte';
-  import ConstellationBackground from '$lib/components/constellation-background.svelte';
-  import { safeRedirect } from '$lib/safeRedirect';
-  import SsoButtons from '$lib/components/sso-buttons.svelte';
-  import { serverAuth } from '$lib/sso.svelte';
-  import InputLoadingBar from '$lib/components/input-loading-bar.svelte';
+  import ConstellationBackground from '#lib/components/constellation-background.svelte';
+  import { gotoRedirect, safeRedirect } from '#lib/safeRedirect.ts';
+  import SsoButtons from '#lib/components/sso-buttons.svelte';
+  import { serverAuth } from '#lib/sso.svelte.ts';
+  import InputLoadingBar from '#lib/components/input-loading-bar.svelte';
 
   const loginSchema = z.object({
     homeServer: z
@@ -67,7 +66,7 @@
 
     void session.refresh().then(async (user) => {
       if (user) {
-        await goto(safeRedirect(redirectParam));
+        await gotoRedirect(redirectParam);
       }
     });
   });
@@ -109,7 +108,7 @@
         return;
       }
 
-      await goto(safeRedirect(redirectParam));
+      await gotoRedirect(redirectParam);
     },
   });
 
@@ -132,7 +131,7 @@
       return;
     }
 
-    await goto(safeRedirect(redirectParam));
+    await gotoRedirect(redirectParam);
   }
 
   async function sendEmailCode() {

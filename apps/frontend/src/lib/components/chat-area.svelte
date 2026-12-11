@@ -13,21 +13,21 @@
     Volume2,
     X,
   } from '@lucide/svelte';
-  import { Button } from '$lib/components/ui/button/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
   import { tick, type Snippet } from 'svelte';
-  import { chat } from '$lib/chat-state.svelte';
-  import { dms } from '$lib/dms.svelte';
-  import { settings } from '$lib/settings.svelte';
-  import { cn } from '$lib/utils';
-  import type { Channel, Message } from '$lib/types/chat';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { dms } from '#lib/dms.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { cn } from '#lib/utils.ts';
+  import type { Channel, Message } from '#lib/types/chat.ts';
   import MessageComponent from './message.svelte';
   import SystemMessage from './system-message.svelte';
   import NewDmDialog from './new-dm-dialog.svelte';
   import MessageInput from './message-input.svelte';
   import Avatar from './avatar.svelte';
-  import { formatDate } from '$lib/formatDate';
-  import { session } from '$lib/session.svelte';
-  import { Progress } from '$lib/components/ui/progress/index.js';
+  import { formatDate } from '#lib/formatDate.ts';
+  import { session } from '#lib/session.svelte.ts';
+  import { Progress } from '#lib/components/ui/progress/index.js';
   import CanvasPanel from './canvas-panel.svelte';
 
   // an optimistic message: shown right away, dropped once the server has accepted it, kept for a retry if it failed

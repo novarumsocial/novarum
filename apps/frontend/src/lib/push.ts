@@ -1,4 +1,4 @@
-import { browser, dev } from '$app/environment';
+import { browser, dev } from '$app/env';
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { z } from 'zod';
 import { anchor } from './anchor.svelte';

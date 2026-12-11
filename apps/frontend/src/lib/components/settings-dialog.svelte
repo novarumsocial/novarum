@@ -1,12 +1,12 @@
 <script lang="ts">
-  import * as Dialog from '$lib/components/ui/dialog/index.js';
-  import * as Tabs from '$lib/components/ui/tabs/index.js';
-  import type { LaunchPrefs } from '$lib/electron-api';
-  import { Switch } from '$lib/components/ui/switch/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Label } from '$lib/components/ui/label/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import * as RadioGroup from '$lib/components/ui/radio-group';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
+  import * as Tabs from '#lib/components/ui/tabs/index.js';
+  import type { LaunchPrefs } from '#lib/electron-api.ts';
+  import { Switch } from '#lib/components/ui/switch/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Label } from '#lib/components/ui/label/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
   import {
     User,
     Palette,
@@ -27,9 +27,9 @@
     Download,
     RotateCw,
   } from '@lucide/svelte';
-  import { anchor } from '$lib/anchor.svelte';
+  import { anchor } from '#lib/anchor.svelte.ts';
   import { goto } from '$app/navigation';
-  import { getErrorMessage, useSession } from '$lib/session.svelte';
+  import { getErrorMessage, useSession } from '#lib/session.svelte.ts';
   import AvatarCropDialog from './avatar-crop-dialog.svelte';
   import Avatar from './avatar.svelte';
   import AnimatedImage from './animated-image.svelte';
@@ -38,25 +38,25 @@
     settings,
     type NoiseSuppressionModel,
     type TimeFormat,
-  } from '$lib/settings.svelte';
-  import { VENMIC_DEVICE_LABEL, type Voice } from '$lib/voice.svelte';
-  import { chat } from '$lib/chat-state.svelte';
+  } from '#lib/settings.svelte.ts';
+  import { VENMIC_DEVICE_LABEL, type Voice } from '#lib/voice.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
   import {
     getNotificationPermission,
     notificationSound,
     notificationsSupported,
     requestNotificationPermission,
-  } from '$lib/notifications';
-  import { disablePush, enablePush, pushAvailable } from '$lib/push';
-  import { notificationSettings } from '$lib/notification-settings.svelte';
+  } from '#lib/notifications.ts';
+  import { disablePush, enablePush, pushAvailable } from '#lib/push.ts';
+  import { notificationSettings } from '#lib/notification-settings.svelte.ts';
   import { onMount } from 'svelte';
-  import { getAnchorInfo } from '$lib/api';
-  import * as ColorPicker from '$lib/components/ui/color-picker/index.js';
-  import * as Popover from '$lib/components/ui/popover/index.js';
-  import * as Select from '$lib/components/ui/select/index.js';
-  import { Slider } from '$lib/components/ui/slider/index.js';
+  import { getAnchorInfo } from '#lib/api.ts';
+  import * as ColorPicker from '#lib/components/ui/color-picker/index.js';
+  import * as Popover from '#lib/components/ui/popover/index.js';
+  import * as Select from '#lib/components/ui/select/index.js';
+  import { Slider } from '#lib/components/ui/slider/index.js';
   import QRCode from 'qrcode';
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils.ts';
   import SettingsGroup from './settings-group.svelte';
   import SettingsSso from './settings-sso.svelte';
   import SettingsRow from './settings-row.svelte';

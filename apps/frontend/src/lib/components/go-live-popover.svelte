@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { MonitorUp } from '@lucide/svelte';
-  import * as Popover from '$lib/components/ui/popover/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import type { Voice } from '$lib/voice.svelte';
+  import * as Popover from '#lib/components/ui/popover/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import type { Voice } from '#lib/voice.svelte.ts';
   import ScreenShareQuality from './screen-share-quality.svelte';
 
   // wraps a share button: while not sharing it opens a quality picker with a Go live button,

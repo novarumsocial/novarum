@@ -1,10 +1,10 @@
-import { anchor } from '$lib/anchor.svelte';
+import { anchor } from '#lib/anchor.svelte.ts';
 import { goto } from '$app/navigation';
 import type { PublicUser } from 'anchor/public-user';
 import { z } from 'zod';
-import { useSession } from '$lib/session.svelte';
+import { useSession } from '#lib/session.svelte.ts';
 import type { SystemMessage } from 'anchor/system-message';
-import { systemText } from '$lib/system-message';
+import { systemText } from '#lib/system-message.ts';
 
 export type DmEntry = {
   id: string;

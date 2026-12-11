@@ -4,7 +4,7 @@ import {
   createAnchorClient,
   getAnchorInfo,
   normalizeHomeServer,
-} from '$lib/api';
+} from '#lib/api.ts';
 
 const homeServerStorageKey = 'novarum:home-server';
 const anchorBaseUrlStorageKey = 'novarum:anchor-base-url';

@@ -1,14 +1,13 @@
 <script lang="ts">
-  import { anchor } from '$lib/anchor.svelte';
+  import { anchor } from '#lib/anchor.svelte.ts';
   import { z } from 'zod';
   import { defaults, superForm } from 'sveltekit-superforms';
   import { zod4, zod4Client } from 'sveltekit-superforms/adapters';
-  import { goto } from '$app/navigation';
-  import { useSession } from '$lib/session.svelte';
-  import * as Card from '$lib/components/ui/card/index.js';
-  import Logo from '$lib/assets/favicon.svg';
-  import * as Form from '$lib/components/ui/form/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
+  import { useSession } from '#lib/session.svelte.ts';
+  import * as Card from '#lib/components/ui/card/index.js';
+  import Logo from '#lib/assets/favicon.svg';
+  import * as Form from '#lib/components/ui/form/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
   import {
     Server,
     AtSign,
@@ -22,12 +21,12 @@
     CircleCheck,
     Ticket,
   } from '@lucide/svelte';
-  import ConstellationBackground from '$lib/components/constellation-background.svelte';
+  import ConstellationBackground from '#lib/components/constellation-background.svelte';
   import { page } from '$app/state';
-  import { safeRedirect } from '$lib/safeRedirect';
-  import SsoButtons from '$lib/components/sso-buttons.svelte';
-  import { serverAuth } from '$lib/sso.svelte';
-  import InputLoadingBar from '$lib/components/input-loading-bar.svelte';
+  import { gotoRedirect, safeRedirect } from '#lib/safeRedirect.ts';
+  import SsoButtons from '#lib/components/sso-buttons.svelte';
+  import { serverAuth } from '#lib/sso.svelte.ts';
+  import InputLoadingBar from '#lib/components/input-loading-bar.svelte';
 
   const redirectParam = page.url.searchParams.get('redirect');
 
@@ -96,7 +95,7 @@
         return;
       }
 
-      await goto(redirectParam ? safeRedirect(redirectParam) : '/guilds');
+      await gotoRedirect(redirectParam);
     },
   });
 
@@ -368,7 +367,7 @@
         <SsoButtons
           homeServer={$formData.homeserver}
           providers={server.info?.providers ?? []}
-          redirect={redirectParam ? safeRedirect(redirectParam) : '/guilds'}
+          redirect={safeRedirect(redirectParam)}
         />
       </Card.Content>
 

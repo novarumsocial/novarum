@@ -2,11 +2,11 @@
   import { onMount } from 'svelte';
   import { slide } from 'svelte/transition';
   import { LoaderCircle, RefreshCw, Smartphone } from '@lucide/svelte';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { anchor } from '$lib/anchor.svelte';
-  import { settings } from '$lib/settings.svelte';
-  import { disablePush } from '$lib/push';
-  import { formatDate } from '$lib/formatDate';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { disablePush } from '#lib/push.ts';
+  import { formatDate } from '#lib/formatDate.ts';
   import SettingsGroup from './settings-group.svelte';
 
   let { onOpenNotifications }: { onOpenNotifications: () => void } = $props();

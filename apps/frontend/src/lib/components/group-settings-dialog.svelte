@@ -1,11 +1,11 @@
 <script lang="ts">
-  import * as Dialog from '$lib/components/ui/dialog/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Label } from '$lib/components/ui/label/index.js';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Label } from '#lib/components/ui/label/index.js';
   import { Camera, Trash2 } from '@lucide/svelte';
-  import { dms, dmDisplay, type DmEntry } from '$lib/dms.svelte';
-  import { parseBotHandle } from '$lib/bots.svelte';
+  import { dms, dmDisplay, type DmEntry } from '#lib/dms.svelte.ts';
+  import { parseBotHandle } from '#lib/bots.svelte.ts';
   import Avatar from './avatar.svelte';
   import AvatarCropDialog from './avatar-crop-dialog.svelte';
   import BotBadge from './bot-badge.svelte';

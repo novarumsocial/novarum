@@ -1,14 +1,14 @@
 <script lang="ts">
-  import * as Select from '$lib/components/ui/select/index.js';
-  import { Label } from '$lib/components/ui/label/index.js';
+  import * as Select from '#lib/components/ui/select/index.js';
+  import { Label } from '#lib/components/ui/label/index.js';
   import {
     screenShareFrameRates,
     screenShareResolutionLabels,
     settings,
     type ScreenShareFrameRate,
     type ScreenShareResolution,
-  } from '$lib/settings.svelte';
-  import type { Voice } from '$lib/voice.svelte';
+  } from '#lib/settings.svelte.ts';
+  import type { Voice } from '#lib/voice.svelte.ts';
 
   let { voice }: { voice: Voice } = $props();
 </script>

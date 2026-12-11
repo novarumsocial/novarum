@@ -1,12 +1,12 @@
 <script lang="ts">
   import { MicOff, HeadphoneOff, MonitorUp } from '@lucide/svelte';
-  import { cn } from '$lib/utils';
-  import { settings } from '$lib/settings.svelte';
-  import type { Voice, VoiceVideoTrack } from '$lib/voice.svelte';
-  import { fallbackAvatarBg, initialsFor, type VoiceTile } from '$lib/voice-layout';
+  import { cn } from '#lib/utils.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import type { Voice, VoiceVideoTrack } from '#lib/voice.svelte.ts';
+  import { fallbackAvatarBg, initialsFor, type VoiceTile } from '#lib/voice-layout.ts';
   import Avatar from './avatar.svelte';
   import ParticipantContextMenu from './participant-context-menu.svelte';
-  import type { ZoomPan } from '$lib/zoom-pan.svelte';
+  import type { ZoomPan } from '#lib/zoom-pan.svelte.ts';
 
   let {
     tile,

@@ -1,16 +1,16 @@
 <script lang="ts">
-  import * as Dialog from '$lib/components/ui/dialog/index.js';
-  import * as Tabs from '$lib/components/ui/tabs/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Label } from '$lib/components/ui/label/index.js';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
+  import * as Tabs from '#lib/components/ui/tabs/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Label } from '#lib/components/ui/label/index.js';
   import { Users, Palette, Cog, Tags, Trash2, Camera, Bot } from '@lucide/svelte';
-  import * as Select from '$lib/components/ui/select/index.js';
+  import * as Select from '#lib/components/ui/select/index.js';
   import BotBadge from './bot-badge.svelte';
-  import { addBotToGuild, parseBotHandle, removeBotFromGuild } from '$lib/bots.svelte';
-  import { anchor } from '$lib/anchor.svelte';
-  import { chat } from '$lib/chat-state.svelte';
-  import type { Server } from '$lib/types/chat';
+  import { addBotToGuild, parseBotHandle, removeBotFromGuild } from '#lib/bots.svelte.ts';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import type { Server } from '#lib/types/chat.ts';
   import Avatar from './avatar.svelte';
   import AvatarCropDialog from './avatar-crop-dialog.svelte';
 

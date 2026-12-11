@@ -1,8 +1,8 @@
 <script lang="ts">
-  import * as Dialog from '$lib/components/ui/dialog/index.js';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
   import { Track } from 'livekit-client';
-  import { cn } from '$lib/utils';
-  import type { Voice } from '$lib/voice.svelte';
+  import { cn } from '#lib/utils.ts';
+  import type { Voice } from '#lib/voice.svelte.ts';
   import {
     connectionStats,
     formatBitrate,
@@ -10,7 +10,7 @@
     type ConnectionStats,
     type Counters,
     type StreamStats,
-  } from '$lib/voice-debug';
+  } from '#lib/voice-debug.ts';
 
   let { voice, open = $bindable(false) }: { voice: Voice; open?: boolean } = $props();
 

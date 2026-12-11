@@ -4,15 +4,15 @@
   import { untrack } from 'svelte';
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
 
-  import type { Server } from '$lib/types/chat';
+  import type { Server } from '#lib/types/chat.ts';
   import { goto } from '$app/navigation';
-  import { dmDisplay, dmPath, type DmEntry } from '$lib/dms.svelte';
-  import { settings } from '$lib/settings.svelte';
+  import { dmDisplay, dmPath, type DmEntry } from '#lib/dms.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
 
   import Avatar from './avatar.svelte';
   import CreateServerDialog from './create-server-dialog.svelte';
   import NotificationMenu from './notification-menu.svelte';
-  import * as ContextMenu from '$lib/components/ui/context-menu/index.js';
+  import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
 
   let {
     servers,

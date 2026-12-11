@@ -1,20 +1,20 @@
 <script lang="ts">
   import { Bot, Phone, Plus, Users, X, IdCardLanyard } from '@lucide/svelte';
   import { goto } from '$app/navigation';
-  import { dms, dmDisplay, dmPath, dmPreviewText } from '$lib/dms.svelte';
-  import { friends } from '$lib/friends.svelte';
-  import { settings } from '$lib/settings.svelte';
-  import { chat } from '$lib/chat-state.svelte';
+  import { dms, dmDisplay, dmPath, dmPreviewText } from '#lib/dms.svelte.ts';
+  import { friends } from '#lib/friends.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
   import Avatar from './avatar.svelte';
-  import { useSession } from '$lib/session.svelte';
-  import type { DmEntry } from '$lib/dms.svelte';
+  import { useSession } from '#lib/session.svelte.ts';
+  import type { DmEntry } from '#lib/dms.svelte.ts';
   import GroupSettingsDialog from './group-settings-dialog.svelte';
   import NewDmDialog from './new-dm-dialog.svelte';
-  import { Separator } from '$lib/components/ui/separator/index.js';
-  import { device } from '$lib/device.svelte';
-  import { notificationSettings } from '$lib/notification-settings.svelte';
+  import { Separator } from '#lib/components/ui/separator/index.js';
+  import { device } from '#lib/device.svelte.ts';
+  import { notificationSettings } from '#lib/notification-settings.svelte.ts';
   import NotificationMenu from './notification-menu.svelte';
-  import * as ContextMenu from '$lib/components/ui/context-menu/index.js';
+  import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
 
   const entries = $derived(
     [...dms.list].sort(
