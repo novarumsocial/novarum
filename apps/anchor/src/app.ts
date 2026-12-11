@@ -5,6 +5,7 @@ import { wellKnown } from '../modules/well-known/services';
 import { auth } from '../modules/auth/services';
 import { sso } from '../modules/auth/sso';
 import { csrf } from '../modules/auth/csrf';
+import { hideInternalErrors } from '../utils/hideInternalErrors';
 import { guilds } from '../modules/guilds/services';
 import { realtime } from '../modules/realtime/services';
 import { channel } from '../modules/channel/services';
@@ -30,12 +31,7 @@ export const createApp = () =>
   })
     .use(cors({ credentials: true, origin: getConfig().files.s3_cors_origins }))
     .use(csrf())
-    .onError({ as: 'global' }, ({ code, error, status }) => {
-      // anything thrown that isn't an http error, like a failed query, must not reach the client
-      if (code !== 'UNKNOWN' && code !== 'INTERNAL_SERVER_ERROR') return;
-      console.error(error);
-      return status(500, { error: 'Internal server error' });
-    })
+    .use(hideInternalErrors)
     .use(serverTiming({ enabled: getConfig().server.server_timing }))
     .use(
       openapi({
