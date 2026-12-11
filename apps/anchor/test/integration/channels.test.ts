@@ -487,9 +487,9 @@ describe('canvas', () => {
     await Promise.all([befriend(a, b), befriend(a, c)]);
     const group = (await call(a, 'POST', '/dm/group', { userIds: [b.user.id, c.user.id] })).body
       .id as string;
-    const [owner, removed, leaver] = await Promise.all(
-      [a, b, c].map((user) => openCanvas(user, group))
-    );
+    const owner = await openCanvas(a, group);
+    const removed = await openCanvas(b, group);
+    const leaver = await openCanvas(c, group);
     try {
       expect((await call(a, 'DELETE', `/dm/${group}/members/${b.user.id}`)).status).toBe(200);
       expect((await call(c, 'POST', `/dm/${group}/leave`)).status).toBe(200);
