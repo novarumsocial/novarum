@@ -23,6 +23,7 @@ import type {
   APIMessage,
   APIRealtimeEvent,
   APIUser,
+  APIVoiceState,
 } from './types.js';
 
 export interface ClientOptions {
@@ -59,6 +60,8 @@ export interface ClientEvents {
   ];
   presenceUpdate: [presence: { userId: string; status: 'ONLINE' | 'OFFLINE' }];
   userUpdate: [user: User];
+  /** someone joined, left or moved between calls; `oldState` or `newState` is null on join or leave */
+  voiceStateUpdate: [oldState: APIVoiceState | null, newState: APIVoiceState | null];
   /** every event the server sends, as it arrives */
   raw: [event: APIRealtimeEvent];
   error: [error: Error];
@@ -84,6 +87,8 @@ export class Client extends EventEmitter<ClientEvents> {
   readonly rest: REST;
   readonly guilds = new Map<string, Guild>();
   readonly groups = new Map<string, GroupDM>();
+  /** who is in which call, by user id, across the bot's guilds and group DMs */
+  readonly voiceStates = new Map<string, APIVoiceState>();
   /** the bot itself, once logged in */
   user: User | null = null;
   application: APIBot | null = null;
@@ -224,16 +229,36 @@ export class Client extends EventEmitter<ClientEvents> {
     this.#socket?.send(JSON.stringify(message));
   }
 
+  #forgetCalls(where: (state: APIVoiceState) => boolean) {
+    for (const [userId, state] of this.voiceStates)
+      if (where(state)) this.voiceStates.delete(userId);
+  }
+
   async #handle(event: APIRealtimeEvent) {
     // the server's payloads are typed in APIRealtimeEvent; `data` is narrowed per case below
     const data = (event as { data?: any }).data;
     switch (event.type) {
-      case 'voice.states.snapshot':
+      case 'voice.states.snapshot': {
+        const covered = new Set([...data.guildIds, ...(data.dmIds ?? [])]);
+        this.#forgetCalls((state) => covered.has(state.guildId ?? state.channelId));
+        for (const state of data.states as APIVoiceState[])
+          this.voiceStates.set(state.userId, state);
         if (!this.#ready) {
           this.#ready = true;
           this.emit('ready', this);
         }
         return;
+      }
+      case 'voice.state.changed': {
+        const { connected, ...state } = data as APIVoiceState & { connected: boolean };
+        const old = this.voiceStates.get(state.userId) ?? null;
+        // a late leave from a call the user already moved away from
+        if (!connected && old?.channelId !== state.channelId) return;
+        if (connected) this.voiceStates.set(state.userId, state);
+        else this.voiceStates.delete(state.userId);
+        this.emit('voiceStateUpdate', old, connected ? state : null);
+        return;
+      }
       case 'guild.created': {
         const { channels, ...rest } = data as APIGuild & { ownerId: string };
         const guild = new Guild(this, rest, channels);
@@ -244,6 +269,7 @@ export class Client extends EventEmitter<ClientEvents> {
       }
       case 'guild.deleted':
         this.guilds.delete(data.guildId);
+        this.#forgetCalls((state) => state.guildId === data.guildId);
         this.emit('guildDelete', { id: data.guildId });
         return;
       case 'channel.created':
@@ -301,6 +327,7 @@ export class Client extends EventEmitter<ClientEvents> {
         return;
       }
       case 'dm.removed':
+        this.#forgetCalls((state) => state.channelId === data.id);
         if (this.groups.delete(data.id)) this.emit('groupDelete', { id: data.id });
         return;
       case 'interaction.created':
