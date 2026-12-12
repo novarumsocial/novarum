@@ -12,6 +12,7 @@ use crate::prelude::*;
 use crate::{
     desktop,
     state::{realtime::Realtime, session::Session},
+    ui::selectable::selectable,
     util::utils::URL_PATTERN,
 };
 
@@ -438,11 +439,13 @@ fn styled_paragraph(
         }
         text.push_str(&span.text);
     }
-    let styled = StyledText::new(text).with_runs(runs);
+    let styled = StyledText::new(text.clone()).with_runs(runs);
+    let layout = styled.layout().clone();
     let ranges: Vec<_> = clicks.iter().map(|(range, _)| range.clone()).collect();
-    let mut interactive = InteractiveText::new(id, styled).on_click(ranges, move |index, _, cx| {
-        on_click(&clicks[index].1, &spoilers, cx);
-    });
+    let mut interactive =
+        InteractiveText::new(id.clone(), styled).on_click(ranges, move |index, _, cx| {
+            on_click(&clicks[index].1, &spoilers, cx);
+        });
     if !tooltips.is_empty() {
         interactive = interactive.tooltip(move |index, window, cx| {
             tooltips
@@ -454,8 +457,15 @@ fn styled_paragraph(
     div()
         .text_size(options.size)
         .text_color(options.color)
-        .when(options.truncate, |div| div.truncate())
-        .child(interactive)
+        .map(|div| match options.truncate {
+            true => div.truncate().child(interactive),
+            false => div.child(selectable(
+                sub_id(&id, "selectable"),
+                text,
+                layout,
+                interactive,
+            )),
+        })
         .into_any_element()
 }
 
@@ -507,11 +517,12 @@ fn flowing_paragraph(
             for piece in line.split_inclusive(' ') {
                 let text = piece.to_string();
                 let styled = StyledText::new(text.clone()).with_runs(vec![run(&text, &look)]);
+                let layout = styled.layout().clone();
                 let token = div()
                     .id(sub_id(&id, word))
                     .flex_shrink_0()
                     .whitespace_nowrap()
-                    .child(styled);
+                    .child(selectable(sub_id(&id, word), text, layout, styled));
                 word += 1;
                 row = row.child(match click.clone() {
                     Some(click) => {

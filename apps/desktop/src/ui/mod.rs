@@ -4,6 +4,7 @@
 pub mod avatar;
 pub mod drag;
 pub mod image;
+pub mod selectable;
 pub mod trigger;
 
 use crate::prelude::*;
