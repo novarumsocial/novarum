@@ -24,6 +24,7 @@ use crate::{
         session::{MfaMethod, Session, SessionUser},
         settings::{NoiseSuppressionModel, Settings, SettingsStore, TimeFormat},
     },
+    storage,
     ui::avatar::{DEFAULT_SPEAKING_RING_COLOR, avatar},
     updater::{self, LaunchPrefs, Status, Updater},
     views::{
@@ -284,6 +285,7 @@ fn spin_icon(name: &str, spinning: bool) -> AnyElement {
 pub struct SettingsDialog {
     page: Page,
     about: Entity<TextareaState>,
+    custom_css: Entity<TextareaState>,
     mfa_password: Entity<InputState>,
     totp_code: Entity<InputState>,
     avatar_picker: Entity<ColorPicker>,
@@ -358,6 +360,12 @@ impl SettingsDialog {
                         .and_then(|user| user.about.clone())
                         .unwrap_or_default(),
                 )
+        });
+        let custom_css = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .rows(8)
+                .placeholder(".dark { --background: #1e1e2e; --primary: #cba6f7; }")
+                .default_value(storage::get::<String>(theme::CUSTOM_CSS_KEY).unwrap_or_default())
         });
         let mfa_password = cx.new(|cx| InputState::new(window, cx).masked(true));
         let totp_code = cx.new(|cx| InputState::new(window, cx).placeholder("000000"));
@@ -445,6 +453,14 @@ impl SettingsDialog {
             cx.observe(&Session::global(cx), |_, _, cx| cx.notify()),
             cx.observe(&Updater::global(cx), |_, _, cx| cx.notify()),
             cx.observe(&mic_test, |_, _, cx| cx.notify()),
+            cx.subscribe(&custom_css, |_, custom_css, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    let css = custom_css.read(cx).value().to_string();
+                    storage::set(theme::CUSTOM_CSS_KEY, &css);
+                    // re-themes with the new CSS
+                    SettingsStore::update(cx, |_| {});
+                }
+            }),
             cx.subscribe(&about, |this, about, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.about_saved = false;
@@ -547,6 +563,7 @@ impl SettingsDialog {
         Self {
             page: Page::Account,
             about,
+            custom_css,
             mfa_password,
             totp_code,
             avatar_picker,
@@ -2101,6 +2118,25 @@ impl SettingsDialog {
                         cx,
                     ),
                 ],
+                cx,
+            )
+            .into_any_element(),
+            settings_group(
+                Some("Custom CSS"),
+                Some(
+                    "Theme variables like --background: #1e1e2e; from the web app's custom CSS. \
+                     Applied instantly and saved on this device.",
+                ),
+                [div()
+                    .text_xs()
+                    .font_family(cx.theme().mono_font_family.clone())
+                    .child(
+                        Textarea::new(&self.custom_css)
+                            .appearance(false)
+                            .px_4()
+                            .py(px(14.0)),
+                    )
+                    .into_any_element()],
                 cx,
             )
             .into_any_element(),

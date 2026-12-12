@@ -1,8 +1,16 @@
 // Port of apps/frontend/src/routes/layout.css: the shadcn tokens, light and dark.
+use std::sync::LazyLock;
+
 use gpui_kit::{
     component::{Theme, ThemeMode},
     *,
 };
+use regex::Regex;
+
+use crate::storage;
+
+/// The web app's localStorage key for its custom CSS.
+pub const CUSTOM_CSS_KEY: &str = "quickcss";
 
 /// `oklch(l c h / a)` to gpui's Hsla, through linear sRGB.
 pub fn oklch(l: f32, c: f32, h: f32, a: f32) -> Hsla {
@@ -132,6 +140,9 @@ pub fn apply(dark: bool, rounded: bool, cx: &mut App) {
         Tokens::light()
     };
     t.radius = if rounded { px(8.0) } else { px(0.0) };
+    if let Some(css) = storage::get::<String>(CUSTOM_CSS_KEY) {
+        custom_css(&css, dark, &mut t);
+    }
     cx.set_global(t);
 
     Theme::change(
@@ -197,4 +208,179 @@ pub fn apply(dark: bool, rounded: bool, cx: &mut App) {
         c.selection = t.primary.opacity(0.35);
     });
     cx.refresh_windows();
+}
+
+/// Applies the `--token: value;` declarations of the custom CSS over `t`. gpui has no CSS engine,
+/// so only the theme variables carry over from the web app. Blocks whose selectors all name
+/// `.dark` apply in dark mode only, after the rest, like they would on the web.
+pub fn custom_css(css: &str, dark: bool, t: &mut Tokens) {
+    static COMMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)/\*.*?\*/").unwrap());
+    static BLOCK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([^{}]*)\{([^{}]*)\}").unwrap());
+    static DECL: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"--([\w-]+)\s*:\s*([^;{}]+)").unwrap());
+
+    let css = COMMENT.replace_all(css, "");
+    let mut blocks: Vec<(bool, &str)> = BLOCK
+        .captures_iter(&css)
+        .map(|c| {
+            let selector = c.get(1).unwrap().as_str();
+            let dark_only = selector.split(',').all(|s| s.contains(".dark"));
+            (dark_only, c.get(2).unwrap().as_str())
+        })
+        .collect();
+    if blocks.is_empty() {
+        blocks.push((false, &css));
+    }
+    blocks.sort_by_key(|(dark_only, _)| *dark_only);
+
+    for (_, body) in blocks
+        .into_iter()
+        .filter(|(dark_only, _)| dark || !dark_only)
+    {
+        for decl in DECL.captures_iter(body) {
+            let value = decl[2].trim();
+            if &decl[1] == "radius" {
+                t.radius = length(value).unwrap_or(t.radius);
+                continue;
+            }
+            let slot = match &decl[1] {
+                "background" => &mut t.background,
+                "foreground" => &mut t.foreground,
+                "card" => &mut t.card,
+                "popover" => &mut t.popover,
+                "primary" => &mut t.primary,
+                "primary-foreground" => &mut t.primary_foreground,
+                "secondary" => &mut t.secondary,
+                "muted" => &mut t.muted,
+                "muted-foreground" => &mut t.muted_foreground,
+                "accent" => &mut t.accent,
+                "accent-foreground" => &mut t.accent_foreground,
+                "destructive" => &mut t.destructive,
+                "destructive-foreground" => &mut t.destructive_foreground,
+                "border" => &mut t.border,
+                "input" => &mut t.input,
+                "ring" => &mut t.ring,
+                "sidebar" => &mut t.sidebar,
+                "sidebar-foreground" => &mut t.sidebar_foreground,
+                "sidebar-primary" => &mut t.sidebar_primary,
+                "sidebar-primary-foreground" => &mut t.sidebar_primary_foreground,
+                "sidebar-accent" => &mut t.sidebar_accent,
+                "sidebar-border" => &mut t.sidebar_border,
+                "link" => &mut t.link,
+                _ => continue,
+            };
+            *slot = color(value).unwrap_or(*slot);
+        }
+    }
+}
+
+/// `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa` or `oklch(l c h / a)`.
+fn color(value: &str) -> Option<Hsla> {
+    if let Some(hex) = value.strip_prefix('#') {
+        let hex: String = match hex.len() {
+            3 | 4 => hex.chars().flat_map(|c| [c, c]).collect(),
+            6 | 8 => hex.into(),
+            _ => return None,
+        };
+        let value = u32::from_str_radix(&hex, 16).ok()?;
+        return Some(
+            if hex.len() == 6 {
+                rgb(value)
+            } else {
+                rgba(value)
+            }
+            .into(),
+        );
+    }
+    let args = value.strip_prefix("oklch(")?.strip_suffix(')')?;
+    let numbers = args
+        .split(|c: char| c.is_whitespace() || c == '/')
+        .filter(|s| !s.is_empty())
+        .map(|s| match s.strip_suffix('%') {
+            Some(percent) => percent.parse::<f32>().map(|p| p / 100.0),
+            None => s.parse(),
+        })
+        .collect::<Result<Vec<f32>, _>>()
+        .ok()?;
+    match numbers[..] {
+        [l, c, h] => Some(oklch(l, c, h, 1.0)),
+        [l, c, h, a] => Some(oklch(l, c, h, a)),
+        _ => None,
+    }
+}
+
+/// `8px`, `0.5rem` or `0`.
+fn length(value: &str) -> Option<Pixels> {
+    match value.strip_suffix("rem") {
+        Some(rem) => rem.trim().parse::<f32>().ok().map(|rem| px(rem * 16.0)),
+        None => value.trim_end_matches("px").trim().parse().ok().map(px),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::{px, rgb, rgba};
+
+    use super::{Tokens, color, custom_css, length, oklch};
+
+    #[test]
+    fn parses_colors() {
+        assert_eq!(color("#1e1e2e"), Some(rgb(0x1e1e2e).into()));
+        assert_eq!(color("#fff"), Some(rgb(0xffffff).into()));
+        assert_eq!(color("#ffffff80"), Some(rgba(0xffffff80).into()));
+        assert_eq!(
+            color("oklch(0.5 0.1 200)"),
+            Some(oklch(0.5, 0.1, 200.0, 1.0))
+        );
+        assert_eq!(
+            color("oklch(50% 0.1 200 / 10%)"),
+            Some(oklch(0.5, 0.1, 200.0, 0.1))
+        );
+        assert_eq!(color("#12345"), None);
+        assert_eq!(color("red"), None);
+        assert_eq!(color("oklch(0.5 0.1)"), None);
+    }
+
+    #[test]
+    fn parses_lengths() {
+        assert_eq!(length("0.5rem"), Some(px(8.0)));
+        assert_eq!(length("6px"), Some(px(6.0)));
+        assert_eq!(length("0"), Some(px(0.0)));
+        assert_eq!(length("big"), None);
+    }
+
+    #[test]
+    fn applies_variables_and_dark_blocks() {
+        let css = "/* catppuccin */
+            :root, .dark { --background: #1e1e2e; --radius: 0.5rem; --unknown: #000; }
+            .dark { --primary: #cba6f7; --border: nonsense; }";
+        let mut light = Tokens::light();
+        custom_css(css, false, &mut light);
+        assert_eq!(light.background, rgb(0x1e1e2e).into());
+        assert_eq!(light.radius, px(8.0));
+        assert_eq!(light.primary, Tokens::light().primary);
+
+        let mut dark = Tokens::dark();
+        custom_css(css, true, &mut dark);
+        assert_eq!(dark.primary, rgb(0xcba6f7).into());
+        assert_eq!(dark.border, Tokens::dark().border);
+    }
+
+    #[test]
+    fn dark_blocks_win_whatever_the_order() {
+        let mut t = Tokens::dark();
+        custom_css(
+            ".dark { --link: #111111 } :root { --link: #222222 }",
+            true,
+            &mut t,
+        );
+        assert_eq!(t.link, rgb(0x111111).into());
+    }
+
+    #[test]
+    fn accepts_bare_declarations() {
+        let mut t = Tokens::dark();
+        custom_css("--card: #181825;", true, &mut t);
+        assert_eq!(t.card, rgb(0x181825).into());
+    }
 }
