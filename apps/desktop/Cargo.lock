@@ -5925,6 +5925,7 @@ dependencies = [
  "auto-launch",
  "base64 0.22.1",
  "cargo-packager-updater",
+ "cc",
  "chrono",
  "cookie_store 0.21.1",
  "cpal",

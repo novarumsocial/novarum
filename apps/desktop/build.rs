@@ -10,6 +10,13 @@ fn main() {
             .expect("failed to embed the Windows icon");
     }
 
+    if target_os == "linux" {
+        println!("cargo:rerun-if-changed=src/state/pipewire_properties.c");
+        cc::Build::new()
+            .file("src/state/pipewire_properties.c")
+            .compile("pipewire_properties");
+    }
+
     // screencapturekit's Swift bridge links @rpath/libswift*.dylib, but Cargo doesn't pass a
     // dependency's link args on to our binary, so without these dyld can't find the Swift runtime
     // and kills the app at launch. ScreenCaptureKit is weak so macOS 12.0-12.2 still starts.

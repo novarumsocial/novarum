@@ -241,12 +241,10 @@ mod capture {
         pw_proxy_get_type(proxy: *mut c_void, version: *mut u32) -> *const c_char;
     }
 
-    /// Variadic in C; the pipewire crate only ever calls it with a null key, so nothing follows.
+    /// For `pw_properties_new` in pipewire_properties.c, which is variadic and so written in C.
     #[unsafe(no_mangle)]
-    unsafe extern "C" fn pw_properties_new(key: *const c_char) -> *mut c_void {
-        let function: unsafe extern "C" fn(*const c_char, ...) -> *mut c_void =
-            unsafe { std::mem::transmute(pipewire_symbol(c"pw_properties_new")) };
-        unsafe { function(key) }
+    unsafe extern "C" fn novarum_pipewire_symbol(name: *const c_char) -> *mut c_void {
+        pipewire_symbol(unsafe { CStr::from_ptr(name) })
     }
 
     fn run(
@@ -410,6 +408,38 @@ mod capture {
         let _ = ready.send(());
         mainloop.run();
         Ok(())
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        unsafe extern "C" {
+            fn pw_properties_new(key: *const c_char, ...) -> *mut c_void;
+        }
+
+        // PipeWire's modules call our exported forwarder with key/value lists; dropping them
+        // crashed the app inside ALSA's PipeWire plugin
+        #[test]
+        fn properties_keep_every_key_value_pair() {
+            if !load_pipewire() {
+                return;
+            }
+            let get: unsafe extern "C" fn(*mut c_void, *const c_char) -> *const c_char =
+                unsafe { std::mem::transmute(pipewire_symbol(c"pw_properties_get")) };
+            unsafe {
+                let properties = pw_properties_new(
+                    c"a".as_ptr(),
+                    c"1".as_ptr(),
+                    c"b".as_ptr(),
+                    c"2".as_ptr(),
+                    std::ptr::null::<c_char>(),
+                );
+                assert_eq!(CStr::from_ptr(get(properties, c"a".as_ptr())), c"1");
+                assert_eq!(CStr::from_ptr(get(properties, c"b".as_ptr())), c"2");
+                pw_properties_free(properties);
+            }
+        }
     }
 }
 
