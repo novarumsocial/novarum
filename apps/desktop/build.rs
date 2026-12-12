@@ -16,5 +16,8 @@ fn main() {
     if target_os == "macos" {
         println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
         println!("cargo:rustc-link-arg=-Wl,-weak_framework,ScreenCaptureKit");
+        // libwebrtc's ObjC categories (`NSString (StdString)`) only load with -ObjC; without them
+        // WebRTC's signaling thread aborts on an unrecognized selector once a call starts
+        println!("cargo:rustc-link-arg=-ObjC");
     }
 }
