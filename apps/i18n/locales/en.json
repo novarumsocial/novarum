@@ -1,0 +1,19 @@
+{
+  "language": "English",
+  "settings": {
+    "languageTime": {
+      "title": "Language & time",
+      "description": "Set your language and how times are shown.",
+      "language": "Language",
+      "displayLanguage": "Display language",
+      "selectLanguage": "Select language",
+      "timeFormat": "Time format",
+      "auto": "Automatic",
+      "autoExample": "Follow your system settings",
+      "12hr": "12-hour",
+      "12hrExample": "Example: 3:30 PM",
+      "24hr": "24-hour",
+      "24hrExample": "Example: 15:30"
+    }
+  }
+}

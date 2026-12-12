@@ -15,7 +15,7 @@
     },
     "apps/anchor": {
       "name": "anchor",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@elysia/openapi": "^1.4.15",
         "@elysia/server-timing": "^1.4.1",
@@ -56,7 +56,7 @@
     },
     "apps/electron": {
       "name": "desktop",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "electron-updater": "^6.8.9",
       },
@@ -71,11 +71,12 @@
     },
     "apps/frontend": {
       "name": "frontend",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@capacitor/core": "^8.5.0",
         "@capgo/capacitor-updater": "^8.51.3",
         "@elysia/eden": "^1.4.10",
+        "@novarum/i18n": "workspace:*",
         "@sapphi-red/web-noise-suppressor": "^0.3.5",
         "@tiptap/core": "^3.32.0",
         "@tiptap/extension-collaboration": "^3.32.0",
@@ -128,9 +129,15 @@
         "zod": "^4.4.3",
       },
     },
+    "apps/i18n": {
+      "name": "@novarum/i18n",
+      "dependencies": {
+        "zod": "^4.4.3",
+      },
+    },
     "apps/landing": {
       "name": "landing",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@astrojs/starlight": "^0.41.3",
         "@astrojs/starlight-tailwind": "^5.0.0",
@@ -148,7 +155,7 @@
     },
     "apps/mobile": {
       "name": "mobile",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@capacitor/android": "^8.5.0",
         "@capacitor/core": "^8.5.0",
@@ -161,7 +168,7 @@
     },
     "apps/native": {
       "name": "native",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@elysia/eden": "^1.4.10",
         "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
@@ -173,6 +180,7 @@
         "@livekit/react-native": "^3.0.0",
         "@livekit/react-native-expo-plugin": "^1.0.3",
         "@livekit/react-native-webrtc": "^144.2.0",
+        "@novarum/i18n": "workspace:*",
         "@react-native-community/netinfo": "12.0.1",
         "@rn-primitives/portal": "^1.5.3",
         "@rn-primitives/slot": "^1.5.2",
@@ -1000,6 +1008,8 @@
     "@nodelib/fs.stat": ["@nodelib/fs.stat@2.0.5", "", {}, "sha512-RkhPPp2zrqDAQA/2jNhnztcPAlv64XdhIp7a7454A5ovI7Bukxgt7MX7udwAu3zg1DcpPU0rz3VV1SeaqvY4+A=="],
 
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
+
+    "@novarum/i18n": ["@novarum/i18n@workspace:apps/i18n"],
 
     "@novarum/sdk": ["@novarum/sdk@workspace:apps/sdk"],
 

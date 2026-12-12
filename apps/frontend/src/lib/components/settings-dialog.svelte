@@ -57,6 +57,7 @@
   import { Slider } from '#lib/components/ui/slider/index.js';
   import QRCode from 'qrcode';
   import { cn } from '#lib/utils.ts';
+  import { languageOptions, t } from '#lib/i18n.svelte.ts';
   import SettingsGroup from './settings-group.svelte';
   import SettingsSso from './settings-sso.svelte';
   import SettingsRow from './settings-row.svelte';
@@ -627,11 +628,13 @@
     }
   }
 
-  const timeFormats = [
-    { value: 'auto', label: 'Automatic', example: 'Follow your system settings' },
-    { value: '12hr', label: '12-hour', example: 'Example: 3:30 PM' },
-    { value: '24hr', label: '24-hour', example: 'Example: 15:30' },
-  ];
+  const timeFormats = $derived(
+    (['auto', '12hr', '24hr'] as const).map((value) => ({
+      value,
+      label: t(`settings.languageTime.${value}`),
+      example: t(`settings.languageTime.${value}Example`),
+    }))
+  );
 
   const pages = $derived([
     { id: 'account', group: 'You', title: 'Account', icon: User },
@@ -640,7 +643,7 @@
     { id: 'appearance', group: 'App', title: 'Appearance', icon: Palette },
     { id: 'notifications', group: 'App', title: 'Notifications', icon: Bell },
     { id: 'voice', group: 'App', title: 'Voice & audio', icon: Volume2 },
-    { id: 'langt', group: 'App', title: 'Language & time', icon: Languages },
+    { id: 'langt', group: 'App', title: t('settings.languageTime.title'), icon: Languages },
     ...(launchPrefs
       ? [{ id: 'desktop', group: 'This computer', title: 'Desktop app', icon: Monitor }]
       : []),
@@ -658,14 +661,6 @@
       pages: pages.filter((p) => p.group === label),
     }))
   );
-
-  const languageOptions = [
-    { value: 'en', label: 'English' },
-    { value: 'es', label: 'Español' },
-    { value: 'fr', label: 'Français' },
-    { value: 'de', label: 'Deutsch' },
-    { value: 'la', label: 'Latin' },
-  ];
 
   function requestLogout() {
     if (!confirmLogout) {
@@ -1515,11 +1510,10 @@
           </Tabs.Content>
 
           <Tabs.Content value="langt" class="space-y-6 outline-none">
-            {@render head('Language & time', 'Set your language and how times are shown.')}
+            {@render head(t('settings.languageTime.title'), t('settings.languageTime.description'))}
 
-            <SettingsGroup title="Language">
-              <!-- localization should be properly implemented at some point -->
-              <SettingsRow title="Display language" stacked id="language">
+            <SettingsGroup title={t('settings.languageTime.language')}>
+              <SettingsRow title={t('settings.languageTime.displayLanguage')} stacked id="language">
                 <Select.Root
                   type="single"
                   value={settings.value.language}
@@ -1527,7 +1521,7 @@
                 >
                   <Select.Trigger id="language" class="w-full">
                     {languageOptions.find((l) => l.value === settings.value.language)?.label ??
-                      'Select language'}
+                      t('settings.languageTime.selectLanguage')}
                   </Select.Trigger>
                   <Select.Content>
                     {#each languageOptions as lang}
@@ -1538,7 +1532,7 @@
               </SettingsRow>
             </SettingsGroup>
 
-            <SettingsGroup title="Time format">
+            <SettingsGroup title={t('settings.languageTime.timeFormat')}>
               <RadioGroup.Root
                 value={settings.value.timeFormat}
                 onValueChange={(value) => (settings.value.timeFormat = value as TimeFormat)}

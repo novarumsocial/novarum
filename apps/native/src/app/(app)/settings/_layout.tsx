@@ -3,10 +3,12 @@
 import { Stack } from 'expo-router';
 import { ScreenHeader } from '@/components/screen-header';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { useThemeColors } from '@/lib/theme';
 
 export default function SettingsLayout() {
   const colors = useThemeColors();
+  const t = useT();
   return (
     <Stack
       screenOptions={{
@@ -27,7 +29,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="appearance" options={{ title: 'Appearance' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="voice" options={{ title: 'Voice & audio' }} />
-      <Stack.Screen name="language" options={{ title: 'Language & time' }} />
+      <Stack.Screen name="language" options={{ title: t('settings.languageTime.title') }} />
       <Stack.Screen name="updates" options={{ title: 'Updates' }} />
     </Stack>
   );
