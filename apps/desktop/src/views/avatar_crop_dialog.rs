@@ -10,7 +10,7 @@ use image::{DynamicImage, ImageDecoder, ImageReader, imageops::FilterType};
 
 use crate::prelude::*;
 use crate::{
-    state::{chat::UploadFile, settings::SettingsStore},
+    state::chat::UploadFile,
     ui::drag::{DragPhase, drag_surface},
 };
 
@@ -258,9 +258,6 @@ impl Render for CropView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = theme::tokens(cx);
         let frame = self.frame();
-        // round icons crop avatars as circles; banners always stay rectangles
-        let round = SettingsStore::get(cx).circle_icons
-            && self.options.output_width == self.options.output_height;
         let this = cx.entity().downgrade();
 
         let mut area = div()
@@ -290,27 +287,12 @@ impl Render for CropView {
                         .w(px(width))
                         .h(px(height)),
                 )
-                .when(round, |area| {
-                    // a thick ring around the circle dims everything outside it
-                    let ring = frame.0;
-                    area.child(
-                        div()
-                            .absolute()
-                            .left(px(-ring))
-                            .top(px(-ring))
-                            .size(px(frame.0 + ring * 2.0))
-                            .rounded_full()
-                            .border(px(ring))
-                            .border_color(black().opacity(0.5)),
-                    )
-                })
                 .child(
                     div()
                         .absolute()
                         .inset_0()
                         .border_1()
-                        .border_color(white().opacity(0.5))
-                        .when(round, |outline| outline.rounded_full()),
+                        .border_color(white().opacity(0.5)),
                 )
                 .child(drag_surface(
                     self.dragging.clone(),
