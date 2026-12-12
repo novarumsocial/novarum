@@ -7,7 +7,7 @@
 use std::{
     collections::{HashMap, VecDeque},
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, MutexGuard,
         atomic::{AtomicBool, AtomicU32, Ordering},
         mpsc,
     },
@@ -77,6 +77,7 @@ pub struct AudioEngine {
     /// cpal's streams can't leave the thread that made them on every platform, so a thread of
     /// their own opens and holds them; `None` closes them
     devices: mpsc::Sender<Option<(String, String)>>,
+    opened: Option<(String, String)>,
     wake: mpsc::Sender<()>,
     stop: Arc<AtomicBool>,
     remote_tasks: HashMap<String, tokio::task::JoinHandle<()>>,
@@ -106,6 +107,7 @@ impl AudioEngine {
                 .spawn(move || {
                     let mut _streams = None;
                     for request in device_requests {
+                        let _lock = device_lock();
                         _streams = None;
                         let Some((input, output)) = request else {
                             continue;
@@ -117,6 +119,8 @@ impl AudioEngine {
                             }
                         }
                     }
+                    let _lock = device_lock();
+                    drop(_streams);
                 })
                 .expect("audio device thread");
         }
@@ -132,6 +136,7 @@ impl AudioEngine {
             shared,
             source,
             devices,
+            opened: None,
             wake,
             stop,
             remote_tasks: HashMap::new(),
@@ -146,9 +151,11 @@ impl AudioEngine {
 
     /// Reopens the mic and speakers, e.g. when the chosen devices change.
     pub fn set_devices(&mut self, input: &str, output: &str) {
-        let _ = self
-            .devices
-            .send(Some((input.to_string(), output.to_string())));
+        let wanted = Some((input.to_string(), output.to_string()));
+        if self.opened != wanted {
+            self.opened = wanted.clone();
+            let _ = self.devices.send(wanted);
+        }
     }
 
     pub fn set_processing(&self, processing: Processing) {
@@ -370,6 +377,13 @@ impl Denoiser {
             }
         }
     }
+}
+
+/// Held while opening, listing or closing audio devices. PipeWire's ALSA plugin creates and
+/// destroys a PipeWire context per device, and doing that on two threads at once segfaults.
+pub fn device_lock() -> MutexGuard<'static, ()> {
+    static LOCK: Mutex<()> = Mutex::new(());
+    LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 fn find_device(name: &str, input: bool) -> Option<cpal::Device> {

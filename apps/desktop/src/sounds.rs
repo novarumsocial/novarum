@@ -14,7 +14,11 @@ static PLAYER: LazyLock<Mutex<mpsc::Sender<Sound>>> = LazyLock::new(|| {
     let _ = std::thread::Builder::new()
         .name("sounds".into())
         .spawn(move || {
-            let Ok(mut stream) = rodio::OutputStreamBuilder::open_default_stream() else {
+            let opened = {
+                let _lock = crate::state::audio_engine::device_lock();
+                rodio::OutputStreamBuilder::open_default_stream()
+            };
+            let Ok(mut stream) = opened else {
                 return;
             };
             stream.log_on_drop(false);

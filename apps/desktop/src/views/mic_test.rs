@@ -17,7 +17,7 @@ use cpal::{
 
 use crate::prelude::*;
 use crate::{
-    state::settings::SettingsStore,
+    state::{audio_engine::device_lock, settings::SettingsStore},
     views::mic_level_meter::{level_from_samples, mic_level_meter},
 };
 
@@ -30,6 +30,7 @@ pub struct AudioDevices {
 
 /// Lists the devices, without the `default` alias the selects already offer.
 pub fn audio_devices() -> AudioDevices {
+    let _lock = device_lock();
     let host = cpal::default_host();
     let names = |devices: Option<Vec<cpal::Device>>| -> Vec<String> {
         let mut names: Vec<String> = devices
@@ -169,12 +170,19 @@ where
 }
 
 struct Loopback {
-    _input: cpal::Stream,
-    _output: cpal::Stream,
+    streams: Option<(cpal::Stream, cpal::Stream)>,
+}
+
+impl Drop for Loopback {
+    fn drop(&mut self) {
+        let _lock = device_lock();
+        self.streams.take();
+    }
 }
 
 impl Loopback {
     fn start(input: &str, output: &str, level: Arc<AtomicU32>) -> Result<Self, String> {
+        let _lock = device_lock();
         let microphone = find_device(input, true).ok_or("No microphone was found.")?;
         let speakers = find_device(output, false).ok_or("No output device was found.")?;
         let input_config = microphone
@@ -220,8 +228,7 @@ impl Loopback {
         input.play().map_err(|error| error.to_string())?;
         output.play().map_err(|error| error.to_string())?;
         Ok(Self {
-            _input: input,
-            _output: output,
+            streams: Some((input, output)),
         })
     }
 }
