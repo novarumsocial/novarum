@@ -36,6 +36,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VideoPlayer } from '@/components/video-player';
 import { formatDate, formatTime } from '@/lib/format-date';
+import { t as translate, useT } from '@/lib/i18n';
 import { toast } from '@/lib/toast';
 import type { Attachment, Author } from '@/lib/types/chat';
 import { cn, formatBytes } from '@/lib/utils';
@@ -106,11 +107,11 @@ async function download(attachment: Attachment) {
 // a file the app can't show itself: download it and hand it to the phone's "open with" sheet, instead of
 // sending the person off to a browser download
 export async function openFileWith(attachment: Attachment) {
-  toast(`Downloading ${attachment.filename}…`);
+  toast(translate('chat.attachments.downloading', { name: attachment.filename }));
   try {
     await Sharing.shareAsync(await download(attachment), { mimeType: attachment.contentType });
   } catch {
-    toast('Could not open the file', { tone: 'error' });
+    toast(translate('chat.attachments.couldNotOpen'), { tone: 'error' });
   }
 }
 
@@ -264,6 +265,7 @@ function Page({
   onZoomChange: (zoomed: boolean) => void;
   onTap: () => void;
 }) {
+  const t = useT();
   const type = attachment.contentType;
 
   return (
@@ -290,7 +292,7 @@ function Page({
           <Icon as={FileText} size={48} className="text-muted-foreground" />
           <Text className="text-center text-sm">{attachment.filename}</Text>
           <Button onPress={() => void WebBrowser.openBrowserAsync(attachment.url)}>
-            <Text>Open</Text>
+            <Text>{t('chat.attachments.open')}</Text>
           </Button>
         </View>
       )}
@@ -315,6 +317,7 @@ export function AttachmentViewer({
   timestamp?: Date;
   onClose: () => void;
 }) {
+  const t = useT();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const start = Math.min(initialIndex, attachments.length - 1);
@@ -360,20 +363,23 @@ export function AttachmentViewer({
       } else {
         const permission = await MediaLibrary.requestPermissionsAsync(true);
         if (!permission.granted) {
-          toast('Allow photo access to save.', {
+          toast(t('chat.attachments.allowPhotoAccess'), {
             tone: 'error',
-            action: { label: 'Settings', onPress: () => void Linking.openSettings() },
+            action: { label: t('chat.openSettings'), onPress: () => void Linking.openSettings() },
           });
           return;
         }
         await MediaLibrary.Asset.create(uri);
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        toast('Saved to your photos');
+        toast(t('chat.attachments.saved'));
       }
     } catch {
-      toast(kind === 'save' ? 'Could not save the file' : 'Could not share the file', {
-        tone: 'error',
-      });
+      toast(
+        t(kind === 'save' ? 'chat.attachments.couldNotSave' : 'chat.attachments.couldNotShare'),
+        {
+          tone: 'error',
+        }
+      );
     } finally {
       setBusy(null);
     }
@@ -402,7 +408,7 @@ export function AttachmentViewer({
                   </Text>
                   {timestamp && (
                     <Text className="shrink-0 text-xs text-white/70">
-                      {formatDate(timestamp)} at {formatTime(timestamp)}
+                      {t('date.at', { date: formatDate(timestamp), time: formatTime(timestamp) })}
                     </Text>
                   )}
                 </View>
@@ -420,7 +426,7 @@ export function AttachmentViewer({
                     <Button
                       variant="ghost"
                       size="icon"
-                      accessibilityLabel="Save to photos"
+                      accessibilityLabel={t('chat.attachments.saveToPhotos')}
                       onPress={() => void run('save')}
                     >
                       <Icon as={Download} size={20} className="text-white" />
@@ -429,14 +435,19 @@ export function AttachmentViewer({
                   <Button
                     variant="ghost"
                     size="icon"
-                    accessibilityLabel="Share"
+                    accessibilityLabel={t('chat.attachments.share')}
                     onPress={() => void run('share')}
                   >
                     <Icon as={Share2} size={20} className="text-white" />
                   </Button>
                 </>
               )}
-              <Button variant="ghost" size="icon" accessibilityLabel="Close" onPress={onClose}>
+              <Button
+                variant="ghost"
+                size="icon"
+                accessibilityLabel={t('common.close')}
+                onPress={onClose}
+              >
                 <Icon as={X} size={22} className="text-white" />
               </Button>
             </View>
@@ -488,7 +499,7 @@ export function AttachmentViewer({
                 <Pressable
                   key={item.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`View ${item.filename}`}
+                  accessibilityLabel={t('chat.attachments.viewFile', { name: item.filename })}
                   onPress={() => {
                     setIndex(i);
                     list.current?.scrollToIndex({ index: i, animated: true });

@@ -40,6 +40,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
 import { chat, guildPath, lastGuildChannel, useChat } from '@/lib/chat-state';
+import { useT } from '@/lib/i18n';
 import { moderation } from '@/lib/moderation';
 import { goto } from '@/lib/navigation';
 import { useNotificationSettings } from '@/lib/notification-settings';
@@ -79,6 +80,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
   members?: Author[];
   voiceStates?: Record<string, { userId: string; name: string | null }[]>;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const circleIcons = useSettings((s) => s.circleIcons);
   const developerMode = useSettings((s) => s.developerMode);
@@ -147,10 +149,10 @@ export const ChannelSidebar = memo(function ChannelSidebar({
     setMenu(null);
   }
 
-  const copy = (text: string, what: string) => {
+  const copy = (text: string, message: string) => {
     void Clipboard.setStringAsync(text);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    toast(`${what} copied`);
+    toast(message);
     setMenu(null);
   };
 
@@ -159,14 +161,14 @@ export const ChannelSidebar = memo(function ChannelSidebar({
     setMenu(null);
     const lock = !target.ownerOnly;
     Alert.alert(
-      lock ? `Lock #${target.label || target.name}?` : `Unlock #${target.label || target.name}?`,
-      lock
-        ? 'Only the owner will be able to send messages.'
-        : 'Everyone will be able to send messages again.',
+      t(lock ? 'channel.sheet.lockTitle' : 'channel.sheet.unlockTitle', {
+        name: target.label || target.name,
+      }),
+      t(lock ? 'channel.sheet.lockMessage' : 'channel.sheet.unlockMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: lock ? 'Lock' : 'Unlock',
+          text: t(lock ? 'channel.sheet.lock' : 'channel.sheet.unlock'),
           style: lock ? 'destructive' : 'default',
           onPress: () => void chat().setOwnerOnly(server.id, target.id, lock),
         },
@@ -189,7 +191,10 @@ export const ChannelSidebar = memo(function ChannelSidebar({
       <View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${ch.type === 'VOICE' ? 'Voice channel' : 'Channel'} ${ch.label || ch.name}${showMention ? `, ${ch.mention} mentions` : showUnread ? ', unread' : ''}`}
+          accessibilityLabel={t(
+            `channel.sidebar.a11y.${ch.type === 'VOICE' ? 'voice' : 'channel'}${showMention ? 'Mentions' : showUnread ? 'Unread' : ''}`,
+            { name: ch.label || ch.name, count: ch.mention }
+          )}
           onPress={() => onSelectChannel(ch.id)}
           onLongPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -231,7 +236,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
               as={Lock}
               size={14}
               className="text-muted-foreground"
-              accessibilityLabel="Locked"
+              accessibilityLabel={t('channel.sidebar.locked')}
             />
           )}
           {showMention ? (
@@ -277,14 +282,19 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                 {name}
               </Text>
               {voiceState?.selfMuted && (
-                <Icon as={MicOff} size={14} className="text-rose-400" accessibilityLabel="Muted" />
+                <Icon
+                  as={MicOff}
+                  size={14}
+                  className="text-rose-400"
+                  accessibilityLabel={t('channel.sidebar.muted')}
+                />
               )}
               {voiceState?.selfDeafened && (
                 <Icon
                   as={HeadphoneOff}
                   size={14}
                   className="text-rose-400"
-                  accessibilityLabel="Deafened"
+                  accessibilityLabel={t('channel.sidebar.deafened')}
                 />
               )}
               {voiceState?.camera && (
@@ -292,15 +302,17 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                   as={Video}
                   size={14}
                   className="text-muted-foreground"
-                  accessibilityLabel="Camera on"
+                  accessibilityLabel={t('channel.sidebar.cameraOn')}
                 />
               )}
               {voiceState?.screenShare && (
                 <View
                   className={cn('bg-rose-600 px-1 py-px', circleIcons && 'rounded-full')}
-                  accessibilityLabel="Sharing their screen"
+                  accessibilityLabel={t('channel.sidebar.sharingScreen')}
                 >
-                  <Text className="text-[10px] font-bold text-white">LIVE</Text>
+                  <Text className="text-[10px] font-bold text-white">
+                    {t('channel.sidebar.live')}
+                  </Text>
                 </View>
               )}
             </View>
@@ -325,7 +337,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${server.name}, server options`}
+          accessibilityLabel={t('guild.sidebar.serverOptions', { name: server.name })}
           onPress={() => open('guild')}
           className="min-h-14 min-w-0 flex-1 flex-row items-center gap-1 pl-4 active:opacity-70"
         >
@@ -340,7 +352,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
         {server.canManageChannels && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Invite people"
+            accessibilityLabel={t('guild.sheet.invitePeople')}
             onPress={() => open('invite')}
             className="size-12 items-center justify-center active:bg-accent"
           >
@@ -387,7 +399,9 @@ export const ChannelSidebar = memo(function ChannelSidebar({
               {server.canManageChannels && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Add channel to ${item.category.label}`}
+                  accessibilityLabel={t('channel.sidebar.addChannelTo', {
+                    name: item.category.label,
+                  })}
                   onPress={() => open('create', { category: item.category })}
                   className="size-12 items-center justify-center active:bg-accent"
                 >
@@ -402,10 +416,14 @@ export const ChannelSidebar = memo(function ChannelSidebar({
       <Sheet open={menu === 'guild'} onClose={closeIf('guild')} title={server.name}>
         {server.canManageChannels && (
           <>
-            <SheetItem icon={UserRoundPlus} label="Invite people" onPress={() => open('invite')} />
+            <SheetItem
+              icon={UserRoundPlus}
+              label={t('guild.sheet.invitePeople')}
+              onPress={() => open('invite')}
+            />
             <SheetItem
               icon={Plus}
-              label="Create channel"
+              label={t('channel.sheet.create')}
               disabled={categories.length === 0}
               onPress={() => {
                 setCategory(null);
@@ -414,7 +432,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
             />
             <SheetItem
               icon={Settings}
-              label="Server settings"
+              label={t('guild.sidebar.serverSettings')}
               onPress={() => {
                 setMenu(null);
                 goto(`/guilds/server-settings?id=${encodeURIComponent(server.id)}`);
@@ -422,18 +440,22 @@ export const ChannelSidebar = memo(function ChannelSidebar({
             />
           </>
         )}
-        <SheetItem icon={Bell} label="Notification settings" onPress={() => open('guildNotify')} />
+        <SheetItem
+          icon={Bell}
+          label={t('guild.sheet.notificationSettings')}
+          onPress={() => open('guildNotify')}
+        />
         {developerMode && (
           <SheetItem
             icon={IdCardLanyard}
-            label="Copy server ID"
-            onPress={() => copy(server.id, 'Server ID')}
+            label={t('guild.sheet.copyServerId')}
+            onPress={() => copy(server.id, t('guild.sheet.serverIdCopied'))}
           />
         )}
         {!server.owner && (
           <SheetItem
             icon={LogOut}
-            label="Leave server"
+            label={t('guild.sidebar.leaveServer')}
             destructive
             onPress={() => {
               setMenu(null);
@@ -460,35 +482,41 @@ export const ChannelSidebar = memo(function ChannelSidebar({
       >
         <SheetItem
           icon={Link}
-          label="Copy link"
+          label={t('channel.sheet.copyLink')}
           onPress={() =>
-            channel && copy(`https://app.novarum.me${guildPath(server.id, channel.id)}`, 'Link')
+            channel &&
+            copy(
+              `https://app.novarum.me${guildPath(server.id, channel.id)}`,
+              t('channel.sheet.linkCopied')
+            )
           }
         />
         <SheetItem
           icon={Bell}
-          label="Notification settings"
+          label={t('guild.sheet.notificationSettings')}
           onPress={() => open('channelNotify')}
         />
         {server.canManageChannels && (
           <>
-            <SheetItem icon={Pencil} label="Edit channel" onPress={() => open('edit')} />
+            <SheetItem icon={Pencil} label={t('channel.sheet.edit')} onPress={() => open('edit')} />
             <SheetItem
               icon={ArrowUp}
-              label="Move up"
+              label={t('channel.sheet.moveUp')}
               disabled={position <= 0}
               onPress={() => move(-1)}
             />
             <SheetItem
               icon={ArrowDown}
-              label="Move down"
+              label={t('channel.sheet.moveDown')}
               disabled={position < 0 || position >= siblings.length - 1}
               onPress={() => move(1)}
             />
             {channel?.type === 'TEXT' && (
               <SheetItem
                 icon={channel.ownerOnly ? Megaphone : Lock}
-                label={channel.ownerOnly ? 'Let everyone send' : 'Only owner can send'}
+                label={t(
+                  channel.ownerOnly ? 'channel.sheet.letEveryoneSend' : 'channel.sheet.ownerOnly'
+                )}
                 onPress={() => toggleOwnerOnly(channel)}
               />
             )}
@@ -497,8 +525,8 @@ export const ChannelSidebar = memo(function ChannelSidebar({
         {developerMode && (
           <SheetItem
             icon={IdCardLanyard}
-            label="Copy channel ID"
-            onPress={() => channel && copy(channel.id, 'Channel ID')}
+            label={t('channel.sheet.copyChannelId')}
+            onPress={() => channel && copy(channel.id, t('channel.sheet.channelIdCopied'))}
           />
         )}
       </Sheet>

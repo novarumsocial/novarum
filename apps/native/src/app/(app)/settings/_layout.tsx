@@ -22,15 +22,15 @@ export default function SettingsLayout() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Screen name="index" options={{ title: 'Settings' }} />
-      <Stack.Screen name="account" options={{ title: 'Account' }} />
-      <Stack.Screen name="security" options={{ title: 'Privacy & security' }} />
-      <Stack.Screen name="devices" options={{ title: 'Devices' }} />
-      <Stack.Screen name="appearance" options={{ title: 'Appearance' }} />
-      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-      <Stack.Screen name="voice" options={{ title: 'Voice & audio' }} />
+      <Stack.Screen name="index" options={{ title: t('settings.nav.title') }} />
+      <Stack.Screen name="account" options={{ title: t('settings.nav.account') }} />
+      <Stack.Screen name="security" options={{ title: t('settings.nav.security') }} />
+      <Stack.Screen name="devices" options={{ title: t('settings.nav.devices') }} />
+      <Stack.Screen name="appearance" options={{ title: t('settings.nav.appearance') }} />
+      <Stack.Screen name="notifications" options={{ title: t('settings.nav.notifications') }} />
+      <Stack.Screen name="voice" options={{ title: t('settings.nav.voice') }} />
       <Stack.Screen name="language" options={{ title: t('settings.languageTime.title') }} />
-      <Stack.Screen name="updates" options={{ title: 'Updates' }} />
+      <Stack.Screen name="updates" options={{ title: t('settings.nav.updates') }} />
     </Stack>
   );
 }

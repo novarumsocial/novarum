@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
 import type { AnchorAuthInfo } from '@/lib/api';
 import { startSignOn } from '@/lib/sso';
+import { useT } from '@/lib/i18n';
 
 export function SsoButtons({
   homeServer,
@@ -20,6 +21,7 @@ export function SsoButtons({
   providers: AnchorAuthInfo['providers'];
   redirect?: string;
 }) {
+  const t = useT();
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState('');
   const { colorScheme } = useColorScheme();
@@ -33,7 +35,7 @@ export function SsoButtons({
       await anchor().setHomeServer(homeServer);
       setError((await startSignOn(provider, { redirect })) ?? '');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not reach that server.');
+      setError(cause instanceof Error ? cause.message : t('auth.ssoButtons.unreachable'));
     }
     setPending(null);
   };
@@ -42,7 +44,7 @@ export function SsoButtons({
     <View className="gap-2">
       <View className="my-3 flex-row items-center gap-3">
         <View className="h-px flex-1 bg-border" />
-        <Text className="text-xs text-muted-foreground">or</Text>
+        <Text className="text-xs text-muted-foreground">{t('auth.ssoButtons.or')}</Text>
         <View className="h-px flex-1 bg-border" />
       </View>
       {providers.map((provider) => (
@@ -66,7 +68,7 @@ export function SsoButtons({
           ) : (
             <Icon as={KeyRound} size={16} />
           )}
-          <Text>Continue with {provider.name}</Text>
+          <Text>{t('auth.ssoButtons.continueWith', { provider: provider.name })}</Text>
         </Button>
       ))}
       {error ? <Text className="text-sm text-destructive">{error}</Text> : null}

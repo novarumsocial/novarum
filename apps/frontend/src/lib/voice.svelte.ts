@@ -1,3 +1,4 @@
+import { t } from '#lib/i18n.svelte.ts';
 import {
   ConnectionState,
   createLocalAudioTrack,
@@ -253,7 +254,7 @@ export class Voice {
         connectPromise,
         new Promise<never>((_, reject) => {
           setTimeout(
-            () => reject(new Error('Voice connection timed out')),
+            () => reject(new Error(t('voice.errors.timedOut'))),
             livekitConnectionTimeoutMs
           );
         }),

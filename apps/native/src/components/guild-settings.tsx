@@ -20,6 +20,7 @@ import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
 import { chat, useChat } from '@/lib/chat-state';
 import { addBotToGuild, parseBotHandle, removeBotFromGuild } from '@/lib/bots';
+import { useT } from '@/lib/i18n';
 import { listBans, unban, type GuildBan } from '@/lib/moderation';
 import { useSettings } from '@/lib/settings';
 import { toast } from '@/lib/toast';
@@ -30,6 +31,7 @@ const uploadSchema = z.object({ avatarUrl: z.string() });
 type Picture = { uri: string; width: number; height: number };
 
 export function GuildSettings({ server }: { server: Server }) {
+  const t = useT();
   const circleIcons = useSettings((s) => s.circleIcons);
   const members = useChat((s) => s.members);
   const bots = members.filter((member) => member.isBot);
@@ -40,14 +42,17 @@ export function GuildSettings({ server }: { server: Server }) {
 
   async function addBot() {
     const ref = parseBotHandle(botHandle);
-    if (!ref) return setBotMessage({ ok: false, text: 'Use a full handle, like @name:server.' });
+    if (!ref) return setBotMessage({ ok: false, text: t('friends.invalidHandle') });
     setBotBusy(true);
     const error = await addBotToGuild(server.id, ref, botRole);
     setBotBusy(false);
     setBotMessage(
       error
         ? { ok: false, text: error }
-        : { ok: true, text: `Added @${ref.username}:${ref.homeserver}.` }
+        : {
+            ok: true,
+            text: t('group.settings.botAdded', { handle: `@${ref.username}:${ref.homeserver}` }),
+          }
     );
     if (!error) setBotHandle('');
   }
@@ -118,9 +123,9 @@ export function GuildSettings({ server }: { server: Server }) {
       if (!response.ok || !result.success) throw new Error('upload failed');
 
       chat().updateGuildAvatar(server.id, result.data.avatarUrl);
-      toast('Server picture updated');
+      toast(t('guild.settings.pictureUpdated'));
     } catch {
-      toast('Could not upload the server picture.', { tone: 'error' });
+      toast(t('guild.settings.uploadFailedNative'), { tone: 'error' });
     } finally {
       setUploading(false);
     }
@@ -132,7 +137,7 @@ export function GuildSettings({ server }: { server: Server }) {
         <View className="flex-row items-center gap-4 px-1">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Change server picture"
+            accessibilityLabel={t('guild.settings.changePictureNative')}
             disabled={uploading}
             onPress={selectPicture}
             className={cn(
@@ -146,30 +151,28 @@ export function GuildSettings({ server }: { server: Server }) {
             </View>
           </Pressable>
           <View className="flex-1 gap-1">
-            <Text className="text-base font-medium">Server picture</Text>
-            <Text className="text-sm text-muted-foreground">
-              Tap to change it. GIF, JPEG, PNG or WebP.
-            </Text>
+            <Text className="text-base font-medium">{t('guild.settings.pictureNative')}</Text>
+            <Text className="text-sm text-muted-foreground">{t('guild.settings.pictureHint')}</Text>
           </View>
         </View>
 
-        <SettingsGroup title="About">
-          <SettingsRow title="Name" stacked>
+        <SettingsGroup title={t('profile.about')}>
+          <SettingsRow title={t('guild.settings.nameShort')} stacked>
             <Text selectable className="text-base">
               {server.name}
             </Text>
           </SettingsRow>
-          <SettingsRow title="Description" stacked>
+          <SettingsRow title={t('guild.settings.descriptionLabel')} stacked>
             <Text
               selectable
               className={cn('text-base', !server.description && 'text-muted-foreground')}
             >
-              {server.description || 'No description'}
+              {server.description || t('guild.settings.noDescription')}
             </Text>
           </SettingsRow>
         </SettingsGroup>
 
-        <SettingsGroup title="Bots">
+        <SettingsGroup title={t('guild.settings.tabs.bots')}>
           <View className="gap-2 p-4">
             <Input
               value={botHandle}
@@ -177,10 +180,10 @@ export function GuildSettings({ server }: { server: Server }) {
                 setBotHandle(text);
                 setBotMessage(null);
               }}
-              placeholder="@weatherbot:novarum.me"
+              placeholder={t('guild.settings.botPlaceholder')}
               autoCapitalize="none"
               autoCorrect={false}
-              accessibilityLabel="Bot handle"
+              accessibilityLabel={t('guild.settings.botHandle')}
             />
             <View className="flex-row gap-2">
               {(['MEMBER', 'ADMIN'] as const).map((role) => (
@@ -191,11 +194,13 @@ export function GuildSettings({ server }: { server: Server }) {
                   accessibilityState={{ selected: botRole === role }}
                   onPress={() => setBotRole(role)}
                 >
-                  <Text>{role === 'ADMIN' ? 'Admin' : 'Member'}</Text>
+                  <Text>
+                    {role === 'ADMIN' ? t('guild.settings.admin') : t('guild.settings.member')}
+                  </Text>
                 </Button>
               ))}
               <Button disabled={botBusy || !botHandle.trim()} onPress={addBot}>
-                <Text>Add</Text>
+                <Text>{t('group.settings.add')}</Text>
               </Button>
             </View>
             <Text
@@ -208,8 +213,7 @@ export function GuildSettings({ server }: { server: Server }) {
                   : 'text-muted-foreground'
               )}
             >
-              {botMessage?.text ??
-                'Bots can read and send messages in every channel. Only the server owner can add admin bots.'}
+              {botMessage?.text ?? t('guild.settings.botsInfoNative')}
             </Text>
             {bots.map((member) => (
               <View key={member.userId} className="min-h-11 flex-row items-center gap-3">
@@ -233,21 +237,25 @@ export function GuildSettings({ server }: { server: Server }) {
                 <Button
                   variant="ghost"
                   disabled={botBusy}
-                  accessibilityLabel={`Remove ${member.displayName || member.username}`}
+                  accessibilityLabel={t('group.settings.removeBot', {
+                    name: member.displayName || member.username,
+                  })}
                   onPress={() => void removeBot(member.userId)}
                 >
-                  <Text className="text-destructive">Remove</Text>
+                  <Text className="text-destructive">{t('common.remove')}</Text>
                 </Button>
               </View>
             ))}
           </View>
         </SettingsGroup>
 
-        <SettingsGroup title="Bans">
+        <SettingsGroup title={t('guild.settings.tabs.bans')}>
           <View className="gap-2 p-4">
             {bansError ? <Text className="text-sm text-destructive">{bansError}</Text> : null}
             {bans.length === 0 && !bansBusy && !bansError && (
-              <Text className="text-sm text-muted-foreground">Nobody is banned.</Text>
+              <Text className="text-sm text-muted-foreground">
+                {t('guild.settings.nobodyBanned')}
+              </Text>
             )}
             {bans.map((ban) => (
               <View key={ban.user.userId} className="min-h-11 flex-row items-center gap-3">
@@ -262,16 +270,19 @@ export function GuildSettings({ server }: { server: Server }) {
                     {ban.user.displayName || ban.user.username}
                   </Text>
                   <Text className="text-xs text-muted-foreground" numberOfLines={2}>
-                    @{ban.user.username}:{ban.user.homeserver} · {ban.reason || 'No reason given'}
+                    @{ban.user.username}:{ban.user.homeserver} ·{' '}
+                    {ban.reason || t('guild.settings.noReason')}
                   </Text>
                 </View>
                 <Button
                   variant="ghost"
                   disabled={bansBusy}
-                  accessibilityLabel={`Unban ${ban.user.displayName || ban.user.username}`}
+                  accessibilityLabel={t('guild.settings.unbanName', {
+                    name: ban.user.displayName || ban.user.username,
+                  })}
                   onPress={() => void liftBan(ban.user.userId)}
                 >
-                  <Text>Unban</Text>
+                  <Text>{t('guild.settings.unban')}</Text>
                 </Button>
               </View>
             ))}
@@ -285,9 +296,9 @@ export function GuildSettings({ server }: { server: Server }) {
           setCrop(null);
           void uploadPicture(uri, 'image/png');
         }}
-        title="Crop server picture"
-        description="Adjust the image to fit your server icon."
-        actionLabel="Use picture"
+        title={t('guild.settings.cropTitleNative')}
+        description={t('guild.settings.cropDescriptionNative')}
+        actionLabel={t('guild.settings.usePictureNative')}
       />
     </>
   );

@@ -20,6 +20,7 @@ import { friends } from './friends.svelte';
 import { dms, dmDisplay, dmPath } from './dms.svelte';
 import { openCanvases, type CanvasMessage } from './canvas.svelte';
 import { guildRemoved } from './moderation.svelte';
+import { t } from './i18n.svelte';
 
 const channelTypeSchema = z.enum(['TEXT', 'VOICE']);
 const userStatusSchema = z.enum(['ONLINE', 'OFFLINE']);
@@ -495,10 +496,10 @@ class RealtimeState {
                 isDm ? null : { channel: channel?.name, guild: guild?.name }
               ),
               body: settings.value.messagePreview
-                ? (event.data.content ?? 'Sent an attachment')
+                ? (event.data.content ?? t('dm.preview.sentAttachment'))
                 : isDm
-                  ? 'Sent you a message'
-                  : 'Mentioned you',
+                  ? t('notifications.sentMessage')
+                  : t('notifications.mentioned'),
               icon: event.data.author.avatarUrl ?? undefined,
               tag: event.data.channelId,
               onClick: () => {
@@ -579,8 +580,8 @@ class RealtimeState {
               title: caller.displayName || caller.username,
               body:
                 group?.type === 'GROUP_DM'
-                  ? `Is calling ${dmDisplay(group).name}`
-                  : 'Is calling you',
+                  ? t('notifications.callingGroup', { name: dmDisplay(group).name })
+                  : t('notifications.callingYou'),
               icon: caller.avatarUrl ?? undefined,
               tag: `call:${channelId}`,
               onClick: () => void goto(dmPath(channelId)),

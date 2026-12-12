@@ -31,25 +31,26 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { openCanvases, type CanvasEvent } from '@/lib/canvas';
 import { DEFAULT_AVATAR_COLOR } from '@/lib/default-colors';
+import { useT } from '@/lib/i18n';
 import { canvasEditorHtml } from '@/lib/canvas-editor.generated';
 import { realtime } from '@/lib/realtime';
 import { useSession } from '@/lib/session';
 
 const tools: (readonly [CanvasTool, string, LucideIcon] | null)[] = [
-  ['bold', 'Bold', Bold],
-  ['italic', 'Italic', Italic],
-  ['strike', 'Strikethrough', Strikethrough],
-  ['code', 'Inline code', Code],
+  ['bold', 'canvas.tool.bold', Bold],
+  ['italic', 'canvas.tool.italic', Italic],
+  ['strike', 'canvas.tool.strike', Strikethrough],
+  ['code', 'canvas.tool.code', Code],
   null,
-  ['heading1', 'Heading', Heading1],
-  ['heading2', 'Subheading', Heading2],
+  ['heading1', 'canvas.tool.heading1', Heading1],
+  ['heading2', 'canvas.tool.heading2', Heading2],
   null,
-  ['bulletList', 'Bulleted list', List],
-  ['orderedList', 'Numbered list', ListOrdered],
-  ['taskList', 'Checklist', ListTodo],
+  ['bulletList', 'canvas.tool.bulletList', List],
+  ['orderedList', 'canvas.tool.orderedList', ListOrdered],
+  ['taskList', 'canvas.tool.taskList', ListTodo],
   null,
-  ['blockquote', 'Quote', Quote],
-  ['codeBlock', 'Code block', SquareCode],
+  ['blockquote', 'canvas.tool.blockquote', Quote],
+  ['codeBlock', 'canvas.tool.codeBlock', SquareCode],
 ];
 const toolSchema = z.enum([
   'bold',
@@ -121,6 +122,7 @@ type EditorState = { synced: boolean; writable: boolean; active: CanvasTool[]; p
 const initialState: EditorState = { synced: false, writable: false, active: [], peers: [] };
 
 export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose: () => void }) {
+  const t = useT();
   const user = useSession((s) => s.user);
   const { colorScheme } = useColorScheme();
   const colors = useMemo(() => editorColors(colorScheme ?? 'dark'), [colorScheme]);
@@ -184,7 +186,7 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
         type: 'init',
         user: {
           id: self?.id ?? '',
-          name: self?.displayName || self?.username || 'Someone',
+          name: self?.displayName || self?.username || t('canvas.someone'),
           avatarUrl: self?.avatarUrl ?? null,
           avatarColor:
             self?.avatarColor === DEFAULT_AVATAR_COLOR ? null : (self?.avatarColor ?? null),
@@ -249,9 +251,9 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, minHeight: 0 }}>
       <View className="flex-row items-center gap-2 border-b border-border pl-3">
-        <Text className="text-sm font-semibold">Canvas</Text>
+        <Text className="text-sm font-semibold">{t('canvas.title')}</Text>
         {state.synced && !state.writable && (
-          <Text className="text-xs text-muted-foreground">View only</Text>
+          <Text className="text-xs text-muted-foreground">{t('canvas.viewOnly')}</Text>
         )}
         <View className="ml-auto flex-row items-center gap-1 py-2 pr-3">
           {state.peers.map((peer) => (
@@ -281,7 +283,7 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
                 key={tool[0]}
                 variant={state.active.includes(tool[0]) ? 'secondary' : 'ghost'}
                 size="icon"
-                accessibilityLabel={tool[1]}
+                accessibilityLabel={t(tool[1])}
                 accessibilityState={{ selected: state.active.includes(tool[0]) }}
                 onPress={() => {
                   void Haptics.selectionAsync();

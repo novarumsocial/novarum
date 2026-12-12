@@ -6,6 +6,7 @@ import type { PublicUser } from 'anchor/public-user';
 import { anchor } from './anchor';
 import { chat } from './chat-state';
 import { dms } from './dms';
+import { t } from './i18n';
 
 const apiErrorSchema = z.object({ error: z.string() });
 // eden puts the error body in `value`; validation errors only have a message
@@ -61,7 +62,7 @@ export const useInteractions = create<InteractionsState>((set, get) => ({
       name,
       options,
     });
-    if (error) return errorMessage(error, 'The command could not be used.');
+    if (error) return errorMessage(error, t('developers.bots.commandFailed'));
     // a deferred answer shows the bot thinking until its reply arrives. A fast bot's reply can
     // come over the socket before this answer does, and then there is nothing left to wait for.
     const replied = (chat().messagesByChannel[channelId] ?? []).some(
@@ -105,7 +106,7 @@ export const useInteractions = create<InteractionsState>((set, get) => ({
       customId,
     });
     set({ pressing: null });
-    return error ? errorMessage(error, 'Nothing happened. Try again.') : null;
+    return error ? errorMessage(error, t('developers.bots.interactionFailed')) : null;
   },
 }));
 
@@ -131,10 +132,10 @@ export async function addBotToGuild(
   const { error } = await anchor()
     .client.guilds({ id: guildId })
     .bots.post({ ...bot, role });
-  return error ? errorMessage(error, 'Could not add the bot.') : null;
+  return error ? errorMessage(error, t('developers.bots.addFailed')) : null;
 }
 
 export async function removeBotFromGuild(guildId: string, userId: string) {
   const { error } = await anchor().client.guilds({ id: guildId }).bots({ userId }).delete();
-  return error ? errorMessage(error, 'Could not remove the bot.') : null;
+  return error ? errorMessage(error, t('developers.bots.removeFailed')) : null;
 }

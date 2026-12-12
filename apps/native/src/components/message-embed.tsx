@@ -5,10 +5,12 @@ import type { Embed } from 'anchor/bot-schemas';
 import { Markdown } from './markdown';
 import { Text } from './ui/text';
 import { formatDate, formatTime } from '@/lib/format-date';
+import { useT } from '@/lib/i18n';
 
 const open = (url?: string) => url && void Linking.openURL(url);
 
 export function MessageEmbed({ embed }: { embed: Embed }) {
+  const t = useT();
   // the bot picks the colour of the bar; without one it is the quiet border colour
   const accent =
     embed.color === undefined ? undefined : `#${embed.color.toString(16).padStart(6, '0')}`;
@@ -88,7 +90,8 @@ export function MessageEmbed({ embed }: { embed: Embed }) {
           <Text className="shrink text-[11px] text-muted-foreground" numberOfLines={1}>
             {[
               embed.footer?.text,
-              timestamp && `${formatDate(timestamp)} at ${formatTime(timestamp)}`,
+              timestamp &&
+                t('date.at', { date: formatDate(timestamp), time: formatTime(timestamp) }),
             ]
               .filter(Boolean)
               .join('  •  ')}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '#lib/i18n.svelte.ts';
   import type { Snippet } from 'svelte';
   import type { Voice } from '#lib/voice.svelte.ts';
   import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
@@ -29,23 +30,24 @@
         <ContextMenu.CheckboxItem
           closeOnSelect={false}
           checked={voice.selfMuted}
-          onCheckedChange={(muted) => voice?.setMuted(muted)}>Mute</ContextMenu.CheckboxItem
+          onCheckedChange={(muted) => voice?.setMuted(muted)}
+          >{t('voice.participant.mute')}</ContextMenu.CheckboxItem
         >
       {:else}
         <ContextMenu.CheckboxItem
           closeOnSelect={false}
           checked={voice?.participantMuted(identity) ?? false}
           onCheckedChange={(muted) => voice?.setParticipantMuted(identity, muted)}
-          >Local mute</ContextMenu.CheckboxItem
+          >{t('voice.participant.localMute')}</ContextMenu.CheckboxItem
         >
         <ContextMenu.Item closeOnSelect={false} class="w-48 flex-col items-start gap-2">
           <p class="flex w-full justify-between">
-            <span>Volume</span>
+            <span>{t('voice.participant.volume')}</span>
             <span>{Math.round((voice?.participantVolume(identity) ?? 1) * 100)}%</span>
           </p>
           <Slider
             type="single"
-            aria-label={`Volume for ${name}`}
+            aria-label={t('voice.participant.volumeFor', { name })}
             min={0}
             max={300}
             step={1}
@@ -57,7 +59,7 @@
         {#if voice.watchedStreams.has(identity)}
           <ContextMenu.Separator />
           <ContextMenu.Item onSelect={() => voice?.stopWatchingStream(identity)}>
-            Stop watching stream
+            {t('voice.participant.stopWatching')}
           </ContextMenu.Item>
         {/if}
       {/if}

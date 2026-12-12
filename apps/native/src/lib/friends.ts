@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { PublicUser } from 'anchor/public-user';
 import { anchor } from './anchor';
 import { dms } from './dms';
+import { t } from './i18n';
 
 export type FriendEntry = {
   user: PublicUser;
@@ -101,7 +102,7 @@ export const useFriends = create<FriendsState>((set, get) => {
       try {
         const result = await anchor().client.friends.get();
         if (result.error) {
-          set({ error: errorMessage(result.error.value, 'Could not load your friends.') });
+          set({ error: errorMessage(result.error.value, t('friends.errors.load')) });
           return;
         }
 
@@ -112,7 +113,7 @@ export const useFriends = create<FriendsState>((set, get) => {
           outgoing: result.data?.outgoing ?? [],
         });
       } catch {
-        set({ error: 'Could not load your friends.' });
+        set({ error: t('friends.errors.load') });
       } finally {
         if (generation === loadGeneration) set({ loading: false });
       }
@@ -132,14 +133,14 @@ export const useFriends = create<FriendsState>((set, get) => {
       mutate(
         userId,
         () => anchor().client.friends.request.post({ username, homeserver }),
-        'Could not send the friend request.'
+        t('friends.requestFailed')
       ),
 
     async accept(userId) {
       const accepted = await mutate(
         userId,
         () => anchor().client.friends.requests({ userId }).accept.post(),
-        'Could not accept the friend request.'
+        t('friends.errors.accept')
       );
       // jump straight into a conversation with the new friend
       if (accepted) await dms().open(userId);
@@ -150,14 +151,14 @@ export const useFriends = create<FriendsState>((set, get) => {
       mutate(
         userId,
         () => anchor().client.friends.requests({ userId }).decline.post(),
-        'Could not decline the friend request.'
+        t('friends.errors.decline')
       ),
 
     remove: (userId) =>
       mutate(
         userId,
         () => anchor().client.friends({ userId }).delete(),
-        'Could not remove this friend.'
+        t('friends.errors.remove')
       ),
 
     reset() {

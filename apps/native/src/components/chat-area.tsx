@@ -62,6 +62,7 @@ import {
 } from '@/lib/chat-state';
 import { useDms } from '@/lib/dms';
 import { formatDate } from '@/lib/format-date';
+import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { useSettings } from '@/lib/settings';
 import { storage } from '@/lib/storage';
@@ -139,9 +140,10 @@ function PendingMessage({
   onRetry: (pending: Pending) => void;
   onDiscard: (pending: Pending) => void;
 }) {
+  const t = useT();
   const self = useSession((s) => s.user);
-  const name = self?.displayName || self?.username || 'You';
-  const attachments = `${pending.files.length} attachment${pending.files.length === 1 ? '' : 's'}`;
+  const name = self?.displayName || self?.username || t('chat.chatArea.you');
+  const attachments = t('chat.attachments.count', { count: pending.files.length });
 
   return (
     <View className="mt-4 flex-row gap-3 px-3 py-0.5">
@@ -167,16 +169,18 @@ function PendingMessage({
           <View className="flex-row items-center">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Message failed to send. Tap to retry"
+              accessibilityLabel={t('chat.chatArea.failedTapLabel')}
               onPress={() => onRetry(pending)}
               className="min-h-11 flex-1 flex-row items-center gap-1.5 active:opacity-70"
             >
               <Icon as={RotateCw} size={14} className="text-destructive" />
-              <Text className="shrink text-xs text-destructive">Failed to send. Tap to retry</Text>
+              <Text className="shrink text-xs text-destructive">
+                {t('chat.chatArea.failedTap')}
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Discard message"
+              accessibilityLabel={t('chat.chatArea.discard')}
               onPress={() => onDiscard(pending)}
               className="size-11 items-center justify-center active:bg-accent"
             >
@@ -243,6 +247,7 @@ export function ChatArea({
   call?: ReactNode;
   callExpanded?: boolean;
 }) {
+  const t = useT();
   const { height } = useWindowDimensions();
   const circleIcons = useSettings((s) => s.circleIcons);
   const selfHandle = useSession((s) => s.user?.handle.toLowerCase());
@@ -368,10 +373,10 @@ export function ChatArea({
     typing.length === 0
       ? null
       : typing.length === 1
-        ? `${typing[0].name} is typing...`
+        ? t('chat.chatArea.typingOne', { name: typing[0].name })
         : typing.length === 2
-          ? `${typing[0].name} and ${typing[1].name} are typing...`
-          : 'Several people are typing...';
+          ? t('chat.chatArea.typingTwo', { first: typing[0].name, second: typing[1].name })
+          : t('chat.chatArea.typingMany');
 
   // jump to the message the route points at (links, notifications, tapping a reply)
   useEffect(() => {
@@ -397,8 +402,8 @@ export function ChatArea({
   useEffect(() => {
     if (loading || messages.length === 0 || storage.getBoolean('tip:swipe-reply')) return;
     storage.set('tip:swipe-reply', true);
-    toast('Tip: swipe a message left to reply, or long-press it for more.');
-  }, [loading, messages.length]);
+    toast(t('chat.chatArea.tip'));
+  }, [loading, messages.length, t]);
 
   // the shell may pass new functions on every render; rows get stable ones
   const handlers = useRef({ onDelete, onEdit, onSend });
@@ -462,7 +467,7 @@ export function ChatArea({
       if (item.kind === 'new') {
         return (
           <Divider
-            label="New messages"
+            label={t('chat.chatArea.newMessages')}
             className="bg-sidebar-primary"
             labelClassName="text-sidebar-primary"
           />
@@ -488,10 +493,10 @@ export function ChatArea({
         />
       );
     },
-    [activeMessage, deleteMessage, flashEnd, send, discard]
+    [activeMessage, deleteMessage, flashEnd, send, discard, t]
   );
 
-  const callerNames = callers.map((state) => state.name ?? 'Someone').join(', ');
+  const callerNames = callers.map((state) => state.name ?? t('chat.chatArea.someone')).join(', ');
 
   return (
     <View className="min-h-0 min-w-0 flex-1 bg-background">
@@ -502,7 +507,7 @@ export function ChatArea({
               <Button
                 variant={canvasOpen ? 'secondary' : 'ghost'}
                 size="icon"
-                accessibilityLabel={canvasOpen ? 'Close notes' : 'Open notes'}
+                accessibilityLabel={canvasOpen ? t('canvas.closeNotes') : t('canvas.openNotes')}
                 accessibilityState={{ selected: canvasOpen }}
                 onPress={() => setCanvasOpen((open) => !open)}
               >
@@ -513,7 +518,7 @@ export function ChatArea({
               <Button
                 variant="ghost"
                 size="icon"
-                accessibilityLabel="Start a group with them"
+                accessibilityLabel={t('chat.chatArea.startGroup')}
                 onPress={() => setAddPeopleOpen(true)}
               >
                 <Icon as={UserPlus} size={20} />
@@ -524,13 +529,18 @@ export function ChatArea({
                 <Button
                   variant="ghost"
                   size="icon"
-                  accessibilityLabel="Start call"
+                  accessibilityLabel={t('chat.chatArea.startCall')}
                   onPress={onCall}
                 >
                   <Icon as={Phone} size={20} />
                 </Button>
               ) : callers.length <= 1 && !ringing ? (
-                <Button variant="ghost" size="icon" accessibilityLabel="Ring" onPress={onRing}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  accessibilityLabel={t('chat.chatArea.ring')}
+                  onPress={onRing}
+                >
                   <Icon as={BellRing} size={20} />
                 </Button>
               ) : null)}
@@ -538,7 +548,7 @@ export function ChatArea({
               <Button
                 variant="ghost"
                 size="icon"
-                accessibilityLabel="Open members"
+                accessibilityLabel={t('chat.chatArea.openMembers')}
                 onPress={onOpenMembers}
               >
                 <Icon as={Users} size={20} />
@@ -551,10 +561,12 @@ export function ChatArea({
           accessibilityRole="button"
           accessibilityLabel={
             channel.group
-              ? `${channel.name}, show members`
+              ? t('chat.chatArea.showMembers', { name: channel.name })
               : channel.type === 'DM'
-                ? `${channel.name}, open profile`
-                : `${channel.name}${channel.topic ? ', show topic' : ''}`
+                ? t('chat.chatArea.openProfile', { name: channel.name })
+                : channel.topic
+                  ? t('chat.chatArea.showTopic', { name: channel.name })
+                  : channel.name
           }
           disabled={
             channel.group ? !onOpenMembers : channel.type === 'DM' ? !dmUser : !channel.topic
@@ -610,10 +622,10 @@ export function ChatArea({
         <View className="flex-row items-center gap-2 border-b border-border bg-primary/5 px-4 py-2">
           <Icon as={Phone} size={16} className="text-green-500" />
           <Text className="min-w-0 flex-1 text-sm" numberOfLines={1}>
-            {callerNames} {callers.length === 1 ? 'is' : 'are'} in the call
+            {t('chat.chatArea.inCall', { count: callers.length, names: callerNames })}
           </Text>
           <Button className="bg-green-600" onPress={onCall}>
-            <Text className="text-white">Join</Text>
+            <Text className="text-white">{t('common.join')}</Text>
           </Button>
         </View>
       )}
@@ -639,7 +651,7 @@ export function ChatArea({
                   bgColor={channel.avatarColor}
                 />
                 <Text className="text-sm" numberOfLines={1}>
-                  Ringing {channel.name}…
+                  {t('chat.chatArea.ringing', { name: channel.name })}
                 </Text>
               </View>
             </View>
@@ -648,7 +660,7 @@ export function ChatArea({
             <GestureDetector gesture={resizeCall}>
               <View
                 accessibilityRole="adjustable"
-                accessibilityLabel="Resize call"
+                accessibilityLabel={t('chat.chatArea.resizeCall')}
                 hitSlop={{ top: 8, bottom: 8 }}
                 className="absolute inset-x-0 -bottom-5 z-10 h-10 items-center justify-center"
               >
@@ -689,14 +701,14 @@ export function ChatArea({
               <View className="border border-dashed border-border p-4">
                 <Text className="text-sm font-medium">
                   {channel.group
-                    ? `This is the beginning of the ${channel.name} group.`
+                    ? t('chat.chatArea.groupStart', { name: channel.name })
                     : channel.type === 'DM'
-                      ? `This is the beginning of your conversation with ${channel.name}.`
-                      : 'No messages yet'}
+                      ? t('chat.chatArea.dmStart', { name: channel.name })
+                      : t('chat.chatArea.noMessages')}
                 </Text>
                 {channel.type !== 'DM' && (
                   <Text className="mt-1 text-sm text-muted-foreground">
-                    Start the conversation in #{channel.name}.
+                    {t('chat.chatArea.startConversation', { name: channel.name })}
                   </Text>
                 )}
               </View>
@@ -749,8 +761,8 @@ export function ChatArea({
               accessibilityRole="button"
               accessibilityLabel={
                 missed
-                  ? `${missed} new message${missed === 1 ? '' : 's'}. Jump to latest`
-                  : 'Jump to latest'
+                  ? t('chat.chatArea.newCountJump', { count: missed })
+                  : t('chat.chatArea.jumpToLatest')
               }
               onPress={() => {
                 void Haptics.selectionAsync();
@@ -764,7 +776,7 @@ export function ChatArea({
             >
               {missed ? (
                 <Text className="text-sm font-semibold text-sidebar-primary-foreground">
-                  {missed > 99 ? '99+' : missed} new
+                  {t('chat.chatArea.newCount', { count: missed > 99 ? '99+' : missed })}
                 </Text>
               ) : null}
               <Icon
@@ -803,10 +815,10 @@ export function ChatArea({
             onCancelEdit={stopEditing}
             placeholder={
               channel.group
-                ? `Message ${channel.name}`
+                ? t('chat.chatArea.messageGroup', { name: channel.name })
                 : channel.type === 'DM'
-                  ? `Message @${channel.name}`
-                  : `Message #${channel.name}`
+                  ? t('chat.chatArea.messageDm', { name: channel.name })
+                  : t('chat.chatArea.messageChannel', { name: channel.name })
             }
             onSend={sendMessage}
             onTyping={() => void chat().onTyping()}
@@ -816,7 +828,9 @@ export function ChatArea({
                 <View className="flex-row items-center gap-2 pl-3">
                   <Icon as={Pencil} size={16} className="text-link" />
                   <View className="min-w-0 flex-1 border-l-2 border-link/50 py-1.5 pl-2">
-                    <Text className="text-sm font-semibold">Editing message</Text>
+                    <Text className="text-sm font-semibold">
+                      {t('chat.chatArea.editingMessage')}
+                    </Text>
                     <Text className="text-sm text-muted-foreground" numberOfLines={1}>
                       {editing.content}
                     </Text>
@@ -824,7 +838,7 @@ export function ChatArea({
                   <Button
                     variant="ghost"
                     size="icon"
-                    accessibilityLabel="Cancel edit"
+                    accessibilityLabel={t('chat.chatArea.cancelEdit')}
                     onPress={stopEditing}
                   >
                     <Icon as={X} size={18} />
@@ -835,20 +849,20 @@ export function ChatArea({
                   <Icon as={Reply} size={16} className="text-link" />
                   <View className="min-w-0 flex-1 border-l-2 border-link/50 py-1.5 pl-2">
                     <Text className="text-sm text-muted-foreground" numberOfLines={1}>
-                      Replying to{' '}
+                      {t('chat.chatArea.replyingTo')}{' '}
                       <Text className="text-sm font-semibold text-foreground">
                         {replyingTo.author.displayName || replyingTo.author.username}
                       </Text>
                     </Text>
                     <Text className="text-sm text-muted-foreground" numberOfLines={1}>
                       {replyingTo.content ||
-                        `${replyingTo.attachments.length} attachment${replyingTo.attachments.length === 1 ? '' : 's'}`}
+                        t('chat.attachments.count', { count: replyingTo.attachments.length })}
                     </Text>
                   </View>
                   <Button
                     variant="ghost"
                     size="icon"
-                    accessibilityLabel="Cancel reply"
+                    accessibilityLabel={t('chat.chatArea.cancelReply')}
                     onPress={() => setReplyingTo(null)}
                   >
                     <Icon as={X} size={16} />
@@ -860,9 +874,7 @@ export function ChatArea({
         ) : (
           <View className="min-h-12 flex-row items-center justify-center gap-2 border-t border-border px-3">
             <Icon as={Megaphone} size={16} className="text-muted-foreground" />
-            <Text className="text-sm text-muted-foreground">
-              Only the server owner can send messages in this channel.
-            </Text>
+            <Text className="text-sm text-muted-foreground">{t('chat.chatArea.ownerOnly')}</Text>
           </View>
         )}
       </KeyboardAvoidingView>

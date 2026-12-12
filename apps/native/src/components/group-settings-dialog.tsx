@@ -15,6 +15,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { parseBotHandle } from '@/lib/bots';
 import { dmDisplay, dms, type DmEntry } from '@/lib/dms';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 type Picture = { uri: string; width: number; height: number };
@@ -28,6 +29,7 @@ export function GroupSettingsDialog({
   onClose: () => void;
   group: DmEntry;
 }) {
+  const t = useT();
   const [name, setName] = useState('');
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,8 +53,13 @@ export function GroupSettingsDialog({
 
   async function addBot() {
     const ref = parseBotHandle(botHandle);
-    if (!ref) return setMessage({ ok: false, text: 'Use a full handle, like @name:server.' });
-    if (await run(() => dms().addBot(group.id, ref), `Added @${ref.username}:${ref.homeserver}.`))
+    if (!ref) return setMessage({ ok: false, text: t('friends.invalidHandle') });
+    if (
+      await run(
+        () => dms().addBot(group.id, ref),
+        t('group.settings.botAdded', { handle: `@${ref.username}:${ref.homeserver}` })
+      )
+    )
       setBotHandle('');
   }
 
@@ -65,7 +72,10 @@ export function GroupSettingsDialog({
     if (!asset) return;
     // a GIF is uploaded as is, everything else is cropped to a PNG first
     if (asset.mimeType === 'image/gif')
-      void run(() => dms().uploadIcon(group.id, asset.uri, 'image/gif'), 'Icon updated.');
+      void run(
+        () => dms().uploadIcon(group.id, asset.uri, 'image/gif'),
+        t('group.settings.iconUpdated')
+      );
     else setCrop(asset);
   }
 
@@ -74,16 +84,14 @@ export function GroupSettingsDialog({
       <Sheet open={open} onClose={onClose}>
         <View className="gap-5 px-4 pb-2">
           <View>
-            <Text className="text-lg font-semibold">Group Settings</Text>
-            <Text className="text-sm text-muted-foreground">
-              Everyone in the group sees these changes.
-            </Text>
+            <Text className="text-lg font-semibold">{t('dm.sidebar.groupSettings')}</Text>
+            <Text className="text-sm text-muted-foreground">{t('group.settings.description')}</Text>
           </View>
 
           <View className="flex-row items-end gap-4">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Change group icon"
+              accessibilityLabel={t('group.settings.changeIcon')}
               disabled={busy}
               onPress={selectPicture}
               className="size-16 items-center justify-center overflow-hidden rounded-full"
@@ -98,7 +106,7 @@ export function GroupSettingsDialog({
               </View>
             </Pressable>
             <View className="flex-1 gap-1.5">
-              <Text className="text-xs font-medium">Group Name</Text>
+              <Text className="text-xs font-medium">{t('group.settings.nameLabel')}</Text>
               <View className="flex-row gap-2">
                 <View className="flex-1">
                   <Input
@@ -106,22 +114,24 @@ export function GroupSettingsDialog({
                     value={name}
                     onChangeText={setName}
                     maxLength={100}
-                    placeholder="Members' names"
-                    accessibilityLabel="Group name"
+                    placeholder={t('group.settings.namePlaceholder')}
+                    accessibilityLabel={t('group.settings.name')}
                   />
                 </View>
                 <Button
                   disabled={busy || name.trim() === (group.name ?? '')}
-                  onPress={() => void run(() => dms().rename(group.id, name.trim()), 'Saved.')}
+                  onPress={() =>
+                    void run(() => dms().rename(group.id, name.trim()), t('group.settings.saved'))
+                  }
                 >
-                  <Text>Save</Text>
+                  <Text>{t('common.save')}</Text>
                 </Button>
               </View>
             </View>
           </View>
 
           <View className="gap-2">
-            <Text className="text-sm font-medium">Bots</Text>
+            <Text className="text-sm font-medium">{t('group.settings.bots')}</Text>
             <View className="flex-row gap-2">
               <View className="flex-1">
                 <Input
@@ -131,14 +141,14 @@ export function GroupSettingsDialog({
                     setBotHandle(text);
                     setMessage(null);
                   }}
-                  placeholder="@bot:homeserver"
+                  placeholder={t('group.settings.botPlaceholder')}
                   autoCapitalize="none"
                   autoCorrect={false}
-                  accessibilityLabel="Bot handle"
+                  accessibilityLabel={t('guild.settings.botHandle')}
                 />
               </View>
               <Button disabled={busy || !botHandle.trim()} onPress={() => void addBot()}>
-                <Text>Add</Text>
+                <Text>{t('group.settings.add')}</Text>
               </Button>
             </View>
             {bots.map((bot) => (
@@ -157,9 +167,11 @@ export function GroupSettingsDialog({
                 <Button
                   variant="ghost"
                   size="icon"
-                  accessibilityLabel={`Remove ${bot.username}`}
+                  accessibilityLabel={t('group.settings.removeBot', { name: bot.username })}
                   disabled={busy}
-                  onPress={() => void run(() => dms().kick(group.id, bot.userId), 'Bot removed.')}
+                  onPress={() =>
+                    void run(() => dms().kick(group.id, bot.userId), t('group.settings.botRemoved'))
+                  }
                 >
                   <Icon as={Trash2} size={16} />
                 </Button>
@@ -181,11 +193,14 @@ export function GroupSettingsDialog({
         onClose={() => setCrop(null)}
         onCrop={(uri) => {
           setCrop(null);
-          void run(() => dms().uploadIcon(group.id, uri, 'image/png'), 'Icon updated.');
+          void run(
+            () => dms().uploadIcon(group.id, uri, 'image/png'),
+            t('group.settings.iconUpdated')
+          );
         }}
-        title="Crop Group Icon"
-        description="Adjust the image to fit the group icon."
-        actionLabel="Use Icon"
+        title={t('group.settings.cropTitle')}
+        description={t('group.settings.cropDescription')}
+        actionLabel={t('group.settings.useIcon')}
       />
     </>
   );

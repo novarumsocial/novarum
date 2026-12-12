@@ -3,6 +3,7 @@
   import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
   import { notificationSettings } from '#lib/notification-settings.svelte.ts';
   import type { NotificationLevel } from 'anchor/notification-level';
+  import { t } from '#lib/i18n.svelte.ts';
 
   // the "Mute" and "Notify" entries of a right-click menu, for a guild, channel or DM.
   let {
@@ -26,27 +27,27 @@
   const hasSetting = $derived(!!notificationSettings.entries[targetId]);
 
   const mutes: [string, number | null][] = [
-    ['For 1 Hour', 1],
-    ['For 8 Hours', 8],
-    ['For 24 Hours', 24],
-    ['Until I turn it back on', null],
+    ['oneHour', 1],
+    ['eightHours', 8],
+    ['twentyFourHours', 24],
+    ['untilOn', null],
   ];
 </script>
 
 <ContextMenu.Sub>
   <ContextMenu.SubTrigger>
     <BellOff class="size-4" />
-    {muted ? `Muted ${noun}` : `Mute ${noun}`}
+    {t(`notifications.menu.${muted ? 'muted' : 'mute'}${noun}`)}
   </ContextMenu.SubTrigger>
   <ContextMenu.SubContent>
     {#if muted}
       <ContextMenu.Item onclick={() => notificationSettings.unmute(targetId, level)}>
-        Unmute
+        {t('notifications.menu.unmute')}
       </ContextMenu.Item>
     {/if}
-    {#each mutes as [label, hours] (label)}
+    {#each mutes as [key, hours] (key)}
       <ContextMenu.Item onclick={() => notificationSettings.mute(targetId, hours, level)}>
-        {label}
+        {t(`notifications.menu.${key}`)}
       </ContextMenu.Item>
     {/each}
   </ContextMenu.SubContent>
@@ -55,7 +56,7 @@
 <ContextMenu.Sub>
   <ContextMenu.SubTrigger>
     <Bell class="size-4" />
-    Notify
+    {t('notifications.menu.notify')}
   </ContextMenu.SubTrigger>
   <ContextMenu.SubContent>
     <ContextMenu.RadioGroup
@@ -63,14 +64,18 @@
       onValueChange={(value) =>
         notificationSettings.set(targetId, { level: value as NotificationLevel }, level)}
     >
-      <ContextMenu.RadioItem value="ALL">All Messages</ContextMenu.RadioItem>
-      <ContextMenu.RadioItem value="MENTIONS">Only Mentions</ContextMenu.RadioItem>
-      <ContextMenu.RadioItem value="NONE">Nothing</ContextMenu.RadioItem>
+      <ContextMenu.RadioItem value="ALL"
+        >{t('notifications.menu.allMessages')}</ContextMenu.RadioItem
+      >
+      <ContextMenu.RadioItem value="MENTIONS"
+        >{t('notifications.menu.onlyMentions')}</ContextMenu.RadioItem
+      >
+      <ContextMenu.RadioItem value="NONE">{t('notifications.menu.nothing')}</ContextMenu.RadioItem>
     </ContextMenu.RadioGroup>
     {#if hasSetting}
       <ContextMenu.Separator />
       <ContextMenu.Item onclick={() => notificationSettings.reset(targetId)}>
-        Use Default
+        {t('notifications.menu.useDefault')}
       </ContextMenu.Item>
     {/if}
   </ContextMenu.SubContent>

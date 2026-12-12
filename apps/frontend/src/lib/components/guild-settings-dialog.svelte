@@ -13,7 +13,14 @@
   import type { Server } from '#lib/types/chat.ts';
   import Avatar from './avatar.svelte';
   import AvatarCropDialog from './avatar-crop-dialog.svelte';
-  import { canModerate, listBans, moderation, unban, type GuildBan } from '#lib/moderation.svelte.ts';
+  import {
+    canModerate,
+    listBans,
+    moderation,
+    unban,
+    type GuildBan,
+  } from '#lib/moderation.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     open = $bindable(false),
@@ -42,14 +49,16 @@
   async function addBot(event: SubmitEvent) {
     event.preventDefault();
     const ref = parseBotHandle(botHandle);
-    if (!ref)
-      return void (botMessage = { ok: false, text: 'Use a full handle, like @name:server.' });
+    if (!ref) return void (botMessage = { ok: false, text: t('friends.invalidHandle') });
     botBusy = true;
     const error = await addBotToGuild(server.id, ref, botRole);
     botBusy = false;
     botMessage = error
       ? { ok: false, text: error }
-      : { ok: true, text: `Added @${ref.username}:${ref.homeserver}.` };
+      : {
+          ok: true,
+          text: t('group.settings.botAdded', { handle: `@${ref.username}:${ref.homeserver}` }),
+        };
     if (!error) botHandle = '';
   }
 
@@ -98,7 +107,7 @@
     if (!file) return;
 
     if (!['image/gif', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      uploadError = 'Choose a GIF, JPEG, PNG, or WebP image.';
+      uploadError = t('group.settings.invalidImage');
       return;
     }
 
@@ -123,13 +132,13 @@
     try {
       const result = await anchor.client.guilds({ id: server.id }).avatar.post({ avatar });
       if (result.error || !result.data || 'error' in result.data) {
-        uploadError = 'Could not upload the guild picture.';
+        uploadError = t('guild.settings.uploadFailed');
         return;
       }
 
       chat.updateGuildAvatar(server.id, result.data.avatarUrl);
     } catch {
-      uploadError = 'Could not upload the guild picture.';
+      uploadError = t('guild.settings.uploadFailed');
     } finally {
       uploading = false;
     }
@@ -139,8 +148,8 @@
 <Dialog.Root bind:open>
   <Dialog.Content class="sm:max-w-2xl">
     <Dialog.Header>
-      <Dialog.Title>Guild Settings</Dialog.Title>
-      <Dialog.Description>Manage how your guild appears to members.</Dialog.Description>
+      <Dialog.Title>{t('guild.settings.title')}</Dialog.Title>
+      <Dialog.Description>{t('guild.settings.description')}</Dialog.Description>
     </Dialog.Header>
 
     <Tabs.Root
@@ -159,7 +168,7 @@
             class="min-h-10 shrink-0 justify-start gap-2 rounded-none px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
           >
             <Cog class="size-3.5" />
-            Server Profile
+            {t('guild.settings.tabs.profile')}
           </Tabs.Trigger>
 
           <Tabs.Trigger
@@ -167,7 +176,7 @@
             class="min-h-10 shrink-0 justify-start gap-2 rounded-none px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
           >
             <Users class="size-3.5" />
-            Members
+            {t('guild.settings.tabs.members')}
           </Tabs.Trigger>
 
           <Tabs.Trigger
@@ -175,7 +184,7 @@
             class="min-h-10 shrink-0 justify-start gap-2 rounded-none px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
           >
             <Ban class="size-3.5" />
-            Bans
+            {t('guild.settings.tabs.bans')}
           </Tabs.Trigger>
 
           <Tabs.Trigger
@@ -183,7 +192,7 @@
             class="min-h-10 shrink-0 justify-start gap-2 rounded-none px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
           >
             <Bot class="size-3.5" />
-            Bots
+            {t('guild.settings.tabs.bots')}
           </Tabs.Trigger>
 
           <Tabs.Trigger
@@ -191,7 +200,7 @@
             class="min-h-10 shrink-0 justify-start gap-2 rounded-none px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
           >
             <Tags class="size-3.5" />
-            Roles
+            {t('guild.settings.tabs.roles')}
           </Tabs.Trigger>
         </Tabs.List>
       </div>
@@ -213,7 +222,7 @@
 
                 <button
                   type="button"
-                  aria-label="Change guild picture"
+                  aria-label={t('guild.settings.changePicture')}
                   class="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/0 text-white transition-colors hover:bg-black/55 focus-visible:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80 disabled:cursor-wait"
                   disabled={uploading}
                   onclick={() => fileInput.click()}
@@ -223,33 +232,33 @@
                     class:opacity-100={uploading}
                   >
                     <Camera class="size-4" />
-                    {uploading ? 'Uploading...' : ''}
+                    {uploading ? t('guild.settings.uploading') : ''}
                   </span>
                 </button>
               </div>
 
               <div class="space-y-1.5">
-                <p class="text-xs font-medium">Guild Picture</p>
+                <p class="text-xs font-medium">{t('guild.settings.picture')}</p>
                 <p class="text-[11px] text-muted-foreground">
-                  GIF, JPEG, PNG, or WebP formats are supported!
+                  {t('guild.settings.pictureFormats')}
                 </p>
               </div>
             </div>
 
             <div class="grid gap-1.5">
-              <Label for="guild-name">Guild Name</Label>
+              <Label for="guild-name">{t('guild.settings.name')}</Label>
               <Input id="guild-name" value={server.name} disabled />
             </div>
 
             <div class="grid gap-1.5">
-              <Label for="guild-description">Description</Label>
+              <Label for="guild-description">{t('guild.settings.descriptionLabel')}</Label>
               <textarea
                 id="guild-description"
                 class="min-h-20 w-full resize-none border border-input bg-transparent px-3 py-2 text-sm text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 disabled
-                placeholder="Add a description for your guild"
+                placeholder={t('guild.settings.descriptionPlaceholder')}
                 value={server.description ?? ''}></textarea>
-              <p class="text-[11px] text-muted-foreground">More guild settings are coming soon!</p>
+              <p class="text-[11px] text-muted-foreground">{t('guild.settings.comingSoon')}</p>
             </div>
           </div>
         </Tabs.Content>
@@ -257,7 +266,8 @@
         <Tabs.Content value="members" class="sm:h-full sm:overflow-y-auto sm:pr-1">
           <div class="space-y-3 pb-1">
             <p class="text-xs font-medium">
-              Members <span class="text-muted-foreground">({chat.members.length})</span>
+              {t('guild.settings.tabs.members')}
+              <span class="text-muted-foreground">({chat.members.length})</span>
             </p>
             <div class="space-y-1.5">
               {#each chat.members as member (member.userId)}
@@ -282,19 +292,20 @@
                         variant="destructive"
                         size="xs"
                         onclick={() => moderation.ask({ kind: 'kick', server, member })}
-                        >Kick</Button
+                        >{t('guild.settings.kick')}</Button
                       >
                       <Button
                         variant="destructive"
                         size="xs"
-                        onclick={() => moderation.ask({ kind: 'ban', server, member })}>Ban</Button
+                        onclick={() => moderation.ask({ kind: 'ban', server, member })}
+                        >{t('guild.settings.ban')}</Button
                       >
                     </div>
                   {/if}
                 </div>
               {/each}
               {#if chat.members.length === 0}
-                <p class="text-[11px] text-muted-foreground">No members found.</p>
+                <p class="text-[11px] text-muted-foreground">{t('guild.settings.noMembers')}</p>
               {/if}
             </div>
           </div>
@@ -303,7 +314,8 @@
         <Tabs.Content value="bans" class="sm:h-full sm:overflow-y-auto sm:pr-1">
           <div class="space-y-3 pb-1">
             <p class="text-xs font-medium">
-              Banned <span class="text-muted-foreground">({bans.length})</span>
+              {t('guild.settings.banned')}
+              <span class="text-muted-foreground">({bans.length})</span>
             </p>
             {#if bansError}
               <p class="text-xs text-destructive" role="alert">{bansError}</p>
@@ -325,9 +337,10 @@
                       >
                     </p>
                     <p class="truncate text-xs text-muted-foreground">
-                      {ban.reason || 'No reason given'}
-                      {#if ban.bannedBy}· by {ban.bannedBy.displayName ||
-                          ban.bannedBy.username}{/if}
+                      {ban.reason || t('guild.settings.noReason')}
+                      {#if ban.bannedBy}· {t('guild.settings.bannedBy', {
+                          name: ban.bannedBy.displayName || ban.bannedBy.username,
+                        })}{/if}
                       · {new Date(ban.createdAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -335,12 +348,14 @@
                     variant="outline"
                     size="xs"
                     disabled={bansBusy}
-                    onclick={() => liftBan(ban.user.userId)}>Unban</Button
+                    onclick={() => liftBan(ban.user.userId)}>{t('guild.settings.unban')}</Button
                   >
                 </div>
               {:else}
                 {#if !bansBusy && !bansError}
-                  <p class="text-[11px] text-muted-foreground">Nobody is banned.</p>
+                  <p class="text-[11px] text-muted-foreground">
+                    {t('guild.settings.nobodyBanned')}
+                  </p>
                 {/if}
               {/each}
             </div>
@@ -350,12 +365,12 @@
         <Tabs.Content value="bots" class="sm:h-full sm:overflow-y-auto sm:pr-1">
           <div class="space-y-5 pb-1">
             <form class="grid gap-2" onsubmit={addBot}>
-              <Label for="bot-handle">Add a bot</Label>
+              <Label for="bot-handle">{t('guild.settings.addBot')}</Label>
               <div class="flex flex-col gap-2 sm:flex-row">
                 <Input
                   id="bot-handle"
                   bind:value={botHandle}
-                  placeholder="@weatherbot:novarum.me"
+                  placeholder={t('guild.settings.botPlaceholder')}
                   autocomplete="off"
                   spellcheck="false"
                   oninput={() => (botMessage = null)}
@@ -365,15 +380,19 @@
                   value={botRole}
                   onValueChange={(value) => (botRole = value === 'ADMIN' ? 'ADMIN' : 'MEMBER')}
                 >
-                  <Select.Trigger class="sm:w-32" aria-label="Role"
-                    >{botRole === 'ADMIN' ? 'Admin' : 'Member'}</Select.Trigger
+                  <Select.Trigger class="sm:w-32" aria-label={t('guild.settings.role')}
+                    >{botRole === 'ADMIN'
+                      ? t('guild.settings.admin')
+                      : t('guild.settings.member')}</Select.Trigger
                   >
                   <Select.Content>
-                    <Select.Item value="MEMBER">Member</Select.Item>
-                    <Select.Item value="ADMIN">Admin</Select.Item>
+                    <Select.Item value="MEMBER">{t('guild.settings.member')}</Select.Item>
+                    <Select.Item value="ADMIN">{t('guild.settings.admin')}</Select.Item>
                   </Select.Content>
                 </Select.Root>
-                <Button type="submit" disabled={botBusy || !botHandle.trim()}>Add</Button>
+                <Button type="submit" disabled={botBusy || !botHandle.trim()}
+                  >{t('group.settings.add')}</Button
+                >
               </div>
               {#if botMessage}
                 <p
@@ -384,15 +403,15 @@
                 </p>
               {:else}
                 <p class="text-[11px] text-muted-foreground">
-                  Bots can read and send messages in every channel. Only the guild owner can add
-                  admin bots.
+                  {t('guild.settings.botsInfo')}
                 </p>
               {/if}
             </form>
 
             <div class="space-y-1.5">
               <p class="text-xs font-medium">
-                In this guild <span class="text-muted-foreground">({bots.length})</span>
+                {t('guild.settings.inGuild')}
+                <span class="text-muted-foreground">({bots.length})</span>
               </p>
               {#each bots as member (member.userId)}
                 <div class="flex items-center gap-3 border bg-card px-3 py-2">
@@ -415,12 +434,12 @@
                     variant="destructive"
                     size="xs"
                     disabled={botBusy}
-                    onclick={() => removeBot(member.userId)}>Remove</Button
+                    onclick={() => removeBot(member.userId)}>{t('common.remove')}</Button
                   >
                 </div>
               {:else}
                 <p class="text-[11px] text-muted-foreground">
-                  No bots yet. Add one with its handle, or open a bot's invite link.
+                  {t('guild.settings.noBots')}
                 </p>
               {/each}
             </div>
@@ -429,7 +448,7 @@
 
         <Tabs.Content value="roles" class="sm:h-full sm:overflow-y-auto sm:pr-1">
           <div class="space-y-3 pb-1">
-            <p class="text-[11px] text-muted-foreground">Role management is coming soon™</p>
+            <p class="text-[11px] text-muted-foreground">{t('guild.settings.rolesSoon')}</p>
           </div>
         </Tabs.Content>
       </div>
@@ -441,7 +460,7 @@
   bind:open={cropOpen}
   file={cropFile}
   onCrop={uploadPicture}
-  title="Crop Guild Picture"
-  description="Adjust the image to fit your guild icon."
-  actionLabel="Use Picture"
+  title={t('guild.settings.cropTitle')}
+  description={t('guild.settings.cropDescription')}
+  actionLabel={t('guild.settings.usePicture')}
 />

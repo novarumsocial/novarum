@@ -8,6 +8,7 @@ import { chatPathSchema, hasPushSubscription } from './push';
 import { settings } from './settings';
 import { playSound } from './sounds';
 import { mentionsEveryone } from './utils';
+import { t } from './i18n';
 
 // the app shows its own in-app banner (components/in-app-banner.tsx) while it is open,
 // so the OS never shows a notification for the foreground
@@ -127,7 +128,13 @@ export function messageNotificationTitle(
   names: { channel?: string; guild?: string } | null
 ) {
   const name = author.displayName || author.username;
-  return names ? `${name} (#${names.channel ?? 'channel'} · ${names.guild ?? 'server'})` : name;
+  return names
+    ? t('notifications.messageTitle', {
+        name,
+        channel: names.channel ?? t('notifications.channelFallback'),
+        guild: names.guild ?? t('notifications.serverFallback'),
+      })
+    : name;
 }
 
 export function notificationSound() {

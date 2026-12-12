@@ -24,6 +24,7 @@ import { Text } from '@/components/ui/text';
 import { setCallLink, useCallLink } from '@/lib/call-link';
 import { useChat } from '@/lib/chat-state';
 import { dmDisplay, RING_TIMEOUT, useDms } from '@/lib/dms';
+import { useT } from '@/lib/i18n';
 import { notificationSound } from '@/lib/notifications';
 import { realtime, useRealtime } from '@/lib/realtime';
 import { useSettings } from '@/lib/settings';
@@ -107,6 +108,7 @@ function CallAction({
 }
 
 export function CallRinging({ onAccept }: { onAccept: (channelId: string) => void }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const circleIcons = useSettings((s) => s.circleIcons);
   const call = useDms((s) => s.incomingCall);
@@ -126,7 +128,9 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
   const display = dm ? dmDisplay(dm) : null;
   const group = dm?.type === 'GROUP_DM';
   const caller = call?.user ?? null;
-  const name = caller ? caller.displayName || caller.username : (display?.name ?? 'Incoming call');
+  const name = caller
+    ? caller.displayName || caller.username
+    : (display?.name ?? t('voice.ringing.incomingTitle'));
 
   // done ringing on this phone: the notification goes, and so does the lock screen if it brought us here
   function finish(answered: boolean) {
@@ -210,7 +214,7 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
       entering={FadeIn.duration(200)}
       exiting={FadeOut.duration(200)}
       accessibilityRole="alert"
-      accessibilityLabel={`Incoming call from ${name}`}
+      accessibilityLabel={t('voice.ringing.incomingCallFrom', { name })}
       className="absolute inset-0 z-50 bg-background"
       style={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 40 }}
     >
@@ -223,7 +227,7 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
         >
           <View className="size-1.5 rounded-full bg-emerald-500" />
           <Text className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
-            {group ? 'Group call' : 'Incoming call'}
+            {group ? t('voice.ringing.groupCall') : t('voice.ringing.incomingTitle')}
           </Text>
         </View>
       </View>
@@ -248,7 +252,7 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
           </Text>
           {group && display ? (
             <Text numberOfLines={1} className="text-center text-sm text-muted-foreground">
-              Calling {display.name}
+              {t('voice.ringing.calling', { name: display.name })}
             </Text>
           ) : caller ? (
             <Text numberOfLines={1} className="font-mono text-xs text-muted-foreground">
@@ -279,7 +283,7 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
 
       <View className="flex-row justify-center gap-20">
         <CallAction
-          label="Decline"
+          label={t('voice.ringing.decline')}
           icon={PhoneOff}
           round={circleIcons}
           className="bg-destructive"
@@ -287,7 +291,7 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
           onPress={decline}
         />
         <CallAction
-          label="Accept"
+          label={t('voice.ringing.accept')}
           icon={Phone}
           round={circleIcons}
           className="bg-emerald-500"

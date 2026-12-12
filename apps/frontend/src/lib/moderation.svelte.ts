@@ -5,6 +5,7 @@ import { chat } from '#lib/chat-state.svelte.ts';
 import { useSession } from '#lib/session.svelte.ts';
 import type { Author, Server } from '#lib/types/chat.ts';
 import type { PublicUser } from 'anchor/public-user';
+import { t } from '#lib/i18n.svelte.ts';
 
 // Leaving guilds, kicking and banning members.
 
@@ -38,7 +39,9 @@ export function guildRemoved(guildId: string, reason?: 'kicked' | 'banned') {
   chat.removeGuild(guildId);
   if (reason && name) {
     toast.error(
-      reason === 'banned' ? `You were banned from ${name}` : `You were removed from ${name}`
+      reason === 'banned'
+        ? t('moderation.youWereBanned', { name })
+        : t('moderation.youWereRemoved', { name })
     );
   }
 }
@@ -75,17 +78,19 @@ class ModerationState {
     this.busy = false;
 
     if (error) {
-      this.error = errorMessage(error, 'Something went wrong, try again.');
+      this.error = errorMessage(error, t('moderation.error'));
       return;
     }
     this.pending = null;
     if (pending.kind === 'leave') {
       guildRemoved(pending.server.id);
-      toast.success(`You left ${pending.server.name}`);
+      toast.success(t('moderation.youLeft', { name: pending.server.name }));
     } else {
       chat.removeMember(pending.server.id, pending.member.userId);
       const name = pending.member.displayName || pending.member.username;
-      toast.success(`${name} was ${pending.kind === 'ban' ? 'banned' : 'kicked'}`);
+      toast.success(
+        t(pending.kind === 'ban' ? 'moderation.wasBanned' : 'moderation.wasKicked', { name })
+      );
     }
   }
 }
@@ -94,11 +99,11 @@ export const moderation = new ModerationState();
 
 export async function listBans(guildId: string): Promise<GuildBan[] | string> {
   const { data, error } = await anchor.client.guilds({ id: guildId }).bans.get();
-  if (error || !data) return errorMessage(error, 'Could not load the bans.');
+  if (error || !data) return errorMessage(error, t('moderation.errors.loadBans'));
   return data.bans;
 }
 
 export async function unban(guildId: string, userId: string) {
   const { error } = await anchor.client.guilds({ id: guildId }).bans({ userId }).delete();
-  return error ? errorMessage(error, 'Could not lift the ban.') : null;
+  return error ? errorMessage(error, t('moderation.errors.unban')) : null;
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '#lib/i18n.svelte.ts';
   import { MicOff, HeadphoneOff, MonitorUp } from '@lucide/svelte';
   import { cn } from '#lib/utils.ts';
   import { settings } from '#lib/settings.svelte.ts';
@@ -97,7 +98,9 @@
     onclick={select}
     ondblclick={() => zoomable && zoom!.reset()}
     {@attach zoomable && zoom!.attach}
-    aria-label={onSelect ? (ariaLabel ?? `Spotlight ${tile.name}`) : undefined}
+    aria-label={onSelect
+      ? (ariaLabel ?? t('voice.tile.spotlight', { name: tile.name }))
+      : undefined}
   >
     {#if track}
       <!-- object-contain, not cover: never crop someone's camera to fit the tile shape -->
@@ -117,7 +120,7 @@
         <MonitorUp class={compact ? 'size-5' : 'size-8'} />
         {#if !compact}
           <span class="bg-white/10 px-3 py-1.5 text-sm font-medium group-hover/tile:bg-white/20">
-            Watch Stream
+            {t('voice.tile.watchStream')}
           </span>
         {/if}
       </div>
@@ -161,7 +164,7 @@
       {/if}
       <span class="truncate">{tile.name}</span>
       {#if isSelf}
-        <span class="shrink-0 text-white/70">(you)</span>
+        <span class="shrink-0 text-white/70">{t('voice.tile.you')}</span>
       {/if}
     </div>
 

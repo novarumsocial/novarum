@@ -15,6 +15,7 @@ import { Avatar } from '@/components/avatar';
 import { ParticipantSheet } from '@/components/participant-sheet';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 import { fallbackAvatarBg, initialsFor, type VoiceTile } from '@/lib/voice-layout';
@@ -171,6 +172,7 @@ export function VoiceTileView({
   // lets the viewer pinch-zoom and pan the video (the spotlighted stream)
   zoomable?: boolean;
 }) {
+  const t = useT();
   const circleIcons = useSettings((s) => s.circleIcons);
   const connected = useVoice(selectConnected);
   const isSelf = useVoice(selectLocalIdentity) === tile.identity;
@@ -196,7 +198,9 @@ export function VoiceTileView({
     <>
       <Pressable
         disabled={!onSelect && !connected}
-        accessibilityLabel={onSelect ? (ariaLabel ?? `Spotlight ${tile.name}`) : tile.name}
+        accessibilityLabel={
+          onSelect ? (ariaLabel ?? t('voice.tile.spotlight', { name: tile.name })) : tile.name
+        }
         // a zoomable stream handles its own taps, so a tap while zoomed doesn't leave the spotlight
         onPress={zoomable && track ? undefined : onSelect}
         onLongPress={connected && !(zoomable && track) ? () => setSheetOpen(true) : undefined}
@@ -235,7 +239,7 @@ export function VoiceTileView({
             <Icon as={MonitorUp} size={compact ? 20 : 32} className="text-white" />
             {!compact && (
               <Text className="bg-white/10 px-3 py-1.5 text-sm font-medium text-white">
-                {isSelf ? 'Sharing your screen' : 'Watch Stream'}
+                {isSelf ? t('voice.tile.sharingYourScreen') : t('voice.tile.watchStream')}
               </Text>
             )}
           </View>
@@ -279,13 +283,13 @@ export function VoiceTileView({
           >
             {tile.name}
           </Text>
-          {isSelf && <Text className="text-xs text-white/70">(you)</Text>}
+          {isSelf && <Text className="text-xs text-white/70">{t('voice.tile.you')}</Text>}
         </View>
 
         {zoomable && zoomed && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Reset zoom"
+            accessibilityLabel={t('voice.tile.resetZoom')}
             onPress={() => setResetSignal((n) => n + 1)}
             className={cn(
               'absolute top-2 left-2 h-8 flex-row items-center gap-1.5 bg-black/60 px-2.5 active:bg-black/75',
@@ -293,7 +297,7 @@ export function VoiceTileView({
             )}
           >
             <Icon as={ZoomOut} size={14} className="text-white" />
-            <Text className="text-xs font-medium text-white">Reset zoom</Text>
+            <Text className="text-xs font-medium text-white">{t('voice.tile.resetZoom')}</Text>
           </Pressable>
         )}
 

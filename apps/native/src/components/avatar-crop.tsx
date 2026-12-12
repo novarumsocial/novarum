@@ -7,6 +7,7 @@ import { Modal, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '@/lib/i18n';
 import { Button } from './ui/button';
 import { Spinner } from './ui/spinner';
 import { Text } from './ui/text';
@@ -17,9 +18,9 @@ export function AvatarCrop({
   image,
   onClose,
   onCrop,
-  title = 'Crop Avatar',
-  description = 'Adjust the image to fit your profile.',
-  actionLabel = 'Use Avatar',
+  title,
+  description,
+  actionLabel,
   outputWidth = 512,
   outputHeight = 512,
 }: {
@@ -34,6 +35,7 @@ export function AvatarCrop({
   outputWidth?: number;
   outputHeight?: number;
 }) {
+  const t = useT();
   const { width: screenWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [saving, setSaving] = useState(false);
@@ -133,8 +135,10 @@ export function AvatarCrop({
           style={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }}
         >
           <View className="gap-1">
-            <Text className="text-lg font-semibold">{title}</Text>
-            <Text className="text-sm text-muted-foreground">{description}</Text>
+            <Text className="text-lg font-semibold">{title ?? t('settings.crop.avatarTitle')}</Text>
+            <Text className="text-sm text-muted-foreground">
+              {description ?? t('settings.crop.avatarDescription')}
+            </Text>
           </View>
 
           <View className="flex-1 items-center justify-center">
@@ -150,16 +154,18 @@ export function AvatarCrop({
                 )}
               </View>
             </GestureDetector>
-            <Text className="mt-3 text-xs text-muted-foreground">Pinch to zoom, drag to move</Text>
+            <Text className="mt-3 text-xs text-muted-foreground">
+              {t('settings.crop.pinchHint')}
+            </Text>
           </View>
 
           <View className="flex-row justify-end gap-2">
             <Button variant="outline" onPress={onClose} disabled={saving}>
-              <Text>Cancel</Text>
+              <Text>{t('common.cancel')}</Text>
             </Button>
             <Button onPress={crop} disabled={saving}>
               {saving && <Spinner />}
-              <Text>{actionLabel}</Text>
+              <Text>{actionLabel ?? t('settings.crop.avatarAction')}</Text>
             </Button>
           </View>
         </View>

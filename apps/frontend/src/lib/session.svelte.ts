@@ -1,8 +1,11 @@
 import { anchor } from '#lib/anchor.svelte.ts';
 import { z } from 'zod';
+import { t } from '#lib/i18n.svelte.ts';
 
 type MeData = Awaited<ReturnType<typeof anchor.client.auth.me.get>>['data'];
 export type SessionUser = NonNullable<MeData>['user'];
+
+type SessionAction = 'signIn' | 'verification' | 'accountCreation';
 
 type LoginInput = {
   homeServer: string;
@@ -90,7 +93,7 @@ class SessionState {
       return this.user;
     } catch {
       this.user = null;
-      this.error = 'Could not load your session.';
+      this.error = t('auth.session.loadFailed');
       return null;
     } finally {
       this.initialized = true;
@@ -111,7 +114,7 @@ class SessionState {
       });
 
       if (error) {
-        this.error = getErrorMessage(error.value, 'Could not sign you in.');
+        this.error = getErrorMessage(error.value, t('auth.session.loginFailed'));
         return { ok: false, error: this.error };
       }
 
@@ -122,12 +125,12 @@ class SessionState {
         };
       }
 
-      const sessionResult = await this.verifyNewSession('Sign-in');
+      const sessionResult = await this.verifyNewSession('signIn');
       if (!sessionResult.ok) return sessionResult;
 
       return sessionResult;
     } catch (error) {
-      this.error = getErrorMessage(error, 'Could not sign you in. Try again.');
+      this.error = getErrorMessage(error, t('auth.session.loginFailedRetry'));
       return { ok: false, error: this.error };
     } finally {
       this.loading = false;
@@ -141,13 +144,13 @@ class SessionState {
     try {
       const { error } = await anchor.client.auth.login.mfa.post({ challenge, method, code });
       if (error) {
-        this.error = getErrorMessage(error.value, 'Could not verify that code.');
+        this.error = getErrorMessage(error.value, t('auth.session.verifyCodeFailed'));
         return { ok: false, error: this.error };
       }
 
-      return await this.verifyNewSession('Verification');
+      return await this.verifyNewSession('verification');
     } catch (error) {
-      this.error = getErrorMessage(error, 'Could not verify that code. Try again.');
+      this.error = getErrorMessage(error, t('auth.session.verifyCodeFailedRetry'));
       return { ok: false, error: this.error };
     } finally {
       this.loading = false;
@@ -160,13 +163,13 @@ class SessionState {
       if (error)
         return {
           ok: false as const,
-          error: getErrorMessage(error.value, 'Could not send the code.'),
+          error: getErrorMessage(error.value, t('auth.session.sendCodeFailed')),
         };
       return { ok: true as const };
     } catch (error) {
       return {
         ok: false as const,
-        error: getErrorMessage(error, 'Could not send the code. Try again.'),
+        error: getErrorMessage(error, t('auth.session.sendCodeFailedRetry')),
       };
     }
   }
@@ -187,16 +190,16 @@ class SessionState {
       });
 
       if (error) {
-        this.error = getErrorMessage(error.value, 'Could not create your account.');
+        this.error = getErrorMessage(error.value, t('auth.session.signupFailed'));
         return { ok: false, error: this.error };
       }
 
-      const sessionResult = await this.verifyNewSession('Account creation');
+      const sessionResult = await this.verifyNewSession('accountCreation');
       if (!sessionResult.ok) return sessionResult;
 
       return sessionResult;
     } catch (error) {
-      this.error = getErrorMessage(error, 'Could not create your account. Try again.');
+      this.error = getErrorMessage(error, t('auth.session.signupFailedRetry'));
       return { ok: false, error: this.error };
     } finally {
       this.loading = false;
@@ -210,15 +213,15 @@ class SessionState {
       if (error) {
         return {
           ok: false as const,
-          error: getErrorMessage(error.value, 'Could not finish signing in.'),
+          error: getErrorMessage(error.value, t('auth.session.finishFailed')),
         };
       }
       if (data.status !== 'login') return { ok: true as const, result: data };
 
-      const session = await this.verifyNewSession('Sign-in');
+      const session = await this.verifyNewSession('signIn');
       return session.ok ? { ok: true as const, result: data } : session;
     } catch (error) {
-      return { ok: false as const, error: getErrorMessage(error, 'Could not finish signing in.') };
+      return { ok: false as const, error: getErrorMessage(error, t('auth.session.finishFailed')) };
     }
   }
 
@@ -228,12 +231,12 @@ class SessionState {
       if (error) {
         return {
           ok: false,
-          error: getErrorMessage(error.value, 'Could not create your account.'),
+          error: getErrorMessage(error.value, t('auth.session.signupFailed')),
         };
       }
-      return await this.verifyNewSession('Account creation');
+      return await this.verifyNewSession('accountCreation');
     } catch (error) {
-      return { ok: false, error: getErrorMessage(error, 'Could not create your account.') };
+      return { ok: false, error: getErrorMessage(error, t('auth.session.signupFailed')) };
     }
   }
 
@@ -278,7 +281,7 @@ class SessionState {
     }
   }
 
-  private async verifyNewSession(action: string): Promise<SessionResult> {
+  private async verifyNewSession(action: SessionAction): Promise<SessionResult> {
     const result = await this.verifyNewSessionOnce(action);
     if (result.ok) return result;
 
@@ -286,24 +289,21 @@ class SessionState {
     return this.verifyNewSessionOnce(action);
   }
 
-  private async verifyNewSessionOnce(action: string): Promise<SessionResult> {
+  private async verifyNewSessionOnce(action: SessionAction): Promise<SessionResult> {
     try {
       const { data, error, response } = await anchor.client.auth.me.get();
       if (error) {
         if (response.status === 401) {
-          this.error = `${action} succeeded, but the server could not verify the new session. Try again.`;
+          this.error = t(`auth.session.verify.${action}.retry`);
           return { ok: false, error: this.error, cookieMissing: true };
         }
 
-        this.error = getErrorMessage(
-          error.value,
-          `${action} succeeded, but the server could not verify the new session.`
-        );
+        this.error = getErrorMessage(error.value, t(`auth.session.verify.${action}.failed`));
         return { ok: false, error: this.error };
       }
 
       if (!data?.user) {
-        this.error = `${action} succeeded, but the server returned no authenticated session.`;
+        this.error = t(`auth.session.verify.${action}.noSession`);
         return { ok: false, error: this.error };
       }
 
@@ -312,10 +312,7 @@ class SessionState {
       this.initialized = true;
       return { ok: true, user: data.user };
     } catch (error) {
-      this.error = getErrorMessage(
-        error,
-        `${action} succeeded, but the new session could not be verified. Check your connection and try again.`
-      );
+      this.error = getErrorMessage(error, t(`auth.session.verify.${action}.unreachable`));
       return { ok: false, error: this.error };
     }
   }

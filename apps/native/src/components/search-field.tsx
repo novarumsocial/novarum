@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export function SearchField({
@@ -16,6 +17,7 @@ export function SearchField({
   placeholder: string;
   className?: string;
 }) {
+  const t = useT();
   return (
     <View className={cn('min-h-11 flex-row items-center gap-2 bg-muted px-3', className)}>
       <Icon as={Search} size={16} className="text-muted-foreground" />
@@ -32,7 +34,7 @@ export function SearchField({
       {value ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Clear search"
+          accessibilityLabel={t('chat.searchField.clear')}
           hitSlop={12}
           className="min-h-11 justify-center"
           onPress={() => onChangeText('')}

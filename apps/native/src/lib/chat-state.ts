@@ -7,6 +7,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { PublicUser } from 'anchor/public-user';
 import { anchor } from './anchor';
 import { dms, dmDisplay, dmPath, useDms, type DmEntry } from './dms';
+import { t } from './i18n';
 import { goHome, goto } from './navigation';
 import { session, useSession } from './session';
 import { storage } from './storage';
@@ -112,7 +113,7 @@ async function stripImageMetadata(file: PickedFile): Promise<PickedFile> {
     });
     return { ...file, uri: saved.uri, size: new File(saved.uri).size };
   } catch {
-    throw new Error(`Could not process ${file.name}`);
+    throw new Error(t('chat.state.couldNotProcess', { name: file.name }));
   }
 }
 
@@ -628,7 +629,7 @@ export const useChat = create<ChatState>((set, get) => {
       size: file.size,
     });
     if (presign.error || !presign.data || 'error' in presign.data) {
-      throw new Error(`Could not prepare ${file.name} for upload`);
+      throw new Error(t('chat.state.couldNotPrepare', { name: file.name }));
     }
 
     await new Promise<void>((resolve, reject) => {
@@ -645,9 +646,9 @@ export const useChat = create<ChatState>((set, get) => {
       };
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) resolve();
-        else reject(new Error('Upload failed'));
+        else reject(new Error(t('chat.state.uploadFailed')));
       };
-      xhr.onerror = () => reject(new Error('Upload failed'));
+      xhr.onerror = () => reject(new Error(t('chat.state.uploadFailed')));
       // React Native streams a `{ uri }` body straight from disk (no need to load it into memory)
       xhr.send({ uri: file.uri } as unknown as XMLHttpRequestBodyInit);
     });
@@ -991,7 +992,7 @@ export const useChat = create<ChatState>((set, get) => {
         if (sendToGuildsIfFederatedServerDown(result.error)) return;
 
         console.error('Failed to send message', result.error ?? result.data);
-        throw new Error('Failed to send message');
+        throw new Error(t('chat.state.sendFailed'));
       }
     },
 
@@ -1002,7 +1003,7 @@ export const useChat = create<ChatState>((set, get) => {
         if (sendToGuildsIfFederatedServerDown(result.error)) return;
 
         console.error('Failed to delete message', result.error ?? result.data);
-        throw new Error('Failed to delete message');
+        throw new Error(t('chat.state.deleteFailed'));
       }
 
       get().removeMessage(channelId, messageId);
@@ -1015,7 +1016,7 @@ export const useChat = create<ChatState>((set, get) => {
         if (sendToGuildsIfFederatedServerDown(result.error)) return;
 
         console.error('Failed to edit message', result.error ?? result.data);
-        throw new Error('Failed to edit message');
+        throw new Error(t('chat.state.editFailed'));
       }
 
       get().updateMessage(channelId, result.data.message);

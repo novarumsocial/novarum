@@ -16,6 +16,7 @@ import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
 import { createAnchorClient, discoverAnchor, normalizeHomeServer } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { useT } from '@/lib/i18n';
 
 type InviteState = {
   invite: {
@@ -64,6 +65,7 @@ function initialsFor(name: string) {
 }
 
 export default function InvitePage() {
+  const t = useT();
   const { code } = useLocalSearchParams<{ code: string }>();
   const session = useSession();
   const raw = decodeInviteParam(code ?? '');
@@ -90,7 +92,7 @@ export default function InvitePage() {
     try {
       inviteClient = createAnchorClient(await discoverAnchor(normalizedHomeServer));
     } catch {
-      setError('Could not discover this home server.');
+      setError(t('invite.discoverFailed'));
       setLoading(false);
       return;
     }
@@ -98,14 +100,14 @@ export default function InvitePage() {
     const result = await inviteClient.invite({ code: inviteCode }).get();
 
     if (result.error || !result.data || 'error' in result.data) {
-      setError('This invite is invalid or has expired.');
+      setError(t('invite.invalid'));
       setLoading(false);
       return;
     }
 
     setInvite(result.data);
     setLoading(false);
-  }, [inviteCode, normalizedHomeServer]);
+  }, [inviteCode, normalizedHomeServer, t]);
 
   useEffect(() => {
     if (inviteCode && homeServer) void lookupInvite();
@@ -131,7 +133,7 @@ export default function InvitePage() {
       try {
         await anchor().setHomeServer(userHomeServer);
       } catch {
-        setError('Could not discover your home server.');
+        setError(t('invite.discoverOwnFailed'));
         setAccepting(false);
         return;
       }
@@ -149,7 +151,7 @@ export default function InvitePage() {
       const err =
         (data.success && data.data.error) ||
         (failure.success && failure.data.value?.error) ||
-        'Could not accept invite.';
+        t('invite.acceptFailed');
 
       if (
         status === 401 ||
@@ -179,11 +181,13 @@ export default function InvitePage() {
     setCopied(false);
   }
 
-  const register = <TextLink onPress={() => router.push('/register')}>Create an account</TextLink>;
+  const register = (
+    <TextLink onPress={() => router.push('/register')}>{t('invite.createAccount')}</TextLink>
+  );
 
   if (loading || !session.initialized) {
     return (
-      <AuthCard title="Looking up invite…">
+      <AuthCard title={t('invite.lookingUp')}>
         <View className="items-center py-8">
           <Spinner size="large" />
         </View>
@@ -194,8 +198,10 @@ export default function InvitePage() {
   if (accepted) {
     return (
       <AuthCard
-        title="You joined the server!"
-        description={`Redirecting you to ${invite?.guild.name ?? 'the server'}…`}
+        title={t('invite.joined')}
+        description={
+          invite ? t('invite.redirectingTo', { guild: invite.guild.name }) : t('invite.redirecting')
+        }
         centered={false}
       />
     );
@@ -204,20 +210,17 @@ export default function InvitePage() {
   if (error && !invite) {
     return (
       <AuthCard
-        title="Invite not found"
+        title={t('invite.notFound')}
         description={error}
         centered={false}
         footer={
           <>
-            <Text className="text-xs text-muted-foreground">Want to start your own?</Text>
+            <Text className="text-xs text-muted-foreground">{t('invite.startOwn')}</Text>
             {register}
           </>
         }
       >
-        <Text className="text-sm text-muted-foreground">
-          The invite link you're trying to use may have expired or is invalid. Ask the server owner
-          for a new one.
-        </Text>
+        <Text className="text-sm text-muted-foreground">{t('invite.notFoundHint')}</Text>
       </AuthCard>
     );
   }
@@ -226,14 +229,14 @@ export default function InvitePage() {
 
   return (
     <AuthCard
-      title="You're invited!"
-      description="Join your friends on this guild."
+      title={t('invite.invited')}
+      description={t('invite.invitedHint')}
       footer={
         <>
-          <Text className="text-xs text-muted-foreground">Not {homeServer}?</Text>
-          <TextLink onPress={() => router.push(loginHref)}>
-            Sign in with a different account
-          </TextLink>
+          <Text className="text-xs text-muted-foreground">
+            {t('invite.notServer', { server: homeServer })}
+          </Text>
+          <TextLink onPress={() => router.push(loginHref)}>{t('invite.differentAccount')}</TextLink>
         </>
       }
     >
@@ -251,21 +254,20 @@ export default function InvitePage() {
             <View className="flex-row items-center gap-1">
               <Icon as={Users} size={12} className="text-muted-foreground" />
               <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-                {invite.guild.memberCount} member{invite.guild.memberCount !== 1 ? 's' : ''} · @
-                {homeServer}
+                {t('invite.members', { count: invite.guild.memberCount })} · @{homeServer}
               </Text>
             </View>
           </View>
         </View>
 
         <View className="gap-1.5">
-          <Label className="text-xs">Invite Link</Label>
+          <Label className="text-xs">{t('invite.inviteLink')}</Label>
           <View className="flex-row gap-2">
             <Input value={inviteUrl} editable={false} className="flex-1 font-mono text-xs" />
             <Button
               variant="outline"
               size="icon"
-              accessibilityLabel="Copy invite link"
+              accessibilityLabel={t('invite.copyLink')}
               onPress={copyInvite}
             >
               <Icon as={copied ? Check : Copy} size={16} />
@@ -277,11 +279,11 @@ export default function InvitePage() {
           {accepting ? (
             <>
               <Spinner />
-              <Text>Joining…</Text>
+              <Text>{t('invite.joining')}</Text>
             </>
           ) : (
             <>
-              <Text>Accept Invite</Text>
+              <Text>{t('invite.accept')}</Text>
               <Icon as={ArrowRight} size={16} className="text-primary-foreground" />
             </>
           )}

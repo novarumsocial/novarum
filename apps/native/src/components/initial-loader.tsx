@@ -11,11 +11,13 @@ import Animated, {
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useThemeColors } from '@/lib/theme';
 import { Text } from './ui/text';
+import { useT } from '@/lib/i18n';
 
 const SIZE = 144; // size-36
 const UNIT = SIZE / 24; // svg viewBox is 24
 
 export function InitialLoader({ finished = false }: { finished?: boolean }) {
+  const t = useT();
   const colors = useThemeColors();
   const sunY = useSharedValue(9 * UNIT);
 
@@ -31,7 +33,7 @@ export function InitialLoader({ finished = false }: { finished?: boolean }) {
     <View
       className="flex-1 items-center justify-center overflow-hidden bg-background px-6"
       accessibilityRole="progressbar"
-      accessibilityLabel={finished ? 'Ready' : 'Loading your guilds'}
+      accessibilityLabel={finished ? t('loader.ready') : t('loader.loadingGuilds')}
     >
       <Svg width="100%" height="100%" style={{ position: 'absolute' }} pointerEvents="none">
         <Defs>

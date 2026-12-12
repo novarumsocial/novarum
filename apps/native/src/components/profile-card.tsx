@@ -21,16 +21,17 @@ import { BotBadge } from '@/components/bot-badge';
 import { Markdown } from '@/components/markdown';
 import { dms } from '@/lib/dms';
 import { friends, useFriends, type FriendStatus } from '@/lib/friends';
+import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { useSettings } from '@/lib/settings';
 import type { Author } from '@/lib/types/chat';
 import { cn } from '@/lib/utils';
 
 const friendActions: Record<FriendStatus, { label: string; icon: LucideIcon }> = {
-  INCOMING: { label: 'Accept request', icon: UserRoundArrowLeft },
-  OUTGOING: { label: 'Cancel request', icon: UserRoundCog },
-  FRIEND: { label: 'Remove friend', icon: UserRoundMinus },
-  NONE: { label: 'Add friend', icon: UserRoundPlus },
+  INCOMING: { label: 'profile.acceptRequestShort', icon: UserRoundArrowLeft },
+  OUTGOING: { label: 'profile.cancelRequestShort', icon: UserRoundCog },
+  FRIEND: { label: 'friends.removeFriend', icon: UserRoundMinus },
+  NONE: { label: 'friends.addFriend', icon: UserRoundPlus },
 };
 
 export function ProfileSheet({
@@ -42,6 +43,7 @@ export function ProfileSheet({
   open: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
   const self = useSession((s) => s.user);
   const circleIcons = useSettings((s) => s.circleIcons);
   const friendStatus = useFriends((s) => s.statusFor(user.username, user.server));
@@ -62,10 +64,10 @@ export function ProfileSheet({
     if (friendStatus === 'INCOMING') return void friends().accept(friendshipUserId);
     if (friendStatus === 'OUTGOING') return void friends().remove(friendshipUserId);
 
-    Alert.alert(`Remove ${name}?`, 'They will no longer be in your friends list.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('friends.removeTitle', { name }), t('friends.removeMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Remove',
+        text: t('common.remove'),
         style: 'destructive',
         onPress: () => void friends().remove(friendshipUserId),
       },
@@ -105,7 +107,9 @@ export function ProfileSheet({
           />
           {user.status && (
             <View
-              accessibilityLabel={user.status === 'ONLINE' ? 'Online' : 'Offline'}
+              accessibilityLabel={
+                user.status === 'ONLINE' ? t('friends.status.online') : t('friends.status.offline')
+              }
               className={cn(
                 'absolute right-0 bottom-0 size-4 border-[3px] border-popover',
                 user.status === 'ONLINE' ? 'bg-emerald-500' : 'bg-muted-foreground/60',
@@ -128,7 +132,7 @@ export function ProfileSheet({
         {user.about ? (
           <View className="mt-3">
             <Text className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-              About
+              {t('profile.about')}
             </Text>
             <Markdown
               content={user.about}
@@ -143,7 +147,7 @@ export function ProfileSheet({
             {user.userId && (
               <Button className="flex-1" onPress={message}>
                 <Icon as={MessageSquare} size={16} className="text-primary-foreground" />
-                <Text>Message</Text>
+                <Text>{t('members.menu.message')}</Text>
               </Button>
             )}
             {canAddFriend && (
@@ -162,7 +166,7 @@ export function ProfileSheet({
                   className={friendStatus === 'FRIEND' ? 'text-destructive' : 'text-foreground'}
                 />
                 <Text className={friendStatus === 'FRIEND' ? 'text-destructive' : undefined}>
-                  {action.label}
+                  {t(action.label)}
                 </Text>
               </Button>
             )}
@@ -184,6 +188,7 @@ export function ProfileCard({
   className?: string;
   onLongPress?: () => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   // the sheet is mounted on first tap only, so a long message list doesn't create one per message
   const [mounted, setMounted] = useState(false);
@@ -192,7 +197,7 @@ export function ProfileCard({
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Open profile of ${user.displayName || user.username}`}
+        accessibilityLabel={t('profile.open', { name: user.displayName || user.username })}
         className={className}
         onPress={() => {
           setMounted(true);

@@ -14,6 +14,7 @@
   import NotificationMenu from './notification-menu.svelte';
   import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
   import { moderation } from '#lib/moderation.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     servers,
@@ -92,8 +93,8 @@
     class:ring-offset-background={activeId === null}
     class:rounded-full={settings.value.circleIcons}
     aria-label={friendRequests
-      ? `Home, ${friendRequests} pending friend request${friendRequests === 1 ? '' : 's'}`
-      : 'Home'}
+      ? t('guild.sidebar.homePending', { count: friendRequests })
+      : t('guild.sidebar.home')}
   >
     <svg
       fill="currentColor"
@@ -122,7 +123,7 @@
     <button
       onclick={() => goto(dmPath(dm.id))}
       class="relative size-10 cursor-pointer transition-opacity hover:opacity-90"
-      aria-label="{name}, unread direct message"
+      aria-label={t('guild.sidebar.unreadDm', { name })}
       title={name}
     >
       <Avatar src={display.avatarUrl} {name} class="size-full" />
@@ -145,7 +146,7 @@
     }}
     onconsider={handleConsider}
     onfinalize={handleFinalize}
-    aria-label="Servers"
+    aria-label={t('guild.sidebar.servers')}
   >
     {#each orderedServers as server (server.id)}
       <div animate:flip={{ duration: flipDurationMs }} class="size-10 touch-none">
@@ -166,7 +167,10 @@
               class:rounded-full={settings.value.circleIcons}
               disabled={server.down}
               aria-label={mentions[server.id]
-                ? `${server.name}, ${mentions[server.id]} unread mention${mentions[server.id] === 1 ? '' : 's'}`
+                ? t('guild.sidebar.unreadMentions', {
+                    name: server.name,
+                    count: mentions[server.id],
+                  })
                 : server.name}
             >
               <Avatar
@@ -194,7 +198,7 @@
               <ContextMenu.Item
                 variant="destructive"
                 onclick={() => moderation.ask({ kind: 'leave', server })}
-                >Leave server</ContextMenu.Item
+                >{t('guild.sidebar.leaveServer')}</ContextMenu.Item
               >
             {/if}
           </ContextMenu.Content>
@@ -207,7 +211,7 @@
     <button
       class="flex size-10 items-center justify-center border border-dashed border-muted-foreground/30 text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground"
       class:rounded-full={settings.value.circleIcons}
-      aria-label="Add server"
+      aria-label={t('guild.sidebar.addServer')}
       onclick={() => (createOpen = true)}
     >
       <Plus class="size-4" />

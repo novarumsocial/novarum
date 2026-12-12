@@ -5,6 +5,7 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import { Download } from '@lucide/svelte';
   import { cn } from '#lib/utils.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let { attachment, hovered }: { attachment: Attachment; hovered: boolean } = $props();
 
@@ -45,7 +46,7 @@
       variant="ghost"
       size="icon-sm"
       class="shrink-0 text-muted-foreground hover:text-primary"
-      aria-label={`Download ${attachment.filename}`}
+      aria-label={t('chat.attachments.downloadFile', { name: attachment.filename })}
     >
       <Download class="size-3.5" />
     </Button>

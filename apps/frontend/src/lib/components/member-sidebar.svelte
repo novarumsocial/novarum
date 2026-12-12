@@ -11,6 +11,7 @@
   import { dms } from '#lib/dms.svelte.ts';
   import { friends } from '#lib/friends.svelte.ts';
   import { canModerate, moderation } from '#lib/moderation.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     server,
@@ -54,7 +55,7 @@
   <div class="flex-1 space-y-2 overflow-y-auto px-3 py-3">
     <div class="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
       <Users class="size-3.5" />
-      Online - {online.length}
+      {t('members.online', { count: online.length })}
     </div>
     <div class="space-y-0.5">
       {#each online as member}
@@ -95,36 +96,40 @@
             </ProfileCard>
           </ContextMenu.Trigger>
           <ContextMenu.Content>
-            <ContextMenu.Item>Profile</ContextMenu.Item>
-            <ContextMenu.Item onclick={() => chat.requestMention(member)}>Mention</ContextMenu.Item>
+            <ContextMenu.Item>{t('members.menu.profile')}</ContextMenu.Item>
+            <ContextMenu.Item onclick={() => chat.requestMention(member)}
+              >{t('members.menu.mention')}</ContextMenu.Item
+            >
             {#if isFriend(member)}
-              <ContextMenu.Item onclick={() => void openDm(member)}>Message</ContextMenu.Item>
+              <ContextMenu.Item onclick={() => void openDm(member)}
+                >{t('members.menu.message')}</ContextMenu.Item
+              >
               <!-- intentionally left out incase we wanna add personal notes like on signal -->
               <ContextMenu.Item
                 onclick={() =>
                   void openDm(member).then((channelId) => {
                     if (channelId && onCall) onCall(channelId);
-                  })}>Start a Call</ContextMenu.Item
+                  })}>{t('members.menu.startCall')}</ContextMenu.Item
               >
             {/if}
             <ContextMenu.Separator />
-            <ContextMenu.Item>Mute</ContextMenu.Item>
-            <ContextMenu.Item variant="destructive">Block</ContextMenu.Item>
+            <ContextMenu.Item>{t('members.menu.mute')}</ContextMenu.Item>
+            <ContextMenu.Item variant="destructive">{t('members.menu.block')}</ContextMenu.Item>
             {#if server.canManageChannels}
               <ContextMenu.Separator />
-              <ContextMenu.Item>Roles</ContextMenu.Item>
+              <ContextMenu.Item>{t('members.menu.roles')}</ContextMenu.Item>
             {/if}
             {#if canModerate(server, member)}
               <ContextMenu.Separator />
               <ContextMenu.Item
                 variant="destructive"
                 onclick={() => moderation.ask({ kind: 'kick', server, member })}
-                >Kick {member.username}</ContextMenu.Item
+                >{t('members.menu.kick', { name: member.username })}</ContextMenu.Item
               >
               <ContextMenu.Item
                 variant="destructive"
                 onclick={() => moderation.ask({ kind: 'ban', server, member })}
-                >Ban {member.username}</ContextMenu.Item
+                >{t('members.menu.ban', { name: member.username })}</ContextMenu.Item
               >
             {/if}
           </ContextMenu.Content>
@@ -134,7 +139,7 @@
 
     {#if offline.length > 0}
       <div class="mt-4 text-xs font-semibold text-muted-foreground">
-        Offline - {offline.length}
+        {t('members.offline', { count: offline.length })}
       </div>
       <div class="space-y-0.5 opacity-50">
         {#each offline as member}
@@ -166,38 +171,40 @@
               </ProfileCard>
             </ContextMenu.Trigger>
             <ContextMenu.Content>
-              <ContextMenu.Item>Profile</ContextMenu.Item>
+              <ContextMenu.Item>{t('members.menu.profile')}</ContextMenu.Item>
               <ContextMenu.Item onclick={() => chat.requestMention(member)}
-                >Mention</ContextMenu.Item
+                >{t('members.menu.mention')}</ContextMenu.Item
               >
               {#if isFriend(member)}
-                <ContextMenu.Item onclick={() => void openDm(member)}>Message</ContextMenu.Item>
+                <ContextMenu.Item onclick={() => void openDm(member)}
+                  >{t('members.menu.message')}</ContextMenu.Item
+                >
                 <!-- intentionally left out Message from !isSelf incase we wanna add personal notes like on signal -->
                 <ContextMenu.Item
                   onclick={() =>
                     void openDm(member).then((channelId) => {
                       if (channelId && onCall) onCall(channelId);
-                    })}>Start a Call</ContextMenu.Item
+                    })}>{t('members.menu.startCall')}</ContextMenu.Item
                 >
               {/if}
               <ContextMenu.Separator />
-              <ContextMenu.Item>Mute</ContextMenu.Item>
-              <ContextMenu.Item variant="destructive">Block</ContextMenu.Item>
+              <ContextMenu.Item>{t('members.menu.mute')}</ContextMenu.Item>
+              <ContextMenu.Item variant="destructive">{t('members.menu.block')}</ContextMenu.Item>
               {#if server.canManageChannels}
                 <ContextMenu.Separator />
-                <ContextMenu.Item>Roles</ContextMenu.Item>
+                <ContextMenu.Item>{t('members.menu.roles')}</ContextMenu.Item>
               {/if}
               {#if canModerate(server, member)}
                 <ContextMenu.Separator />
                 <ContextMenu.Item
                   variant="destructive"
                   onclick={() => moderation.ask({ kind: 'kick', server, member })}
-                  >Kick {member.username}</ContextMenu.Item
+                  >{t('members.menu.kick', { name: member.username })}</ContextMenu.Item
                 >
                 <ContextMenu.Item
                   variant="destructive"
                   onclick={() => moderation.ask({ kind: 'ban', server, member })}
-                  >Ban {member.username}</ContextMenu.Item
+                  >{t('members.menu.ban', { name: member.username })}</ContextMenu.Item
                 >
               {/if}
             </ContextMenu.Content>

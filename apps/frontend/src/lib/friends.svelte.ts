@@ -2,6 +2,7 @@ import { anchor } from '#lib/anchor.svelte.ts';
 import { dms } from '#lib/dms.svelte.ts';
 import type { PublicUser } from 'anchor/public-user';
 import { z } from 'zod';
+import { t } from '#lib/i18n.svelte.ts';
 
 export type FriendEntry = {
   user: PublicUser;
@@ -54,7 +55,7 @@ class FriendsState {
     try {
       const result = await anchor.client.friends.get();
       if (result.error) {
-        this.error = errorMessage(result.error.value, 'Could not load your friends.');
+        this.error = errorMessage(result.error.value, t('friends.errors.load'));
         return;
       }
 
@@ -63,7 +64,7 @@ class FriendsState {
       this.incoming = result.data?.incoming ?? [];
       this.outgoing = result.data?.outgoing ?? [];
     } catch {
-      this.error = 'Could not load your friends.';
+      this.error = t('friends.errors.load');
     } finally {
       if (generation === this.loadGeneration) this.loading = false;
     }
@@ -87,7 +88,7 @@ class FriendsState {
     return this.mutate(
       userId,
       () => anchor.client.friends.request.post({ username, homeserver }),
-      'Could not send the friend request.'
+      t('friends.requestFailed')
     );
   }
 
@@ -95,7 +96,7 @@ class FriendsState {
     const accepted = await this.mutate(
       userId,
       () => anchor.client.friends.requests({ userId }).accept.post(),
-      'Could not accept the friend request.'
+      t('friends.errors.accept')
     );
     // jump straight into a conversation with the new friend
     if (accepted) await dms.open(userId);
@@ -106,7 +107,7 @@ class FriendsState {
     return this.mutate(
       userId,
       () => anchor.client.friends.requests({ userId }).decline.post(),
-      'Could not decline the friend request.'
+      t('friends.errors.decline')
     );
   }
 
@@ -114,7 +115,7 @@ class FriendsState {
     return this.mutate(
       userId,
       () => anchor.client.friends({ userId }).delete(),
-      'Could not remove this friend.'
+      t('friends.errors.remove')
     );
   }
 

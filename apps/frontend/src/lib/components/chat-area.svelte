@@ -29,6 +29,7 @@
   import { session } from '#lib/session.svelte.ts';
   import { Progress } from '#lib/components/ui/progress/index.js';
   import CanvasPanel from './canvas-panel.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
 
   // an optimistic message: shown right away, dropped once the server has accepted it, kept for a retry if it failed
   type Pending = {
@@ -124,10 +125,12 @@
   const typingText = $derived.by(() => {
     const typing = chat.currentTyping;
     if (typing.length === 0) return null;
-    if (typing.length === 1) return `${typing[0].name} is typing...`;
-    if (typing.length === 2) return `${typing[0].name} and ${typing[1].name} are typing...`;
+    if (typing.length === 1) return t('chat.chatArea.typingOne', { name: typing[0].name });
+    if (typing.length === 2) {
+      return t('chat.chatArea.typingTwo', { first: typing[0].name, second: typing[1].name });
+    }
 
-    return 'Several people are typing...';
+    return t('chat.chatArea.typingMany');
   });
 
   $effect(() => {
@@ -291,7 +294,7 @@
 {/snippet}
 
 {#snippet pendingMessage(item: Pending)}
-  {@const name = session.user?.displayName || session.user?.username || 'You'}
+  {@const name = session.user?.displayName || session.user?.username || t('chat.chatArea.you')}
   <div class="mt-4 flex gap-3 py-0.5">
     <Avatar
       src={session.user?.avatarUrl}
@@ -309,7 +312,7 @@
         {/if}
         {#if item.files.length > 0}
           <p class="text-xs text-muted-foreground">
-            {item.files.length} attachment{item.files.length === 1 ? '' : 's'}
+            {t('chat.attachments.count', { count: item.files.length })}
           </p>
           {#if !item.failed && uploadProgress !== null}
             <Progress value={uploadProgress} max={1} class="mt-1 h-0.5 max-w-xs" />
@@ -324,12 +327,12 @@
             onclick={() => send(item)}
           >
             <RotateCw class="size-3.5" />
-            Failed to send. Click to retry
+            {t('chat.chatArea.failedClick')}
           </button>
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label="Discard message"
+            aria-label={t('chat.chatArea.discard')}
             onclick={() => (pending = pending.filter((p) => p.id !== item.id))}
           >
             <X class="size-3.5 text-muted-foreground" />
@@ -347,7 +350,7 @@
       size="icon-lg"
       class="md:hidden"
       onclick={onOpenNavigation}
-      aria-label="Open channels"
+      aria-label={t('chat.chatArea.openChannels')}
     >
       <Menu class="size-5" />
     </Button>
@@ -374,9 +377,9 @@
         variant={canvasOpen ? 'secondary' : 'ghost'}
         size="icon-lg"
         onclick={() => (canvasOpen = !canvasOpen)}
-        aria-label={canvasOpen ? 'Close canvas' : 'Open canvas'}
+        aria-label={canvasOpen ? t('canvas.close') : t('canvas.open')}
         aria-pressed={canvasOpen}
-        title="Canvas"
+        title={t('canvas.title')}
       >
         <NotebookPen class="size-5" />
       </Button>
@@ -386,19 +389,30 @@
         variant="ghost"
         size="icon-lg"
         onclick={() => (addPeopleOpen = true)}
-        aria-label="Start a group with them"
-        title="Start a group with them"
+        aria-label={t('chat.chatArea.startGroup')}
+        title={t('chat.chatArea.startGroup')}
       >
         <UserPlus class="size-5" />
       </Button>
     {/if}
     {#if channel.type === 'DM'}
       {#if !call}
-        <Button variant="ghost" size="icon-lg" onclick={onCall} aria-label="Start call">
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          onclick={onCall}
+          aria-label={t('chat.chatArea.startCall')}
+        >
           <Phone class="size-5" />
         </Button>
       {:else if callers.length <= 1 && !ringing}
-        <Button variant="ghost" size="icon-lg" onclick={onRing} aria-label="Ring" title="Ring">
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          onclick={onRing}
+          aria-label={t('chat.chatArea.ring')}
+          title={t('chat.chatArea.ring')}
+        >
           <BellRing class="size-5" />
         </Button>
       {/if}
@@ -408,7 +422,7 @@
         variant="ghost"
         size="icon-lg"
         onclick={onToggleMembers}
-        aria-label="Toggle member list"
+        aria-label={t('chat.chatArea.toggleMembers')}
       >
         <Users class="size-5" />
       </Button>
@@ -419,11 +433,13 @@
     <div class="flex shrink-0 items-center gap-2 border-b border-border bg-primary/5 px-4 py-2">
       <Phone class="size-4 shrink-0 animate-pulse text-green-500" />
       <span class="flex-1 truncate text-sm text-foreground">
-        {callers.map((state) => state.name ?? 'Someone').join(', ')}
-        {callers.length === 1 ? 'is' : 'are'} in the call
+        {t('chat.chatArea.inCall', {
+          count: callers.length,
+          names: callers.map((state) => state.name ?? t('chat.chatArea.someone')).join(', '),
+        })}
       </span>
       <Button size="sm" class="bg-green-600 text-white hover:bg-green-700" onclick={onCall}>
-        Join
+        {t('common.join')}
       </Button>
     </div>
   {/if}
@@ -450,7 +466,7 @@
               class="size-6 animate-pulse text-[10px]"
               bgColor={channel.avatarColor}
             />
-            <span class="truncate">Ringing {channel.name}…</span>
+            <span class="truncate">{t('chat.chatArea.ringing', { name: channel.name })}</span>
           </div>
         </div>
       {/if}
@@ -458,7 +474,7 @@
         <div
           role="separator"
           aria-orientation="horizontal"
-          aria-label="Resize call"
+          aria-label={t('chat.chatArea.resizeCall')}
           class="absolute inset-x-0 -bottom-1 z-10 h-2 cursor-row-resize touch-none transition-colors hover:bg-primary/40 pointer-coarse:-bottom-2.5 pointer-coarse:h-5"
           onpointerdown={resizeCall}
         ></div>
@@ -497,14 +513,14 @@
                 <div class="border border-dashed border-border p-4">
                   <p class="text-sm font-medium text-foreground">
                     {channel.group
-                      ? `This is the beginning of the ${channel.name} group.`
+                      ? t('chat.chatArea.groupStart', { name: channel.name })
                       : channel.type === 'DM'
-                        ? `This is the beginning of your conversation with ${channel.name}.`
-                        : 'No messages yet'}
+                        ? t('chat.chatArea.dmStart', { name: channel.name })
+                        : t('chat.chatArea.noMessages')}
                   </p>
                   {#if channel.type !== 'DM'}
                     <p class="mt-1 text-sm text-muted-foreground">
-                      Start the conversation in #{channel.name}.
+                      {t('chat.chatArea.startConversation', { name: channel.name })}
                     </p>
                   {/if}
                 </div>
@@ -544,10 +560,10 @@
                       id={`unread-${channel.id}`}
                       class="my-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-destructive"
                       role="separator"
-                      aria-label="New messages"
+                      aria-label={t('chat.chatArea.newMessages')}
                     >
                       <span class="h-px flex-1 bg-destructive"></span>
-                      <span>New</span>
+                      <span>{t('chat.chatArea.new')}</span>
                     </div>
                   {/if}
                   {#if msg.system}
@@ -594,10 +610,10 @@
       {#if chat.canSendInCurrentChannel}
         <MessageInput
           placeholder={channel.group
-            ? `Message ${channel.name}`
+            ? t('chat.chatArea.messageGroup', { name: channel.name })
             : channel.type === 'DM'
-              ? `Message @${channel.name}`
-              : `Message #${channel.name}`}
+              ? t('chat.chatArea.messageDm', { name: channel.name })
+              : t('chat.chatArea.messageChannel', { name: channel.name })}
           onSend={sendMessage}
           onTyping={() => chat.onTyping()}
           context={replyingTo ? replyContext : undefined}
@@ -607,20 +623,21 @@
             <CornerUpLeft class="size-3.5 shrink-0 text-primary" />
             <div class="min-w-0 flex-1 border-l-2 border-primary/50 pl-2">
               <p class="truncate text-muted-foreground">
-                Replying to <span class="font-medium text-foreground"
+                {t('chat.chatArea.replyingTo')}
+                <span class="font-medium text-foreground"
                   >{replyingTo?.author.displayName || replyingTo?.author.username}</span
                 >
               </p>
               <p class="truncate text-muted-foreground">
                 {replyingTo?.content ||
-                  `${replyingTo?.attachments.length} attachment${replyingTo?.attachments.length === 1 ? '' : 's'}`}
+                  t('chat.attachments.count', { count: replyingTo?.attachments.length ?? 0 })}
               </p>
             </div>
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label="Cancel reply"
-              title="Cancel reply"
+              aria-label={t('chat.chatArea.cancelReply')}
+              title={t('chat.chatArea.cancelReply')}
               onclick={() => (replyingTo = null)}
             >
               <X class="size-3.5" />
@@ -632,7 +649,7 @@
           class="flex min-h-12 shrink-0 items-center justify-center gap-2 border-t border-border px-3 text-sm text-muted-foreground"
         >
           <Megaphone class="size-4" />
-          Only the server owner can send messages in this channel.
+          {t('chat.chatArea.ownerOnly')}
         </div>
       {/if}
     </div>

@@ -6,14 +6,16 @@ import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { channelPath, selectActiveChannel, useChannelName, useChat } from '@/lib/chat-state';
+import { useT } from '@/lib/i18n';
 import { goto } from '@/lib/navigation';
 import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 import { selectConnected, useVoice, voice } from '@/lib/voice';
 
 export function MiniCall() {
+  const t = useT();
   const channelId = useVoice((s) => s.channelId);
-  const name = useChannelName(channelId) ?? 'Voice channel';
+  const name = useChannelName(channelId) ?? t('userArea.voiceChannel');
   // the hub, or the call's own channel, is on screen
   const hidden = useChat((s) => s.route.kind === 'home' || selectActiveChannel(s) === channelId);
   const connected = useVoice(selectConnected);
@@ -31,7 +33,7 @@ export function MiniCall() {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`In a call in ${name}. Return to the call`}
+        accessibilityLabel={t('voice.miniCall.returnToCall', { name })}
         onPress={() => goto(channelPath(channelId))}
         className="min-h-11 min-w-0 flex-1 flex-row items-center gap-2 px-3 active:opacity-70"
       >
@@ -42,7 +44,7 @@ export function MiniCall() {
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={selfMuted ? 'Unmute' : 'Mute'}
+        accessibilityLabel={selfMuted ? t('voice.controls.unmute') : t('voice.controls.mute')}
         accessibilityState={{ selected: selfMuted }}
         onPress={() => void voice().setMuted(!selfMuted)}
         className={cn(
@@ -58,7 +60,7 @@ export function MiniCall() {
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Leave call"
+        accessibilityLabel={t('voice.controls.leaveCall')}
         onPress={() => void voice().leave()}
         className={cn(
           'size-11 items-center justify-center active:bg-rose-500/10',

@@ -26,25 +26,26 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
 import { getAnchorInfo } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { session, useSession } from '@/lib/session';
 
 const groups: { label: string; pages: { href: string; title: string; icon: LucideIcon }[] }[] = [
   {
-    label: 'You',
+    label: 'settings.nav.you',
     pages: [
-      { href: '/settings/account', title: 'Account', icon: User },
-      { href: '/settings/security', title: 'Privacy & security', icon: ShieldCheck },
-      { href: '/settings/devices', title: 'Devices', icon: Smartphone },
+      { href: '/settings/account', title: 'settings.nav.account', icon: User },
+      { href: '/settings/security', title: 'settings.nav.security', icon: ShieldCheck },
+      { href: '/settings/devices', title: 'settings.nav.devices', icon: Smartphone },
     ],
   },
   {
-    label: 'App',
+    label: 'settings.nav.app',
     pages: [
-      { href: '/settings/appearance', title: 'Appearance', icon: Palette },
-      { href: '/settings/notifications', title: 'Notifications', icon: Bell },
-      { href: '/settings/voice', title: 'Voice & audio', icon: Volume2 },
-      { href: '/settings/language', title: 'Language & time', icon: Languages },
-      { href: '/settings/updates', title: 'Updates', icon: Download },
+      { href: '/settings/appearance', title: 'settings.nav.appearance', icon: Palette },
+      { href: '/settings/notifications', title: 'settings.nav.notifications', icon: Bell },
+      { href: '/settings/voice', title: 'settings.nav.voice', icon: Volume2 },
+      { href: '/settings/language', title: 'settings.languageTime.title', icon: Languages },
+      { href: '/settings/updates', title: 'settings.nav.updates', icon: Download },
     ],
   },
 ];
@@ -52,6 +53,7 @@ const groups: { label: string; pages: { href: string; title: string; icon: Lucid
 const row = 'min-h-14 flex-row items-center gap-3 px-4 active:bg-accent';
 
 export default function Settings() {
+  const t = useT();
   const user = useSession((s) => s.user);
   const insets = useSafeAreaInsets();
   const [anchorVersion, setAnchorVersion] = useState<string | null>(null);
@@ -68,11 +70,13 @@ export default function Settings() {
 
   const confirmLogout = () =>
     Alert.alert(
-      'Log out?',
-      `You will need to sign in again to use ${user?.homeserver ?? 'this account'}.`,
+      t('settings.nav.logOutTitle'),
+      user?.homeserver
+        ? t('settings.nav.logOutMessage', { server: user.homeserver })
+        : t('settings.nav.logOutMessageFallback'),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Log out', style: 'destructive', onPress: () => void logout() },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('settings.nav.logOut'), style: 'destructive', onPress: () => void logout() },
       ]
     );
 
@@ -94,7 +98,7 @@ export default function Settings() {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityHint="Switch accounts"
+        accessibilityHint={t('settings.nav.switchAccounts')}
         onPress={() => setSwitcherOpen(true)}
         className="min-h-16 flex-row items-center gap-3 px-1 active:opacity-70"
       >
@@ -105,18 +109,18 @@ export default function Settings() {
         />
         <View className="min-w-0 flex-1">
           <Text className="text-sm font-medium" numberOfLines={1}>
-            {user?.displayName || user?.username || 'You'}
+            {user?.displayName || user?.username || t('settings.nav.you')}
           </Text>
           <Text className="text-xs text-muted-foreground" numberOfLines={1}>
             {user?.handle || `@${user?.username ?? 'you'}`}
           </Text>
         </View>
-        <Text className="text-sm text-link">Switch</Text>
+        <Text className="text-sm text-link">{t('settings.nav.switch')}</Text>
       </Pressable>
       <AccountSwitcher open={switcherOpen} onClose={() => setSwitcherOpen(false)} />
 
       {groups.map((group) => (
-        <SettingsGroup key={group.label} title={group.label}>
+        <SettingsGroup key={group.label} title={t(group.label)}>
           {group.pages.map((page) => (
             <Pressable
               key={page.href}
@@ -125,7 +129,7 @@ export default function Settings() {
               onPress={() => router.push(page.href as never)}
             >
               <Icon as={page.icon} size={18} className="text-muted-foreground" />
-              <Text className="flex-1 text-base">{page.title}</Text>
+              <Text className="flex-1 text-base">{t(page.title)}</Text>
               <Icon as={ChevronRight} size={16} className="text-muted-foreground" />
             </Pressable>
           ))}
@@ -140,13 +144,16 @@ export default function Settings() {
           onPress={confirmLogout}
         >
           {loggingOut ? <Spinner /> : <Icon as={LogOut} size={18} className="text-destructive" />}
-          <Text className="flex-1 text-base text-destructive">Log out</Text>
+          <Text className="flex-1 text-base text-destructive">{t('settings.nav.logOut')}</Text>
         </Pressable>
       </SettingsGroup>
 
       <View className="gap-0.5 px-1">
         <Text className="text-[11px] text-muted-foreground">
-          Novarum v{appVersion} · Anchor {anchorVersion ?? 'unknown'}
+          {t('settings.nav.appVersions', {
+            version: appVersion ?? '',
+            anchor: anchorVersion ?? t('settings.nav.unknown'),
+          })}
         </Text>
         <Text
           className="self-start font-mono text-[11px] text-muted-foreground underline"

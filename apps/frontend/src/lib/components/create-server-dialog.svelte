@@ -5,6 +5,7 @@
   import { Hash, LoaderCircle, Plus, Users } from '@lucide/svelte';
   import type { Server } from '#lib/types/chat.ts';
   import { settings } from '#lib/settings.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     open = $bindable(false),
@@ -32,7 +33,7 @@
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed || trimmed.length < 2 || trimmed.length > 32) {
-      error = 'Server name must be 2–32 characters.';
+      error = t('guild.create.nameLength');
       return;
     }
     loading = true;
@@ -65,8 +66,8 @@
 <Dialog.Root bind:open onOpenChange={handleOpenChange}>
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header class="select-none">
-      <Dialog.Title>Create Server</Dialog.Title>
-      <Dialog.Description>Give your server a name and upload a picture.</Dialog.Description>
+      <Dialog.Title>{t('guild.create.title')}</Dialog.Title>
+      <Dialog.Description>{t('guild.create.description')}</Dialog.Description>
     </Dialog.Header>
 
     <form method="POST" class="space-y-4" onsubmit={handleSubmit}>
@@ -79,7 +80,9 @@
         </div>
 
         <div class="grid w-full gap-1.5">
-          <label for="server-name" class="text-xs font-medium text-foreground"> Server Name </label>
+          <label for="server-name" class="text-xs font-medium text-foreground">
+            {t('guild.create.name')}
+          </label>
           <div class="relative">
             <Users
               class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -87,7 +90,7 @@
             <Input
               id="server-name"
               bind:value={name}
-              placeholder="My Server"
+              placeholder={t('guild.create.placeholder')}
               class="pl-8"
               maxlength={32}
               autocomplete="off"
@@ -103,15 +106,15 @@
 
       <Dialog.Footer class="border-t border-border pt-3">
         <Button type="button" variant="ghost" class="mr-auto" onclick={() => (open = false)}
-          >Cancel</Button
+          >{t('common.cancel')}</Button
         >
         <Button type="submit" disabled={loading || !name.trim()}>
           {#if loading}
             <LoaderCircle class="size-4 animate-spin" />
-            <span>Creating…</span>
+            <span>{t('guild.create.creating')}</span>
           {:else}
             <Plus class="size-4" />
-            <span>Create Server</span>
+            <span>{t('guild.create.title')}</span>
           {/if}
         </Button>
       </Dialog.Footer>

@@ -28,6 +28,7 @@
   import { moderation } from '#lib/moderation.svelte.ts';
   import { X } from '@lucide/svelte';
   import { ConnectionState } from 'livekit-client';
+  import { t } from '#lib/i18n.svelte.ts';
 
   const session = useSession();
 
@@ -267,7 +268,7 @@
     {#if mobileNavigationOpen}
       <button
         class="fixed inset-0 z-30 bg-black/60 md:hidden"
-        aria-label="Close navigation"
+        aria-label={t('shell.closeNavigation')}
         onclick={() => {
           mobileNavigationOpen = false;
         }}
@@ -276,7 +277,7 @@
     {#if mobileMembersOpen}
       <button
         class="fixed inset-0 z-30 bg-black/60 lg:hidden"
-        aria-label="Close member list"
+        aria-label={t('shell.closeMemberList')}
         onclick={() => (mobileMembersOpen = false)}
       ></button>
     {/if}
@@ -378,15 +379,15 @@
           class="absolute top-3 left-3 min-h-10 border border-border px-3 text-sm font-medium md:hidden"
           onclick={() => (mobileNavigationOpen = true)}
         >
-          Browse channels
+          {t('shell.browseChannels')}
         </button>
         <div class="max-w-sm text-center">
           {#if chat.route.kind === 'dms'}
-            <p class="text-sm font-medium text-foreground">No conversation selected</p>
-            <p class="mt-1 text-sm text-muted-foreground">Pick a direct message to begin.</p>
+            <p class="text-sm font-medium text-foreground">{t('shell.noConversationSelected')}</p>
+            <p class="mt-1 text-sm text-muted-foreground">{t('shell.pickDirectMessage')}</p>
           {:else}
-            <p class="text-sm font-medium text-foreground">No channel selected</p>
-            <p class="mt-1 text-sm text-muted-foreground">Pick a server or create one to begin.</p>
+            <p class="text-sm font-medium text-foreground">{t('shell.noChannelSelected')}</p>
+            <p class="mt-1 text-sm text-muted-foreground">{t('shell.pickServer')}</p>
           {/if}
         </div>
       </main>
@@ -402,7 +403,7 @@
         <!--
         <button
           class="absolute top-1.5 right-2 z-10 flex size-9 items-center justify-center text-muted-foreground hover:text-foreground lg:hidden"
-          aria-label="Close member list"
+          aria-label={t('shell.closeMemberList')}
           onclick={() => (mobileMembersOpen = false)}
         >
           <X class="size-5" />

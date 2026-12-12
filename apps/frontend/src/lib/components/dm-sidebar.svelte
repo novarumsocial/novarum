@@ -15,6 +15,7 @@
   import { notificationSettings } from '#lib/notification-settings.svelte.ts';
   import NotificationMenu from './notification-menu.svelte';
   import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
+  import { t } from '#lib/i18n.svelte.ts';
 
   const entries = $derived(
     [...dms.list].sort(
@@ -43,7 +44,7 @@
     {#if device.isComputer}
       <button class={itemClass(chat.route.kind === 'home')} onclick={() => goto('/guilds')}>
         <Users class="size-4 shrink-0" />
-        <span class="flex-1 truncate">Friends</span>
+        <span class="flex-1 truncate">{t('dm.sidebar.friends')}</span>
       </button>
     {/if}
     <button
@@ -51,7 +52,7 @@
       onclick={() => goto('/guilds/developers')}
     >
       <Bot class="size-4 shrink-0" />
-      <span class="flex-1 truncate">Developers</span>
+      <span class="flex-1 truncate">{t('dm.sidebar.developers')}</span>
     </button>
     {#if device.isComputer}
       <Separator class="mt-3" />
@@ -61,11 +62,11 @@
       <span
         class="text-xs font-semibold uppercase tracking-wider text-muted-foreground select-none"
       >
-        Direct Messages
+        {t('dm.sidebar.directMessages')}
       </span>
       <button
         class="text-muted-foreground transition-colors hover:text-sidebar-foreground"
-        aria-label="Start a direct message"
+        aria-label={t('dm.sidebar.startDm')}
         onclick={() => (newDmOpen = true)}
       >
         <Plus class="size-3.5" />
@@ -78,7 +79,8 @@
       {@const name = display.name}
       {@const group = entry.type === 'GROUP_DM'}
       {@const preview =
-        dmPreviewText(entry) ?? (group ? `${entry.participants.length + 1} members` : null)}
+        dmPreviewText(entry) ??
+        (group ? t('group.memberCount', { count: entry.participants.length + 1 }) : null)}
       {@const active = chat.route.kind === 'dms' && chat.route.channelId === entry.id}
       {@const unread =
         entry.unread && notificationSettings.showsUnread({ channelId: entry.id, guildId: null })}
@@ -124,14 +126,14 @@
               {/if}
             </span>
             {#if chat.voiceStates[entry.id]?.length}
-              <Phone class="size-3.5 shrink-0 text-green-500" aria-label="In a call" />
+              <Phone class="size-3.5 shrink-0 text-green-500" aria-label={t('dm.sidebar.inCall')} />
             {/if}
             {#if unread}
               <span class="size-1.5 shrink-0 rounded-full bg-primary"></span>
             {/if}
             <button
               class="shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-sidebar-foreground group-hover:opacity-100"
-              aria-label="Close direct message"
+              aria-label={t('dm.sidebar.closeDm')}
               onclick={(event) => {
                 event.stopPropagation();
                 void dms.close(entry.id);
@@ -148,24 +150,26 @@
           <ContextMenu.Separator />
 
           <ContextMenu.Item class="gap-2" onclick={() => dms.markRead(entry.id)}>
-            Mark as read
+            {t('dm.sidebar.markAsRead')}
           </ContextMenu.Item>
 
           <ContextMenu.Separator />
 
-          <ContextMenu.Item onclick={() => console.log('not done')}>Profile</ContextMenu.Item>
+          <ContextMenu.Item onclick={() => console.log('not done')}
+            >{t('members.menu.profile')}</ContextMenu.Item
+          >
           <ContextMenu.Item
             onclick={() => {
               void goto(dmPath(entry.id));
               onCall?.(entry.id);
             }}
           >
-            Start a Call
+            {t('members.menu.startCall')}
           </ContextMenu.Item>
           {#if group}
             {#if entry.ownerId === me?.id}
               <ContextMenu.Item onclick={() => (settingsGroup = entry)}>
-                Group Settings
+                {t('dm.sidebar.groupSettings')}
               </ContextMenu.Item>
             {/if}
             <ContextMenu.Item
@@ -175,7 +179,7 @@
                 if (active) void goto('/guilds/dms');
               }}
             >
-              Leave Group
+              {t('dm.sidebar.leaveGroup')}
             </ContextMenu.Item>
           {:else}
             <ContextMenu.Item
@@ -184,13 +188,13 @@
                 if (active) void goto('/guilds/dms');
               }}
             >
-              Close DM
+              {t('dm.sidebar.closeDmItem')}
             </ContextMenu.Item>
           {/if}
 
           {#if other && friends.isFriend?.(other.userId)}
             <ContextMenu.Item onclick={() => void friends.remove?.(other.userId)}>
-              Remove Friend
+              {t('dm.sidebar.removeFriend')}
             </ContextMenu.Item>
           {/if}
 
@@ -202,11 +206,11 @@
             onclick={() => other && navigator.clipboard.writeText(other.userId)}
           >
             <IdCardLanyard />
-            Copy User ID
+            {t('dm.sidebar.copyUserId')}
           </ContextMenu.Item>
           <ContextMenu.Item class="gap-2" onclick={() => navigator.clipboard.writeText(entry.id)}>
             <IdCardLanyard />
-            Copy Channel ID
+            {t('channel.sidebar.copyChannelId')}
           </ContextMenu.Item>
         </ContextMenu.Content>
       </ContextMenu.Root>
@@ -216,7 +220,7 @@
       <div
         class="flex items-center gap-1.5 px-2 py-1"
         role="status"
-        aria-label="Loading direct messages from {homeserver}"
+        aria-label={t('dm.sidebar.loadingFrom', { homeserver })}
         title={homeserver}
       >
         <div
@@ -234,7 +238,7 @@
       <p
         class="pointer-events-none mt-4 flex items-center justify-center px-2 text-center text-xs text-muted-foreground select-none"
       >
-        No direct messages yet :(
+        {t('dm.sidebar.empty')}
       </p>
     {/if}
   </div>

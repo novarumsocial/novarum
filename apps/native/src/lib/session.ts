@@ -3,6 +3,9 @@ import { create } from 'zustand';
 import { z } from 'zod';
 import { anchor } from './anchor';
 import { storage } from './storage';
+import { t } from './i18n';
+
+type SessionAction = 'signIn' | 'verification' | 'accountCreation';
 
 type MeData = Awaited<ReturnType<ReturnType<typeof anchor>['client']['auth']['me']['get']>>['data'];
 export type SessionUser = NonNullable<MeData>['user'];
@@ -119,39 +122,30 @@ export const useSession = create<SessionState>((set, get) => {
     return { ok: false as const, error: message };
   };
 
-  const verifyNewSessionOnce = async (action: string): Promise<SessionResult> => {
+  const verifyNewSessionOnce = async (action: SessionAction): Promise<SessionResult> => {
     try {
       const { data, error, response } = await anchor().client.auth.me.get();
       if (error) {
         if (response.status === 401) {
-          const result = fail(
-            `${action} succeeded, but the server could not verify the new session. Try again.`,
-            ''
-          );
+          const result = fail(t(`auth.session.verify.${action}.retry`), '');
           return { ...result, cookieMissing: true };
         }
-        return fail(
-          error.value,
-          `${action} succeeded, but the server could not verify the new session.`
-        );
+        return fail(error.value, t(`auth.session.verify.${action}.failed`));
       }
 
       if (!data?.user) {
-        return fail(`${action} succeeded, but the server returned no authenticated session.`, '');
+        return fail(t(`auth.session.verify.${action}.noSession`), '');
       }
 
       set({ user: data.user, initialized: true, epoch: get().epoch + 1 });
       remember(data.user);
       return { ok: true, user: data.user };
     } catch (error) {
-      return fail(
-        error,
-        `${action} succeeded, but the new session could not be verified. Check your connection and try again.`
-      );
+      return fail(error, t(`auth.session.verify.${action}.unreachable`));
     }
   };
 
-  const verifyNewSession = async (action: string): Promise<SessionResult> => {
+  const verifyNewSession = async (action: SessionAction): Promise<SessionResult> => {
     const result = await verifyNewSessionOnce(action);
     if (result.ok) return result;
 
@@ -177,7 +171,7 @@ export const useSession = create<SessionState>((set, get) => {
         if (user) remember(user);
         return user;
       } catch {
-        set({ user: null, error: 'Could not load your session.' });
+        set({ user: null, error: t('auth.session.loadFailed') });
         return null;
       } finally {
         set({ initialized: true, loading: false });
@@ -195,15 +189,15 @@ export const useSession = create<SessionState>((set, get) => {
           password: input.password,
         });
 
-        if (error) return fail(error.value, 'Could not sign you in.');
+        if (error) return fail(error.value, t('auth.session.loginFailed'));
 
         if (data && 'mfaRequired' in data) {
           return { ok: true, mfa: { challenge: data.challenge, methods: data.methods } };
         }
 
-        return await verifyNewSession('Sign-in');
+        return await verifyNewSession('signIn');
       } catch (error) {
-        return fail(error, 'Could not sign you in. Try again.');
+        return fail(error, t('auth.session.loginFailedRetry'));
       } finally {
         set({ loading: false });
       }
@@ -214,11 +208,11 @@ export const useSession = create<SessionState>((set, get) => {
 
       try {
         const { error } = await anchor().client.auth.login.mfa.post({ challenge, method, code });
-        if (error) return fail(error.value, 'Could not verify that code.');
+        if (error) return fail(error.value, t('auth.session.verifyCodeFailed'));
 
-        return await verifyNewSession('Verification');
+        return await verifyNewSession('verification');
       } catch (error) {
-        return fail(error, 'Could not verify that code. Try again.');
+        return fail(error, t('auth.session.verifyCodeFailedRetry'));
       } finally {
         set({ loading: false });
       }
@@ -228,10 +222,13 @@ export const useSession = create<SessionState>((set, get) => {
       try {
         const { error } = await anchor().client.auth.login.mfa.email.post({ challenge });
         if (error)
-          return { ok: false, error: getErrorMessage(error.value, 'Could not send the code.') };
+          return {
+            ok: false,
+            error: getErrorMessage(error.value, t('auth.session.sendCodeFailed')),
+          };
         return { ok: true };
       } catch (error) {
-        return { ok: false, error: getErrorMessage(error, 'Could not send the code. Try again.') };
+        return { ok: false, error: getErrorMessage(error, t('auth.session.sendCodeFailedRetry')) };
       }
     },
 
@@ -249,11 +246,11 @@ export const useSession = create<SessionState>((set, get) => {
           inviteCode: input.inviteCode || undefined,
         });
 
-        if (error) return fail(error.value, 'Could not create your account.');
+        if (error) return fail(error.value, t('auth.session.signupFailed'));
 
-        return await verifyNewSession('Account creation');
+        return await verifyNewSession('accountCreation');
       } catch (error) {
-        return fail(error, 'Could not create your account. Try again.');
+        return fail(error, t('auth.session.signupFailedRetry'));
       } finally {
         set({ loading: false });
       }
@@ -262,23 +259,23 @@ export const useSession = create<SessionState>((set, get) => {
     async finishSignOn(code, verifier) {
       try {
         const { data, error } = await anchor().client.auth.sso.exchange.post({ code, verifier });
-        if (error) return fail(error.value, 'Could not finish signing in.');
+        if (error) return fail(error.value, t('auth.session.finishFailed'));
         if (data.status !== 'login') return { ok: true, result: data };
 
-        const session = await verifyNewSession('Sign-in');
+        const session = await verifyNewSession('signIn');
         return session.ok ? { ok: true, result: data } : session;
       } catch (error) {
-        return fail(error, 'Could not finish signing in.');
+        return fail(error, t('auth.session.finishFailed'));
       }
     },
 
     async signOnSignup(input) {
       try {
         const { error } = await anchor().client.auth.sso.signup.post(input);
-        if (error) return fail(error.value, 'Could not create your account.');
-        return await verifyNewSession('Account creation');
+        if (error) return fail(error.value, t('auth.session.signupFailed'));
+        return await verifyNewSession('accountCreation');
       } catch (error) {
-        return fail(error, 'Could not create your account.');
+        return fail(error, t('auth.session.signupFailed'));
       }
     },
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { anchor } from '#lib/anchor.svelte.ts';
+import { t } from '#lib/i18n.svelte.ts';
 import { chat } from '#lib/chat-state.svelte.ts';
 import { dms } from '#lib/dms.svelte.ts';
 import type { Command } from 'anchor/bot-schemas';
@@ -43,7 +44,7 @@ class DevelopersState {
     this.error = null;
     const { data, error } = await anchor.client.developers.bots.get();
     this.loading = false;
-    if (error) return void (this.error = errorMessage(error, 'Could not load your bots.'));
+    if (error) return void (this.error = errorMessage(error, t('developers.bots.loadFailed')));
     this.bots = data.bots;
     this.loaded = true;
   }
@@ -54,7 +55,7 @@ class DevelopersState {
       displayName: displayName || null,
     });
     if (error)
-      return { ok: false as const, error: errorMessage(error, 'Could not create the bot.') };
+      return { ok: false as const, error: errorMessage(error, t('developers.bots.createFailed')) };
     this.put(data.bot);
     this.revealedToken = { botId: data.bot.userId, token: data.token };
     return { ok: true as const, bot: data.bot };
@@ -65,28 +66,28 @@ class DevelopersState {
     patch: { displayName?: string | null; about?: string | null; public?: boolean }
   ) {
     const { data, error } = await anchor.client.developers.bots({ id }).patch(patch);
-    if (error) return errorMessage(error, 'Could not save the changes.');
+    if (error) return errorMessage(error, t('developers.bots.saveFailed'));
     this.put(data.bot);
     return null;
   }
 
   async uploadAvatar(id: string, avatar: File) {
     const { data, error } = await anchor.client.developers.bots({ id }).avatar.post({ avatar });
-    if (error) return errorMessage(error, 'Could not upload the avatar.');
+    if (error) return errorMessage(error, t('developers.bots.avatarFailed'));
     this.put(data.bot);
     return null;
   }
 
   async regenerateToken(id: string) {
     const { data, error } = await anchor.client.developers.bots({ id }).token.post();
-    if (error) return errorMessage(error, 'Could not make a new token.');
+    if (error) return errorMessage(error, t('developers.bots.tokenFailed'));
     this.revealedToken = { botId: id, token: data.token };
     return null;
   }
 
   async remove(id: string) {
     const { error } = await anchor.client.developers.bots({ id }).delete();
-    if (error) return errorMessage(error, 'Could not delete the bot.');
+    if (error) return errorMessage(error, t('developers.bots.deleteFailed'));
     this.bots = this.bots.filter((bot) => bot.userId !== id);
     if (this.revealedToken?.botId === id) this.revealedToken = null;
     return null;
@@ -112,12 +113,12 @@ export async function addBotToGuild(
   role: 'MEMBER' | 'ADMIN'
 ) {
   const { error } = await anchor.client.guilds({ id: guildId }).bots.post({ ...bot, role });
-  return error ? errorMessage(error, 'Could not add the bot.') : null;
+  return error ? errorMessage(error, t('developers.bots.addFailed')) : null;
 }
 
 export async function removeBotFromGuild(guildId: string, userId: string) {
   const { error } = await anchor.client.guilds({ id: guildId }).bots({ userId }).delete();
-  return error ? errorMessage(error, 'Could not remove the bot.') : null;
+  return error ? errorMessage(error, t('developers.bots.removeFailed')) : null;
 }
 
 // ---- using bots: slash commands and buttons ----------------------------------------------------
@@ -159,7 +160,7 @@ class InteractionsState {
       name,
       options,
     });
-    if (error) return errorMessage(error, 'The command could not be used.');
+    if (error) return errorMessage(error, t('developers.bots.commandFailed'));
     // a deferred answer shows the bot thinking until its reply arrives. A fast bot's reply can
     // come over the socket before this answer does, and then there is nothing left to wait for.
     const replied = (chat.messagesByChannel[channelId] ?? []).some(
@@ -209,7 +210,7 @@ class InteractionsState {
       customId,
     });
     this.pressing = null;
-    return error ? errorMessage(error, 'Nothing happened. Try again.') : null;
+    return error ? errorMessage(error, t('developers.bots.interactionFailed')) : null;
   }
 }
 

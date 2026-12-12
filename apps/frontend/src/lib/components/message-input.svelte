@@ -14,6 +14,7 @@
   import type { Command } from 'anchor/bot-schemas';
   import CommandForm from './command-form.svelte';
   import Avatar from './avatar.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let content = $state('');
   let files = $state<File[]>([]);
@@ -80,7 +81,7 @@
     const query = mentionQuery.toLowerCase();
     const everyone =
       chat.route.kind === 'guild' && 'everyone'.startsWith(query)
-        ? [{ id: 'everyone', name: 'Everyone', handle: 'everyone' }]
+        ? [{ id: 'everyone', name: t('chat.input.everyone'), handle: 'everyone' }]
         : [];
     const members = chat.members
       .filter((member) =>
@@ -105,7 +106,7 @@
   const maxFiles = 5;
   const maxFileSize = $derived(anchor.maxFileSize * 1024 * 1024);
   let {
-    placeholder = 'Send a message',
+    placeholder,
     onSend = () => {},
     onTyping = () => {},
     context,
@@ -134,7 +135,7 @@
       closeEmojiSearch();
       closeMentionSearch();
     } catch (error) {
-      sendError = error instanceof Error ? error.message : 'Could not send message';
+      sendError = error instanceof Error ? error.message : t('chat.input.sendFailed');
     } finally {
       sending = false;
     }
@@ -309,12 +310,15 @@
     const oversized = unique.find((file) => file.size > maxFileSize);
 
     if (oversized) {
-      sendError = `${oversized.name} exceeds the ${anchor.maxFileSize} MB limit.`;
+      sendError = t('chat.input.fileTooLarge', {
+        name: oversized.name,
+        max: anchor.maxFileSize,
+      });
       return;
     }
 
     if (files.length + unique.length > maxFiles) {
-      sendError = `You can attach up to ${maxFiles} files at once.`;
+      sendError = t('chat.input.tooManyFiles', { max: maxFiles });
       return;
     }
 
@@ -391,7 +395,7 @@
 <div
   class="relative px-2 pb-2 sm:px-4 sm:pb-4"
   role="group"
-  aria-label="Message composer"
+  aria-label={t('chat.input.composer')}
   ondragenter={handleDragEnter}
   ondragover={(event) => {
     if (hasDraggedFiles(event)) event.preventDefault();
@@ -403,7 +407,7 @@
     <div
       id="command-search-results"
       role="listbox"
-      aria-label="Slash commands"
+      aria-label={t('chat.input.slashCommands')}
       class="absolute right-2 bottom-full left-2 z-30 mb-1.5 max-h-72 overflow-y-auto border border-border bg-popover p-1 shadow-2xl sm:right-auto sm:left-4 sm:w-[32rem]"
     >
       {#each commandResults as result, index (`${result.entry.bot.userId}:${result.command.name}`)}
@@ -437,7 +441,7 @@
     <div
       id="emoji-search-results"
       role="listbox"
-      aria-label="Emoji search results"
+      aria-label={t('chat.input.emojiResults')}
       class="absolute right-2 bottom-full left-2 z-30 mb-1.5 max-h-56 overflow-y-auto border border-border bg-popover p-1 shadow-2xl sm:right-auto sm:left-4 sm:w-[28rem]"
     >
       {#if emojiResults.length}
@@ -459,7 +463,7 @@
           {/each}
         </div>
       {:else if emojiQuery && realtime.emojiQuery.trim() === emojiQuery.trim()}
-        <p class="px-2 py-3 text-center text-xs text-muted-foreground">No emoji found</p>
+        <p class="px-2 py-3 text-center text-xs text-muted-foreground">{t('chat.input.noEmoji')}</p>
       {/if}
     </div>
   {/if}
@@ -468,7 +472,7 @@
     <div
       id="mention-search-results"
       role="listbox"
-      aria-label="Member search results"
+      aria-label={t('chat.input.memberResults')}
       class="absolute right-2 bottom-full left-2 z-30 mb-1.5 max-h-56 overflow-y-auto border border-border bg-popover p-1 shadow-2xl sm:right-auto sm:left-4 sm:w-[28rem]"
     >
       {#if mentionResults.length}
@@ -488,7 +492,9 @@
           </button>
         {/each}
       {:else}
-        <p class="px-2 py-3 text-center text-xs text-muted-foreground">No members found</p>
+        <p class="px-2 py-3 text-center text-xs text-muted-foreground">
+          {t('chat.input.noMembers')}
+        </p>
       {/if}
     </div>
   {/if}
@@ -528,7 +534,7 @@
               size="icon-xs"
               class="absolute top-1 right-1 bg-background/80 backdrop-blur transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
               disabled={sending}
-              aria-label={`Remove ${file.name}`}
+              aria-label={t('chat.input.removeFile', { name: file.name })}
               onclick={() => (files = files.filter((item) => item !== file))}
             >
               <X class="size-3" />
@@ -561,8 +567,8 @@
         variant="ghost"
         size="icon-lg"
         class="size-10 shrink-0 text-muted-foreground hover:text-foreground"
-        aria-label="Add attachments"
-        title="Add attachments"
+        aria-label={t('chat.input.addAttachments')}
+        title={t('chat.input.addAttachments')}
         onclick={() => fileInput.click()}
       >
         <Paperclip class="size-4" />
@@ -572,7 +578,7 @@
         type="file"
         multiple
         class="sr-only"
-        aria-label="Choose files to attach"
+        aria-label={t('chat.input.chooseFiles')}
         onchange={handleFileInput}
       />
       <textarea
@@ -583,7 +589,7 @@
         onkeyup={handleKeyup}
         oninput={updateSearch}
         onclick={updateSearch}
-        {placeholder}
+        placeholder={placeholder ?? t('chat.input.placeholder')}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={emojiStart !== null || mentionStart !== null || commandResults.length > 0}
@@ -613,7 +619,7 @@
                 : 'text-muted-foreground'
           )}
           aria-live="polite"
-          title="Characters left"
+          title={t('chat.input.charactersLeft')}
         >
           {remaining}
         </span>
@@ -623,8 +629,8 @@
         size="icon-lg"
         onclick={handleSend}
         disabled={!canSend}
-        aria-label="Send message"
-        title={device.isComputer ? 'Send (Enter)' : 'Send'}
+        aria-label={t('chat.input.sendMessage')}
+        title={device.isComputer ? t('chat.input.sendEnter') : t('common.send')}
         class={cn(
           'size-10 shrink-0 transition-colors',
           canSend
@@ -641,7 +647,7 @@
         class="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 border border-dashed border-primary bg-card/90 text-sm font-medium text-primary"
       >
         <Paperclip class="size-4" />
-        Drop to attach
+        {t('chat.input.dropToAttach')}
       </div>
     {/if}
   </div>

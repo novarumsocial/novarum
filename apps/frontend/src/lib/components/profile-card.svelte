@@ -26,6 +26,7 @@
   import AnimatedImage from './animated-image.svelte';
   import AttachmentViewer from './attachment-viewer.svelte';
   import Markdown from './markdown.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     user,
@@ -59,22 +60,22 @@
     switch (friendStatus) {
       case 'INCOMING':
         return {
-          label: 'Accept friend request',
+          label: t('profile.acceptRequest'),
           run: () => friendshipUserId && friends.accept(friendshipUserId),
         };
       case 'OUTGOING':
         return {
-          label: 'Cancel friend request',
+          label: t('profile.cancelRequest'),
           run: () => friendshipUserId && friends.remove(friendshipUserId),
         };
       case 'FRIEND':
         return {
-          label: 'Remove friend',
+          label: t('friends.removeFriend'),
           run: () => friendshipUserId && friends.remove(friendshipUserId),
         };
       default:
         return {
-          label: 'Add friend',
+          label: t('friends.addFriend'),
           run: () => friends.request(user.userId, user.username, user.server),
         };
     }
@@ -170,7 +171,7 @@
         <button
           type="button"
           class="cursor-pointer"
-          aria-label={`View ${name}'s avatar`}
+          aria-label={t('profile.viewAvatar', { name })}
           onclick={viewAvatar}
         >
           <Avatar
@@ -199,7 +200,9 @@
           class:mr-0.25={settings.value.circleIcons}
           class:mb-0.25={settings.value.circleIcons}
           class:border-[4px]={settings.value.circleIcons}
-          aria-label={user.status === 'ONLINE' ? 'Online' : 'Offline'}
+          aria-label={user.status === 'ONLINE'
+            ? t('friends.status.online')
+            : t('friends.status.offline')}
         ></span>
       {/if}
     </div>
@@ -224,17 +227,17 @@
     {#if isSelf}
       <Button variant="secondary" class="mt-3 w-full" onclick={editProfile}>
         <UserRoundCog class="size-4" />
-        Edit profile
+        {t('profile.edit')}
       </Button>
     {:else if user.username && friendStatus === 'FRIEND' && !device.isComputer}
       <div class="mt-3 grid grid-cols-2 gap-2">
         <Button variant="secondary" class="w-full" onclick={() => void openDm()}>
           <MessageCircle class="size-4" />
-          Message
+          {t('members.menu.message')}
         </Button>
         <Button variant="secondary" class="w-full" onclick={() => void call()}>
           <Phone class="size-4" />
-          Call
+          {t('profile.call')}
         </Button>
       </div>
     {/if}
@@ -242,7 +245,7 @@
       <div class="mt-3 space-y-1.5">
         <div class="flex items-center gap-2">
           <span class="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-            Bio
+            {t('profile.bio')}
           </span>
           <Separator class="flex-1" />
         </div>
@@ -254,7 +257,9 @@
     {#if user.username && !isSelf && friendStatus === 'FRIEND' && device.isComputer}
       <Input
         id="direct-message-person"
-        placeholder="Message @{user.username}:{user.server}"
+        placeholder={t('profile.messagePlaceholder', {
+          handle: `@${user.username}:${user.server}`,
+        })}
         class="mt-2.5"
         autocomplete="off"
         spellcheck="false"

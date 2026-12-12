@@ -16,6 +16,7 @@ import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
 import { BotBadge } from '@/components/bot-badge';
 import { selectCurrentServer, useChat } from '@/lib/chat-state';
+import { useT } from '@/lib/i18n';
 import { canModerate, moderation } from '@/lib/moderation';
 import { useSettings } from '@/lib/settings';
 import type { Author } from '@/lib/types/chat';
@@ -27,6 +28,7 @@ const handle = (member: Author) => `@${member.username}:${member.server}`;
 
 // the members screen on phones, the right column next to the chat on tablets
 export function MemberSidebar({ members }: { members: Author[] }) {
+  const t = useT();
   const circleIcons = useSettings((s) => s.circleIcons);
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
@@ -46,11 +48,15 @@ export function MemberSidebar({ members }: { members: Author[] }) {
   const online = matching.filter((member) => member.status !== 'OFFLINE');
   const offline = matching.filter((member) => member.status === 'OFFLINE');
   const rows: Row[] = [
-    { kind: 'title', label: `Online - ${online.length}`, online: true },
+    { kind: 'title', label: t('members.online', { count: online.length }), online: true },
     ...online.map((member) => ({ kind: 'member' as const, member })),
     ...(offline.length > 0
       ? [
-          { kind: 'title' as const, label: `Offline - ${offline.length}`, online: false },
+          {
+            kind: 'title' as const,
+            label: t('members.offline', { count: offline.length }),
+            online: false,
+          },
           ...offline.map((member) => ({ kind: 'member' as const, member })),
         ]
       : []),
@@ -68,7 +74,7 @@ export function MemberSidebar({ members }: { members: Author[] }) {
         ListHeaderComponent={
           members.length > 8 ? (
             <SearchField
-              placeholder="Search members"
+              placeholder={t('members.search')}
               value={query}
               onChangeText={setQuery}
               className="mb-2"
@@ -140,8 +146,18 @@ export function MemberSidebar({ members }: { members: Author[] }) {
         onClose={() => setTarget(null)}
         title={target ? target.displayName || target.username : undefined}
       >
-        <SheetItem icon={UserRoundX} label="Kick" destructive onPress={() => act('kick')} />
-        <SheetItem icon={Ban} label="Ban" destructive onPress={() => act('ban')} />
+        <SheetItem
+          icon={UserRoundX}
+          label={t('guild.settings.kick')}
+          destructive
+          onPress={() => act('kick')}
+        />
+        <SheetItem
+          icon={Ban}
+          label={t('guild.settings.ban')}
+          destructive
+          onPress={() => act('ban')}
+        />
       </Sheet>
     </View>
   );

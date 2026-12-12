@@ -10,6 +10,7 @@
     FileText,
   } from '@lucide/svelte';
   import { formatBytes } from '#lib/utils.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let { attachment, onview }: { attachment: Attachment; onview: () => void } = $props();
 
@@ -35,7 +36,9 @@
   {...pdf
     ? { type: 'button', onclick: onview }
     : { href: attachment.url, target: '_blank', rel: 'noreferrer' }}
-  aria-label={`${pdf ? 'View' : 'Download'} ${attachment.filename}`}
+  aria-label={t(pdf ? 'chat.attachments.viewFile' : 'chat.attachments.downloadFile', {
+    name: attachment.filename,
+  })}
   class="group flex min-w-0 cursor-pointer items-center gap-3 border border-border bg-card/60 p-2.5 pr-3 text-left transition-colors hover:border-primary/50 hover:bg-card"
 >
   <div class="flex size-9 shrink-0 items-center justify-center bg-primary/10 text-primary">
@@ -44,7 +47,7 @@
   <div class="min-w-0 flex-1">
     <p class="truncate text-sm font-medium">{attachment.filename}</p>
     <p class="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
-      {extension || 'file'} · {formatBytes(attachment.size)}
+      {extension || t('chat.attachments.fileType')} · {formatBytes(attachment.size)}
     </p>
   </div>
   {#if pdf}

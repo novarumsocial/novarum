@@ -1,5 +1,6 @@
 <script lang="ts">
   import { fade } from 'svelte/transition';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let { finished = false }: { finished?: boolean } = $props();
 </script>
@@ -15,7 +16,7 @@
   <div
     class="relative flex w-full max-w-56 flex-col items-center text-center"
     role="status"
-    aria-label={finished ? 'Ready' : 'Loading your guilds'}
+    aria-label={finished ? t('loader.ready') : t('loader.loadingGuilds')}
   >
     <svg
       viewBox="0 0 24 24"

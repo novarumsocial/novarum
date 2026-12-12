@@ -13,6 +13,7 @@
   import ProfileCard from './profile-card.svelte';
   import NewDmDialog from './new-dm-dialog.svelte';
   import GroupSettingsDialog from './group-settings-dialog.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let { group, onCall }: { group: DmEntry; onCall?: (channelId: string) => void } = $props();
 
@@ -39,14 +40,19 @@
 
 <aside class="flex size-full w-56 flex-col bg-sidebar">
   <div class="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2">
-    <Button variant="ghost" size="icon" aria-label="Add people" onclick={() => (addOpen = true)}>
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={t('group.members.addPeople')}
+      onclick={() => (addOpen = true)}
+    >
       <UserPlus class="size-4" />
     </Button>
     {#if isOwner}
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Group settings"
+        aria-label={t('group.members.settings')}
         onclick={() => (settingsOpen = true)}
       >
         <Settings class="size-4" />
@@ -56,8 +62,8 @@
     <Button
       variant="ghost"
       size="icon"
-      aria-label="Leave group"
-      title="Leave group"
+      aria-label={t('group.members.leave')}
+      title={t('group.members.leave')}
       onclick={leave}
     >
       <LogOut class="size-4" />
@@ -66,7 +72,7 @@
   <div class="flex-1 space-y-2 overflow-y-auto px-3 py-3">
     <div class="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
       <Users class="size-3.5" />
-      Members - {members.length}
+      {t('group.members.count', { count: members.length })}
     </div>
     {#if error}<p class="text-xs text-destructive">{error}</p>{/if}
     <div class="space-y-0.5">
@@ -98,27 +104,30 @@
                 <span class="block truncate text-sm text-foreground">{name}</span>
                 {#if member.isBot}<BotBadge class="ml-1.5 shrink-0" />{/if}
                 {#if member.userId === group.ownerId}
-                  <Crown class="ml-1.5 size-3.5 shrink-0 text-amber-500" aria-label="Group owner" />
+                  <Crown
+                    class="ml-1.5 size-3.5 shrink-0 text-amber-500"
+                    aria-label={t('group.members.owner')}
+                  />
                 {/if}
               </div>
             </ProfileCard>
           </ContextMenu.Trigger>
           <ContextMenu.Content>
             <ContextMenu.Item onclick={() => navigator.clipboard.writeText(member.userId)}>
-              Copy User ID
+              {t('dm.sidebar.copyUserId')}
             </ContextMenu.Item>
             {#if isOwner && !self}
               <ContextMenu.Separator />
               {#if !member.isBot}
                 <ContextMenu.Item onclick={() => act(dms.transferOwner(group.id, member.userId))}>
-                  Make Group Owner
+                  {t('group.members.makeOwner')}
                 </ContextMenu.Item>
               {/if}
               <ContextMenu.Item
                 variant="destructive"
                 onclick={() => act(dms.kick(group.id, member.userId))}
               >
-                Remove from Group
+                {t('group.members.removeFromGroup')}
               </ContextMenu.Item>
             {/if}
           </ContextMenu.Content>

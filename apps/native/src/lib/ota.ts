@@ -1,5 +1,6 @@
 // Port of apps/frontend/src/lib/ota.ts: ship JS fixes without a store release (Hot Updater instead of Capgo)
 import { HotUpdater, insights } from '@hot-updater/react-native';
+import { t } from './i18n';
 
 export const hotUpdater = HotUpdater.init({
   baseURL: 'https://novarum-hot-updater.sr-izan.workers.dev',
@@ -23,7 +24,7 @@ export async function checkForUpdates(channel?: string) {
   const update = await hotUpdater.checkForUpdate({ updateStrategy: 'fingerprint', channel });
   // a just-applied bundle can be offered once more before its first launch is confirmed
   if (!update || update.id === hotUpdater.getBundleId()) return false;
-  if (!(await update.updateBundle())) throw new Error('Could not download the update');
+  if (!(await update.updateBundle())) throw new Error(t('updater.downloadFailed'));
   await hotUpdater.reload();
   return true;
 }

@@ -2,6 +2,7 @@ import { treaty } from '@elysia/eden';
 import type { Treaty } from '@elysia/eden';
 import { z } from 'zod';
 import type { App } from 'anchor';
+import { t } from './i18n.svelte';
 
 type AnchorRoutes = App['~Routes'];
 
@@ -67,8 +68,7 @@ export async function getAnchorInfo(homeServerUrl: string) {
   try {
     response = await fetch(discoveryUrl);
   } catch {
-    throw new Error(`Could not reach ${homeServer}. Check
-      the server address and try again.`);
+    throw new Error(t('auth.serverUnreachable', { server: homeServer }));
   }
 
   if (!response.ok) {

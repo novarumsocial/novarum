@@ -6,6 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { EmojiSpans } from '@/components/emoji-text';
 import { ProfileSheet } from '@/components/profile-card';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { parseInline, parseMarkdown, type Block, type Inline } from '@/lib/markdown';
 import { openLink } from '@/lib/navigation';
 import type { Author } from '@/lib/types/chat';
@@ -35,6 +36,7 @@ function Spoiler({
   className?: string;
   render: (nodes: Inline[], className?: string) => ReactNode;
 }) {
+  const t = useT();
   const [revealed, setRevealed] = useState(false);
   // hidden spoilers are plain text, so mentions, links and emoji images can't show through
   return revealed ? (
@@ -43,7 +45,7 @@ function Spoiler({
     <Text
       className={cn(className, 'bg-muted-foreground text-transparent')}
       onPress={() => setRevealed(true)}
-      accessibilityLabel="Spoiler, tap to reveal"
+      accessibilityLabel={t('chat.markdown.spoilerReveal')}
     >
       {plain(nodes)}
     </Text>

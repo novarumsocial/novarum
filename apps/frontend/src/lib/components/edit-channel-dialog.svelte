@@ -4,6 +4,7 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import { Hash, LoaderCircle, Pencil, Volume2 } from '@lucide/svelte';
   import type { Channel } from '#lib/types/chat.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     open = $bindable(false),
@@ -40,16 +41,18 @@
 <Dialog.Root bind:open>
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header>
-      <Dialog.Title>Edit Channel</Dialog.Title>
+      <Dialog.Title>{t('channel.sidebar.editChannel')}</Dialog.Title>
       <Dialog.Description
-        >Rename #{channel?.label || channel?.name || 'channel'}.</Dialog.Description
+        >{t('channel.edit.description', {
+          name: channel?.label || channel?.name || t('channel.edit.fallbackName'),
+        })}</Dialog.Description
       >
     </Dialog.Header>
 
     <form method="POST" class="space-y-4" onsubmit={handleSubmit}>
       <div class="grid gap-1.5">
         <label for="edit-channel-name" class="text-xs font-medium text-foreground">
-          Channel Name
+          {t('channel.create.name')}
         </label>
         <div class="relative">
           {#if channel?.type === 'VOICE'}
@@ -74,7 +77,7 @@
 
       <Dialog.Footer class="border-t border-border pt-3">
         <Button type="button" variant="ghost" class="mr-auto" onclick={() => (open = false)}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" disabled={loading || !name.trim()}>
           {#if loading}
@@ -82,7 +85,7 @@
           {:else}
             <Pencil class="size-4" />
           {/if}
-          <span>Save</span>
+          <span>{t('common.save')}</span>
         </Button>
       </Dialog.Footer>
     </form>

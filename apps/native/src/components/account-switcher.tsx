@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Check, Plus, X } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useAnchor } from '@/lib/anchor';
+import { useT } from '@/lib/i18n';
 import { session, useSession } from '@/lib/session';
 import { Avatar } from './avatar';
 import { Icon } from './ui/icon';
@@ -10,6 +11,7 @@ import { Sheet } from './ui/sheet';
 import { Text } from './ui/text';
 
 export function AccountSwitcher({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const accounts = useSession((s) => s.accounts);
   const homeServer = useAnchor((s) => s.homeServer);
 
@@ -22,7 +24,7 @@ export function AccountSwitcher({ open, onClose }: { open: boolean; onClose: () 
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Accounts">
+    <Sheet open={open} onClose={onClose} title={t('settings.accounts.title')}>
       {accounts.map((account) => {
         const active = account.homeServer === homeServer;
         return (
@@ -52,7 +54,7 @@ export function AccountSwitcher({ open, onClose }: { open: boolean; onClose: () 
             {!active && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Forget ${account.homeServer}`}
+                accessibilityLabel={t('settings.accounts.forget', { server: account.homeServer })}
                 onPress={() => session().forget(account.homeServer)}
                 className="h-14 w-12 items-center justify-center active:bg-accent"
               >
@@ -73,7 +75,7 @@ export function AccountSwitcher({ open, onClose }: { open: boolean; onClose: () 
         <View className="size-9 items-center justify-center">
           <Icon as={Plus} size={18} className="text-muted-foreground" />
         </View>
-        <Text className="text-sm">Add account</Text>
+        <Text className="text-sm">{t('settings.accounts.add')}</Text>
       </Pressable>
     </Sheet>
   );

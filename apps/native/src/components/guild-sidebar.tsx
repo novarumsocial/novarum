@@ -26,6 +26,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
 import { chat, useChat } from '@/lib/chat-state';
+import { useT } from '@/lib/i18n';
 import { moderation } from '@/lib/moderation';
 import type { DmEntry } from '@/lib/dms';
 import { useSettings } from '@/lib/settings';
@@ -86,6 +87,7 @@ export const GuildSidebar = memo(function GuildSidebar({
   unreadDms?: DmEntry[];
   onSelect: (id?: string) => void;
 }) {
+  const t = useT();
   const circleIcons = useSettings((s) => s.circleIcons);
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -121,7 +123,9 @@ export const GuildSidebar = memo(function GuildSidebar({
           accessibilityState={{ selected: homeActive }}
           onPress={() => onSelect(undefined)}
           accessibilityLabel={
-            unreadDms.length ? `Direct messages, ${unreadDms.length} unread` : 'Direct messages'
+            unreadDms.length
+              ? t('guild.sidebar.dmsUnread', { count: unreadDms.length })
+              : t('guild.sidebar.directMessages')
           }
           className={cn(
             'size-12 items-center justify-center active:opacity-80',
@@ -159,7 +163,7 @@ export const GuildSidebar = memo(function GuildSidebar({
                 accessibilityState={{ selected: active }}
                 onPress={() =>
                   server.down
-                    ? toast(`${server.name} is unreachable right now. Try again later.`, {
+                    ? toast(t('guild.sidebar.unreachableToast', { name: server.name }), {
                         tone: 'error',
                       })
                     : onSelect(server.id)
@@ -169,12 +173,12 @@ export const GuildSidebar = memo(function GuildSidebar({
                   setMenuServer(server);
                   setMenu('actions');
                 }}
-                accessibilityHint="Long-press for more actions"
+                accessibilityHint={t('guild.sidebar.longPressHint')}
                 accessibilityLabel={[
                   server.name,
-                  server.down && 'unreachable',
-                  mention && `${mention} unread mention${mention === 1 ? '' : 's'}`,
-                  !mention && unread[server.id] && 'unread',
+                  server.down && t('guild.sidebar.unreachable'),
+                  mention && t('guild.sidebar.mentionsCount', { count: mention }),
+                  !mention && unread[server.id] && t('guild.sidebar.unread'),
                 ]
                   .filter(Boolean)
                   .join(', ')}
@@ -204,7 +208,7 @@ export const GuildSidebar = memo(function GuildSidebar({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Add a server"
+          accessibilityLabel={t('guild.sidebar.addServerSheet')}
           onPress={() => setMenu('add')}
           className={cn(
             'size-12 items-center justify-center self-center bg-card active:opacity-80',
@@ -215,26 +219,42 @@ export const GuildSidebar = memo(function GuildSidebar({
         </Pressable>
       </ScrollView>
 
-      <Sheet open={menu === 'add'} onClose={closeIf('add')} title="Add a server">
-        <SheetItem icon={Plus} label="Create a server" onPress={() => setMenu('create')} />
-        <SheetItem icon={Link} label="Join with an invite link" onPress={() => setMenu('join')} />
+      <Sheet
+        open={menu === 'add'}
+        onClose={closeIf('add')}
+        title={t('guild.sidebar.addServerSheet')}
+      >
+        <SheetItem
+          icon={Plus}
+          label={t('guild.sidebar.createServer')}
+          onPress={() => setMenu('create')}
+        />
+        <SheetItem
+          icon={Link}
+          label={t('guild.sidebar.joinWithInvite')}
+          onPress={() => setMenu('join')}
+        />
       </Sheet>
       <CreateServerDialog open={menu === 'create'} onClose={closeIf('create')} />
       <JoinServerDialog open={menu === 'join'} onClose={closeIf('join')} />
 
       <Sheet open={menu === 'actions'} onClose={closeIf('actions')} title={menuServer?.name}>
-        <SheetItem icon={Bell} label="Notification settings" onPress={() => setMenu('notify')} />
+        <SheetItem
+          icon={Bell}
+          label={t('guild.sheet.notificationSettings')}
+          onPress={() => setMenu('notify')}
+        />
         {ordered.length > 1 && (
           <SheetItem
             icon={ArrowDownUp}
-            label="Reorder servers"
+            label={t('guild.sidebar.reorder')}
             onPress={() => setMenu('reorder')}
           />
         )}
         {menuServer && !menuServer.owner && (
           <SheetItem
             icon={LogOut}
-            label="Leave server"
+            label={t('guild.sidebar.leaveServer')}
             destructive
             onPress={() => {
               setMenu(null);
@@ -252,7 +272,11 @@ export const GuildSidebar = memo(function GuildSidebar({
         />
       )}
 
-      <Sheet open={menu === 'reorder'} onClose={closeIf('reorder')} title="Reorder servers">
+      <Sheet
+        open={menu === 'reorder'}
+        onClose={closeIf('reorder')}
+        title={t('guild.sidebar.reorder')}
+      >
         {ordered.map((server, index) => (
           <View key={server.id} className="min-h-14 flex-row items-center gap-3 pr-1 pl-4">
             <Avatar
@@ -267,7 +291,7 @@ export const GuildSidebar = memo(function GuildSidebar({
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Move ${server.name} up`}
+              accessibilityLabel={t('guild.sidebar.moveUp', { name: server.name })}
               disabled={index === 0}
               onPress={() => move(index, -1)}
               className={cn(
@@ -279,7 +303,7 @@ export const GuildSidebar = memo(function GuildSidebar({
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Move ${server.name} down`}
+              accessibilityLabel={t('guild.sidebar.moveDown', { name: server.name })}
               disabled={index === ordered.length - 1}
               onPress={() => move(index, 1)}
               className={cn(

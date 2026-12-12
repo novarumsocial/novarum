@@ -3,6 +3,7 @@
   import { cubicOut } from 'svelte/easing';
   import { prefersReducedMotion, Tween } from 'svelte/motion';
   import type { UpdateStatus } from '#lib/electron-api.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import { settings } from '#lib/settings.svelte.ts';
 
   let update = $state<UpdateStatus>({ status: 'checking' });
@@ -37,14 +38,17 @@
 
   const status = $derived(
     {
-      idle: ['Checking for updates', ''],
-      checking: ['Checking for updates', ''],
-      available: ['Update found', `Version ${update.version}`],
-      downloading: [`Downloading version ${update.version}`, `${Math.round(update.percent ?? 0)}%`],
-      downloaded: [`Installing version ${update.version}`, 'Novarum will reopen by itself'],
-      current: ['Starting Novarum', ''],
-      error: ['Starting Novarum', ''],
-      unsupported: ['Starting Novarum', ''],
+      idle: [t('updater.checking'), ''],
+      checking: [t('updater.checking'), ''],
+      available: [t('updater.found'), t('updater.version', { version: update.version ?? '' })],
+      downloading: [
+        t('updater.downloading', { version: update.version ?? '' }),
+        `${Math.round(update.percent ?? 0)}%`,
+      ],
+      downloaded: [t('updater.installing', { version: update.version ?? '' }), t('updater.reopen')],
+      current: [t('updater.starting'), ''],
+      error: [t('updater.starting'), ''],
+      unsupported: [t('updater.starting'), ''],
     }[update.status]
   );
 </script>

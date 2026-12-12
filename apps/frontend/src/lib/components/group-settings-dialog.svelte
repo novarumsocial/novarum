@@ -9,6 +9,7 @@
   import Avatar from './avatar.svelte';
   import AvatarCropDialog from './avatar-crop-dialog.svelte';
   import BotBadge from './bot-badge.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
 
   // only the group's owner opens this; the server checks it again anyway
   let { open = $bindable(false), group }: { open: boolean; group: DmEntry } = $props();
@@ -36,14 +37,19 @@
 
   async function saveName(event: SubmitEvent) {
     event.preventDefault();
-    await run(() => dms.rename(group.id, name.trim()), 'Saved.');
+    await run(() => dms.rename(group.id, name.trim()), t('group.settings.saved'));
   }
 
   async function addBot(event: SubmitEvent) {
     event.preventDefault();
     const ref = parseBotHandle(botHandle);
-    if (!ref) return void (message = { ok: false, text: 'Use a full handle, like @name:server.' });
-    if (await run(() => dms.addBot(group.id, ref), `Added @${ref.username}:${ref.homeserver}.`))
+    if (!ref) return void (message = { ok: false, text: t('friends.invalidHandle') });
+    if (
+      await run(
+        () => dms.addBot(group.id, ref),
+        t('group.settings.botAdded', { handle: `@${ref.username}:${ref.homeserver}` })
+      )
+    )
       botHandle = '';
   }
 
@@ -57,7 +63,7 @@
     input.value = '';
     if (!file) return;
     if (!['image/gif', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      message = { ok: false, text: 'Choose a GIF, JPEG, PNG, or WebP image.' };
+      message = { ok: false, text: t('group.settings.invalidImage') };
       return;
     }
     if (file.type === 'image/gif') return void uploadIcon(file);
@@ -68,15 +74,15 @@
   function uploadIcon(blob: Blob) {
     const type = blob.type === 'image/gif' ? 'image/gif' : 'image/png';
     const icon = new File([blob], `group-icon.${type === 'image/gif' ? 'gif' : 'png'}`, { type });
-    return run(() => dms.uploadIcon(group.id, icon), 'Icon updated.');
+    return run(() => dms.uploadIcon(group.id, icon), t('group.settings.iconUpdated'));
   }
 </script>
 
 <Dialog.Root bind:open>
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header>
-      <Dialog.Title>Group Settings</Dialog.Title>
-      <Dialog.Description>Everyone in the group sees these changes.</Dialog.Description>
+      <Dialog.Title>{t('dm.sidebar.groupSettings')}</Dialog.Title>
+      <Dialog.Description>{t('group.settings.description')}</Dialog.Description>
     </Dialog.Header>
 
     <div class="space-y-5">
@@ -92,7 +98,7 @@
           />
           <button
             type="button"
-            aria-label="Change group icon"
+            aria-label={t('group.settings.changeIcon')}
             class="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/0 text-white transition-colors hover:bg-black/55 disabled:cursor-wait"
             disabled={busy}
             onclick={() => fileInput.click()}
@@ -101,32 +107,35 @@
           </button>
         </div>
         <div class="min-w-0 flex-1 space-y-1.5">
-          <Label for="group-name">Group name</Label>
+          <Label for="group-name">{t('group.settings.name')}</Label>
           <div class="flex gap-2">
             <Input
               id="group-name"
               bind:value={name}
               maxlength={100}
-              placeholder="Members' names"
+              placeholder={t('group.settings.namePlaceholder')}
               autocomplete="off"
             />
-            <Button type="submit" disabled={busy || name.trim() === (group.name ?? '')}>Save</Button
+            <Button type="submit" disabled={busy || name.trim() === (group.name ?? '')}
+              >{t('common.save')}</Button
             >
           </div>
         </div>
       </form>
 
       <div class="space-y-2">
-        <Label for="group-bot">Bots</Label>
+        <Label for="group-bot">{t('group.settings.bots')}</Label>
         <form class="flex gap-2" onsubmit={addBot}>
           <Input
             id="group-bot"
             bind:value={botHandle}
-            placeholder="@bot:homeserver"
+            placeholder={t('group.settings.botPlaceholder')}
             autocomplete="off"
             spellcheck="false"
           />
-          <Button type="submit" disabled={busy || !botHandle.trim()}>Add</Button>
+          <Button type="submit" disabled={busy || !botHandle.trim()}
+            >{t('group.settings.add')}</Button
+          >
         </form>
         {#each bots as bot (bot.userId)}
           <div class="flex items-center gap-2 text-sm">
@@ -142,9 +151,10 @@
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Remove {bot.username}"
+              aria-label={t('group.settings.removeBot', { name: bot.username })}
               disabled={busy}
-              onclick={() => run(() => dms.kick(group.id, bot.userId), 'Bot removed.')}
+              onclick={() =>
+                run(() => dms.kick(group.id, bot.userId), t('group.settings.botRemoved'))}
             >
               <Trash2 class="size-4" />
             </Button>
@@ -169,7 +179,7 @@
   bind:open={cropOpen}
   file={cropFile}
   onCrop={uploadIcon}
-  title="Crop Group Icon"
-  description="Adjust the image to fit the group icon."
-  actionLabel="Use Icon"
+  title={t('group.settings.cropTitle')}
+  description={t('group.settings.cropDescription')}
+  actionLabel={t('group.settings.useIcon')}
 />

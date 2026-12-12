@@ -40,6 +40,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VoiceStage } from '@/components/voice-stage';
 import { useChat } from '@/lib/chat-state';
+import { useT } from '@/lib/i18n';
 import { useSettings } from '@/lib/settings';
 import type { Author, Channel } from '@/lib/types/chat';
 import { cn } from '@/lib/utils';
@@ -55,10 +56,10 @@ import {
   type AudioOutput,
 } from '@/lib/voice';
 
-const outputs: Record<AudioOutput, { label: string; icon: LucideIcon }> = {
-  speaker: { label: 'Speaker', icon: Volume2 },
-  earpiece: { label: 'Earpiece', icon: Smartphone },
-  bluetooth: { label: 'Bluetooth', icon: Bluetooth },
+const outputs: Record<AudioOutput, { icon: LucideIcon }> = {
+  speaker: { icon: Volume2 },
+  earpiece: { icon: Smartphone },
+  bluetooth: { icon: Bluetooth },
 };
 
 const CONTROLS_IDLE_MS = 4000;
@@ -133,6 +134,7 @@ export function VoiceArea({
   expanded?: boolean;
   onToggleExpand?: () => void;
 }) {
+  const t = useT();
   const circleIcons = useSettings((s) => s.circleIcons);
   // the controls sit above the home indicator when the call reaches the bottom of the screen
   const insets = useSafeAreaInsets();
@@ -286,7 +288,11 @@ export function VoiceArea({
   }, [wakeControls, active]);
 
   // deafened also mutes, so the mic button says what tapping it does
-  const micLabel = selfDeafened ? 'Unmute (also undeafens)' : selfMuted ? 'Unmute' : 'Mute';
+  const micLabel = selfDeafened
+    ? t('voice.controls.unmuteUndeafen')
+    : selfMuted
+      ? t('voice.controls.unmute')
+      : t('voice.controls.mute');
   const then = (action: () => unknown) => () => {
     setMoreOpen(false);
     void action();
@@ -303,7 +309,7 @@ export function VoiceArea({
             <Button
               variant="ghost"
               size="icon"
-              accessibilityLabel="Open members"
+              accessibilityLabel={t('voice.area.openMembers')}
               onPress={() => router.push('/guilds/members')}
             >
               <Icon as={Users} size={20} />
@@ -322,7 +328,7 @@ export function VoiceArea({
 
       <View
         className="relative min-h-0 min-w-0 flex-1 bg-background"
-        accessibilityLabel="Call"
+        accessibilityLabel={t('voice.area.call')}
         onTouchStart={wakeControls}
         onStartShouldSetResponderCapture={() => {
           if (showControls) return false;
@@ -336,7 +342,7 @@ export function VoiceArea({
             accessibilityRole="alert"
           >
             <Spinner />
-            <Text className="text-sm text-amber-400">Reconnecting to voice…</Text>
+            <Text className="text-sm text-amber-400">{t('voice.area.reconnecting')}</Text>
           </View>
         )}
 
@@ -346,8 +352,8 @@ export function VoiceArea({
               <Text className="text-lg font-semibold">{channel.name}</Text>
               <Text className="mt-1 text-sm text-muted-foreground">
                 {lobby.length === 0
-                  ? 'No one is here yet.'
-                  : `${lobby.length} ${lobby.length === 1 ? 'person is' : 'people are'} here`}
+                  ? t('voice.area.noOneHere')
+                  : t('voice.area.peopleHere', { count: lobby.length })}
               </Text>
             </View>
             {lobby.length > 0 && (
@@ -373,7 +379,7 @@ export function VoiceArea({
             )}
             <View className="flex-row items-center gap-3">
               <ControlButton
-                label={selfMuted ? 'Join muted. Tap to unmute' : 'Join with mic on. Tap to mute'}
+                label={selfMuted ? t('voice.area.joinMutedLabel') : t('voice.area.joinMicOnLabel')}
                 icon={selfMuted ? MicOff : Mic}
                 tone={selfMuted ? 'off' : 'default'}
                 selected={selfMuted}
@@ -381,22 +387,22 @@ export function VoiceArea({
               />
               <Button size="lg" onPress={onJoin}>
                 <Icon as={Volume2} size={18} className="text-primary-foreground" />
-                <Text>Join voice</Text>
+                <Text>{t('voice.area.joinVoice')}</Text>
               </Button>
             </View>
             <Text className="text-sm text-muted-foreground">
-              {selfMuted ? 'You will join muted.' : 'Your mic will be on.'}
+              {selfMuted ? t('voice.area.joinMuted') : t('voice.area.micOn')}
             </Text>
           </View>
         ) : connecting ? (
           <View className="min-h-0 flex-1 items-center justify-center gap-3">
             <Spinner size="large" />
-            <Text className="text-sm text-muted-foreground">Joining voice channel...</Text>
+            <Text className="text-sm text-muted-foreground">{t('voice.area.joining')}</Text>
           </View>
         ) : tiles.length === 0 ? (
           <View className="min-h-0 flex-1 items-center justify-center">
-            <Text className="text-sm font-medium">Connected</Text>
-            <Text className="mt-1 text-sm text-muted-foreground">No one else is here yet.</Text>
+            <Text className="text-sm font-medium">{t('voice.area.connected')}</Text>
+            <Text className="mt-1 text-sm text-muted-foreground">{t('voice.area.noOneHere')}</Text>
           </View>
         ) : (
           <VoiceStage
@@ -418,7 +424,7 @@ export function VoiceArea({
               style={{ bottom: bottomInset + 12 }}
             >
               <View
-                accessibilityLabel="Call controls"
+                accessibilityLabel={t('voice.area.callControls')}
                 className={cn(
                   'flex-row items-center gap-3 border border-border bg-sidebar/90 px-3 py-2',
                   circleIcons && 'rounded-full'
@@ -435,28 +441,28 @@ export function VoiceArea({
                   }
                 />
                 <ControlButton
-                  label={selfDeafened ? 'Undeafen' : 'Deafen'}
+                  label={selfDeafened ? t('voice.controls.undeafen') : t('voice.controls.deafen')}
                   icon={selfDeafened ? HeadphoneOff : Headphones}
                   tone={selfDeafened ? 'off' : 'default'}
                   selected={selfDeafened}
                   onPress={() => void voice().setDeafened(!selfDeafened)}
                 />
                 <ControlButton
-                  label={selfCamera ? 'Turn camera off' : 'Turn camera on'}
+                  label={selfCamera ? t('voice.controls.cameraOff') : t('voice.controls.cameraOn')}
                   icon={selfCamera ? Video : VideoOff}
                   tone={selfCamera ? 'on' : 'default'}
                   selected={selfCamera}
                   onPress={() => void voice().setCamera(!selfCamera)}
                 />
                 <ControlButton
-                  label="More call options"
+                  label={t('voice.area.moreOptions')}
                   icon={MoreHorizontal}
                   onPress={() => setMoreOpen(true)}
                 />
                 <View className="w-3" />
                 <ControlButton
                   large
-                  label="Leave call"
+                  label={t('voice.controls.leaveCall')}
                   icon={PhoneOff}
                   tone="danger"
                   onPress={onLeave}
@@ -474,7 +480,9 @@ export function VoiceArea({
                   !showControls && 'opacity-0'
                 )}
                 pointerEvents={showControls ? 'auto' : 'none'}
-                accessibilityLabel={expanded ? 'Show messages' : 'Expand call'}
+                accessibilityLabel={
+                  expanded ? t('voice.area.showMessages') : t('voice.area.expandCall')
+                }
                 onPress={onToggleExpand}
               >
                 <Icon as={expanded ? Minimize2 : Maximize2} size={20} className="text-foreground" />
@@ -484,10 +492,10 @@ export function VoiceArea({
         )}
       </View>
 
-      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="Call options">
+      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={t('voice.area.callOptions')}>
         <SheetItem
           icon={outputs[audioOutput].icon}
-          label={`Audio output: ${outputs[audioOutput].label}`}
+          label={t('voice.area.audioOutputCurrent', { name: t(`voice.outputs.${audioOutput}`) })}
           onPress={() => {
             setMoreOpen(false);
             setOutputOpen(true);
@@ -496,14 +504,16 @@ export function VoiceArea({
         {Platform.OS !== 'ios' && (
           <SheetItem
             icon={selfScreenShare ? MonitorOff : MonitorUp}
-            label={selfScreenShare ? 'Stop sharing screen' : 'Share screen'}
+            label={
+              selfScreenShare ? t('voice.controls.stopSharing') : t('voice.controls.shareScreen')
+            }
             onPress={then(() => voice().setScreenShare(!selfScreenShare))}
           />
         )}
         {selfCamera && (
           <SheetItem
             icon={SwitchCamera}
-            label="Flip camera"
+            label={t('voice.area.flipCamera')}
             onPress={then(() =>
               voice().setCameraFacing(cameraFacing === 'user' ? 'environment' : 'user')
             )}
@@ -513,7 +523,7 @@ export function VoiceArea({
           <>
             <SheetItem
               icon={Volume2}
-              label={`Stream volume for ${spotlightScreenShare.name}`}
+              label={t('voice.area.streamVolumeFor', { name: spotlightScreenShare.name })}
               onPress={() => {
                 setMoreOpen(false);
                 setVolumeOpen(true);
@@ -521,7 +531,7 @@ export function VoiceArea({
             />
             <SheetItem
               icon={MonitorOff}
-              label={`Stop watching ${spotlightScreenShare.name}`}
+              label={t('voice.area.stopWatchingName', { name: spotlightScreenShare.name })}
               onPress={then(() => {
                 voice().stopWatchingStream(spotlightScreenShare.identity);
                 showGrid();
@@ -531,12 +541,20 @@ export function VoiceArea({
         )}
       </Sheet>
 
-      <Sheet open={outputOpen} onClose={() => setOutputOpen(false)} title="Audio output">
+      <Sheet
+        open={outputOpen}
+        onClose={() => setOutputOpen(false)}
+        title={t('voice.area.audioOutput')}
+      >
         {available.map((output) => (
           <SheetItem
             key={output}
             icon={outputs[output].icon}
-            label={outputs[output].label + (output === audioOutput ? ' (current)' : '')}
+            label={
+              output === audioOutput
+                ? t('voice.area.outputCurrent', { name: t(`voice.outputs.${output}`) })
+                : t(`voice.outputs.${output}`)
+            }
             onPress={() => {
               void voice().setAudioOutput(output);
               setOutputOpen(false);
@@ -545,10 +563,14 @@ export function VoiceArea({
         ))}
       </Sheet>
 
-      <Sheet open={volumeOpen} onClose={() => setVolumeOpen(false)} title="Stream volume">
+      <Sheet
+        open={volumeOpen}
+        onClose={() => setVolumeOpen(false)}
+        title={t('voice.area.streamVolume')}
+      >
         {spotlightScreenShare && (
           <VolumeSlider
-            label="Stream volume"
+            label={t('voice.area.streamVolume')}
             value={screenVolume}
             onChange={(volume) =>
               voice().setParticipantScreenVolume(spotlightScreenShare.identity, volume)

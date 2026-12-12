@@ -23,6 +23,7 @@ import { friends } from './friends';
 import { dms, dmDisplay, dmPath } from './dms';
 import { openCanvases, type CanvasMessage } from './canvas';
 import { guildRemoved } from './moderation';
+import { t } from './i18n';
 
 const channelTypeSchema = z.enum(['TEXT', 'VOICE']);
 const userStatusSchema = z.enum(['ONLINE', 'OFFLINE']);
@@ -455,10 +456,10 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
               isDm ? null : { channel: channel?.name, guild: guild?.name }
             ),
             body: settings().messagePreview
-              ? (event.data.content ?? 'Sent an attachment')
+              ? (event.data.content ?? t('dm.preview.sentAttachment'))
               : isDm
-                ? 'Sent you a message'
-                : 'Mentioned you',
+                ? t('notifications.sentMessage')
+                : t('notifications.mentioned'),
             icon: event.data.author.avatarUrl ?? undefined,
             tag: event.data.channelId,
             url,
@@ -561,7 +562,9 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
           void sendNotification({
             title: caller.displayName || caller.username,
             body:
-              group?.type === 'GROUP_DM' ? `Is calling ${dmDisplay(group).name}` : 'Is calling you',
+              group?.type === 'GROUP_DM'
+                ? t('notifications.callingGroup', { name: dmDisplay(group).name })
+                : t('notifications.callingYou'),
             icon: caller.avatarUrl ?? undefined,
             tag: `call:${channelId}`,
             url: dmPath(channelId),

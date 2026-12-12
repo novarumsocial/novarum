@@ -3,6 +3,7 @@
   import '@videojs/html/video/skin';
   import type { Attachment } from '#lib/types/chat.ts';
   import { Download } from '@lucide/svelte';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let { attachment }: { attachment: Attachment } = $props();
 
@@ -67,7 +68,7 @@
   rel="noreferrer"
   download={attachment.filename}
   class="media-button media-button--subtle media-button--icon"
-  aria-label={`Download ${attachment.filename}`}
+  aria-label={t('chat.attachments.downloadFile', { name: attachment.filename })}
 >
   <Download class="media-icon" />
 </a>

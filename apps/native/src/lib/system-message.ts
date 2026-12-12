@@ -1,11 +1,14 @@
 // Port of apps/frontend/src/lib/system-message.ts
 import type { SystemMessage } from 'anchor/system-message';
+import { t } from '@/lib/i18n';
 
 type Person = { displayName?: string | null; username: string };
 const nameOf = (person: Person) => person.displayName || person.username;
 const list = (targets: Person[]) => {
   const names = targets.map(nameOf);
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  return names.length > 1
+    ? t('systemMessage.listAnd', { names: names.slice(0, -1).join(', '), last: names.at(-1)! })
+    : names[0];
 };
 
 export function formatDuration(seconds: number) {
@@ -22,29 +25,29 @@ export function systemText(system: SystemMessage, author: Person) {
   const who = nameOf(author);
   switch (system.type) {
     case 'group.created':
-      return `${who} created the group.`;
+      return t('systemMessage.groupCreated', { who });
     case 'member.added':
-      return `${who} added ${list(system.targets)} to the group.`;
+      return t('systemMessage.memberAdded', { who, targets: list(system.targets) });
     case 'member.removed':
-      return `${who} removed ${list(system.targets)} from the group.`;
+      return t('systemMessage.memberRemoved', { who, targets: list(system.targets) });
     case 'member.left':
-      return `${who} left the group.`;
+      return t('systemMessage.memberLeft', { who });
     case 'bot.added':
-      return `${who} added the bot ${list(system.targets)}.`;
+      return t('systemMessage.botAdded', { who, targets: list(system.targets) });
     case 'bot.removed':
-      return `${who} removed the bot ${list(system.targets)}.`;
+      return t('systemMessage.botRemoved', { who, targets: list(system.targets) });
     case 'owner.changed':
-      return `${who} made ${list(system.targets)} the group owner.`;
+      return t('systemMessage.ownerChanged', { who, targets: list(system.targets) });
     case 'group.renamed':
       return system.name
-        ? `${who} renamed the group to ${system.name}.`
-        : `${who} removed the group name.`;
+        ? t('systemMessage.groupRenamed', { who, name: system.name })
+        : t('systemMessage.groupNameRemoved', { who });
     case 'group.icon':
-      return `${who} changed the group icon.`;
+      return t('systemMessage.groupIcon', { who });
     case 'call':
-      if (system.missed) return `Missed call from ${who}.`;
+      if (system.missed) return t('systemMessage.callMissed', { who });
       return system.durationSeconds === null
-        ? `${who} started a call.`
-        : `${who} started a call that lasted ${formatDuration(system.durationSeconds)}.`;
+        ? t('systemMessage.callStarted', { who })
+        : t('systemMessage.callLasted', { who, duration: formatDuration(system.durationSeconds) });
   }
 }

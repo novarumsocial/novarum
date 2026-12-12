@@ -2,6 +2,7 @@ import { browser, dev } from '$app/env';
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { z } from 'zod';
 import { anchor } from './anchor.svelte';
+import { t } from './i18n.svelte';
 
 // push when the app is closed: Web Push in browsers, UnifiedPush on Android (through our own
 // native plugin). Electron can't receive either; it keeps its realtime connection in the tray.
@@ -47,7 +48,7 @@ export const pushAvailable = () => browser && (isAndroid() || webPushSupported()
 
 async function vapidKey() {
   const result = await anchor.client.notifications['vapid-key'].get();
-  if (result.error || !result.data) throw new Error('Could not reach your homeserver');
+  if (result.error || !result.data) throw new Error(t('auth.push.unreachable'));
   return result.data.publicKey;
 }
 
@@ -60,7 +61,7 @@ async function saveSubscription(
   if (result.status === 409) return false;
   if (result.error || !result.data) {
     const reason = z.object({ error: z.string() }).safeParse(result.error?.value);
-    throw new Error(reason.success ? reason.data.error : 'Your homeserver rejected this device');
+    throw new Error(reason.success ? reason.data.error : t('auth.push.rejected'));
   }
   localStorage.setItem(subscriptionIdKey(), result.data.id);
   return true;
@@ -97,7 +98,7 @@ async function subscribeWebPush(retry = true) {
       // Chromium's "Registration failed - push service error": the browser has no working push
       // service (Brave with Google push off, Chromium without Google services, a broken profile)
       if (error instanceof DOMException && error.name === 'AbortError')
-        throw new Error("This browser couldn't reach its push service");
+        throw new Error(t('auth.push.browserUnreachable'));
       throw error;
     });
 
@@ -105,7 +106,7 @@ async function subscribeWebPush(retry = true) {
 
   // switching accounts without logging out leaves the old one holding this browser's endpoint,
   // so drop the subscription and ask the push service for a fresh one
-  if (!retry) throw new Error('This browser is already registered to another account');
+  if (!retry) throw new Error(t('auth.push.browserTaken'));
   await subscription.unsubscribe();
   await subscribeWebPush(false);
 }
@@ -120,7 +121,7 @@ function subscribeUnifiedPush() {
       void Promise.all(handles).then((all) => all.forEach((handle) => void handle.remove()));
       return error ? reject(error) : resolve();
     };
-    const timeout = setTimeout(() => finish(new Error('Your push service did not answer')), 20_000);
+    const timeout = setTimeout(() => finish(new Error(t('auth.push.noAnswer'))), 20_000);
 
     handles.push(
       UnifiedPush.addListener('endpoint', (data) => {
@@ -132,7 +133,7 @@ function subscribeUnifiedPush() {
       }),
       UnifiedPush.addListener('registrationFailed', (data) => {
         if (data.instance === instance)
-          finish(new Error(`Your push service refused: ${data.reason}`));
+          finish(new Error(t('auth.push.refused', { reason: data.reason })));
       })
     );
     void vapidKey()
@@ -141,8 +142,8 @@ function subscribeUnifiedPush() {
         finish(
           new Error(
             error.code === 'NO_DISTRIBUTOR'
-              ? 'Install a UnifiedPush app such as ntfy to get notifications'
-              : (error.message ?? 'Could not register for push')
+              ? t('auth.push.noDistributor')
+              : (error.message ?? t('auth.push.registerFailed'))
           )
         )
       );
@@ -155,7 +156,7 @@ async function saveEndpoint(data: Endpoint) {
     keys: { p256dh: data.p256dh, auth: data.auth },
   });
   if (subscription.success && !(await saveSubscription('UNIFIEDPUSH', subscription.data))) {
-    throw new Error('This device is already registered to another account');
+    throw new Error(t('auth.push.deviceTaken'));
   }
 }
 

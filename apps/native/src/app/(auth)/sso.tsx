@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { AtSign, User } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 import { z } from 'zod';
@@ -14,26 +14,32 @@ import { anchor } from '@/lib/anchor';
 import { safeRedirect } from '@/lib/safe-redirect';
 import { useSession } from '@/lib/session';
 import { claimSignOnCode, clearSignOn, pendingSignOn } from '@/lib/sso';
+import { useT } from '@/lib/i18n';
 
-const signupSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(2, 'At least 2 characters.')
-    .max(32, 'At most 32 characters.')
-    .regex(/^[a-zA-Z0-9._]+$/, 'Letters, numbers, dots, underscores only.'),
-  displayName: z.string().trim().max(64, 'At most 64 characters.'),
-});
+const signupSchema = (t: ReturnType<typeof useT>) =>
+  z.object({
+    username: z
+      .string()
+      .trim()
+      .min(2, t('auth.validation.usernameMin'))
+      .max(32, t('auth.validation.usernameMax'))
+      .regex(/^[a-zA-Z0-9._]+$/, t('auth.validation.usernameFormat')),
+    displayName: z.string().trim().max(64, t('auth.validation.displayNameMax')),
+  });
+
+type SignupForm = z.infer<ReturnType<typeof signupSchema>>;
 
 export default function SignOn() {
+  const t = useT();
+  const schema = useMemo(() => signupSchema(t), [t]);
   const params = useLocalSearchParams<{ code?: string; error?: string }>();
   const session = useSession();
   const [pending] = useState(pendingSignOn);
   const [error, setError] = useState(params.error ?? '');
   const [signup, setSignup] = useState<{ provider: string; email: string | null } | null>(null);
   const [loading, setLoading] = useState(false);
-  const { control, handleSubmit, reset } = useForm<z.infer<typeof signupSchema>>({
-    resolver: zodResolver(signupSchema),
+  const { control, handleSubmit, reset } = useForm<SignupForm>({
+    resolver: zodResolver(schema),
     mode: 'onChange',
     defaultValues: { username: '', displayName: '' },
   });
@@ -46,7 +52,7 @@ export default function SignOn() {
     // the same deep link can arrive twice on Android: the second screen just steps aside
     if (code && !claimSignOnCode(code)) return router.back();
     if (!code || !pending) {
-      setError('This sign-in was started somewhere else. Start again from this app.');
+      setError(t('auth.sso.startedElsewhere'));
       return;
     }
 
@@ -89,15 +95,19 @@ export default function SignOn() {
   if (signup) {
     return (
       <AuthCard
-        title="Choose your handle"
-        description={`Signed in with ${signup.provider}${signup.email ? ` as ${signup.email}` : ''}. This is how people will find and mention you.`}
+        title={t('auth.sso.chooseHandle')}
+        description={
+          signup.email
+            ? t('auth.sso.signedInAs', { provider: signup.provider, email: signup.email })
+            : t('auth.sso.signedIn', { provider: signup.provider })
+        }
       >
         <View className="gap-4">
           <AuthField
             control={control}
             name="username"
-            label="Handle"
-            placeholder="username"
+            label={t('auth.sso.handle')}
+            placeholder={t('auth.sso.usernamePlaceholder')}
             icon={AtSign}
             autoCapitalize="none"
             autoCorrect={false}
@@ -107,16 +117,19 @@ export default function SignOn() {
           />
           <Text className="-mt-2 text-xs text-muted-foreground">
             <Text className="text-xs text-foreground">
-              @{username || 'username'}:{anchor().homeServer}
+              @{username || t('auth.sso.usernamePlaceholder')}:{anchor().homeServer}
             </Text>
-            {'\n'}2 to 32 letters, numbers, dots or underscores. You can't change it later.
+            {'\n'}
+            {t('auth.sso.handleRules')}
           </Text>
           <AuthField
             control={control}
             name="displayName"
-            label="Display name"
-            labelRight={<Text className="text-xs text-muted-foreground">Optional</Text>}
-            placeholder={username || 'Shown instead of your handle'}
+            label={t('auth.register.displayName')}
+            labelRight={
+              <Text className="text-xs text-muted-foreground">{t('auth.sso.optional')}</Text>
+            }
+            placeholder={username || t('auth.sso.displayNamePlaceholder')}
             icon={User}
             textContentType="nickname"
             maxLength={64}
@@ -124,7 +137,11 @@ export default function SignOn() {
             onSubmitEditing={createAccount}
           />
           <Button size="lg" className="w-full" disabled={loading} onPress={createAccount}>
-            <ButtonLabel loading={loading} loadingText="Creating account…" text="Create account" />
+            <ButtonLabel
+              loading={loading}
+              loadingText={t('auth.register.creating')}
+              text={t('auth.register.createAccount')}
+            />
           </Button>
           {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
         </View>
@@ -134,12 +151,12 @@ export default function SignOn() {
 
   return (
     <AuthCard
-      title={error ? 'Could not sign you in' : 'Signing you in…'}
+      title={error ? t('auth.sso.failed') : t('auth.sso.signingIn')}
       description={error || undefined}
     >
       {error ? (
         <Button variant="outline" onPress={() => router.replace('/login' as Href)}>
-          <Text>Back to sign in</Text>
+          <Text>{t('auth.login.backToSignIn')}</Text>
         </Button>
       ) : (
         <View className="items-center py-6">

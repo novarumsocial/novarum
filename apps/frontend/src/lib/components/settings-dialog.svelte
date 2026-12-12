@@ -110,7 +110,6 @@
   let mfaLoading = $state(false);
   let mfaError = $state<string | null>(null);
   let mfaPassword = $state('');
-  const missingMfaPassword = 'Enter your current password to change two-step verification.';
   let emailMfaLoading = $state(false);
   let totpState = $state<'idle' | 'setup' | 'enabled' | 'error'>('idle');
   let totpUri = $state('');
@@ -139,16 +138,17 @@
   const updateMessage = $derived(
     update &&
       {
-        idle: launchPrefs?.autoUpdate
-          ? 'Novarum checks for updates every 30 minutes.'
-          : 'Automatic checks are off.',
-        checking: 'Checking for updates…',
-        current: "You're on the latest version.",
-        available: `Version ${update.version} is available.`,
-        downloading: `Downloading version ${update.version}… ${Math.round(update.percent ?? 0)}%`,
-        downloaded: `Version ${update.version} is ready. Restart Novarum to finish updating.`,
-        unsupported: 'Updates are only available in installed builds.',
-        error: 'Could not update. Try again later.',
+        idle: t(`settings.desktop.update.${launchPrefs?.autoUpdate ? 'idleOn' : 'idleOff'}`),
+        checking: t('settings.desktop.update.checking'),
+        current: t('settings.desktop.update.current'),
+        available: t('settings.desktop.update.available', { version: update.version ?? '' }),
+        downloading: t('settings.desktop.update.downloading', {
+          version: update.version ?? '',
+          percent: Math.round(update.percent ?? 0),
+        }),
+        downloaded: t('settings.desktop.update.downloaded', { version: update.version ?? '' }),
+        unsupported: t('settings.desktop.update.unsupported'),
+        error: t('settings.desktop.update.error'),
       }[update.status]
   );
   const frontendVersion = __FRONTEND_VERSION__;
@@ -230,7 +230,7 @@
     if (!file) return;
 
     if (!['image/gif', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      mediaError = 'Choose a GIF, JPEG, PNG, or WebP image.';
+      mediaError = t('settings.account.imageTypeError');
       return;
     }
 
@@ -250,6 +250,9 @@
     mediaError = null;
     const type = blob.type === 'image/gif' ? 'image/gif' : 'image/png';
     const file = new File([blob], `${target}.${type === 'image/gif' ? 'gif' : 'png'}`, { type });
+    const uploadError = t(
+      `settings.account.upload${target === 'avatar' ? 'Avatar' : 'Banner'}Error`
+    );
 
     try {
       const result =
@@ -257,13 +260,13 @@
           ? await anchor.client.user.avatar.post({ avatar: file })
           : await anchor.client.user.banner.post({ banner: file });
       if (result.error || !result.data || 'error' in result.data) {
-        mediaError = `Could not upload your ${target}.`;
+        mediaError = uploadError;
         return;
       }
       chat.updateUserProfile(result.data.user.id, result.data.user);
       await session.refresh();
     } catch {
-      mediaError = `Could not upload your ${target}.`;
+      mediaError = uploadError;
     } finally {
       mediaLoading = null;
     }
@@ -277,7 +280,7 @@
     try {
       const result = await anchor.client.user.about.post({ about: about.trim() || null });
       if (result.error || !result.data || 'error' in result.data) {
-        aboutError = 'Could not update your about section.';
+        aboutError = t('settings.account.aboutError');
         return;
       }
 
@@ -285,7 +288,7 @@
       await session.refresh();
       aboutSaved = true;
     } catch {
-      aboutError = 'Could not update your about section.';
+      aboutError = t('settings.account.aboutError');
     } finally {
       aboutLoading = false;
     }
@@ -301,7 +304,7 @@
         speakingRingColor: selectedSpeakingRing.toUpperCase(),
       });
       if (result.error || !result.data || 'error' in result.data) {
-        avatarColorError = 'Could not update your avatar color.';
+        avatarColorError = t('settings.account.avatarColorError');
         return;
       }
 
@@ -318,7 +321,7 @@
       await session.refresh();
       avatarColorOpen = false;
     } catch {
-      avatarColorError = 'Could not update your avatar color.';
+      avatarColorError = t('settings.account.avatarColorError');
     } finally {
       avatarColorLoading = false;
     }
@@ -341,7 +344,7 @@
     try {
       const result = await anchor.client.auth.mfa.get();
       if (result.error || !result.data) {
-        mfaError = getErrorMessage(result.error?.value, 'Could not load MFA settings.');
+        mfaError = getErrorMessage(result.error?.value, t('settings.security.loadError'));
         return;
       }
 
@@ -353,14 +356,14 @@
         await loadTotpSetup();
       }
     } catch (error) {
-      mfaError = getErrorMessage(error, 'Could not load MFA settings.');
+      mfaError = getErrorMessage(error, t('settings.security.loadError'));
     } finally {
       mfaLoading = false;
     }
   }
 
   async function toggleEmailMfa(enable: boolean) {
-    if (!mfaPassword) return void (mfaError = missingMfaPassword);
+    if (!mfaPassword) return void (mfaError = t('settings.security.missingPassword'));
     emailMfaLoading = true;
     mfaError = null;
 
@@ -370,7 +373,7 @@
         password: mfaPassword,
       });
       if (result.error) {
-        mfaError = getErrorMessage(result.error.value, 'Could not update email MFA.');
+        mfaError = getErrorMessage(result.error.value, t('settings.security.updateEmailError'));
         return;
       }
 
@@ -378,14 +381,14 @@
         ? [...new Set([...mfaOptions, 'EMAIL' as const])]
         : mfaOptions.filter((option) => option !== 'EMAIL');
     } catch (error) {
-      mfaError = getErrorMessage(error, 'Could not update email MFA.');
+      mfaError = getErrorMessage(error, t('settings.security.updateEmailError'));
     } finally {
       emailMfaLoading = false;
     }
   }
 
   async function toggleTotpMfa(enable: boolean) {
-    if (!mfaPassword) return void (mfaError = missingMfaPassword);
+    if (!mfaPassword) return void (mfaError = t('settings.security.missingPassword'));
     totpMfaLoading = true;
     mfaError = null;
 
@@ -395,7 +398,10 @@
         password: mfaPassword,
       });
       if (result.error) {
-        mfaError = getErrorMessage(result.error.value, 'Could not update authenticator MFA.');
+        mfaError = getErrorMessage(
+          result.error.value,
+          t('settings.security.updateAuthenticatorError')
+        );
         return;
       }
 
@@ -403,7 +409,7 @@
         ? [...new Set([...mfaOptions, 'TOTP' as const])]
         : mfaOptions.filter((option) => option !== 'TOTP');
     } catch (error) {
-      mfaError = getErrorMessage(error, 'Could not update authenticator MFA.');
+      mfaError = getErrorMessage(error, t('settings.security.updateAuthenticatorError'));
     } finally {
       totpMfaLoading = false;
     }
@@ -416,7 +422,7 @@
     try {
       const result = await anchor.client.auth.mfa.totp.qr.get();
       if (result.error) {
-        const message = getErrorMessage(result.error.value, 'Could not load MFA settings.');
+        const message = getErrorMessage(result.error.value, t('settings.security.loadError'));
         if (result.response.status === 400 && message.includes('already enabled')) {
           totpState = 'enabled';
           return;
@@ -427,7 +433,7 @@
       }
 
       if (!result.data) {
-        totpError = 'The server returned an invalid MFA setup.';
+        totpError = t('settings.security.invalidSetup');
         totpState = 'error';
         return;
       }
@@ -442,7 +448,7 @@
       });
       totpState = 'setup';
     } catch (error) {
-      totpError = getErrorMessage(error, 'Could not load MFA settings.');
+      totpError = getErrorMessage(error, t('settings.security.loadError'));
       totpState = 'error';
     } finally {
       totpLoading = false;
@@ -452,10 +458,10 @@
   async function enableTotp(event: SubmitEvent) {
     event.preventDefault();
     if (!/^\d{6}$/.test(totpCode)) {
-      totpError = 'Enter the 6-digit code from your authenticator app.';
+      totpError = t('settings.security.enterCode');
       return;
     }
-    if (!mfaPassword) return void (totpError = missingMfaPassword);
+    if (!mfaPassword) return void (totpError = t('settings.security.missingPassword'));
 
     totpLoading = true;
     totpError = null;
@@ -467,7 +473,7 @@
         password: mfaPassword,
       });
       if (result.error) {
-        totpError = getErrorMessage(result.error.value, 'Could not enable MFA.');
+        totpError = getErrorMessage(result.error.value, t('settings.security.enableError'));
         return;
       }
 
@@ -478,7 +484,7 @@
       totpQr = '';
       totpCode = '';
     } catch (error) {
-      totpError = getErrorMessage(error, 'Could not enable MFA.');
+      totpError = getErrorMessage(error, t('settings.security.enableError'));
     } finally {
       totpLoading = false;
     }
@@ -490,19 +496,22 @@
       secretCopied = true;
       setTimeout(() => (secretCopied = false), 1500);
     } catch {
-      totpError = 'Could not copy the setup key.';
+      totpError = t('settings.security.copyError');
     }
   }
 
   async function deleteTotp() {
-    if (!mfaPassword) return void (mfaError = missingMfaPassword);
+    if (!mfaPassword) return void (mfaError = t('settings.security.missingPassword'));
     totpDeleteLoading = true;
     mfaError = null;
 
     try {
       const result = await anchor.client.auth.mfa.totp.delete({ password: mfaPassword });
       if (result.error) {
-        mfaError = getErrorMessage(result.error.value, 'Could not remove authenticator MFA.');
+        mfaError = getErrorMessage(
+          result.error.value,
+          t('settings.security.removeAuthenticatorError')
+        );
         return;
       }
 
@@ -510,7 +519,7 @@
       totpState = 'idle';
       await loadTotpSetup();
     } catch (error) {
-      mfaError = getErrorMessage(error, 'Could not remove authenticator MFA.');
+      mfaError = getErrorMessage(error, t('settings.security.removeAuthenticatorError'));
     } finally {
       totpDeleteLoading = false;
     }
@@ -570,19 +579,20 @@
     try {
       await enablePush();
     } catch (error) {
-      const reason = error instanceof Error ? error.message : 'Could not set up push notifications';
+      const reason =
+        error instanceof Error ? error.message : t('settings.notifications.setupError');
       // without a push service, a browser still shows notifications while Novarum is open
       if (!canShow) {
         pushError = reason;
         settings.value.pushNotifications = false;
         return;
       }
-      pushWarning = `${reason}, so notifications only arrive while Novarum is open.`;
+      pushWarning = t('settings.notifications.openOnly', { reason });
     }
 
     settings.value.pushNotifications = true;
     void notificationSettings.savePreferences({ push: true });
-    if (canShow) new Notification('Novarum notifications enabled');
+    if (canShow) new Notification(t('settings.notifications.enabled'));
   }
 
   // the server decides what a push contains, so it needs to know about this one too
@@ -620,10 +630,9 @@
       await refreshAudioDevices();
     } catch {
       audioDeviceError = {
-        input: 'Could not switch to that microphone.',
-        output:
-          'Could not switch to that output device. Your browser may not support audio routing.',
-        camera: 'Could not switch to that camera.',
+        input: t('settings.voice.microphoneError'),
+        output: t('settings.voice.outputError'),
+        camera: t('settings.voice.cameraError'),
       }[kind];
     }
   }
@@ -637,15 +646,47 @@
   );
 
   const pages = $derived([
-    { id: 'account', group: 'You', title: 'Account', icon: User },
-    { id: 'security', group: 'You', title: 'Privacy & security', icon: ShieldCheck },
-    { id: 'devices', group: 'You', title: 'Devices', icon: Smartphone },
-    { id: 'appearance', group: 'App', title: 'Appearance', icon: Palette },
-    { id: 'notifications', group: 'App', title: 'Notifications', icon: Bell },
-    { id: 'voice', group: 'App', title: 'Voice & audio', icon: Volume2 },
-    { id: 'langt', group: 'App', title: t('settings.languageTime.title'), icon: Languages },
+    { id: 'account', group: t('settings.nav.you'), title: t('settings.nav.account'), icon: User },
+    {
+      id: 'security',
+      group: t('settings.nav.you'),
+      title: t('settings.nav.security'),
+      icon: ShieldCheck,
+    },
+    {
+      id: 'devices',
+      group: t('settings.nav.you'),
+      title: t('settings.nav.devices'),
+      icon: Smartphone,
+    },
+    {
+      id: 'appearance',
+      group: t('settings.nav.app'),
+      title: t('settings.nav.appearance'),
+      icon: Palette,
+    },
+    {
+      id: 'notifications',
+      group: t('settings.nav.app'),
+      title: t('settings.nav.notifications'),
+      icon: Bell,
+    },
+    { id: 'voice', group: t('settings.nav.app'), title: t('settings.nav.voice'), icon: Volume2 },
+    {
+      id: 'langt',
+      group: t('settings.nav.app'),
+      title: t('settings.languageTime.title'),
+      icon: Languages,
+    },
     ...(launchPrefs
-      ? [{ id: 'desktop', group: 'This computer', title: 'Desktop app', icon: Monitor }]
+      ? [
+          {
+            id: 'desktop',
+            group: t('settings.nav.thisComputer'),
+            title: t('settings.nav.desktop'),
+            icon: Monitor,
+          },
+        ]
       : []),
   ]);
   // on phones the nav is a sideways strip, so keep the open page in view
@@ -692,8 +733,8 @@
     class="top-0 left-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 grid-cols-1 gap-0 overflow-hidden bg-background p-0 sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[calc(100dvh-1rem)] sm:max-w-4xl sm:-translate-x-1/2 sm:-translate-y-1/2"
   >
     <Dialog.Header class="sr-only">
-      <Dialog.Title>Settings</Dialog.Title>
-      <Dialog.Description>Manage your profile, privacy, and app preferences.</Dialog.Description>
+      <Dialog.Title>{t('settings.nav.title')}</Dialog.Title>
+      <Dialog.Description>{t('settings.nav.description')}</Dialog.Description>
     </Dialog.Header>
 
     <Tabs.Root
@@ -719,7 +760,7 @@
           </div>
           <div class="min-w-0">
             <p class="truncate text-sm font-medium">
-              {session.user?.displayName || session.user?.username || 'You'}
+              {session.user?.displayName || session.user?.username || t('settings.nav.you')}
             </p>
             <p class="truncate text-xs text-muted-foreground">
               {session.user?.handle || `@${session.user?.username ?? 'you'}`}
@@ -752,8 +793,15 @@
         </div>
 
         <div class="hidden flex-col gap-0.5 px-2 text-[11px] text-muted-foreground sm:flex">
-          <p>Frontend v{frontendVersion} · Anchor {anchorVersion ?? 'unknown'}</p>
-          {#if desktopVersion}<p>Desktop v{desktopVersion}</p>{/if}
+          <p>
+            {t('settings.nav.versions', {
+              version: frontendVersion,
+              anchor: anchorVersion ?? t('settings.nav.unknown'),
+            })}
+          </p>
+          {#if desktopVersion}<p>
+              {t('settings.nav.desktopVersion', { version: desktopVersion })}
+            </p>{/if}
           <a
             href={`https://github.com/novarumsocial/novarum/commit/${gitCommit}`}
             class="w-fit font-mono underline">{gitCommit}</a
@@ -766,14 +814,14 @@
           onclick={requestLogout}
         >
           <LogOut class="size-4" />
-          {confirmLogout ? 'You sure?' : 'Log out'}
+          {confirmLogout ? t('settings.nav.logOutConfirm') : t('settings.nav.logOut')}
         </Button>
       </nav>
 
       <div class="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-8">
         <div class="mx-auto max-w-xl">
           <Tabs.Content value="account" class="space-y-6 outline-none">
-            {@render head('Account', 'How you appear to everyone on Novarum.')}
+            {@render head(t('settings.nav.account'), t('settings.account.description'))}
 
             <section class="overflow-hidden bg-card">
               <div
@@ -783,7 +831,7 @@
                 {#if session.user?.bannerUrl}
                   <AnimatedImage
                     src={session.user.bannerUrl}
-                    alt="Profile banner"
+                    alt={t('settings.account.bannerAlt')}
                     class="size-full"
                     focused={false}
                     fit="cover"
@@ -798,7 +846,7 @@
                 />
                 <button
                   type="button"
-                  aria-label="Change profile banner"
+                  aria-label={t('settings.account.changeBannerLabel')}
                   class="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/0 text-white transition-colors hover:bg-black/45 focus-visible:bg-black/45 focus-visible:outline-none disabled:cursor-wait"
                   disabled={mediaLoading !== null}
                   onclick={() => bannerInput.click()}
@@ -808,7 +856,9 @@
                     class:opacity-100={mediaLoading === 'banner'}
                   >
                     <Camera class="size-4" />
-                    {mediaLoading === 'banner' ? 'Uploading…' : 'Change banner'}
+                    {mediaLoading === 'banner'
+                      ? t('settings.account.uploading')
+                      : t('settings.account.changeBanner')}
                   </span>
                 </button>
               </div>
@@ -833,7 +883,7 @@
                   />
                   <button
                     type="button"
-                    aria-label="Change profile picture"
+                    aria-label={t('settings.account.changeAvatarLabel')}
                     class="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/0 text-white transition-colors hover:bg-black/55 focus-visible:bg-black/55 focus-visible:outline-none disabled:cursor-wait"
                     disabled={mediaLoading !== null}
                     onclick={() => avatarInput.click()}
@@ -845,7 +895,9 @@
                 </div>
                 <div class="min-w-0 flex-1 pt-3">
                   <p class="truncate text-base font-semibold">
-                    {session.user?.displayName || session.user?.username || 'Your profile'}
+                    {session.user?.displayName ||
+                      session.user?.username ||
+                      t('settings.account.yourProfile')}
                   </p>
                   <p class="truncate text-xs text-muted-foreground">
                     {session.user?.handle || `@${session.user?.username ?? 'you'}`}
@@ -857,14 +909,14 @@
               {/if}
             </section>
 
-            <SettingsGroup title="About me">
+            <SettingsGroup title={t('settings.account.aboutMe')}>
               <div>
                 <textarea
                   id="about"
                   bind:value={about}
                   maxlength="512"
                   rows="4"
-                  placeholder="What should people know about you?"
+                  placeholder={t('settings.account.aboutPlaceholder')}
                   class="block w-full resize-none bg-transparent px-4 py-3.5 text-sm leading-relaxed outline-none placeholder:text-muted-foreground/60"
                   oninput={() => (aboutSaved = false)}></textarea>
                 <div class="flex items-center justify-between gap-3 px-4 pb-3">
@@ -875,25 +927,32 @@
                     >
                   </p>
                   <Button size="sm" disabled={aboutLoading} onclick={saveAbout}>
-                    {aboutLoading ? 'Saving…' : aboutSaved ? 'Saved' : 'Save about'}
+                    {aboutLoading
+                      ? t('settings.account.saving')
+                      : aboutSaved
+                        ? t('settings.account.saved')
+                        : t('settings.account.saveAbout')}
                   </Button>
                 </div>
               </div>
             </SettingsGroup>
 
             <SettingsGroup
-              title="Colors"
-              description="Used for your avatar and when you speak in voice."
+              title={t('settings.account.colors')}
+              description={t('settings.account.colorsDescription')}
             >
               <SettingsRow
-                title="Avatar color"
-                description="Shown behind your picture and on your banner."
+                title={t('settings.account.avatarColor')}
+                description={t('settings.account.avatarColorDescription')}
               >
                 <Popover.Root bind:open={avatarColorOpen}>
                   <Popover.Trigger>
                     {#snippet child({ props })}
                       <Button {...props} variant="outline" size="sm" class="gap-2">
-                        {@render colorButton('Change avatar color', selectedAvatarColor)}
+                        {@render colorButton(
+                          t('settings.account.changeAvatarColor'),
+                          selectedAvatarColor
+                        )}
                       </Button>
                     {/snippet}
                   </Popover.Trigger>
@@ -908,14 +967,17 @@
                 </Popover.Root>
               </SettingsRow>
               <SettingsRow
-                title="Speaking ring"
-                description="The outline around you while you talk."
+                title={t('settings.account.speakingRing')}
+                description={t('settings.account.speakingRingDescription')}
               >
                 <Popover.Root bind:open={speakingRingOpen}>
                   <Popover.Trigger>
                     {#snippet child({ props })}
                       <Button {...props} variant="outline" size="sm" class="gap-2">
-                        {@render colorButton('Change speaking ring color', selectedSpeakingRing)}
+                        {@render colorButton(
+                          t('settings.account.changeSpeakingRingColor'),
+                          selectedSpeakingRing
+                        )}
                       </Button>
                     {/snippet}
                   </Popover.Trigger>
@@ -931,26 +993,29 @@
               </SettingsRow>
             </SettingsGroup>
 
-            <SettingsGroup title="Sign-in details">
-              <SettingsRow title="Display name">
+            <SettingsGroup title={t('settings.account.signInDetails')}>
+              <SettingsRow title={t('settings.account.displayName')}>
                 <span class="block max-w-48 truncate text-sm text-muted-foreground"
                   >{displayName}</span
                 >
               </SettingsRow>
-              <SettingsRow title="Email address" description="Only visible to you.">
+              <SettingsRow
+                title={t('settings.account.emailAddress')}
+                description={t('settings.account.emailAddressDescription')}
+              >
                 <span class="block max-w-48 truncate text-sm text-muted-foreground">{email}</span>
               </SettingsRow>
             </SettingsGroup>
 
             <div class="sm:hidden">
-              <SettingsGroup title="Session">
+              <SettingsGroup title={t('settings.account.session')}>
                 <SettingsRow
-                  title="Log out"
-                  description="You'll need to sign in again on this device."
+                  title={t('settings.nav.logOut')}
+                  description={t('settings.account.logOutDescription')}
                 >
                   <Button variant="destructive" size="sm" disabled={logoutLoading} onclick={logout}>
                     <LogOut class="size-3.5" />
-                    Log out
+                    {t('settings.nav.logOut')}
                   </Button>
                 </SettingsRow>
               </SettingsGroup>
@@ -958,15 +1023,12 @@
           </Tabs.Content>
 
           <Tabs.Content value="security" class="space-y-6 outline-none">
-            {@render head(
-              'Privacy & security',
-              'Protect your account and choose what others can see.'
-            )}
+            {@render head(t('settings.nav.security'), t('settings.security.description'))}
 
-            <SettingsGroup title="Privacy">
+            <SettingsGroup title={t('settings.security.privacy')}>
               <SettingsRow
-                title="Show online status"
-                description="Let people see when you're online."
+                title={t('settings.security.showOnlineStatus')}
+                description={t('settings.security.showOnlineStatusDescription')}
                 id="online-status"
               >
                 <Switch id="online-status" bind:checked={settings.value.showOnlineStatus} />
@@ -977,27 +1039,29 @@
 
             {#if passwordless}
               <p class="text-xs text-muted-foreground">
-                This account signs in through single sign-on, so two-step verification is up to your
-                sign-on provider.
+                {t('settings.security.ssoManaged')}
               </p>
             {:else if mfaLoading && !mfaLoaded}
               <LoaderCircle class="size-4 animate-spin text-muted-foreground" />
-              <span class="text-xs text-muted-foreground">Checking MFA status...</span>
+              <span class="text-xs text-muted-foreground">{t('settings.security.checkingMfa')}</span
+              >
             {:else if !mfaLoaded}
               <div class="min-w-0">
-                <p class="text-sm font-medium">MFA settings are unavailable</p>
+                <p class="text-sm font-medium">{t('settings.security.mfaUnavailable')}</p>
                 <p class="mt-1 text-xs text-destructive">
-                  {mfaError ?? 'Could not load MFA settings.'}
+                  {mfaError ?? t('settings.security.loadError')}
                 </p>
               </div>
-              <Button variant="outline" size="xs" onclick={loadMfaStatus}>Try again</Button>
+              <Button variant="outline" size="xs" onclick={loadMfaStatus}
+                >{t('settings.security.tryAgain')}</Button
+              >
             {:else}
               <SettingsGroup
-                title="Two-step verification"
-                description="Ask for a second code when you sign in."
+                title={t('settings.security.twoStep')}
+                description={t('settings.security.twoStepDescription')}
               >
                 <div class="grid gap-1.5 px-4 py-3">
-                  <Label for="mfa-password">Current password</Label>
+                  <Label for="mfa-password">{t('settings.security.currentPassword')}</Label>
                   <Input
                     id="mfa-password"
                     type="password"
@@ -1006,7 +1070,7 @@
                     class="h-9"
                   />
                   <p class="text-xs text-muted-foreground">
-                    Needed to change two-step verification.
+                    {t('settings.security.currentPasswordHint')}
                   </p>
                 </div>
                 <div class="flex items-center justify-between gap-4 px-4 py-3">
@@ -1022,9 +1086,11 @@
                       <Mail class="size-4" />
                     </div>
                     <div class="min-w-0">
-                      <Label for="email-mfa" class="text-sm font-medium">Email codes</Label>
+                      <Label for="email-mfa" class="text-sm font-medium"
+                        >{t('settings.security.emailCodes')}</Label
+                      >
                       <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                        A one-time code sent to your account email.
+                        {t('settings.security.emailCodesDescription')}
                       </p>
                     </div>
                   </div>
@@ -1032,7 +1098,7 @@
                     id="email-mfa"
                     checked={mfaOptions.includes('EMAIL')}
                     disabled={emailMfaLoading}
-                    aria-label="Enable email MFA"
+                    aria-label={t('settings.security.enableEmailMfa')}
                     onCheckedChange={toggleEmailMfa}
                   />
                 </div>
@@ -1041,7 +1107,7 @@
                   <div class="flex min-h-20 items-center justify-center gap-2 px-4 py-4">
                     <LoaderCircle class="size-4 animate-spin text-muted-foreground" />
                     <span class="text-xs text-muted-foreground"
-                      >Preparing authenticator setup...</span
+                      >{t('settings.security.preparing')}</span
                     >
                   </div>
                 {:else if totpState === 'enabled'}
@@ -1058,9 +1124,9 @@
                         <ShieldCheck class="size-4" />
                       </div>
                       <div class="min-w-0">
-                        <p class="text-sm font-medium">Authenticator app</p>
+                        <p class="text-sm font-medium">{t('settings.security.authenticatorApp')}</p>
                         <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                          One-time codes from your authenticator app.
+                          {t('settings.security.authenticatorDescription')}
                         </p>
                       </div>
                     </div>
@@ -1085,7 +1151,7 @@
                       <Switch
                         checked={mfaOptions.includes('TOTP')}
                         disabled={totpMfaLoading || totpDeleteLoading}
-                        aria-label="Enable authenticator MFA"
+                        aria-label={t('settings.security.enableAuthenticatorMfa')}
                         onCheckedChange={toggleTotpMfa}
                       />
                     </div>
@@ -1094,23 +1160,23 @@
                   <div class="space-y-4 px-4 py-4">
                     <div class="flex items-center gap-2">
                       <Smartphone class="size-4" />
-                      <p class="text-sm font-medium">Set up an authenticator app</p>
+                      <p class="text-sm font-medium">{t('settings.security.setupTitle')}</p>
                     </div>
 
                     <div class="grid items-center gap-4 sm:grid-cols-[auto_1fr]">
                       <div class="mx-auto bg-white p-2 shadow-sm sm:mx-0">
                         <img
                           src={totpQr}
-                          alt="Authenticator setup QR code"
+                          alt={t('settings.security.qrAlt')}
                           class="size-40 not-hover:blur-xs transition not-hover:blur-none"
                         />
                       </div>
 
                       <div class="min-w-0 space-y-2">
                         <div>
-                          <p class="text-xs font-medium">Can't scan it?</p>
+                          <p class="text-xs font-medium">{t('settings.security.cantScan')}</p>
                           <p class="text-[11px] text-muted-foreground">
-                            Enter this setup key manually. Keep it private.
+                            {t('settings.security.cantScanHint')}
                           </p>
                         </div>
                         <div class="flex items-stretch border bg-muted/40">
@@ -1123,7 +1189,7 @@
                             variant="ghost"
                             size="icon"
                             class="h-auto border-l"
-                            aria-label="Copy setup key"
+                            aria-label={t('settings.security.copySetupKey')}
                             onclick={copyTotpSecret}
                           >
                             {#if secretCopied}
@@ -1138,7 +1204,7 @@
 
                     <form class="space-y-2" onsubmit={enableTotp}>
                       <div class="grid gap-1.5">
-                        <Label for="totp-code">Verification code</Label>
+                        <Label for="totp-code">{t('settings.security.verificationCode')}</Label>
                         <div class="flex gap-2">
                           <Input
                             id="totp-code"
@@ -1155,7 +1221,7 @@
                             {#if totpLoading}
                               <LoaderCircle class="size-4 animate-spin" />
                             {/if}
-                            Enable MFA
+                            {t('settings.security.enableMfa')}
                           </Button>
                         </div>
                       </div>
@@ -1167,12 +1233,14 @@
                 {:else}
                   <div class="flex items-center justify-between gap-4 px-4 py-3">
                     <div class="min-w-0">
-                      <p class="text-sm font-medium">Authenticator app</p>
+                      <p class="text-sm font-medium">{t('settings.security.authenticatorApp')}</p>
                       <p class="mt-0.5 text-xs text-destructive">
-                        {totpError ?? 'Could not prepare authenticator setup.'}
+                        {totpError ?? t('settings.security.setupUnavailable')}
                       </p>
                     </div>
-                    <Button variant="outline" size="xs" onclick={loadTotpSetup}>Try again</Button>
+                    <Button variant="outline" size="xs" onclick={loadTotpSetup}
+                      >{t('settings.security.tryAgain')}</Button
+                    >
                   </div>
                 {/if}
 
@@ -1184,41 +1252,41 @@
           </Tabs.Content>
 
           <Tabs.Content value="devices" class="space-y-6 outline-none">
-            {@render head('Devices', 'Phones that get your notifications.')}
+            {@render head(t('settings.nav.devices'), t('settings.devices.description'))}
             <SettingsDevices onOpenNotifications={() => (activeTab = 'notifications')} />
           </Tabs.Content>
 
           <Tabs.Content value="appearance" class="space-y-6 outline-none">
-            {@render head('Appearance', 'Make Novarum look the way you like.')}
+            {@render head(t('settings.nav.appearance'), t('settings.appearance.description'))}
 
-            <SettingsGroup title="Theme">
+            <SettingsGroup title={t('settings.appearance.theme')}>
               <SettingsRow
-                title="Dark mode"
-                description="Use the dark color scheme."
+                title={t('settings.appearance.darkMode')}
+                description={t('settings.appearance.darkModeDescription')}
                 id="dark-mode"
               >
                 <Switch id="dark-mode" bind:checked={settings.value.darkMode} />
               </SettingsRow>
               <SettingsRow
-                title="Round icons"
-                description="Show avatars and server icons as circles instead of squares."
+                title={t('settings.appearance.roundIcons')}
+                description={t('settings.appearance.roundIconsDescription')}
                 id="circle-icons"
               >
                 <Switch id="circle-icons" bind:checked={settings.value.circleIcons} />
               </SettingsRow>
             </SettingsGroup>
 
-            <SettingsGroup title="Layout">
+            <SettingsGroup title={t('settings.appearance.layout')}>
               <SettingsRow
-                title="Show member list"
-                description="Display the member sidebar in channels."
+                title={t('settings.appearance.showMemberList')}
+                description={t('settings.appearance.showMemberListDescription')}
                 id="member-list"
               >
                 <Switch id="member-list" bind:checked={settings.value.showMemberList} />
               </SettingsRow>
               <SettingsRow
-                title="Compact mode"
-                description="Reduce spacing between messages. Coming soon."
+                title={t('settings.appearance.compactMode')}
+                description={t('settings.appearance.compactModeDescription')}
                 id="compact-mode"
               >
                 <Switch id="compact-mode" bind:checked={settings.value.compactMode} disabled />
@@ -1226,12 +1294,12 @@
             </SettingsGroup>
 
             <SettingsGroup
-              title="Custom CSS"
-              description="Applied instantly and saved on this device."
+              title={t('settings.appearance.customCss')}
+              description={t('settings.appearance.customCssDescription')}
             >
               <textarea
                 bind:value={css}
-                aria-label="Custom CSS"
+                aria-label={t('settings.appearance.customCss')}
                 spellcheck="false"
                 class="min-h-56 w-full resize-y bg-transparent p-4 font-mono text-xs outline-none"
               ></textarea>
@@ -1239,12 +1307,12 @@
           </Tabs.Content>
 
           <Tabs.Content value="notifications" class="space-y-6 outline-none">
-            {@render head('Notifications', 'Choose how Novarum gets your attention.')}
+            {@render head(t('settings.nav.notifications'), t('settings.notifications.description'))}
 
-            <SettingsGroup title="Alerts">
+            <SettingsGroup title={t('settings.notifications.alerts')}>
               <SettingsRow
-                title="Push notifications"
-                description="Get notified about mentions and replies."
+                title={t('settings.notifications.pushNotifications')}
+                description={t('settings.notifications.pushNotificationsDescription')}
                 id="push"
               >
                 <Switch
@@ -1254,8 +1322,8 @@
                 />
               </SettingsRow>
               <SettingsRow
-                title="Message preview"
-                description="Show the message text in notifications."
+                title={t('settings.notifications.messagePreview')}
+                description={t('settings.notifications.messagePreviewDescription')}
                 id="preview"
               >
                 <Switch
@@ -1272,15 +1340,19 @@
               {/if}
             </SettingsGroup>
 
-            <SettingsGroup title="Sound">
+            <SettingsGroup title={t('settings.notifications.sound')}>
               <SettingsRow
-                title="Mention sound"
-                description="Play a sound when someone mentions you."
+                title={t('settings.notifications.mentionSound')}
+                description={t('settings.notifications.mentionSoundDescription')}
                 id="mention-sound"
               >
                 <Switch id="mention-sound" bind:checked={settings.value.mentionSound} />
               </SettingsRow>
-              <SettingsRow title="Volume" stacked id="notification-volume">
+              <SettingsRow
+                title={t('settings.notifications.volume')}
+                stacked
+                id="notification-volume"
+              >
                 <Slider
                   type="single"
                   min={0}
@@ -1297,10 +1369,10 @@
           </Tabs.Content>
 
           <Tabs.Content value="voice" class="space-y-6 outline-none">
-            {@render head('Voice & audio', 'Pick your devices and how your voice is processed.')}
+            {@render head(t('settings.nav.voice'), t('settings.voice.description'))}
 
-            <SettingsGroup title="Devices">
-              <SettingsRow title="Microphone" stacked id="input-device">
+            <SettingsGroup title={t('settings.voice.devices')}>
+              <SettingsRow title={t('settings.voice.microphone')} stacked id="input-device">
                 <Select.Root
                   type="single"
                   value={settings.value.voiceInputDeviceId}
@@ -1308,22 +1380,25 @@
                 >
                   <Select.Trigger id="input-device" class="w-full">
                     {settings.value.voiceInputDeviceId === 'default'
-                      ? 'Default microphone'
+                      ? t('settings.voice.defaultMicrophone')
                       : (audioDevices.input.find(
                           (d) => d.deviceId === settings.value.voiceInputDeviceId
-                        )?.label ?? 'Unknown microphone')}
+                        )?.label ?? t('settings.voice.unknownMicrophone'))}
                   </Select.Trigger>
                   <Select.Content>
-                    <Select.Item value="default">Default microphone</Select.Item>
+                    <Select.Item value="default"
+                      >{t('settings.voice.defaultMicrophone')}</Select.Item
+                    >
                     {#each audioDevices.input as device, index}
                       <Select.Item value={device.deviceId}>
-                        {device.label || `Microphone ${index + 1}`}
+                        {device.label ||
+                          t('settings.voice.microphoneNumber', { number: index + 1 })}
                       </Select.Item>
                     {/each}
                   </Select.Content>
                 </Select.Root>
               </SettingsRow>
-              <SettingsRow title="Speakers" stacked id="output-device">
+              <SettingsRow title={t('settings.voice.speakers')} stacked id="output-device">
                 <Select.Root
                   type="single"
                   value={settings.value.voiceOutputDeviceId}
@@ -1331,22 +1406,22 @@
                 >
                   <Select.Trigger id="output-device" class="w-full">
                     {settings.value.voiceOutputDeviceId === 'default'
-                      ? 'Default output'
+                      ? t('settings.voice.defaultOutput')
                       : (audioDevices.output.find(
                           (d) => d.deviceId === settings.value.voiceOutputDeviceId
-                        )?.label ?? 'Unknown output')}
+                        )?.label ?? t('settings.voice.unknownOutput'))}
                   </Select.Trigger>
                   <Select.Content>
-                    <Select.Item value="default">Default output</Select.Item>
+                    <Select.Item value="default">{t('settings.voice.defaultOutput')}</Select.Item>
                     {#each audioDevices.output as device, index}
                       <Select.Item value={device.deviceId}>
-                        {device.label || `Output device ${index + 1}`}
+                        {device.label || t('settings.voice.outputNumber', { number: index + 1 })}
                       </Select.Item>
                     {/each}
                   </Select.Content>
                 </Select.Root>
               </SettingsRow>
-              <SettingsRow title="Camera" stacked id="camera-device">
+              <SettingsRow title={t('settings.voice.camera')} stacked id="camera-device">
                 <Select.Root
                   type="single"
                   value={settings.value.videoInputDeviceId}
@@ -1354,16 +1429,16 @@
                 >
                   <Select.Trigger id="camera-device" class="w-full">
                     {settings.value.videoInputDeviceId === 'default'
-                      ? 'Default camera'
+                      ? t('settings.voice.defaultCamera')
                       : (audioDevices.camera.find(
                           (d) => d.deviceId === settings.value.videoInputDeviceId
-                        )?.label ?? 'Unknown camera')}
+                        )?.label ?? t('settings.voice.unknownCamera'))}
                   </Select.Trigger>
                   <Select.Content>
-                    <Select.Item value="default">Default camera</Select.Item>
+                    <Select.Item value="default">{t('settings.voice.defaultCamera')}</Select.Item>
                     {#each audioDevices.camera as device, index}
                       <Select.Item value={device.deviceId}>
-                        {device.label || `Camera ${index + 1}`}
+                        {device.label || t('settings.voice.cameraNumber', { number: index + 1 })}
                       </Select.Item>
                     {/each}
                   </Select.Content>
@@ -1376,10 +1451,10 @@
               {/if}
             </SettingsGroup>
 
-            <SettingsGroup title="Voice processing">
+            <SettingsGroup title={t('settings.voice.processing')}>
               <SettingsRow
-                title="Echo cancellation"
-                description="Turn off if it interferes with noise suppression."
+                title={t('settings.voice.echoCancellation')}
+                description={t('settings.voice.echoCancellationDescription')}
                 id="echo"
               >
                 <Switch
@@ -1389,8 +1464,8 @@
                 />
               </SettingsRow>
               <SettingsRow
-                title="Automatic gain control"
-                description="Keep your microphone volume steady."
+                title={t('settings.voice.autoGainControl')}
+                description={t('settings.voice.autoGainControlDescription')}
                 id="agc"
               >
                 <Switch
@@ -1400,8 +1475,8 @@
                 />
               </SettingsRow>
               <SettingsRow
-                title="Noise suppression"
-                description="Reduce background noise."
+                title={t('settings.voice.noiseSuppression')}
+                description={t('settings.voice.noiseSuppressionDescription')}
                 id="noise"
               >
                 <Switch
@@ -1412,8 +1487,8 @@
                 />
               </SettingsRow>
               <SettingsRow
-                title="Noise suppression model"
-                description="DeepFilterNet removes more noise; RNNoise is lighter on your CPU."
+                title={t('settings.voice.noiseModel')}
+                description={t('settings.voice.noiseModelDescription')}
                 id="noise-model"
               >
                 <Select.Root
@@ -1438,8 +1513,8 @@
               </SettingsRow>
               {#if settings.value.noiseSuppressionModel === 'deepfilternet'}
                 <SettingsRow
-                  title="Automatic strength"
-                  description="Adjusts to how noisy your room is."
+                  title={t('settings.voice.automaticStrength')}
+                  description={t('settings.voice.automaticStrengthDescription')}
                   id="noise-auto"
                 >
                   <Switch
@@ -1450,8 +1525,8 @@
                 </SettingsRow>
                 {#if !settings.value.noiseSuppressionAuto}
                   <SettingsRow
-                    title="Noise suppression strength"
-                    description="Higher removes more noise but can make your voice sound muffled."
+                    title={t('settings.voice.noiseStrength')}
+                    description={t('settings.voice.noiseStrengthDescription')}
                     stacked
                     id="noise-level"
                   >
@@ -1467,8 +1542,8 @@
                 {/if}
               {/if}
               <SettingsRow
-                title="Mic test"
-                description="Hear yourself with your current settings."
+                title={t('settings.voice.micTest')}
+                description={t('settings.voice.micTestDescription')}
                 stacked
                 id="mic-test"
               >
@@ -1476,10 +1551,10 @@
               </SettingsRow>
             </SettingsGroup>
 
-            <SettingsGroup title="Screen sharing">
+            <SettingsGroup title={t('settings.voice.screenSharing')}>
               <SettingsRow
-                title="Share system audio"
-                description="Include your computer's sound when you share your screen."
+                title={t('settings.voice.shareSystemAudio')}
+                description={t('settings.voice.shareSystemAudioDescription')}
                 id="system-audio"
               >
                 <Switch
@@ -1489,8 +1564,8 @@
                 />
               </SettingsRow>
               <SettingsRow
-                title="Quality"
-                description="Higher resolutions and frame rates look sharper but use more bandwidth. Changes apply to a share that's already live."
+                title={t('settings.voice.quality')}
+                description={t('settings.voice.qualityDescription')}
                 stacked
                 id="screen-share-quality"
               >
@@ -1498,10 +1573,10 @@
               </SettingsRow>
             </SettingsGroup>
 
-            <SettingsGroup title="Sound effects">
+            <SettingsGroup title={t('settings.voice.soundEffects')}>
               <SettingsRow
-                title="Others' sound effects"
-                description="Play a sound when others join, leave, mute, or turn on their camera or screen."
+                title={t('settings.voice.othersSounds')}
+                description={t('settings.voice.othersSoundsDescription')}
                 id="others-call-sounds"
               >
                 <Switch id="others-call-sounds" bind:checked={settings.value.othersCallSounds} />
@@ -1558,12 +1633,12 @@
 
           {#if launchPrefs}
             <Tabs.Content value="desktop" class="space-y-6 outline-none">
-              {@render head('Desktop app', 'How Novarum behaves on this computer.')}
+              {@render head(t('settings.nav.desktop'), t('settings.desktop.description'))}
 
-              <SettingsGroup title="Startup">
+              <SettingsGroup title={t('settings.desktop.startup')}>
                 <SettingsRow
-                  title="Launch at startup"
-                  description="Open Novarum when you log in to your computer."
+                  title={t('settings.desktop.launchAtStartup')}
+                  description={t('settings.desktop.launchAtStartupDescription')}
                   id="auto-launch"
                 >
                   <Switch
@@ -1573,8 +1648,8 @@
                   />
                 </SettingsRow>
                 <SettingsRow
-                  title="Start in the background"
-                  description="Keep the window hidden in the tray when Novarum launches at startup."
+                  title={t('settings.desktop.startInBackground')}
+                  description={t('settings.desktop.startInBackgroundDescription')}
                   id="start-hidden"
                 >
                   <Switch
@@ -1586,10 +1661,10 @@
                 </SettingsRow>
               </SettingsGroup>
 
-              <SettingsGroup title="Updates">
+              <SettingsGroup title={t('settings.nav.updates')}>
                 <SettingsRow
-                  title="Update automatically"
-                  description="Download new versions in the background and install them when Novarum restarts."
+                  title={t('settings.desktop.updateAutomatically')}
+                  description={t('settings.desktop.updateAutomaticallyDescription')}
                   id="auto-update"
                 >
                   <Switch
@@ -1599,18 +1674,18 @@
                   />
                 </SettingsRow>
                 <SettingsRow
-                  title={`Novarum Desktop v${desktopVersion}`}
+                  title={t('settings.desktop.version', { version: desktopVersion ?? '' })}
                   description={updateMessage}
                 >
                   {#if update?.status === 'downloaded'}
                     <Button size="sm" onclick={() => window.electron!.installUpdate()}>
                       <RotateCw class="size-3.5" />
-                      Restart to update
+                      {t('settings.desktop.restartToUpdate')}
                     </Button>
                   {:else if update?.status === 'available'}
                     <Button size="sm" onclick={() => window.electron!.downloadUpdate()}>
                       <Download class="size-3.5" />
-                      Download update
+                      {t('settings.desktop.downloadUpdate')}
                     </Button>
                   {:else}
                     <Button
@@ -1626,7 +1701,7 @@
                             'animate-spin'
                         )}
                       />
-                      Check for updates
+                      {t('settings.updates.checkForUpdates')}
                     </Button>
                   {/if}
                 </SettingsRow>
@@ -1644,10 +1719,10 @@
     <p class="text-xs text-destructive">{avatarColorError ?? ''}</p>
     <div class="flex gap-2">
       <Button variant="ghost" size="sm" disabled={avatarColorLoading} onclick={cancel}
-        >Cancel</Button
+        >{t('common.cancel')}</Button
       >
       <Button size="sm" disabled={avatarColorLoading} onclick={saveAvatarColor}>
-        {avatarColorLoading ? 'Saving…' : 'Save colors'}
+        {avatarColorLoading ? t('settings.account.saving') : t('settings.account.saveColors')}
       </Button>
     </div>
   </div>
@@ -1657,11 +1732,9 @@
   bind:open={cropOpen}
   file={cropFile}
   onCrop={(blob) => uploadMedia(blob, cropTarget)}
-  title={cropTarget === 'banner' ? 'Crop Profile Banner' : 'Crop Avatar'}
-  description={cropTarget === 'banner'
-    ? 'Adjust the image to fit your profile banner.'
-    : 'Adjust the image to fit your profile.'}
-  actionLabel={cropTarget === 'banner' ? 'Use Banner' : 'Use Avatar'}
+  title={t(`settings.crop.${cropTarget}Title`)}
+  description={t(`settings.crop.${cropTarget}Description`)}
+  actionLabel={t(`settings.crop.${cropTarget}Action`)}
   outputWidth={cropTarget === 'banner' ? 960 : 512}
   outputHeight={cropTarget === 'banner' ? 320 : 512}
 />

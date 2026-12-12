@@ -3,6 +3,7 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import MicLevelMeter from './mic-level-meter.svelte';
   import type { Voice } from '#lib/voice.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let { voice }: { voice: Voice } = $props();
 
@@ -18,7 +19,7 @@
     try {
       await voice.setAudioLoopbackTesting(!voice.audioLoopbackTesting);
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Unknown playback error';
+      error = e instanceof Error ? e.message : t('settings.voice.playbackError');
     } finally {
       pending = false;
     }
@@ -37,11 +38,11 @@
     <Headphones data-icon="inline-start" />
     {pending
       ? voice.audioLoopbackTesting
-        ? 'Starting...'
-        : 'Stopping...'
+        ? t('settings.voice.starting')
+        : t('settings.voice.stopping')
       : voice.audioLoopbackTesting
-        ? 'Stop test'
-        : 'Start test'}
+        ? t('settings.voice.stopTest')
+        : t('settings.voice.startTest')}
   </Button>
   <MicLevelMeter stream={voice.audioLoopbackStream} />
 </div>

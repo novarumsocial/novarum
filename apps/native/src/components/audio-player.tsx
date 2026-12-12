@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import type { Attachment } from '@/lib/types/chat';
 import { useVoice } from '@/lib/voice';
 
@@ -28,6 +29,7 @@ function Controls({
   onToggle: () => void;
   onSeek?: (fraction: number) => void;
 }) {
+  const t = useT();
   const [width, setWidth] = useState(1);
 
   return (
@@ -35,7 +37,7 @@ function Controls({
       <View className="flex-row items-center gap-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={playing ? 'Pause' : 'Play'}
+          accessibilityLabel={playing ? t('chat.audio.pause') : t('chat.audio.play')}
           onPress={onToggle}
           className="size-11 items-center justify-center bg-primary active:opacity-80"
         >
@@ -48,8 +50,13 @@ function Controls({
           {/* tap anywhere on the bar to seek (dragging would fight the row's swipe-to-reply) */}
           <Pressable
             accessibilityRole="adjustable"
-            accessibilityLabel="Seek"
-            accessibilityValue={{ text: `${clock(current)} of ${clock(duration)}` }}
+            accessibilityLabel={t('chat.audio.seek')}
+            accessibilityValue={{
+              text: t('chat.audio.seekValue', {
+                current: clock(current),
+                duration: clock(duration),
+              }),
+            }}
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
             onAccessibilityAction={(event) =>
               onSeek?.(
@@ -77,7 +84,7 @@ function Controls({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Download ${attachment.filename}`}
+          accessibilityLabel={t('chat.attachments.downloadFile', { name: attachment.filename })}
           hitSlop={8}
           onPress={() => void Linking.openURL(attachment.url)}
           className="size-11 items-center justify-center"

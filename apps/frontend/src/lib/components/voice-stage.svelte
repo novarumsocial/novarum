@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '#lib/i18n.svelte.ts';
   import {
     PanelBottomClose,
     PanelBottomOpen,
@@ -111,7 +112,7 @@
           {voice}
           fitWithin={{ width: spotlightWidth, height: spotlightHeight }}
           onSelect={onExitSpotlight}
-          ariaLabel="Show grid view"
+          ariaLabel={t('voice.stage.showGrid')}
           zoom={zoomable ? zoom : undefined}
         />
 
@@ -122,8 +123,8 @@
               'absolute top-2 left-2 z-10 flex h-7 items-center gap-1.5 bg-black/60 px-2 text-xs font-medium text-white tabular-nums backdrop-blur hover:bg-black/75',
               settings.value.circleIcons && 'rounded-full'
             )}
-            aria-label="Reset zoom (0)"
-            title="Reset zoom (0)"
+            aria-label={t('voice.stage.resetZoom')}
+            title={t('voice.stage.resetZoom')}
             onclick={() => zoom.reset()}
           >
             <ZoomOut class="size-3.5" />
@@ -140,8 +141,12 @@
               settings.value.circleIcons && 'rounded-full',
               !stripCollapsed && 'pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100'
             )}
-            aria-label={stripCollapsed ? 'Show participants (H)' : 'Hide participants (H)'}
-            title={stripCollapsed ? 'Show participants (H)' : 'Hide participants (H)'}
+            aria-label={stripCollapsed
+              ? t('voice.stage.showParticipants')
+              : t('voice.stage.hideParticipants')}
+            title={stripCollapsed
+              ? t('voice.stage.showParticipants')
+              : t('voice.stage.hideParticipants')}
             aria-expanded={!stripCollapsed}
             onclick={() => (stripCollapsed = !stripCollapsed)}
           >
