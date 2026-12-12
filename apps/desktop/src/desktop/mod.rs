@@ -3,6 +3,8 @@
 mod badge;
 mod instance;
 pub mod links;
+#[cfg(target_os = "macos")]
+mod menu;
 mod tray;
 
 use futures::{StreamExt, channel::mpsc};
@@ -33,6 +35,8 @@ pub fn init(cx: &mut App) {
     instance::listen(actions.clone());
     links::listen(actions.clone());
     tray::create(actions, cx);
+    #[cfg(target_os = "macos")]
+    menu::init(cx);
     cx.spawn(async move |cx| {
         while let Some(action) = requests.next().await {
             cx.update(|cx| match action {
