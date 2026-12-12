@@ -388,12 +388,8 @@ impl MessageView {
                     let this = label_source.clone();
                     div()
                         .id("delete-message")
-                        .w_full()
-                        .flex()
-                        .items_center()
-                        .gap_2()
+                        .flex_1()
                         .text_color(t.destructive)
-                        .child(icon("trash").size_3())
                         .child(label)
                         .on_click(move |_, window, cx| {
                             cx.stop_propagation();
@@ -402,6 +398,7 @@ impl MessageView {
                             window.refresh();
                         })
                 })
+                .icon(icon("trash").text_color(t.destructive))
                 .disabled(busy)
                 .on_click(move |_, window, cx| {
                     let shift = window.modifiers().shift;
