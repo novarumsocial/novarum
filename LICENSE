@@ -1,6 +1,10 @@
 The project's source code is hosted under the `apps/` directory. Inside:
 - `anchor/`, known as Anchor, is the homeserver. It is under the AGPL-3.0 license.
 - `frontend/`, the Novarum frontend, is under the AGPL-3.0 license.
+- `electron/`, the desktop app, is under the AGPL-3.0 license.
+- `mobile/`, the Capacitor mobile app, is under the AGPL-3.0 license.
+- `native/`, the React Native app, is under the AGPL-3.0 license.
+- `sdk/`, the bot SDK (`@novarum/sdk`), is under the MIT license.
 - `landing/`, the landing page, is under the CC-BY-4.0 license.
 
 The license texts for each component can be found in their respective directories, under the `LICENSE` file.
