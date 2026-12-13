@@ -10,10 +10,10 @@ import {
   Bluetooth,
   Headphones,
   HeadphoneOff,
-  Maximize2,
+  ChevronDown,
+  ChevronUp,
   Mic,
   MicOff,
-  Minimize2,
   MoreHorizontal,
   MonitorOff,
   MonitorUp,
@@ -477,7 +477,11 @@ export function VoiceArea({
                 accessibilityLabel={expanded ? 'Show messages' : 'Expand call'}
                 onPress={onToggleExpand}
               >
-                <Icon as={expanded ? Minimize2 : Maximize2} size={20} className="text-foreground" />
+                <Icon
+                  as={expanded ? ChevronUp : ChevronDown}
+                  size={20}
+                  className="text-foreground"
+                />
               </Button>
             )}
           </>
