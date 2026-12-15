@@ -64,7 +64,11 @@
       .filter(
         (dm) => dm.unread && notificationSettings.showsUnread({ channelId: dm.id, guildId: null })
       )
-      .sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''))
+      .sort(
+        (a, b) =>
+          new Date(b.lastMessageAt ?? b.joinedAt).getTime() -
+          new Date(a.lastMessageAt ?? a.joinedAt).getTime()
+      )
   );
 
   // shown in the tab title and, on desktop, as the app badge
