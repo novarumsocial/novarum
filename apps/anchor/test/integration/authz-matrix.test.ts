@@ -502,7 +502,7 @@ describe('dm channel routes: anonymous / outsider / participant / ex-friend', ()
     });
   }
 
-  test('POST /dm: anonymous 401, non-friend 403, friend 200', async () => {
+  test('POST /dm: anonymous 401, non-friend 403, friend and self 200', async () => {
     const [a, friend, stranger] = await Promise.all([
       signup(anchor.url),
       signup(anchor.url),
@@ -513,6 +513,7 @@ describe('dm channel routes: anonymous / outsider / participant / ex-friend', ()
     expect((await open(anonymous(anchor.url), friend.user.id)).status).toBe(401);
     expect((await open(a, stranger.user.id)).status).toBe(403);
     expect((await open(a, friend.user.id)).status).toBe(200);
+    expect((await open(a, a.user.id)).status).toBe(200);
   });
 
   test('GET /dm: the lastMessage preview reaches participants (ex-friends too) and nobody else', async () => {

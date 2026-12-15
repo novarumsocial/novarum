@@ -254,6 +254,8 @@ export function ChatArea({
   );
   const ringing = useDms((s) => !!call && s.outgoingCall === channel.id);
   const dmEntry = useDms((s) => (channel.type === 'DM' ? s.get(channel.id) : null));
+  const selfId = useSession((s) => s.user?.id);
+  const selfDm = dmEntry?.type === 'DM' && dmEntry.participants[0]?.userId === selfId;
   const [addPeopleOpen, setAddPeopleOpen] = useState(false);
 
   const list = useRef<FlatList<Row>>(null);
@@ -509,7 +511,7 @@ export function ChatArea({
                 <Icon as={NotebookPen} size={20} />
               </Button>
             )}
-            {dmEntry && !channel.group && (
+            {dmEntry && !channel.group && !selfDm && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -520,6 +522,7 @@ export function ChatArea({
               </Button>
             )}
             {channel.type === 'DM' &&
+              !selfDm &&
               (!call ? (
                 <Button
                   variant="ghost"

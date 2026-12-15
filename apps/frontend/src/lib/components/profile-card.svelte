@@ -222,10 +222,20 @@
         -->
     </Popover.Description>
     {#if isSelf}
-      <Button variant="secondary" class="mt-3 w-full" onclick={editProfile}>
-        <UserRoundCog class="size-4" />
-        Edit profile
-      </Button>
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <Button variant="secondary" class="w-full" onclick={editProfile}>
+          <UserRoundCog class="size-4" />
+          Edit profile
+        </Button>
+        <Button
+          variant="secondary"
+          class="w-full"
+          onclick={() => session.user && void dms.open(session.user.id)}
+        >
+          <MessageCircle class="size-4" />
+          Message
+        </Button>
+      </div>
     {:else if user.username && friendStatus === 'FRIEND' && !device.isComputer}
       <div class="mt-3 grid grid-cols-2 gap-2">
         <Button variant="secondary" class="w-full" onclick={() => void openDm()}>

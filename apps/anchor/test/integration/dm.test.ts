@@ -73,9 +73,23 @@ describe('open', () => {
     ).toHaveLength(0);
   });
 
-  test('yourself and unknown users are 404, anonymous is 401, bad body is 422', async () => {
+  test('a DM with yourself lists you as participant, is reused, and is private', async () => {
+    const { a, b } = await friends();
+    const res = await open(a, a);
+    expect(res.status).toBe(200);
+    expect(res.body.participants.map((p: any) => p.userId)).toEqual([a.user.id]);
+    expect((await open(a, a)).body.id).toBe(res.body.id);
+    expect((await send(a, res.body.id, 'note to self')).status).toBe(200);
+    const listed = (await dms(a)).find((dm) => dm.id === res.body.id);
+    expect(listed.participants.map((p: any) => p.userId)).toEqual([a.user.id]);
+    expect(listed).toMatchObject({ unread: false, lastMessage: { content: 'note to self' } });
+    expect(await dmIds(b)).not.toContain(res.body.id);
+    expect((await list(b, res.body.id)).status).toBe(403);
+    expect((await send(b, res.body.id, 'hi')).status).toBe(403);
+  });
+
+  test('unknown users are 404, anonymous is 401, bad body is 422', async () => {
     const { a } = await friends();
-    expect((await open(a, a)).status).toBe(404);
     expect((await call(a, 'POST', '/dm', { userId: 'nope' })).status).toBe(404);
     expect((await call(anonymous(anchor.url), 'POST', '/dm', { userId: 'x' })).status).toBe(401);
     expect((await call(a, 'POST', '/dm', {})).status).toBe(422);

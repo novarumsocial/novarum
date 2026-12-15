@@ -82,6 +82,9 @@
   const ringing = $derived(!!call && dms.outgoingCall === channel.id);
   let addPeopleOpen = $state(false);
   const dmEntry = $derived(channel.type === 'DM' ? dms.get(channel.id) : null);
+  const selfDm = $derived(
+    dmEntry?.type === 'DM' && dmEntry.participants[0]?.userId === session.user?.id
+  );
 
   function resizeCall(event: PointerEvent) {
     event.preventDefault();
@@ -381,7 +384,7 @@
         <NotebookPen class="size-5" />
       </Button>
     {/if}
-    {#if dmEntry && !channel.group}
+    {#if dmEntry && !channel.group && !selfDm}
       <Button
         variant="ghost"
         size="icon-lg"
@@ -392,7 +395,7 @@
         <UserPlus class="size-5" />
       </Button>
     {/if}
-    {#if channel.type === 'DM'}
+    {#if channel.type === 'DM' && !selfDm}
       {#if !call}
         <Button variant="ghost" size="icon-lg" onclick={onCall} aria-label="Start call">
           <Phone class="size-5" />
