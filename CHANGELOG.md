@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/novarumsocial/novarum/compare/v0.3.0...v0.4.0) (2026-12-15)
+
+
+### Features
+
+* **dm:** add the ability to self-dm ([c91a13d](https://github.com/novarumsocial/novarum/commit/c91a13d2ca4e13a6ee9ed5e4511243950da511ac))
+
+
+### Bug Fixes
+
+* **frontend:** last message at errors ([7eb0479](https://github.com/novarumsocial/novarum/commit/7eb047952045cf1794876773254907de8062bbca))
+
 ## [0.3.0](https://github.com/novarumsocial/novarum/compare/v0.2.1...v0.3.0) (2026-12-11)
 
 
