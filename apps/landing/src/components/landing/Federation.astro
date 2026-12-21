@@ -1,0 +1,237 @@
+---
+// x and y place each homeserver on the water, in % of the stage
+const servers = [
+  { host: 'novarum.me', user: 'Mara', text: 'who else is up?', x: 24, y: 58 },
+  { host: 'tidepool.example', user: 'Noa', text: 'new photos from the pier', x: 58, y: 52 },
+  { host: 'kiln.example', user: 'Daniel', text: 'voice in ten minutes', x: 74, y: 70 },
+  { host: 'your server', user: 'You', text: 'hello from my own machine', x: 46, y: 80 },
+];
+---
+
+<div class="stage">
+  <div class="copy wrap">
+    <h2>Many harbours, one&nbsp;sea.</h2>
+    <p class="lead">
+      Every community lives on a homeserver called an Anchor. They talk to each other, so one
+      account gets you into guilds, DMs and calls on all of them. Pick a light to send a message.
+    </p>
+  </div>
+
+  <svg class="routes" aria-hidden="true"></svg>
+
+  {
+    servers.map(({ host, user, text, x, y }) => (
+      <button
+        type="button"
+        class:list={['server', { own: host === 'your server' }]}
+        style={`left:${x}%;top:${y}%`}
+        data-text={`${user}: ${text}`}
+        aria-label={`Send a message from ${host}`}
+      >
+        <span class="lamp" />
+        <span class="host">{host}</span>
+        <span class="bubble" aria-hidden="true" />
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  import { ripple, setLights } from '../../lib/sky';
+
+  const stage = document.querySelector<HTMLElement>('.stage')!;
+  const routes = stage.querySelector<SVGSVGElement>('.routes')!;
+  const servers = [...stage.querySelectorAll<HTMLElement>('.server')];
+  const lamps = servers.map((server) => server.querySelector<HTMLElement>('.lamp')!);
+  const lights = setLights(lamps);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const centre = (index: number) => {
+    const { left, top, width, height } = lamps[index]!.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2 };
+  };
+
+  const timers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+  const say = (index: number, text: string) => {
+    const bubble = servers[index]!.querySelector<HTMLElement>('.bubble')!;
+    bubble.textContent = text;
+    bubble.classList.add('shown');
+    clearTimeout(timers.get(bubble));
+    timers.set(
+      bubble,
+      setTimeout(() => bubble.classList.remove('shown'), 2600)
+    );
+    const { x, y } = centre(index);
+    ripple(x, y, 1.3);
+    if (lights[index]) lights[index].pulse = 1;
+  };
+
+  const send = (from: number) => {
+    const text = servers[from]!.dataset.text!;
+    const origin = stage.getBoundingClientRect();
+    say(from, text);
+
+    servers.forEach((_, to) => {
+      if (to === from) return;
+      if (reducedMotion.matches) return say(to, text);
+      const [a, b] = [centre(from), centre(to)];
+      const distance = Math.hypot(b.x - a.x, b.y - a.y);
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute(
+        'd',
+        `M${a.x - origin.x} ${a.y - origin.y}Q${(a.x + b.x) / 2 - origin.x} ${Math.min(a.y, b.y) - origin.y - distance * 0.28} ${b.x - origin.x} ${b.y - origin.y}`
+      );
+      path.setAttribute('pathLength', '100');
+      routes.append(path);
+      path
+        .animate([{ strokeDashoffset: 18 }, { strokeDashoffset: -100 }], {
+          duration: 700 + distance * 1.3,
+          easing: 'cubic-bezier(0.45, 0, 0.4, 1)',
+          fill: 'both',
+        })
+        .finished.then(() => {
+          path.remove();
+          say(to, text);
+        });
+    });
+  };
+
+  let turn = 0;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const autoplay = (on: boolean) => {
+    clearInterval(timer);
+    timer = undefined;
+    if (on && !reducedMotion.matches) {
+      timer = setInterval(() => document.hidden || send(turn++ % servers.length), 4600);
+    }
+  };
+
+  servers.forEach((server, index) =>
+    server.addEventListener('click', () => {
+      turn = index + 1;
+      send(index);
+      autoplay(true);
+    })
+  );
+  new IntersectionObserver(
+    ([entry]) => {
+      if (entry!.isIntersecting && !reducedMotion.matches) send(turn++ % servers.length);
+      autoplay(entry!.isIntersecting);
+    },
+    { threshold: 0.7 }
+  ).observe(stage);
+</script>
+
+<style>
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding-top: 10vh;
+  }
+
+  .routes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .routes :global(path) {
+    fill: none;
+    stroke: var(--dawn);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 16 200;
+  }
+
+  .server {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .server::before {
+    position: absolute;
+    inset: -1.75rem;
+    content: '';
+  }
+
+  .lamp {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: oklch(0.95 0.05 65);
+    transform: translate(-50%, -50%);
+    transition: transform 0.5s var(--ease);
+  }
+
+  .server:hover .lamp {
+    transform: translate(-50%, -50%) scale(1.6);
+  }
+
+  .host {
+    position: absolute;
+    top: 1.1rem;
+    left: 0;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    white-space: nowrap;
+    text-shadow: 0 0 0.75rem oklch(0.2 0.04 230);
+    transform: translateX(-50%);
+  }
+
+  .own .host {
+    color: var(--dawn);
+  }
+
+  .bubble {
+    position: absolute;
+    bottom: 1.1rem;
+    left: 0;
+    padding: 0.4rem 0.7rem;
+    background: var(--panel);
+    color: var(--panel-ink);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
+    transition:
+      opacity 0.35s,
+      transform 0.5s var(--ease);
+  }
+
+  .bubble:global(.shown) {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  @media (max-width: 700px) {
+    .copy {
+      padding-top: 6vh;
+    }
+
+    .bubble {
+      font-size: 0.6875rem;
+      padding: 0.3rem 0.5rem;
+    }
+
+    .host {
+      font-size: 0.8125rem;
+    }
+  }
+</style>
