@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
+import { anchorRoot } from '../harness/env';
 import { connect } from '../harness/db';
 import { signup } from '../harness/users';
 import { openRealtime } from '../harness/ws';
@@ -266,4 +267,37 @@ describe('expiry', () => {
     await expire(code, '2020-01-01T00:00:00Z');
     expect((await call(joiner, 'GET', `/channel/${channel.id}/users`)).status).toBe(200);
   });
+});
+
+describe('joining a guild of another homeserver', () => {
+  test('several of our users joining it at once all get in, and its channels are stored once', async () => {
+    const joiners = await Promise.all(Array.from({ length: 8 }, () => signup(anchor.url)));
+    const guilds = Array.from({ length: 15 }, (_, i) => `race${i}`);
+    // straight through the function, as going over HTTP rarely hits the race
+    const script = `
+      import { persistFederatedInviteSnapshot } from './modules/invite/services';
+      const [guilds, users] = JSON.parse(process.argv[1]);
+      for (const id of guilds) {
+        const guild = { id, homeserver: 'remote.test', name: id, description: null, avatarUrl: null };
+        const channels = ['general', 'random', 'voice'].map((name, position) =>
+          ({ id: id + name, guildId: id, name, position, type: 'TEXT', ownerOnly: false }));
+        await Promise.all(users.map((userId) =>
+          persistFederatedInviteSnapshot({ userId }, 'remote.test', { guild, channels })));
+      }
+      process.exit(0);`;
+    const userIds = joiners.map(({ user }) => user.id);
+    const proc = Bun.spawn(['bun', '-e', script, JSON.stringify([guilds, userIds])], {
+      cwd: anchorRoot,
+      env: { ...process.env, ANCHOR_CONFIG: anchor.configPath },
+      stderr: 'pipe',
+    });
+    expect(await new Response(proc.stderr).text()).toBe('');
+    expect(await proc.exited).toBe(0);
+
+    for (const id of guilds) {
+      const guildId = `fed:guild:remote.test:${id}`;
+      expect(await memberRows(guildId)).toHaveLength(joiners.length);
+      expect(await sql`SELECT id FROM channel WHERE "guildId" = ${guildId}`).toHaveLength(3);
+    }
+  }, 30_000);
 });
