@@ -523,6 +523,16 @@ class ChatState {
     );
   }
 
+  updateEmbeds(channelId: string, messageId: string, embeds: Embed[]) {
+    const messages = this.messagesByChannel[channelId];
+    if (!messages?.some((item) => item.id === messageId)) return;
+
+    this.setChannelMessages(
+      channelId,
+      messages.map((item) => (item.id === messageId ? { ...item, embeds } : item))
+    );
+  }
+
   updateMemberStatus(userId: string, status: 'ONLINE' | 'OFFLINE') {
     this.members = this.members.map((member) =>
       member.userId === userId ? { ...member, status } : member
