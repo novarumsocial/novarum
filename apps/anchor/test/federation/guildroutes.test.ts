@@ -106,6 +106,25 @@ describe('messages', () => {
     ).toBe(400); // no user
   });
 
+  test('list: an offset pages the newest messages first, each page oldest first', async () => {
+    const { owner, channel, ch } = await room();
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) ids.push((await send(owner, channel.id, `m${i}`)).body.message.id);
+    const page = async (offset: number) => {
+      const res = await ch('messages', { limit: 2, offset });
+      expect(res.json.nextCursor).toBeNull();
+      return res.json.messages.map((m: any) => m.id);
+    };
+
+    expect(await page(0)).toEqual(ids.slice(3));
+    expect(await page(2)).toEqual(ids.slice(1, 3));
+    expect(await page(4)).toEqual(ids.slice(0, 1));
+    expect(await page(5)).toEqual([]);
+    for (const offset of [-1, 1.5, '2']) {
+      expect((await ch('messages', { offset })).status).toBe(400);
+    }
+  });
+
   test('list: pagination by base64url cursor walks the channel in order', async () => {
     const { owner, channel, ch } = await room();
     const ids: string[] = [];

@@ -1,7 +1,3 @@
-/// <reference types="@sveltejs/kit" />
-/// <reference no-default-lib="true"/>
-/// <reference lib="esnext" />
-/// <reference lib="webworker" />
 import { z } from 'zod';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
@@ -38,6 +34,8 @@ sw.addEventListener('push', (event) => {
       // one notification per channel: a newer message replaces the old one and still alerts
       tag,
       renotify: !!tag,
+      // a ring stays until it's answered or dismissed, like a phone's
+      requireInteraction: !!tag?.startsWith('call:'),
       data: { url },
     } as NotificationOptions)
   );

@@ -79,16 +79,9 @@ describe('C. refused baseUrls', () => {
     (baseUrl) => refusedBaseUrl(baseUrl, 'Invalid discovery base URL for evil.test')
   );
 
-  // URL.hostname keeps the brackets of an IPv6 literal, so isPrivateIp says "public" and the refusal comes from
-  // dns.lookup('[::1]') failing with ENOTFOUND. Pinned as refused; the second test states what it should be.
+  // URL.hostname keeps the brackets of an IPv6 literal; the policy judges the address inside them
   test.each(['https://[::1]/', 'https://[::ffff:127.0.0.1]/'])(
-    '%s is refused (today by accident: ENOTFOUND)',
-    async (baseUrl) => {
-      await refusedBaseUrl(baseUrl, /ENOTFOUND/);
-    }
-  );
-  test.failing.each(['https://[::1]/', 'https://[::ffff:127.0.0.1]/'])(
-    'known gap: %s is refused by the address policy, not by ENOTFOUND',
+    '%s is refused by the address policy',
     async (baseUrl) => {
       await refusedBaseUrl(baseUrl, policy);
     }

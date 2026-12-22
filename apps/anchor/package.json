@@ -1,6 +1,6 @@
 {
   "name": "anchor",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -19,6 +19,10 @@
     "./bot-schemas": {
       "types": "./utils/botSchemas.ts",
       "import": "./utils/botSchemas.ts"
+    },
+    "./system-message": {
+      "types": "./utils/systemMessage.ts",
+      "import": "./utils/systemMessage.ts"
     }
   },
   "module": "src/index.js",
@@ -54,11 +58,12 @@
     "fast-average-color-node": "^3.2.0",
     "livekit-server-sdk": "^2.15.5",
     "node-av": "^6.1.1",
-    "nodemailer": "^9.0.4",
+    "nodemailer": "^10.6.6",
+    "openid-client": "^6.9.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-email": "^6.9.1",
-    "sharp": "^0.35.3",
+    "sharp": "^0.35.6",
     "web-push": "^3.6.7",
     "yjs": "^13.6.33",
     "zod": "^4.4.3"
@@ -72,8 +77,9 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@types/web-push": "^3.6.4",
-    "bun-types": "latest",
-    "drizzle-kit": "^1.0.0-rc.4"
+    "bun-types": "^1.4.5",
+    "drizzle-kit": "^1.0.0-rc.4",
+    "jose": "^6.2.18"
   },
   "packageManager": "bun@1.4.2"
 }

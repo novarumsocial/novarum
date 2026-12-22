@@ -1,13 +1,13 @@
 <script lang="ts">
-  import * as Dialog from '$lib/components/ui/dialog/index.js';
-  import * as Carousel from '$lib/components/ui/carousel/index.js';
-  import * as Tooltip from '$lib/components/ui/tooltip/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
+  import * as Carousel from '#lib/components/ui/carousel/index.js';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
   import Avatar from './avatar.svelte';
-  import type { Attachment, Author } from '$lib/types/chat';
-  import type { CarouselAPI } from '$lib/components/ui/carousel/context.js';
-  import { cn, formatBytes } from '$lib/utils';
-  import { formatDate, formatTime } from '$lib/formatDate';
+  import type { Attachment, Author } from '#lib/types/chat.ts';
+  import type { CarouselAPI } from '#lib/components/ui/carousel/context.js';
+  import { cn, formatBytes } from '#lib/utils.ts';
+  import { formatDate, formatTime } from '#lib/formatDate.ts';
   import { Download, ExternalLink, FileText, Music, Video, X } from '@lucide/svelte';
   import { flushSync } from 'svelte';
 

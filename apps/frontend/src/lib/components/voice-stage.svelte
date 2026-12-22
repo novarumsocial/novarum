@@ -8,12 +8,12 @@
   } from '@lucide/svelte';
   import { slide } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
-  import { cn } from '$lib/utils';
-  import { settings } from '$lib/settings.svelte';
-  import type { Voice } from '$lib/voice.svelte';
-  import { fitTiles, type VoiceTile } from '$lib/voice-layout';
+  import { cn } from '#lib/utils.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import type { Voice } from '#lib/voice.svelte.ts';
+  import { fitTiles, type VoiceTile } from '#lib/voice-layout.ts';
   import VoiceTileView from './voice-tile.svelte';
-  import { ZoomPan } from '$lib/zoom-pan.svelte';
+  import { ZoomPan } from '#lib/zoom-pan.svelte.ts';
 
   let {
     tiles,

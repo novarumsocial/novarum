@@ -2,11 +2,11 @@
   import { onMount } from 'svelte';
   import { slide } from 'svelte/transition';
   import { LoaderCircle, RefreshCw, Smartphone } from '@lucide/svelte';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { anchor } from '$lib/anchor.svelte';
-  import { settings } from '$lib/settings.svelte';
-  import { disablePush } from '$lib/push';
-  import { formatDate } from '$lib/formatDate';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { disablePush } from '#lib/push.ts';
+  import { formatDate } from '#lib/formatDate.ts';
   import SettingsGroup from './settings-group.svelte';
 
   let { onOpenNotifications }: { onOpenNotifications: () => void } = $props();
@@ -134,7 +134,9 @@
           <p class="flex items-center gap-2 text-sm font-medium">
             <span class="truncate" title={device.host}>{device.host}</span>
             {#if device.current}
-              <span class="shrink-0 bg-primary/30 px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+              <span
+                class="shrink-0 bg-primary/30 px-1.5 py-0.5 text-[11px] font-medium text-foreground"
+              >
                 This device
               </span>
             {/if}

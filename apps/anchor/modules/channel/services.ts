@@ -1,3 +1,4 @@
+import { isCallChannel } from '../federation/access';
 import Elysia, { t } from 'elysia';
 import { randomString } from '../../utils/randomString';
 import { requestSession } from '../auth/provider';
@@ -438,7 +439,7 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
           id: params.id,
         },
       });
-      if (!channel || (channel.type !== 'VOICE' && channel.type !== 'DM')) {
+      if (!channel || !isCallChannel(channel)) {
         return status(404, { error: 'Channel not right' });
       }
 
@@ -454,6 +455,8 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
           channelId: channel.id,
           guildId: channel.guildId,
           userId: session.userId,
+          username: session.user.username,
+          homeserver: session.user.homeserver,
         }),
       });
 
@@ -626,6 +629,13 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
         },
       });
       if (!channel) return { ok: true };
+      // a token stays valid for minutes after its holder was kicked, banned or left
+      if (!(await canAccessChannel(channel, userId, true))) {
+        await livekitServiceClient
+          .removeParticipant(event.room?.name ?? `voice:${channel.id}`, userId)
+          .catch(() => null);
+        return { ok: true };
+      }
 
       const state = {
         guildId: channel.guildId,

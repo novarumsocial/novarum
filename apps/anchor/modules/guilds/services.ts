@@ -1,7 +1,6 @@
 import Elysia, { t } from 'elysia';
 import { randomString } from '../../utils/randomString';
 import { requestSession } from '../auth/provider';
-import { canManageGuild } from '../../utils/guildRoles';
 import { publishRealtime } from '../../utils/publishRealtime';
 import {
   makeFederatedChannelId,
@@ -10,7 +9,7 @@ import {
 } from '../../utils/federationIds';
 import { isMessageAfter } from '../../utils/messageCursor';
 import { ensureFederatedGuildRealtimeBridge } from '../../utils/federationRealtime';
-import { storage, publicPresign, noStoreRedirect } from '../../utils/services/storage';
+import { storage, serveImage, isCurrentVersion } from '../../utils/services/storage';
 import { getConfig } from '../../utils/config';
 import { randomInt } from 'node:crypto';
 import { postSignedFederationJson } from '../../utils/discovery';
@@ -23,23 +22,36 @@ import {
   guilds as dbGuilds,
   guildInvites,
   guildMembers,
+  messages,
 } from '../../src/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import {
   channelResponseSchema,
+  guildBanCreateSchema,
+  guildBanResponseSchema,
   guildCreateSchema,
   guildInviteResponseSchema as inviteSchema,
   guildResponseSchema as guildSchema,
 } from '../../src/db/zod';
-import { processImage } from '../../utils/optimizeWebp';
+import { avatarSize, processImage } from '../../utils/optimizeWebp';
+import { banMember, kickMember, leaveGuild, listBans, unbanMember } from './membership';
 
 const maxAvatarSize = getConfig().files.max_avatar_size * 1024 * 1024;
 const successResponseSchema = z.object({ success: z.boolean() });
+const moderationResponses = {
+  200: successResponseSchema,
+  400: genericResponseErrorSchema,
+  401: genericResponseErrorSchema,
+  403: genericResponseErrorSchema,
+  404: genericResponseErrorSchema,
+};
 const guildListResponseSchema = z.object({
   guilds: z.array(
     guildSchema.pick({ id: true, name: true, avatarUrl: true, description: true }).extend({
       down: z.boolean(),
+      // only the owner can't leave; our copies of remote guilds name the joiner as owner, so never there
+      owner: z.boolean(),
       canManageChannels: z.boolean(),
       channels: z.array(
         channelResponseSchema.extend({
@@ -65,28 +77,26 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
   .get(
     '/avatar/:id',
     async ({ params, query, status }) => {
-      const { format } = query;
+      const { format, v } = query;
       const guild = await db.query.guilds.findFirst({
         where: { id: params.id },
       });
       if (!guild?.avatarUrl) return status(404, { error: 'Guild picture not found' });
 
-      const url = publicPresign(`guild-avatars/${guild.id}.${format || 'webp'}`, {
-        method: 'GET',
-        expiresIn: 5 * 60,
-        type: `image/${format || 'webp'}`,
-        contentDisposition: 'inline',
-      });
-
-      return noStoreRedirect(url);
+      const image = await serveImage(
+        `guild-avatars/${guild.id}.${format || 'webp'}`,
+        `image/${format || 'webp'}`,
+        isCurrentVersion(guild.avatarUrl, v)
+      );
+      return image ?? status(404, { error: 'Guild picture not found' });
     },
     {
       response: {
-        302: t.Void(),
         404: genericResponseErrorSchema,
       },
       query: t.Object({
         format: t.Optional(t.Enum({ png: 'png', gif: 'gif' })),
+        v: t.Optional(t.String()),
       }),
     }
   )
@@ -116,7 +126,7 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
         return status(413, { error: 'Guild picture is too large' });
       }
 
-      const image = await processImage(await body.avatar.arrayBuffer());
+      const image = await processImage(await body.avatar.arrayBuffer(), avatarSize);
       await storage.write(`guild-avatars/${guild.id}.webp`, image.data, {
         type: 'image/webp',
       });
@@ -272,136 +282,176 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
         }
       }
 
-      const guildChannels = await Promise.all(
-        memberships.map(async ({ guild }) => {
-          const id = guild.id as string;
-          return {
-            id,
-            guild,
-            channels: await db.query.channels.findMany({
-              where: { guildId: id },
-              orderBy: { position: 'asc' },
-            }),
-          };
-        })
+      const guildIds = memberships.map(({ guild }) => guild.id as string);
+      // the newest message of each of the user's channels, one indexed lookup each in a single query
+      const latest = db
+        .select({ id: messages.id, createdAt: messages.createdAt })
+        .from(messages)
+        .where(eq(messages.channelId, channels.id))
+        .orderBy(desc(messages.createdAt), desc(messages.id))
+        .limit(1)
+        .as('latest');
+      const [allChannels, latestMessages] = await Promise.all([
+        db.query.channels.findMany({
+          where: { guildId: { in: guildIds } },
+          orderBy: { position: 'asc' },
+        }),
+        db
+          .select({ channelId: channels.id, id: latest.id, createdAt: latest.createdAt })
+          .from(channels)
+          .innerJoin(
+            guildMembers,
+            and(eq(guildMembers.guildId, channels.guildId), eq(guildMembers.userId, session.userId))
+          )
+          .innerJoinLateral(latest, sql`true`),
+      ]);
+      const latestByChannel = new Map(
+        latestMessages.map((message) => [message.channelId, message])
       );
-      const federatedChannelsByHomeserver = new Map<
-        string,
-        { id: string; cursor: { createdAt: string; id: string } | null }[]
-      >();
+      const guildChannels = memberships.map(({ guild, role }) => ({
+        id: guild.id as string,
+        guild,
+        role,
+        channels: allChannels.filter((channel) => channel.guildId === guild.id),
+      }));
 
-      for (const { id, channels } of guildChannels) {
-        const federatedGuild = parseFederatedGuildId(id);
-        if (!federatedGuild) continue;
+      const missingReadStates = allChannels.flatMap((channel) => {
+        const latestMessage = latestByChannel.get(channel.id);
+        return latestMessage && !readStateByChannel.has(channel.id)
+          ? [
+              {
+                userId: session.userId,
+                channelId: channel.id,
+                lastReadCreatedAt: latestMessage.createdAt,
+                lastReadMessageId: latestMessage.id,
+              },
+            ]
+          : [];
+      });
 
-        const remoteChannels = federatedChannelsByHomeserver.get(federatedGuild.homeserver) ?? [];
-        for (const channel of channels) {
-          const remoteChannel = parseFederatedChannelId(channel.id);
-          if (!remoteChannel || remoteChannel.homeserver !== federatedGuild.homeserver) continue;
-
-          const readState = readStateByChannel.get(channel.id);
-          remoteChannels.push({
-            id: remoteChannel.id,
-            cursor: readState
-              ? {
-                  createdAt: new Date(readState.lastReadCreatedAt).toISOString(),
-                  id: readState.lastReadMessageId,
-                }
-              : null,
-          });
-        }
-        federatedChannelsByHomeserver.set(federatedGuild.homeserver, remoteChannels);
+      if (missingReadStates.length) {
+        await db.insert(channelReadStates).values(missingReadStates).onConflictDoNothing();
       }
 
-      await Promise.all(
-        [...federatedChannelsByHomeserver].map(async ([homeserver, channels]) => {
-          const result = await postSignedFederationJson(homeserver, '/federation/unread-mentions', {
-            user: federationUserPayload(session),
-            channels,
-          }).catch(() => null);
-          if (!result?.response.ok) return;
-
-          const response = unreadMentionsResponseSchema.safeParse(result.data);
-          if (!response.success) return;
-
-          for (const channel of response.data.channels) {
-            unreadPingsByChannel.set(
-              makeFederatedChannelId(homeserver, channel.id),
-              channel.mention
-            );
-          }
-        })
-      );
-
-      const guilds = [];
-
-      for (const { id, guild, channels } of guildChannels) {
-        guilds.push({
-          id,
-          name: guild.name as string,
-          down: guild.extAnchorDown ?? false,
-          canManageChannels:
-            !parseFederatedGuildId(id) && (await canManageGuild(guild, session.userId)),
-          avatarUrl: guild.avatarUrl as string | null,
-          description: guild.description as string | null,
-          channels: await Promise.all(
-            channels.map(async (channel) => {
-              const latestMessage = await db.query.messages.findFirst({
-                where: { channelId: channel.id },
-                orderBy: {
-                  createdAt: 'desc',
-                  id: 'desc',
-                },
-              });
-              const readState = readStateByChannel.get(channel.id);
-
-              if (latestMessage && !readState) {
-                await db
-                  .insert(channelReadStates)
-                  .values({
-                    userId: session.userId,
-                    channelId: channel.id,
-                    lastReadCreatedAt: latestMessage.createdAt,
-                    lastReadMessageId: latestMessage.id,
-                  })
-                  .onConflictDoNothing();
-              }
-
-              return {
-                id: channel.id,
-                guildId: channel.guildId!,
-                name: channel.name,
-                position: channel.position,
-                type: channel.type as 'TEXT' | 'VOICE',
-                ownerOnly: channel.ownerOnly,
-                lastReadMessageId: readState?.lastReadMessageId ?? latestMessage?.id ?? null,
-                unread: Boolean(
-                  latestMessage &&
-                  readState &&
-                  isMessageAfter(
-                    { createdAt: latestMessage.createdAt, id: latestMessage.id },
-                    {
-                      createdAt: readState.lastReadCreatedAt,
-                      id: readState.lastReadMessageId,
-                    }
-                  )
-                ),
-                mention: unreadPingsByChannel.get(channel.id) ?? 0,
-              };
-            })
-          ),
-        });
-
+      const guilds = guildChannels.map(({ id, guild, role, channels }) => {
         if (server && parseFederatedGuildId(id)) {
           void ensureFederatedGuildRealtimeBridge(server, id).catch(() => null);
         }
-      }
+        return {
+          id,
+          name: guild.name as string,
+          down: guild.extAnchorDown ?? false,
+          owner: !parseFederatedGuildId(id) && guild.ownerId === session.userId,
+          // same rule as canManageGuild, without asking again for the membership we already have
+          canManageChannels:
+            !parseFederatedGuildId(id) && (guild.ownerId === session.userId || role === 'ADMIN'),
+          avatarUrl: guild.avatarUrl as string | null,
+          description: guild.description as string | null,
+          channels: channels.map((channel) => {
+            const latestMessage = latestByChannel.get(channel.id);
+            const readState = readStateByChannel.get(channel.id);
+
+            return {
+              id: channel.id,
+              guildId: channel.guildId!,
+              name: channel.name,
+              position: channel.position,
+              type: channel.type as 'TEXT' | 'VOICE',
+              ownerOnly: channel.ownerOnly,
+              lastReadMessageId: readState?.lastReadMessageId ?? latestMessage?.id ?? null,
+              unread: Boolean(
+                latestMessage &&
+                readState &&
+                isMessageAfter(
+                  { createdAt: latestMessage.createdAt, id: latestMessage.id },
+                  {
+                    createdAt: readState.lastReadCreatedAt,
+                    id: readState.lastReadMessageId,
+                  }
+                )
+              ),
+              mention: unreadPingsByChannel.get(channel.id) ?? 0,
+            };
+          }),
+        };
+      });
 
       return { guilds };
     },
     {
       response: {
         200: guildListResponseSchema,
+        401: genericResponseErrorSchema,
+      },
+    }
+  )
+  // unread mentions in federated guilds live on their hosts. They come apart from /list so a slow or
+  // down homeserver doesn't hold up the whole guild list.
+  .get(
+    '/federated-mentions',
+    async ({ session }) => {
+      const memberships = await db.query.guildMembers.findMany({
+        where: { userId: session.userId },
+      });
+      const guildIds = memberships
+        .map(({ guildId }) => guildId)
+        .filter((id) => parseFederatedGuildId(id));
+      const [guildChannels, readStates] = await Promise.all([
+        db.query.channels.findMany({ where: { guildId: { in: guildIds } } }),
+        db.query.channelReadStates.findMany({ where: { userId: session.userId } }),
+      ]);
+      const readStateByChannel = new Map(readStates.map((state) => [state.channelId, state]));
+      const channelsByHomeserver = new Map<
+        string,
+        { id: string; cursor: { createdAt: string; id: string } | null }[]
+      >();
+
+      for (const channel of guildChannels) {
+        const remoteChannel = parseFederatedChannelId(channel.id);
+        // the channel has to live on the same homeserver as its guild
+        if (
+          !remoteChannel ||
+          remoteChannel.homeserver !== parseFederatedGuildId(channel.guildId!)?.homeserver
+        ) {
+          continue;
+        }
+        const readState = readStateByChannel.get(channel.id);
+        const remoteChannels = channelsByHomeserver.get(remoteChannel.homeserver) ?? [];
+        remoteChannels.push({
+          id: remoteChannel.id,
+          cursor: readState
+            ? {
+                createdAt: new Date(readState.lastReadCreatedAt).toISOString(),
+                id: readState.lastReadMessageId,
+              }
+            : null,
+        });
+        channelsByHomeserver.set(remoteChannel.homeserver, remoteChannels);
+      }
+
+      const mentions = await Promise.all(
+        [...channelsByHomeserver].map(async ([homeserver, channels]) => {
+          const result = await postSignedFederationJson(homeserver, '/federation/unread-mentions', {
+            user: federationUserPayload(session),
+            channels,
+          }).catch(() => null);
+          const response = result?.response.ok
+            ? unreadMentionsResponseSchema.safeParse(result.data)
+            : null;
+          if (!response?.success) return [];
+
+          return response.data.channels.map((channel) => ({
+            id: makeFederatedChannelId(homeserver, channel.id),
+            mention: channel.mention,
+          }));
+        })
+      );
+
+      return { channels: mentions.flat() };
+    },
+    {
+      response: {
+        200: unreadMentionsResponseSchema,
         401: genericResponseErrorSchema,
       },
     }
@@ -499,6 +549,62 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
         500: genericResponseErrorSchema,
       },
     }
+  )
+  .post(
+    '/:id/leave',
+    async ({ params, server, session, status }) => {
+      const left = await leaveGuild(server, session.user, params.id);
+      if (!left.ok) return status(left.status, { error: left.error });
+      return { success: true };
+    },
+    { response: moderationResponses }
+  )
+  .delete(
+    '/:id/members/:userId',
+    async ({ params, server, session, status }) => {
+      const kicked = await kickMember(server, params.id, session.userId, params.userId);
+      if (!kicked.ok) return status(kicked.status, { error: kicked.error });
+      return { success: true };
+    },
+    { response: moderationResponses }
+  )
+  .get(
+    '/:id/bans',
+    async ({ params, session, status }) => {
+      const result = await listBans(params.id, session.userId);
+      if (!result.ok) return status(result.status, { error: result.error });
+      return { bans: result.bans };
+    },
+    {
+      response: {
+        ...moderationResponses,
+        200: z.object({ bans: z.array(guildBanResponseSchema) }),
+      },
+    }
+  )
+  .put(
+    '/:id/bans/:userId',
+    async ({ body, params, server, session, status }) => {
+      const banned = await banMember(
+        server,
+        params.id,
+        session.userId,
+        params.userId,
+        body?.reason || null
+      );
+      if (!banned.ok) return status(banned.status, { error: banned.error });
+      return { success: true };
+    },
+    { body: guildBanCreateSchema.optional(), response: moderationResponses }
+  )
+  .delete(
+    '/:id/bans/:userId',
+    async ({ params, session, status }) => {
+      const unbanned = await unbanMember(params.id, session.userId, params.userId);
+      if (!unbanned.ok) return status(unbanned.status, { error: unbanned.error });
+      return { success: true };
+    },
+    { response: moderationResponses }
   )
   .patch(
     '/order',

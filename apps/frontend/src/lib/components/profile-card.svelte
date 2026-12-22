@@ -1,18 +1,18 @@
 <script lang="ts">
   import BotBadge from './bot-badge.svelte';
   import type { Snippet } from 'svelte';
-  import type { Author } from '$lib/types/chat';
-  import * as Popover from '$lib/components/ui/popover/index.js';
-  import * as Drawer from '$lib/components/ui/drawer/index.js';
-  import { device } from '$lib/device.svelte';
-  import { settings, settingsDialog } from '$lib/settings.svelte';
-  import { friends } from '$lib/friends.svelte';
-  import { dms } from '$lib/dms.svelte';
-  import { chat } from '$lib/chat-state.svelte';
-  import { useSession } from '$lib/session.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Separator } from '$lib/components/ui/separator/index.js';
+  import type { Author } from '#lib/types/chat.ts';
+  import * as Popover from '#lib/components/ui/popover/index.js';
+  import * as Drawer from '#lib/components/ui/drawer/index.js';
+  import { device } from '#lib/device.svelte.ts';
+  import { settings, settingsDialog } from '#lib/settings.svelte.ts';
+  import { friends } from '#lib/friends.svelte.ts';
+  import { dms } from '#lib/dms.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { useSession } from '#lib/session.svelte.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Separator } from '#lib/components/ui/separator/index.js';
   import {
     MessageCircle,
     Phone,
@@ -222,10 +222,20 @@
         -->
     </Popover.Description>
     {#if isSelf}
-      <Button variant="secondary" class="mt-3 w-full" onclick={editProfile}>
-        <UserRoundCog class="size-4" />
-        Edit profile
-      </Button>
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <Button variant="secondary" class="w-full" onclick={editProfile}>
+          <UserRoundCog class="size-4" />
+          Edit profile
+        </Button>
+        <Button
+          variant="secondary"
+          class="w-full"
+          onclick={() => session.user && void dms.open(session.user.id)}
+        >
+          <MessageCircle class="size-4" />
+          Message
+        </Button>
+      </div>
     {:else if user.username && friendStatus === 'FRIEND' && !device.isComputer}
       <div class="mt-3 grid grid-cols-2 gap-2">
         <Button variant="secondary" class="w-full" onclick={() => void openDm()}>

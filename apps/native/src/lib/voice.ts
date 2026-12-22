@@ -15,6 +15,7 @@ import {
   Track,
   type Participant,
   type RemoteTrackPublication,
+  type TrackPublication,
   type VideoTrack,
 } from 'livekit-client';
 import { Platform } from 'react-native';
@@ -31,6 +32,8 @@ import { z } from 'zod';
 registerGlobals();
 
 const livekitConnectionTimeoutMs = 15_000;
+// every audio track in a call is sent as 160kbps opus, like on the web
+const audioBitrate = 160_000;
 const microphoneCaptureOptions = () => ({
   echoCancellation: settings().voiceEchoCancellation,
   autoGainControl: settings().voiceAutoGainControl,
@@ -75,6 +78,13 @@ export type VoiceVideoTrack = VideoTrack;
 
 export type AudioOutput = 'speaker' | 'earpiece' | 'bluetooth';
 export type CameraFacing = 'user' | 'environment';
+// another publication of the same source means a track is being swapped for a new one (the
+// desktop app republishes its screen share to change quality), so viewers keep watching quietly
+const replacesPublication = (publication: TrackPublication, participant: Participant) =>
+  [...participant.trackPublications.values()].some(
+    (other) => other !== publication && other.source === publication.source
+  );
+
 const participantAudioKey = 'novarum:participant-audio';
 const selfAudioKey = 'novarum:self-audio';
 const participantAudioSchema = z.object({
@@ -253,7 +263,14 @@ export const useVoice = create<VoiceStore>((set, get) => {
     if (!channelId || current !== participant) return;
 
     const micPub = participant.getTrackPublication(Track.Source.Microphone);
-    const screenPub = participant.getTrackPublication(Track.Source.ScreenShare);
+    // a share moved to a new track (the desktop app changing quality) briefly has two
+    // publications, so show whichever is actually streaming
+    const shares = [...participant.trackPublications.values()].filter(
+      (publication) => publication.source === Track.Source.ScreenShare
+    );
+    const screenPub =
+      shares.findLast((publication) => activeVideoTrack(publication.isMuted, publication.track)) ??
+      shares[0];
     const cameraPub = participant.getTrackPublication(Track.Source.Camera);
 
     const isLocal = participant.isLocal;
@@ -335,14 +352,18 @@ export const useVoice = create<VoiceStore>((set, get) => {
         syncParticipant(participant);
       })
       .on(RoomEvent.TrackPublished, (publication, participant) => {
-        playRemoteSound(publication.source, true, true);
+        if (!replacesPublication(publication, participant)) {
+          playRemoteSound(publication.source, true, true);
+        }
         syncSubscription(publication, participant.identity);
         syncParticipant(participant);
       })
       .on(RoomEvent.TrackUnpublished, (publication, participant) => {
-        playRemoteSound(publication.source, false, true);
-        if (publication.source === Track.Source.ScreenShare) {
-          get().stopWatchingStream(participant.identity);
+        if (!replacesPublication(publication, participant)) {
+          playRemoteSound(publication.source, false, true);
+          if (publication.source === Track.Source.ScreenShare) {
+            get().stopWatchingStream(participant.identity);
+          }
         }
         syncParticipant(participant);
       })
@@ -461,6 +482,7 @@ export const useVoice = create<VoiceStore>((set, get) => {
         dynacast: true,
         audioCaptureDefaults: microphoneCaptureOptions(),
         videoCaptureDefaults: { facingMode: get().cameraFacing },
+        publishDefaults: { audioPreset: { maxBitrate: audioBitrate } },
       });
       set({ room });
       bindRoomEvents(room);
@@ -712,6 +734,18 @@ export const voice = useVoice.getState;
 export const selectConnected = (s: VoiceStore) => s.connectionState === ConnectionState.Connected;
 export const selectConnecting = (s: VoiceStore) => s.connectionState === ConnectionState.Connecting;
 export const selectParticipantCount = (s: VoiceStore) => s.voiceStates.size;
+const handleMetadataSchema = z.object({ username: z.string(), homeserver: z.string() });
+
+/** Federated users join with their id on the call's host, so match them by handle instead. */
+export function participantHandle(room: Room | null, identity: string) {
+  try {
+    const metadata = room?.getParticipantByIdentity(identity)?.metadata;
+    return handleMetadataSchema.parse(JSON.parse(metadata ?? ''));
+  } catch {
+    return null;
+  }
+}
+
 export const selectLocalIdentity = (s: VoiceStore) => s.room?.localParticipant.identity ?? null;
 
 // join a DM call, and ring the other side when nobody is in it yet

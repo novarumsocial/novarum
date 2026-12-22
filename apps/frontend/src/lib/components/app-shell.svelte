@@ -1,28 +1,31 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
-  import { useSession } from '$lib/session.svelte';
-  import { chat } from '$lib/chat-state.svelte';
-  import { realtime } from '$lib/realtime.svelte';
-  import { friends } from '$lib/friends.svelte';
-  import { dms, dmPath } from '$lib/dms.svelte';
-  import { device } from '$lib/device.svelte';
-  import { settings } from '$lib/settings.svelte';
-  import { syncPush, watchNotificationTaps } from '$lib/push';
-  import { notificationSettings } from '$lib/notification-settings.svelte';
-  import { Voice } from '$lib/voice.svelte';
+  import { useSession } from '#lib/session.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { realtime } from '#lib/realtime.svelte.ts';
+  import { friends } from '#lib/friends.svelte.ts';
+  import { dms, dmDisplay, dmPath } from '#lib/dms.svelte.ts';
+  import { device } from '#lib/device.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { syncPush, watchNotificationTaps } from '#lib/push.ts';
+  import { notificationSettings } from '#lib/notification-settings.svelte.ts';
+  import { Voice } from '#lib/voice.svelte.ts';
   import ServerSidebar from './guild-sidebar.svelte';
   import ChannelSidebar from './channel-sidebar.svelte';
   import ChatArea from './chat-area.svelte';
   import VoiceArea from './voice-area.svelte';
   import InitialLoader from './initial-loader.svelte';
   import MemberSidebar from './member-sidebar.svelte';
-  import type { Channel } from '$lib/types/chat';
+  import GroupMembers from './group-members.svelte';
+  import type { Channel } from '#lib/types/chat.ts';
   import UserArea from './user-area.svelte';
   import FriendsHome from './friends-home.svelte';
   import DevelopersHome from './developers-home.svelte';
   import DmSidebar from './dm-sidebar.svelte';
   import CallRinging from './call-ringing.svelte';
+  import ModerationDialog from './moderation-dialog.svelte';
+  import { moderation } from '#lib/moderation.svelte.ts';
   import { X } from '@lucide/svelte';
   import { ConnectionState } from 'livekit-client';
 
@@ -61,7 +64,11 @@
       .filter(
         (dm) => dm.unread && notificationSettings.showsUnread({ channelId: dm.id, guildId: null })
       )
-      .sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''))
+      .sort(
+        (a, b) =>
+          new Date(b.lastMessageAt ?? b.joinedAt).getTime() -
+          new Date(a.lastMessageAt ?? a.joinedAt).getTime()
+      )
   );
 
   // shown in the tab title and, on desktop, as the app badge
@@ -116,12 +123,21 @@
       .flatMap((categories) => categories)
       .flatMap((category) => category.channels)
       .find((channel) => channel.id === voice.channelId)?.name ??
-      (voice.channelId ? dms.get(voice.channelId)?.participants[0]?.username : null) ??
+      (voice.channelId && dms.get(voice.channelId)
+        ? dmDisplay(dms.get(voice.channelId)!).name
+        : null) ??
       null
   );
 
   // a voice channel's call takes the whole width, so it has no member list
-  const showMembers = $derived(chat.route.kind === 'guild' && currentChannel?.type !== 'VOICE');
+  const currentGroup = $derived(
+    chat.route.kind === 'dms' && dms.get(chat.activeChannel ?? '')?.type === 'GROUP_DM'
+      ? dms.get(chat.activeChannel ?? '')
+      : null
+  );
+  const showMembers = $derived(
+    (chat.route.kind === 'guild' && currentChannel?.type !== 'VOICE') || !!currentGroup
+  );
   $effect(() => {
     if (!showMembers) mobileMembersOpen = false;
   });
@@ -131,18 +147,31 @@
   });
 
   async function boot() {
-    const user = await session.refresh();
+    // everything starts at once: waiting for the session first cost a whole round trip on every load
+    const signedIn = session.refresh();
+    const loading = Promise.all([
+      chat.loadInitialData(signedIn),
+      friends.load(),
+      notificationSettings.load(),
+    ]);
 
-    if (!user) {
+    if (!(await signedIn)) {
       await goto('/login');
+      window.electron?.appReady();
       return;
     }
 
-    await Promise.all([chat.loadInitialData(), friends.load(), notificationSettings.load()]);
+    await loading;
     bootFinished = true;
     await new Promise((resolve) => setTimeout(resolve, 100));
     booting = false;
+    // let the loader's fade-out finish before the desktop app reveals this window
+    setTimeout(() => window.electron?.appReady(), 150);
   }
+
+  $effect(() => {
+    if (voice.channelId && moderation.removedChannelIds.includes(voice.channelId)) leaveVoice();
+  });
 
   function leaveVoice() {
     void voice.leave();
@@ -234,7 +263,9 @@
 />
 
 {#if booting}
-  <InitialLoader finished={bootFinished} />
+  {#if !window.electron?.behindSplash}
+    <InitialLoader finished={bootFinished} />
+  {/if}
 {:else if currentUser}
   <div class="flex h-svh overflow-hidden bg-background">
     {#if mobileNavigationOpen}
@@ -381,10 +412,15 @@
           <X class="size-5" />
         </button>
         -->
-        <MemberSidebar server={currentServer!} members={chat.members} onCall={startCall} />
+        {#if currentGroup}
+          <GroupMembers group={currentGroup} onCall={startCall} />
+        {:else}
+          <MemberSidebar server={currentServer!} members={chat.members} onCall={startCall} />
+        {/if}
       </div>
     {/if}
   </div>
+  <ModerationDialog />
   <CallRinging
     {voice}
     onAccept={(id) => {

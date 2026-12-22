@@ -21,13 +21,13 @@
     Strikethrough,
     X,
   } from '@lucide/svelte';
-  import { Button } from '$lib/components/ui/button/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
   import Avatar from './avatar.svelte';
-  import { CanvasSession } from '$lib/canvas.svelte';
-  import { realtime } from '$lib/realtime.svelte';
-  import { session, type SessionUser } from '$lib/session.svelte';
-  import { cn } from '$lib/utils';
-  import { DEFAULT_AVATAR_COLOR } from '$lib/defaultColors';
+  import { CanvasSession } from '#lib/canvas.svelte.ts';
+  import { realtime } from '#lib/realtime.svelte.ts';
+  import { session, type SessionUser } from '#lib/session.svelte.ts';
+  import { cn } from '#lib/utils.ts';
+  import { DEFAULT_AVATAR_COLOR } from '#lib/defaultColors.ts';
 
   const fallbackCaretColors = [
     '#e5484d',

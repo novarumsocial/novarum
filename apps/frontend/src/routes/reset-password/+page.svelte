@@ -1,13 +1,13 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { anchor } from '$lib/anchor.svelte';
-  import ConstellationBackground from '$lib/components/constellation-background.svelte';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import * as Card from '$lib/components/ui/card/index.js';
-  import * as Form from '$lib/components/ui/form/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { safeRedirect } from '$lib/safeRedirect';
-  import { getErrorMessage } from '$lib/session.svelte';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import ConstellationBackground from '#lib/components/constellation-background.svelte';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import * as Card from '#lib/components/ui/card/index.js';
+  import * as Form from '#lib/components/ui/form/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { safeRedirect } from '#lib/safeRedirect.ts';
+  import { getErrorMessage } from '#lib/session.svelte.ts';
   import {
     ArrowLeft,
     ArrowRight,
@@ -23,7 +23,7 @@
   import { defaults, superForm } from 'sveltekit-superforms';
   import { zod4, zod4Client } from 'sveltekit-superforms/adapters';
   import { z } from 'zod';
-  import Logo from '$lib/assets/favicon.svg';
+  import Logo from '#lib/assets/favicon.svg';
 
   const homeServerSchema = z
     .string()

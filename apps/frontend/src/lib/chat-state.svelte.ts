@@ -1,6 +1,6 @@
 import { page } from '$app/state';
 import { goto } from '$app/navigation';
-import { anchor } from '$lib/anchor.svelte';
+import { anchor } from '#lib/anchor.svelte.ts';
 import type {
   Author,
   Channel,
@@ -9,12 +9,13 @@ import type {
   Message,
   Reaction,
   Server,
-} from '$lib/types/chat';
+} from '#lib/types/chat.ts';
 import { isSelf, useSession } from './session.svelte';
 import type { PublicUser } from 'anchor/public-user';
-import { dms, dmPath } from './dms.svelte';
+import { dms, dmDisplay, dmPath } from './dms.svelte';
 import { mentionsEveryone } from './utils';
 import type { ActionRow, Embed, MessageInteraction } from 'anchor/bot-schemas';
+import type { SystemMessage } from 'anchor/system-message';
 
 function initialsFor(name: string) {
   const initials = name
@@ -61,6 +62,7 @@ type AddMessageInput = {
   }[];
   embeds?: Embed[];
   components?: ActionRow[];
+  system?: SystemMessage | null;
   interaction?: MessageInteraction | null;
   reactions?: ReactionInput[];
   ephemeral?: boolean;
@@ -79,6 +81,7 @@ type ReactionEventInput = {
 
 type ChannelMemberInput = PublicUser & {
   status: 'ONLINE' | 'OFFLINE';
+  role?: 'OWNER' | 'ADMIN' | 'MEMBER';
 };
 
 type VoicePresenceInput = {
@@ -142,6 +145,7 @@ function messageFromInput(message: AddMessageInput): Message {
     interaction: message.interaction
       ? { ...message.interaction, user: authorFromInput(message.interaction.user) }
       : null,
+    system: message.system ?? null,
     reactions: (message.reactions ?? []).map(reactionFromInput),
     ephemeral: message.ephemeral,
     thinking: message.thinking,
@@ -174,16 +178,17 @@ function channelTypeFor(type: string | undefined): Channel['type'] {
 function dmChannel(entry: import('./dms.svelte').DmEntry | null): Channel | null {
   if (!entry) return null;
 
-  const other = entry.participants[0];
+  const display = dmDisplay(entry);
   return {
     id: entry.id,
-    name: other ? other.displayName || other.username : 'Direct Message',
+    name: display.name,
     unread: entry.unread,
     lastReadMessageId: null,
     mention: 0,
     type: 'DM',
-    avatarUrl: other?.avatarUrl ?? null,
-    avatarColor: other?.avatarColor ?? null,
+    group: entry.type === 'GROUP_DM',
+    avatarUrl: display.avatarUrl,
+    avatarColor: display.avatarColor,
   };
 }
 
@@ -207,7 +212,7 @@ function errorStatus(error: unknown) {
 function sendToGuildsIfFederatedServerDown(error: unknown) {
   if (errorStatus(error) !== 502) return false;
 
-  void goto('/guilds', { replaceState: true });
+  void goto('/guilds', { replace: true });
   return true;
 }
 
@@ -246,6 +251,26 @@ class ChatState {
   activeChannel = $derived(
     this.route.kind === 'guild' || this.route.kind === 'dms' ? this.route.channelId : null
   );
+  // where slash commands come from: the guild, or the group DM (1:1 DMs have no bots)
+  commandScope = $derived(
+    this.activeServer ??
+      (this.route.kind === 'dms' && dms.get(this.route.channelId ?? '')?.type === 'GROUP_DM'
+        ? this.route.channelId
+        : null)
+  );
+
+  /** Who is in the current channel: the guild's members, or everyone in the group DM. */
+  get channelMembers(): Author[] {
+    if (this.route.kind !== 'dms') return this.members;
+    const group = dms.get(this.activeChannel ?? '');
+    const me = useSession().user;
+    if (group?.type !== 'GROUP_DM') return [];
+    return [
+      ...(me ? [{ ...me, userId: me.id, server: me.homeserver } as Author] : []),
+      ...group.participants.map(authorFromInput),
+    ];
+  }
+
   activeMessage = $derived(
     this.route.kind === 'home' || this.route.kind === 'developers' ? null : this.route.messageId
   );
@@ -336,11 +361,15 @@ class ChatState {
     name: string;
     down?: boolean;
     ownerId?: string;
+    owner?: boolean;
     canManageChannels?: boolean;
     avatarUrl?: string | null;
     description?: string | null;
   }) {
     const down = guild.down ?? false;
+    // our copy of a remote guild names whoever joined first as its owner
+    const owner =
+      guild.owner ?? (!guild.id.startsWith('fed:') && guild.ownerId === useSession().user?.id);
 
     if (this.servers.some((server) => server.id === guild.id)) {
       this.servers = this.servers.map((server) =>
@@ -350,7 +379,8 @@ class ChatState {
               name: guild.name,
               initials: initialsFor(guild.name),
               down,
-              canManageChannels: guild.canManageChannels ?? guild.ownerId === useSession().user?.id,
+              owner,
+              canManageChannels: guild.canManageChannels ?? owner,
               avatarUrl: guild.avatarUrl ?? null,
               description: guild.description ?? null,
             }
@@ -366,7 +396,8 @@ class ChatState {
         name: guild.name,
         initials: initialsFor(guild.name),
         down,
-        canManageChannels: guild.canManageChannels ?? guild.ownerId === useSession().user?.id,
+        owner,
+        canManageChannels: guild.canManageChannels ?? owner,
         avatarUrl: guild.avatarUrl ?? null,
         description: guild.description ?? null,
         ownerId: guild.ownerId,
@@ -478,8 +509,17 @@ class ChatState {
     );
   }
 
-  removeMember(userId: string) {
+  removeMember(guildId: string, userId: string) {
+    if (this.activeServer !== guildId) return;
     this.members = this.members.filter((member) => member.userId !== userId);
+  }
+
+  /** we left the guild or were removed from it */
+  removeGuild(guildId: string) {
+    this.servers = this.servers.filter((server) => server.id !== guildId);
+    const { [guildId]: _, ...channelsByServer } = this.channelsByServer;
+    this.channelsByServer = channelsByServer;
+    if (this.activeServer === guildId) void goto('/guilds', { replaceState: true });
   }
 
   removeMessage(channelId: string, messageId: string) {
@@ -1019,8 +1059,9 @@ class ChatState {
     return result.data;
   }
 
-  async loadInitialData() {
-    await Promise.all([this.loadGuilds(), dms.load()]);
+  // `signedIn` settles once the session is known, so the lists load alongside it instead of after
+  async loadInitialData(signedIn?: Promise<unknown>) {
+    await Promise.all([this.loadGuilds(signedIn), dms.load(signedIn)]);
     await this.selectInitialChannel();
     await this.loadCurrentChannel();
   }
@@ -1030,10 +1071,15 @@ class ChatState {
     await this.loadCurrentChannel();
   }
 
-  private async loadGuilds() {
-    const result = await anchor.client.guilds.list.get();
+  // guilds are matched against the session user, so the result waits for it
+  private async loadGuilds(signedIn?: Promise<unknown>) {
+    const [result] = await Promise.all([anchor.client.guilds.list.get(), signedIn]);
 
     if (result.error || !result.data) return;
+
+    // guilds we left or were removed from while disconnected
+    const ids = new Set(result.data.guilds.map((guild) => guild.id));
+    for (const server of this.servers) if (!ids.has(server.id)) this.removeGuild(server.id);
 
     for (const guild of result.data.guilds) {
       this.addGuild(guild);
@@ -1041,6 +1087,22 @@ class ChatState {
       for (const channel of guild.channels) {
         this.addChannel(channel);
       }
+    }
+
+    void this.loadFederatedMentions();
+  }
+
+  // federated guilds' mention counts come from their hosts, after the list so a slow host can't hold it up
+  private async loadFederatedMentions() {
+    const result = await anchor.client.guilds['federated-mentions'].get();
+    if (result.error || !result.data) return;
+
+    for (const { id, mention } of result.data.channels) {
+      const channel = Object.values(this.channelsByServer)
+        .flat()
+        .flatMap((category) => category.channels)
+        .find((c) => c.id === id);
+      if (channel) this.setChannelUnread(id, channel.unread || mention > 0, undefined, mention);
     }
   }
 
@@ -1077,14 +1139,14 @@ class ChatState {
     if (!this.activeServer) return;
 
     if (this.currentServer?.down) {
-      return goto('/guilds', { replaceState: true });
+      return goto('/guilds', { replace: true });
     }
 
     const serverId = this.currentServer?.id;
     const channelId = this.currentChannel?.id ?? this.firstChannelForServer(serverId)?.id ?? null;
 
     if (serverId !== this.activeServer || channelId !== this.activeChannel) {
-      return goto(guildPath(serverId, channelId ?? undefined), { replaceState: true });
+      return goto(guildPath(serverId, channelId ?? undefined), { replace: true });
     }
   }
 

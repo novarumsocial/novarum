@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import * as Popover from '$lib/components/ui/popover/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { realtime } from '$lib/realtime.svelte';
+  import * as Popover from '#lib/components/ui/popover/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { realtime } from '#lib/realtime.svelte.ts';
   import EmojiText from './emoji-text.svelte';
 
   let {

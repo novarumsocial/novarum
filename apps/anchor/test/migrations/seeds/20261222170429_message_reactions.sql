@@ -1,4 +1,4 @@
--- seed for the schema after the 22 migration(s) before 20261118222719_message_reactions
+-- seed for the schema after the 26 migration(s) before 20261222170429_message_reactions
 -- frozen: do not edit once the migration is merged
 INSERT INTO "user" ("id", "avatarUrl", "displayName", "createdAt", "homeserverName", "isBot", "updatedAt", "username", "status", "isHomeserverAdmin", "bannerUrl", "about", "avatarColor", "speakingRingColor") VALUES
   ('u1', NULL, 'ALICE', '2026-07-20 10:00:00+00', 'localhost', false, '2026-07-20 10:00:00+00', 'alice', 'OFFLINE', true, 'https://localhost/banner.png', 'hello', '#112233', '#abcdef'),
@@ -9,7 +9,7 @@ INSERT INTO "user" ("id", "avatarUrl", "displayName", "createdAt", "homeserverNa
 INSERT INTO "local_credential" ("userId", "email", "passwordHash", "totpSecret") VALUES
   ('u1', 'u1@example.test', '$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA', '\x0102030405'::bytea),
   ('u2', 'u2@example.test', '$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA', NULL),
-  ('u3', 'u3@example.test', '$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA', NULL);
+  ('u3', 'u3@example.test', NULL, NULL);
 
 INSERT INTO "session" ("createdAt", "id", "secretHash", "userId", "expiresAt") VALUES
   ('2026-07-21 10:00:00+00', 's1', '\xdeadbeef', 'u1', '2026-07-21 10:00:00+00'),
@@ -84,3 +84,18 @@ INSERT INTO "email_otps" ("id", "email", "otp", "intent", "createdAt", "expiresA
 
 INSERT INTO "channel_canvas" ("channelId", "state", "updatedById") VALUES
   ('c1', '\x0001'::bytea, 'u1');
+
+INSERT INTO "user" ("id", "displayName", "createdAt", "homeserverName", "isBot", "updatedAt", "username", "status") VALUES
+  ('b1', 'Helper', '2026-11-08 10:00:00+00', 'localhost', true, '2026-11-08 10:00:00+00', 'helper', 'OFFLINE');
+
+INSERT INTO "bot" ("userId", "ownerId", "public", "commands") VALUES
+  ('b1', 'u1', true, '[{"name":"ping","description":"pong"}]');
+
+INSERT INTO "sso_identity" ("provider", "subject", "userId", "email") VALUES
+  ('pocketid', 'sub-u3', 'u3', 'u3@example.test');
+
+INSERT INTO "signup_invite" ("code", "maxUses", "uses") VALUES
+  ('invite1', 5, 1);
+
+INSERT INTO "guild_ban" ("guildId", "userId", "reason", "bannedById") VALUES
+  ('g2', 'u3', 'spam', 'u2');

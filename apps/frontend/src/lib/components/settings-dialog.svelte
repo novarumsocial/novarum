@@ -1,12 +1,12 @@
 <script lang="ts">
-  import * as Dialog from '$lib/components/ui/dialog/index.js';
-  import * as Tabs from '$lib/components/ui/tabs/index.js';
-  import type { LaunchPrefs, UpdateCheck } from '$lib/electron-api';
-  import { Switch } from '$lib/components/ui/switch/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Label } from '$lib/components/ui/label/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import * as RadioGroup from '$lib/components/ui/radio-group';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
+  import * as Tabs from '#lib/components/ui/tabs/index.js';
+  import type { LaunchPrefs } from '#lib/electron-api.ts';
+  import { Switch } from '#lib/components/ui/switch/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Label } from '#lib/components/ui/label/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
   import {
     User,
     Palette,
@@ -24,10 +24,12 @@
     Trash2,
     Monitor,
     RefreshCw,
+    Download,
+    RotateCw,
   } from '@lucide/svelte';
-  import { anchor } from '$lib/anchor.svelte';
+  import { anchor } from '#lib/anchor.svelte.ts';
   import { goto } from '$app/navigation';
-  import { getErrorMessage, useSession } from '$lib/session.svelte';
+  import { getErrorMessage, useSession } from '#lib/session.svelte.ts';
   import AvatarCropDialog from './avatar-crop-dialog.svelte';
   import Avatar from './avatar.svelte';
   import AnimatedImage from './animated-image.svelte';
@@ -36,27 +38,29 @@
     settings,
     type NoiseSuppressionModel,
     type TimeFormat,
-  } from '$lib/settings.svelte';
-  import { VENMIC_DEVICE_LABEL, type Voice } from '$lib/voice.svelte';
-  import { chat } from '$lib/chat-state.svelte';
+  } from '#lib/settings.svelte.ts';
+  import { VENMIC_DEVICE_LABEL, type Voice } from '#lib/voice.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
   import {
     getNotificationPermission,
     notificationSound,
     notificationsSupported,
     requestNotificationPermission,
-  } from '$lib/notifications';
-  import { disablePush, enablePush, pushAvailable } from '$lib/push';
-  import { notificationSettings } from '$lib/notification-settings.svelte';
+  } from '#lib/notifications.ts';
+  import { disablePush, enablePush, pushAvailable } from '#lib/push.ts';
+  import { notificationSettings } from '#lib/notification-settings.svelte.ts';
   import { onMount } from 'svelte';
-  import { getAnchorInfo } from '$lib/api';
-  import * as ColorPicker from '$lib/components/ui/color-picker/index.js';
-  import * as Popover from '$lib/components/ui/popover/index.js';
-  import * as Select from '$lib/components/ui/select/index.js';
-  import { Slider } from '$lib/components/ui/slider/index.js';
+  import { getAnchorInfo } from '#lib/api.ts';
+  import * as ColorPicker from '#lib/components/ui/color-picker/index.js';
+  import * as Popover from '#lib/components/ui/popover/index.js';
+  import * as Select from '#lib/components/ui/select/index.js';
+  import { Slider } from '#lib/components/ui/slider/index.js';
   import QRCode from 'qrcode';
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils.ts';
   import SettingsGroup from './settings-group.svelte';
+  import SettingsSso from './settings-sso.svelte';
   import SettingsRow from './settings-row.svelte';
+  import ScreenShareQuality from './screen-share-quality.svelte';
   import SettingsDevices from './settings-devices.svelte';
   import MicTest from './mic-test.svelte';
 
@@ -100,6 +104,8 @@
   let activeTab = $state('account');
   let mfaOptions = $state<('EMAIL' | 'TOTP')[]>([]);
   let mfaLoaded = $state(false);
+  // accounts made through single sign-on have no password, so no two-step verification of their own
+  let passwordless = $state(false);
   let mfaLoading = $state(false);
   let mfaError = $state<string | null>(null);
   let mfaPassword = $state('');
@@ -123,25 +129,26 @@
   let launchPrefs = $state(await window.electron?.getLaunchPrefs());
   const setLaunchPref = async (prefs: Partial<LaunchPrefs>) =>
     (launchPrefs = await window.electron?.setLaunchPrefs(prefs));
-  let updateState = $state<'idle' | 'checking' | UpdateCheck['status']>('idle');
-  let updateVersion = $state<string>();
-  async function checkForUpdates() {
-    updateState = 'checking';
-    const result = await window.electron!.checkForUpdates();
-    updateState = result.status;
-    updateVersion = result.version;
-  }
+  let update = $state(await window.electron?.getUpdateStatus());
+  $effect(() => window.electron?.onUpdateStatus((status) => (update = status)));
+  const checkForUpdates = async () => {
+    update = { status: 'checking' };
+    update = await window.electron!.checkForUpdates();
+  };
   const updateMessage = $derived(
-    {
-      idle: launchPrefs?.autoUpdate
-        ? 'Novarum checks for updates every 30 minutes.'
-        : 'Automatic checks are off.',
-      checking: 'Checking for updates…',
-      current: "You're on the latest version.",
-      available: `Version ${updateVersion} is available.`,
-      unsupported: 'Updates are only available in installed builds.',
-      error: 'Could not check for updates. Try again later.',
-    }[updateState]
+    update &&
+      {
+        idle: launchPrefs?.autoUpdate
+          ? 'Novarum checks for updates every 30 minutes.'
+          : 'Automatic checks are off.',
+        checking: 'Checking for updates…',
+        current: "You're on the latest version.",
+        available: `Version ${update.version} is available.`,
+        downloading: `Downloading version ${update.version}… ${Math.round(update.percent ?? 0)}%`,
+        downloaded: `Version ${update.version} is ready. Restart Novarum to finish updating.`,
+        unsupported: 'Updates are only available in installed builds.',
+        error: 'Could not update. Try again later.',
+      }[update.status]
   );
   const frontendVersion = __FRONTEND_VERSION__;
   const gitCommit = __GIT_COMMIT_HASH__.slice(0, 7);
@@ -971,7 +978,14 @@
               </SettingsRow>
             </SettingsGroup>
 
-            {#if mfaLoading && !mfaLoaded}
+            <SettingsSso onPasswordless={(value) => (passwordless = value)} />
+
+            {#if passwordless}
+              <p class="text-xs text-muted-foreground">
+                This account signs in through single sign-on, so two-step verification is up to your
+                sign-on provider.
+              </p>
+            {:else if mfaLoading && !mfaLoaded}
               <LoaderCircle class="size-4 animate-spin text-muted-foreground" />
               <span class="text-xs text-muted-foreground">Checking MFA status...</span>
             {:else if !mfaLoaded}
@@ -1479,6 +1493,14 @@
                   onCheckedChange={(enabled) => voice.setScreenShareSystemAudio(enabled)}
                 />
               </SettingsRow>
+              <SettingsRow
+                title="Quality"
+                description="Higher resolutions and frame rates look sharper but use more bandwidth. Changes apply to a share that's already live."
+                stacked
+                id="screen-share-quality"
+              >
+                <ScreenShareQuality {voice} />
+              </SettingsRow>
             </SettingsGroup>
 
             <SettingsGroup title="Sound effects">
@@ -1573,7 +1595,7 @@
               <SettingsGroup title="Updates">
                 <SettingsRow
                   title="Update automatically"
-                  description="Download new versions in the background and install them when you quit Novarum."
+                  description="Download new versions in the background and install them when Novarum restarts."
                   id="auto-update"
                 >
                   <Switch
@@ -1586,17 +1608,33 @@
                   title={`Novarum Desktop v${desktopVersion}`}
                   description={updateMessage}
                 >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={updateState === 'checking'}
-                    onclick={checkForUpdates}
-                  >
-                    <RefreshCw
-                      class={cn('size-3.5', updateState === 'checking' && 'animate-spin')}
-                    />
-                    Check for updates
-                  </Button>
+                  {#if update?.status === 'downloaded'}
+                    <Button size="sm" onclick={() => window.electron!.installUpdate()}>
+                      <RotateCw class="size-3.5" />
+                      Restart to update
+                    </Button>
+                  {:else if update?.status === 'available'}
+                    <Button size="sm" onclick={() => window.electron!.downloadUpdate()}>
+                      <Download class="size-3.5" />
+                      Download update
+                    </Button>
+                  {:else}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={update?.status === 'checking' || update?.status === 'downloading'}
+                      onclick={checkForUpdates}
+                    >
+                      <RefreshCw
+                        class={cn(
+                          'size-3.5',
+                          (update?.status === 'checking' || update?.status === 'downloading') &&
+                            'animate-spin'
+                        )}
+                      />
+                      Check for updates
+                    </Button>
+                  {/if}
                 </SettingsRow>
               </SettingsGroup>
             </Tabs.Content>

@@ -4,15 +4,16 @@
   import { untrack } from 'svelte';
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
 
-  import type { Server } from '$lib/types/chat';
+  import type { Server } from '#lib/types/chat.ts';
   import { goto } from '$app/navigation';
-  import { dmPath, type DmEntry } from '$lib/dms.svelte';
-  import { settings } from '$lib/settings.svelte';
+  import { dmDisplay, dmPath, type DmEntry } from '#lib/dms.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
 
   import Avatar from './avatar.svelte';
   import CreateServerDialog from './create-server-dialog.svelte';
   import NotificationMenu from './notification-menu.svelte';
-  import * as ContextMenu from '$lib/components/ui/context-menu/index.js';
+  import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
+  import { moderation } from '#lib/moderation.svelte.ts';
 
   let {
     servers,
@@ -116,15 +117,15 @@
   </button>
 
   {#each unreadDms as dm (dm.id)}
-    {@const other = dm.participants[0]}
-    {@const name = other ? other.displayName || other.username : 'Direct Message'}
+    {@const display = dmDisplay(dm)}
+    {@const name = display.name}
     <button
       onclick={() => goto(dmPath(dm.id))}
       class="relative size-10 cursor-pointer transition-opacity hover:opacity-90"
       aria-label="{name}, unread direct message"
       title={name}
     >
-      <Avatar src={other?.avatarUrl} {name} class="size-full" />
+      <Avatar src={display.avatarUrl} {name} class="size-full" />
       <span
         class="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-destructive ring-2 ring-background"
       ></span>
@@ -188,6 +189,14 @@
           </ContextMenu.Trigger>
           <ContextMenu.Content class="w-56">
             <NotificationMenu targetId={server.id} noun="Server" />
+            {#if !server.owner}
+              <ContextMenu.Separator />
+              <ContextMenu.Item
+                variant="destructive"
+                onclick={() => moderation.ask({ kind: 'leave', server })}
+                >Leave server</ContextMenu.Item
+              >
+            {/if}
           </ContextMenu.Content>
         </ContextMenu.Root>
       </div>

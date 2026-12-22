@@ -388,6 +388,33 @@ export const messageRoutes = new Elysia()
       if (!limit.success) return status(400, { error: 'Invalid message page limit' });
       const cursor = messageCursorSchema.safeParse(payload.cursor);
       if (!cursor.success) return status(400, { error: 'Invalid message cursor' });
+      const offset = z.number().int().min(0).optional().safeParse(payload.offset);
+      if (!offset.success) return status(400, { error: 'Invalid message offset' });
+
+      const withReactions = async (
+        page: (MessageForResponse & { author: Parameters<typeof publicUser>[0] })[]
+      ) => {
+        const reactions = await reactionsFor(
+          page.map((message) => message.id),
+          access.user.id
+        );
+        return page.map((message) => ({
+          ...federatedMessageResponse(message, access.channel, message.author),
+          reactions: reactions.get(message.id) ?? [],
+        }));
+      };
+
+      // newest first, skipping `offset`, like the local /message/list
+      if (offset.data !== undefined) {
+        const latest = await db.query.messages.findMany({
+          where: { channelId: params.id },
+          with: { author: true, attachments: true },
+          orderBy: { createdAt: 'desc', id: 'desc' },
+          limit: limit.data,
+          offset: offset.data,
+        });
+        return { messages: await withReactions(latest.reverse()), nextCursor: null };
+      }
 
       // one more than asked for tells us whether there is a next page
       const found = await db.query.messages.findMany({
@@ -406,16 +433,9 @@ export const messageRoutes = new Elysia()
       });
       const page = found.slice(0, limit.data);
       const lastMessage = page.at(-1);
-      const reactions = await reactionsFor(
-        page.map((message) => message.id),
-        access.user.id
-      );
 
       return {
-        messages: page.map((message) => ({
-          ...federatedMessageResponse(message, access.channel, message.author),
-          reactions: reactions.get(message.id) ?? [],
-        })),
+        messages: await withReactions(page),
         nextCursor:
           found.length > limit.data && lastMessage ? encodeMessageCursor(lastMessage) : null,
       };

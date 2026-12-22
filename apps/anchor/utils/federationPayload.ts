@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { and, eq, sql } from 'drizzle-orm';
 import { db, users } from '../src/db';
-import { discoverRemoteAnchor, federationRequestTimeoutMs } from './discovery';
+import { discoverRemoteAnchor } from './discovery';
+import { federationFetch } from './safePost';
 import { publicUser, publicUserSchema, remoteProfile } from './publicUser';
 import { randomString } from './randomString';
 import { readJson } from './parseJson';
@@ -18,11 +19,7 @@ export async function fetchFederatedUser(homeserver: string, username: string) {
   const expectedHomeserver = homeserver.toLowerCase();
   const remote = await discoverRemoteAnchor(expectedHomeserver);
   const url = new URL(`/federation/users/${encodeURIComponent(username)}`, remote.baseUrl);
-  const response = await fetch(url, {
-    headers: { accept: 'application/json' },
-    redirect: 'error',
-    signal: AbortSignal.timeout(federationRequestTimeoutMs),
-  });
+  const response = await federationFetch(url, { headers: { accept: 'application/json' } });
   if (!response.ok) return null;
 
   const result = z.object({ user: federationUserSchema }).safeParse(await readJson(response));

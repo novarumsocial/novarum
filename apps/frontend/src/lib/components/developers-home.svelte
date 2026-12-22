@@ -16,19 +16,19 @@
     UserPlus,
     Settings2,
   } from '@lucide/svelte';
-  import * as Tabs from '$lib/components/ui/tabs/index.js';
-  import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-  import * as Dialog from '$lib/components/ui/dialog/index.js';
-  import * as RadioGroup from '$lib/components/ui/radio-group/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Label } from '$lib/components/ui/label/index.js';
-  import { Switch } from '$lib/components/ui/switch/index.js';
-  import { Textarea } from '$lib/components/ui/textarea/index.js';
-  import { anchor } from '$lib/anchor.svelte';
-  import { chat } from '$lib/chat-state.svelte';
-  import { developers, type DeveloperBot } from '$lib/bots.svelte';
-  import { cn } from '$lib/utils';
+  import * as Tabs from '#lib/components/ui/tabs/index.js';
+  import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
+  import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Label } from '#lib/components/ui/label/index.js';
+  import { Switch } from '#lib/components/ui/switch/index.js';
+  import { Textarea } from '#lib/components/ui/textarea/index.js';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { developers, type DeveloperBot } from '#lib/bots.svelte.ts';
+  import { cn } from '#lib/utils.ts';
   import Avatar from './avatar.svelte';
   import AvatarCropDialog from './avatar-crop-dialog.svelte';
   import BotBadge from './bot-badge.svelte';

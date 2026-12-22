@@ -7,7 +7,8 @@ import { federationUserPayload } from '../../utils/federationPayload';
 import { publishRealtime } from '../../utils/publishRealtime';
 import { ensureFederatedGuildRealtimeBridge } from '../../utils/federationRealtime';
 import { db, guildMembers, guilds, channels as dbChannels } from '../../src/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { isBanned } from '../guilds/membership';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { publicUser, publicUserSchema } from '../../utils/publicUser';
 import { z } from 'zod';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
@@ -122,8 +123,8 @@ export const invite = new Elysia({ prefix: '/invite', tags: ['Invite'] })
 
         if (!response.ok) {
           const remoteError = remoteErrorSchema.safeParse(data);
-          const remoteStatus = [400, 401, 404, 500].includes(response.status)
-            ? (response.status as 400 | 401 | 404 | 500)
+          const remoteStatus = [400, 401, 403, 404, 500].includes(response.status)
+            ? (response.status as 400 | 401 | 403 | 404 | 500)
             : 502;
           return status(
             remoteStatus,
@@ -175,25 +176,28 @@ export const invite = new Elysia({ prefix: '/invite', tags: ['Invite'] })
         return status(404, { error: 'Guild not found' });
       }
 
-      const membership = await db.query.guildMembers.findFirst({
-        where: { guildId: invite.guildId, userId: session.userId },
+      if (await isBanned(guild.id, session.userId)) {
+        return status(403, { error: 'You are banned from this guild' });
+      }
+
+      const joined = await db.transaction(async (tx) => {
+        const inserted = await tx
+          .insert(guildMembers)
+          .values({ guildId: invite.guildId, userId: session.userId, role: 'MEMBER', position: 0 })
+          .onConflictDoNothing()
+          .returning({ guildId: guildMembers.guildId });
+        if (!inserted.length) return false;
+
+        // move the user's other guilds down one so this one sits at position 0
+        await tx
+          .update(guildMembers)
+          .set({ position: sql`${guildMembers.position} + 1` })
+          .where(
+            and(eq(guildMembers.userId, session.userId), ne(guildMembers.guildId, invite.guildId))
+          );
+        return true;
       });
-      if (!membership) {
-        await db.transaction(async (tx) => {
-          // increase by one so we can put the guild at position 0
-          await tx
-            .update(guildMembers)
-            .set({ position: sql`${guildMembers.position} + 1` })
-            .where(and(eq(guildMembers.userId, session.userId)));
-
-          await tx.insert(guildMembers).values({
-            guildId: invite.guildId,
-            userId: session.userId,
-            role: 'MEMBER',
-            position: 0,
-          });
-        });
-
+      if (joined) {
         if (server) {
           publishRealtime(server, `guildEvents:${invite.guildId}`, {
             type: 'member.joined',
@@ -231,6 +235,7 @@ export const invite = new Elysia({ prefix: '/invite', tags: ['Invite'] })
         200: acceptedInviteResponseSchema,
         400: genericResponseErrorSchema,
         401: genericResponseErrorSchema,
+        403: genericResponseErrorSchema,
         404: genericResponseErrorSchema,
         500: genericResponseErrorSchema,
         502: genericResponseErrorSchema,
