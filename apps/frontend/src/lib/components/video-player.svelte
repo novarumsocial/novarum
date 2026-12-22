@@ -1,7 +1,7 @@
 <script lang="ts">
   import '@videojs/html/video/player';
   import '@videojs/html/video/skin';
-  import type { Attachment } from '$lib/types/chat';
+  import type { Attachment } from '#lib/types/chat.ts';
   import { Download } from '@lucide/svelte';
 
   let { attachment }: { attachment: Attachment } = $props();

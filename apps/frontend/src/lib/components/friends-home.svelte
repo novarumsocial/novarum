@@ -1,16 +1,16 @@
 <script lang="ts">
   import { Check, Menu, Search, Users, X, MessageSquare, EllipsisVertical } from '@lucide/svelte';
   import { z } from 'zod';
-  import * as Tabs from '$lib/components/ui/tabs/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
-  import type { FriendEntry } from '$lib/friends.svelte';
-  import { friends } from '$lib/friends.svelte';
-  import { dms } from '$lib/dms.svelte';
-  import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-  import { Button } from '$lib/components/ui/button';
+  import * as Tabs from '#lib/components/ui/tabs/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import type { FriendEntry } from '#lib/friends.svelte.ts';
+  import { friends } from '#lib/friends.svelte.ts';
+  import { dms } from '#lib/dms.svelte.ts';
+  import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
   import Avatar from './avatar.svelte';
-  import { settings } from '$lib/settings.svelte';
-  import { cn } from '$lib/utils';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { cn } from '#lib/utils.ts';
 
   let { onOpenNavigation }: { onOpenNavigation: () => void } = $props();
 

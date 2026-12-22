@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Headphones } from '@lucide/svelte';
-  import { Button } from '$lib/components/ui/button/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
   import MicLevelMeter from './mic-level-meter.svelte';
-  import type { Voice } from '$lib/voice.svelte';
+  import type { Voice } from '#lib/voice.svelte.ts';
 
   let { voice }: { voice: Voice } = $props();
 

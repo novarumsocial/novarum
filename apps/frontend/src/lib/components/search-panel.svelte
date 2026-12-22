@@ -1,9 +1,9 @@
 <script lang="ts">
   import { Hash, Paperclip, Search, X } from '@lucide/svelte';
   import { highlightMatches, searchWords } from 'anchor/message-search';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { chat } from '$lib/chat-state.svelte';
-  import { formatDate } from '$lib/formatDate';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { formatDate } from '#lib/formatDate.ts';
   import Avatar from './avatar.svelte';
 
   type Result = NonNullable<

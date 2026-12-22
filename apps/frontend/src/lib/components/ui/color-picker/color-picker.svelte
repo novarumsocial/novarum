@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { cn } from '$lib/utils';
-  import { Button } from '$lib/components/ui/button';
+  import { cn } from '#lib/utils.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
   import { ChevronDown } from '@lucide/svelte';
-  import * as Popover from '$lib/components/ui/popover';
-  import * as Command from '$lib/components/ui/command';
-  import * as ButtonGroup from '$lib/components/ui/button-group';
-  import { Input } from '$lib/components/ui/input';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import * as Command from '#lib/components/ui/command/index.ts';
+  import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
 
   type ColorFormat = 'hex' | 'rgb' | 'hsl' | 'oklch';
 

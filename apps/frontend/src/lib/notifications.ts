@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { Howl } from 'howler';
 import NotificationSound from './sounds/notification.opus?url';
 import { settings } from './settings.svelte';

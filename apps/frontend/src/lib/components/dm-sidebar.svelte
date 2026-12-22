@@ -1,17 +1,20 @@
 <script lang="ts">
-  import { Bot, LoaderCircle, Phone, Plus, Users, X, IdCardLanyard } from '@lucide/svelte';
+  import { Bot, Phone, Plus, Users, X, IdCardLanyard } from '@lucide/svelte';
   import { goto } from '$app/navigation';
-  import { dms, dmPath, dmPreviewText } from '$lib/dms.svelte';
-  import { friends } from '$lib/friends.svelte';
-  import { settings } from '$lib/settings.svelte';
-  import { chat } from '$lib/chat-state.svelte';
+  import { dms, dmDisplay, dmPath, dmPreviewText } from '#lib/dms.svelte.ts';
+  import { friends } from '#lib/friends.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
   import Avatar from './avatar.svelte';
+  import { useSession } from '#lib/session.svelte.ts';
+  import type { DmEntry } from '#lib/dms.svelte.ts';
+  import GroupSettingsDialog from './group-settings-dialog.svelte';
   import NewDmDialog from './new-dm-dialog.svelte';
-  import { Separator } from '$lib/components/ui/separator/index.js';
-  import { device } from '$lib/device.svelte';
-  import { notificationSettings } from '$lib/notification-settings.svelte';
+  import { Separator } from '#lib/components/ui/separator/index.js';
+  import { device } from '#lib/device.svelte.ts';
+  import { notificationSettings } from '#lib/notification-settings.svelte.ts';
   import NotificationMenu from './notification-menu.svelte';
-  import * as ContextMenu from '$lib/components/ui/context-menu/index.js';
+  import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
 
   const entries = $derived(
     [...dms.list].sort(
@@ -23,7 +26,9 @@
 
   let { onCall }: { onCall?: (channelId: string) => void } = $props();
 
+  const me = $derived(useSession().user);
   let newDmOpen = $state(false);
+  let settingsGroup = $state<DmEntry | null>(null);
 
   const itemClass = (active: boolean) =>
     `flex w-full items-center gap-1.5 px-2 py-1 text-left text-sm transition-colors ${
@@ -68,9 +73,12 @@
     </div>
 
     {#each entries as entry (entry.id)}
-      {@const other = entry.participants[0]}
-      {@const name = other ? other.displayName || other.username : 'Direct Message'}
-      {@const preview = dmPreviewText(entry)}
+      {@const display = dmDisplay(entry)}
+      {@const other = display.other}
+      {@const name = display.name}
+      {@const group = entry.type === 'GROUP_DM'}
+      {@const preview =
+        dmPreviewText(entry) ?? (group ? `${entry.participants.length + 1} members` : null)}
       {@const active = chat.route.kind === 'dms' && chat.route.channelId === entry.id}
       {@const unread =
         entry.unread && notificationSettings.showsUnread({ channelId: entry.id, guildId: null })}
@@ -90,10 +98,10 @@
           >
             <div class="relative shrink-0">
               <Avatar
-                src={other?.avatarUrl}
+                src={display.avatarUrl}
                 {name}
                 class="size-6 text-[10px]"
-                bgColor={other?.avatarColor}
+                bgColor={display.avatarColor}
               />
               {#if other && friends.isOnline(other.userId)}
                 <span
@@ -154,14 +162,31 @@
           >
             Start a Call
           </ContextMenu.Item>
-          <ContextMenu.Item
-            onclick={() => {
-              void dms.close(entry.id);
-              if (active) void goto('/guilds/dms');
-            }}
-          >
-            Close DM
-          </ContextMenu.Item>
+          {#if group}
+            {#if entry.ownerId === me?.id}
+              <ContextMenu.Item onclick={() => (settingsGroup = entry)}>
+                Group Settings
+              </ContextMenu.Item>
+            {/if}
+            <ContextMenu.Item
+              variant="destructive"
+              onclick={() => {
+                void dms.leave(entry.id);
+                if (active) void goto('/guilds/dms');
+              }}
+            >
+              Leave Group
+            </ContextMenu.Item>
+          {:else}
+            <ContextMenu.Item
+              onclick={() => {
+                void dms.close(entry.id);
+                if (active) void goto('/guilds/dms');
+              }}
+            >
+              Close DM
+            </ContextMenu.Item>
+          {/if}
 
           {#if other && friends.isFriend?.(other.userId)}
             <ContextMenu.Item onclick={() => void friends.remove?.(other.userId)}>
@@ -188,9 +213,20 @@
     {/each}
 
     {#each dms.pending as homeserver (homeserver)}
-      <div class="flex items-center gap-1.5 px-2 py-1 text-xs text-muted-foreground select-none">
-        <LoaderCircle class="size-3.5 shrink-0 animate-spin" />
-        <span class="flex-1 truncate">Waiting for {homeserver}…</span>
+      <div
+        class="flex items-center gap-1.5 px-2 py-1"
+        role="status"
+        aria-label="Loading direct messages from {homeserver}"
+        title={homeserver}
+      >
+        <div
+          class="size-6 shrink-0 animate-pulse bg-muted"
+          class:rounded-full={settings.value.circleIcons}
+        ></div>
+        <div class="flex flex-1 flex-col gap-1.5 py-0.5">
+          <div class="h-3 w-24 animate-pulse bg-muted"></div>
+          <div class="h-2 w-32 animate-pulse bg-muted/70"></div>
+        </div>
       </div>
     {/each}
 
@@ -205,3 +241,6 @@
 </aside>
 
 <NewDmDialog bind:open={newDmOpen} />
+{#if settingsGroup}
+  <GroupSettingsDialog bind:open={() => true, () => (settingsGroup = null)} group={settingsGroup} />
+{/if}

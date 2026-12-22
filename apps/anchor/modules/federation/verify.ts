@@ -24,7 +24,8 @@ export function requestFromSignedQuery(url: string, query: Record<string, string
   const headers = new Headers();
   for (const name of signedHeaderNames) {
     const value = query[name];
-    if (value) headers.set(name, value);
+    // a value Headers refuses (non-latin1) is left out, so verification fails on the missing header
+    if (value && /^[\x00-\xff]*$/.test(value)) headers.set(name, value);
   }
   return new Request(url, { method: 'GET', headers });
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Slider as SliderPrimitive } from 'bits-ui';
-  import { cn, type WithoutChild } from '$lib/utils.js';
+  import { cn, type WithoutChild } from '#lib/utils.js';
 
   let {
     ref = $bindable(null),

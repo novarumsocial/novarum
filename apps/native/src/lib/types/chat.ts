@@ -1,3 +1,4 @@
+import type { SystemMessage } from 'anchor/system-message';
 import type { ActionRow, Embed } from 'anchor/bot-schemas';
 // Port of apps/frontend/src/lib/types/chat.ts
 export interface Server {
@@ -6,6 +7,8 @@ export interface Server {
   initials: string;
   down: boolean;
   canManageChannels: boolean;
+  // the owner is the only one who can't leave
+  owner?: boolean;
   avatarUrl?: string | null;
   description?: string | null;
   color?: string;
@@ -26,7 +29,9 @@ export interface Channel {
   unread: boolean;
   lastReadMessageId: string | null;
   mention: number;
+  // group DMs are DMs too (calls, ringing), with `group` set
   type: 'TEXT' | 'VOICE' | 'DM';
+  group?: boolean;
   ownerOnly?: boolean;
   avatarUrl?: string | null;
   avatarColor?: string | null;
@@ -35,6 +40,8 @@ export interface Channel {
 export interface Author extends Omit<PublicUser, 'homeserver'> {
   server: string;
   status?: 'ONLINE' | 'OFFLINE';
+  // only known in a guild's member list
+  role?: 'OWNER' | 'ADMIN' | 'MEMBER';
 }
 
 export interface Message {
@@ -51,6 +58,8 @@ export interface Message {
   components: ActionRow[];
   // "<someone> used /command", on a bot's answer to a slash command
   interaction: { id: string; name: string; user: Author } | null;
+  // written by the homeserver: "Ana added Leo", a call...
+  system: SystemMessage | null;
   // only on this screen: a bot's answer only you can see, or a bot still thinking about it
   ephemeral?: boolean;
   thinking?: boolean;

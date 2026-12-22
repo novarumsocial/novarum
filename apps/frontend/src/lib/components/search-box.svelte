@@ -1,10 +1,10 @@
 <script lang="ts">
   import { Search } from '@lucide/svelte';
   import { applySearchSuggestion, searchSuggestions } from 'anchor/message-search';
-  import { chat } from '$lib/chat-state.svelte';
-  import { messageSearch } from '$lib/search.svelte';
-  import { cn } from '$lib/utils';
-  import * as InputGroup from '$lib/components/ui/input-group/index.js';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { messageSearch } from '#lib/search.svelte.ts';
+  import { cn } from '#lib/utils.ts';
+  import * as InputGroup from '#lib/components/ui/input-group/index.js';
 
   let { placeholder, class: className }: { placeholder: string; class?: string } = $props();
 

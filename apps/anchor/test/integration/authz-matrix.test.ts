@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
-import { signup } from '../harness/users';
+import { signup, type TestUser } from '../harness/users';
 import { befriend, unfriend } from '../harness/friends';
 import { anonymous, call, createGuild, join, send } from '../harness/chat';
 import { addBot, createBot } from '../harness/bots';
@@ -10,7 +10,21 @@ import { addBot, createBot } from '../harness/bots';
 
 let anchor: RunningAnchor;
 beforeAll(async () => {
-  anchor = await spawnAnchor({ name: 'authz' });
+  anchor = await spawnAnchor({
+    name: 'authz',
+    config: {
+      auth: {
+        providers: {
+          idp: {
+            name: 'IdP',
+            issuer: 'http://127.0.0.1:1',
+            client_id: 'anchor',
+            client_secret: 'secret',
+          },
+        },
+      },
+    },
+  });
 });
 afterAll(() => anchor.destroy());
 
@@ -39,6 +53,13 @@ async function guildFixture() {
     memberBot,
     // removed by the owner cell of DELETE /guilds/{id}/bots/{userId}, so re-added before every cell
     removableBot: memberBot.bot,
+    // a fresh member (or banned user) for every cell of the kick, ban and unban routes
+    victimId: '',
+    newVictim: async () => {
+      const victim = await signup(anchor.url);
+      await join(owner, guild.id, victim);
+      return (fx.victimId = victim.user.id);
+    },
     refreshCode,
     owner,
     guild,
@@ -111,6 +132,12 @@ const guildRoutes: Route[] = [
     key: 'GET /guilds/list',
     method: 'GET',
     path: () => '/guilds/list',
+    expected: [401, 200, 200, 200],
+  },
+  {
+    key: 'GET /guilds/federated-mentions',
+    method: 'GET',
+    path: () => '/guilds/federated-mentions',
     expected: [401, 200, 200, 200],
   },
   {
@@ -243,6 +270,46 @@ const guildRoutes: Route[] = [
     path: () => '/message/delete',
     body: async (fx) => ({ channelId: fx.channel.id, messageId: (await fx.ownerMessage()).id }),
     expected: [401, 403, 403, 200],
+  },
+  {
+    key: 'DELETE /guilds/{id}/members/{userId}',
+    method: 'DELETE',
+    path: (fx) => `/guilds/${fx.guild.id}/members/${fx.victimId}`,
+    body: async (fx) => void (await fx.newVictim()),
+    expected: [401, 404, 403, 200],
+  },
+  {
+    key: 'GET /guilds/{id}/bans',
+    method: 'GET',
+    path: (fx) => `/guilds/${fx.guild.id}/bans`,
+    expected: [401, 404, 403, 200],
+  },
+  {
+    key: 'PUT /guilds/{id}/bans/{userId}',
+    method: 'PUT',
+    path: (fx) => `/guilds/${fx.guild.id}/bans/${fx.victimId}`,
+    body: async (fx) => {
+      await fx.newVictim();
+      return { reason: 'spam' };
+    },
+    expected: [401, 404, 403, 200],
+  },
+  {
+    key: 'DELETE /guilds/{id}/bans/{userId}',
+    method: 'DELETE',
+    path: (fx) => `/guilds/${fx.guild.id}/bans/${fx.victimId}`,
+    body: async (fx) => {
+      await call(fx.owner, 'PUT', `/guilds/${fx.guild.id}/bans/${await fx.newVictim()}`, {});
+      return undefined;
+    },
+    expected: [401, 404, 403, 200],
+  },
+  // last: as the MEMBER bot this takes the bot out of the guild
+  {
+    key: 'POST /guilds/{id}/leave',
+    method: 'POST',
+    path: (fx) => `/guilds/${fx.guild.id}/leave`,
+    expected: [401, 404, 200, 400],
   },
 ];
 
@@ -452,7 +519,7 @@ describe('dm channel routes: anonymous / outsider / participant / ex-friend', ()
     });
   }
 
-  test('POST /dm: anonymous 401, non-friend 403, friend 200', async () => {
+  test('POST /dm: anonymous 401, non-friend 403, friend and self 200', async () => {
     const [a, friend, stranger] = await Promise.all([
       signup(anchor.url),
       signup(anchor.url),
@@ -463,6 +530,7 @@ describe('dm channel routes: anonymous / outsider / participant / ex-friend', ()
     expect((await open(anonymous(anchor.url), friend.user.id)).status).toBe(401);
     expect((await open(a, stranger.user.id)).status).toBe(403);
     expect((await open(a, friend.user.id)).status).toBe(200);
+    expect((await open(a, a.user.id)).status).toBe(200);
   });
 
   test('GET /dm: the lastMessage preview reaches participants (ex-friends too) and nobody else', async () => {
@@ -482,5 +550,134 @@ describe('dm channel routes: anonymous / outsider / participant / ex-friend', ()
     expect(await preview(a)).toMatchObject({ content: 'private preview' });
     await unfriend(a, b);
     expect(await preview(a)).toMatchObject({ content: 'private preview' });
+  });
+});
+
+describe('group DM routes', () => {
+  const iconForm = () => {
+    const form = new FormData();
+    form.set('icon', new File([new Uint8Array([1, 2, 3])], 'a.jpg', { type: 'image/jpeg' }));
+    return form;
+  };
+  // owner a; members b and e; c is a friend of a and b who isn't in the group yet
+  type GroupFx = { groupId: string; c: TestUser; e: TestUser };
+  const outcomes: {
+    name: string;
+    request: (fx: GroupFx) => { method: string; path: string; body?: unknown };
+    expected: [anonymous: number, outsider: number, member: number, owner: number];
+  }[] = [
+    {
+      name: 'PATCH /dm/{id}',
+      request: (fx) => ({ method: 'PATCH', path: `/dm/${fx.groupId}`, body: { name: 'x' } }),
+      expected: [401, 404, 403, 200],
+    },
+    {
+      name: 'POST /dm/{id}/members',
+      request: (fx) => ({
+        method: 'POST',
+        path: `/dm/${fx.groupId}/members`,
+        body: { userIds: [fx.c.user.id] },
+      }),
+      // the outsider isn't friends with c, which is checked first
+      expected: [401, 403, 200, 200],
+    },
+    {
+      name: 'DELETE /dm/{id}/members/{userId}',
+      request: (fx) => ({ method: 'DELETE', path: `/dm/${fx.groupId}/members/${fx.e.user.id}` }),
+      expected: [401, 404, 403, 200],
+    },
+    {
+      name: 'POST /dm/{id}/owner',
+      request: (fx) => ({
+        method: 'POST',
+        path: `/dm/${fx.groupId}/owner`,
+        body: { userId: fx.e.user.id },
+      }),
+      expected: [401, 404, 403, 200],
+    },
+    {
+      name: 'POST /dm/{id}/leave',
+      request: (fx) => ({ method: 'POST', path: `/dm/${fx.groupId}/leave` }),
+      expected: [401, 404, 200, 200],
+    },
+    {
+      name: 'POST /dm/{id}/icon',
+      request: (fx) => ({ method: 'POST', path: `/dm/${fx.groupId}/icon`, body: iconForm() }),
+      // the owner's file is a JPEG, which is refused after every access check passed
+      expected: [401, 404, 403, 415],
+    },
+  ];
+  const actors = ['anonymous', 'outsider', 'member', 'owner'] as const;
+
+  for (const outcome of outcomes) {
+    actors.forEach((who, i) => {
+      test(`${outcome.name} as ${who} -> ${outcome.expected[i]}`, async () => {
+        const [a, b, c, e, outsider] = await Promise.all([
+          signup(anchor.url),
+          signup(anchor.url),
+          signup(anchor.url),
+          signup(anchor.url),
+          signup(anchor.url),
+        ]);
+        await Promise.all([befriend(a, b), befriend(a, c), befriend(a, e), befriend(b, c)]);
+        const groupId = (await call(a, 'POST', '/dm/group', { userIds: [b.user.id, e.user.id] }))
+          .body.id;
+        const actor = { anonymous: anonymous(anchor.url), outsider, member: b, owner: a }[who];
+        const { method, path, body } = outcome.request({ groupId, c, e });
+        const res = await actor.fetch(path, {
+          method,
+          body: body === undefined || body instanceof FormData ? body : json(body),
+        });
+        expect(res.status, await res.clone().text()).toBe(outcome.expected[i]!);
+      });
+    });
+  }
+
+  test('POST /dm/group: anonymous 401, non-friend 403, friends 200', async () => {
+    const [a, friend, stranger] = await Promise.all([
+      signup(anchor.url),
+      signup(anchor.url),
+      signup(anchor.url),
+    ]);
+    await befriend(a, friend);
+    const create = (actor: Actor, userIds: string[]) =>
+      call(actor, 'POST', '/dm/group', { userIds });
+    expect((await create(anonymous(anchor.url), [friend.user.id])).status).toBe(401);
+    expect((await create(a, [stranger.user.id])).status).toBe(403);
+    expect((await create(a, [friend.user.id])).status).toBe(200);
+  });
+});
+
+// linked sign-on providers belong to the session's own user; bots and other users never reach them
+describe('single sign-on identity routes', () => {
+  const cells = [
+    { method: 'GET', path: '/auth/sso/identities' },
+    { method: 'DELETE', path: '/auth/sso/identities/idp' },
+    { method: 'DELETE', path: '/auth/password', body: { password: 'correct-horse-battery' } },
+    {
+      method: 'POST',
+      path: '/auth/sso/authorize',
+      body: { provider: 'idp', redirectUri: 'https://app.novarum.me/sso', link: true },
+    },
+  ];
+
+  for (const cell of cells) {
+    test(`${cell.method} ${cell.path}: anonymous and bots are 401`, async () => {
+      const owner = await signup(anchor.url);
+      const bot = await createBot(owner);
+      for (const actor of [anonymous(anchor.url), bot]) {
+        const res = await call(actor, cell.method, cell.path, cell.body);
+        expect(res.status, JSON.stringify(res.body)).toBe(401);
+      }
+    });
+  }
+
+  test('a user only ever sees their own linked providers', async () => {
+    const [a, b] = await Promise.all([signup(anchor.url), signup(anchor.url)]);
+    expect((await call(a, 'GET', '/auth/sso/identities')).body).toEqual({
+      hasPassword: true,
+      identities: [],
+    });
+    expect((await call(b, 'DELETE', '/auth/sso/identities/idp')).status).toBe(404);
   });
 });

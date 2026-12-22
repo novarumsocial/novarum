@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, test } from 'bun:test';
-import { guardedLookup, safePost } from '../../utils/safePost';
+import { federationFetch, guardedLookup, safePost } from '../../utils/safePost';
 
 const lookup = (allowLocal: boolean, hostname: string) =>
   new Promise<{ error: Error | null | undefined; address?: string }>((resolve) =>
@@ -68,5 +68,55 @@ describe('safePost', () => {
 
   test('refuses non-http urls', async () => {
     await expect(safePost('ftp://example.com/x', {}, new Uint8Array(), 1000)).rejects.toThrow();
+  });
+});
+
+describe('federationFetch', () => {
+  const serve = (fetch: (request: Request) => Response | Promise<Response>) =>
+    Bun.serve({ port: 0, hostname: '127.0.0.1', fetch });
+
+  test('sends the method, headers and body, and returns status, headers and body', async () => {
+    const server = serve(async (request) =>
+      Response.json(
+        { method: request.method, auth: request.headers.get('x-test'), body: await request.text() },
+        { status: 201, headers: { 'x-reply': 'yes' } }
+      )
+    );
+    try {
+      const res = await federationFetch(`http://127.0.0.1:${server.port}/x`, {
+        method: 'POST',
+        headers: { 'x-test': 'signed' },
+        body: 'hello',
+      });
+      expect(res.status).toBe(201);
+      expect(res.headers.get('x-reply')).toBe('yes');
+      expect(await res.json()).toEqual({ method: 'POST', auth: 'signed', body: 'hello' });
+    } finally {
+      void server.stop(true);
+    }
+  });
+
+  test('refuses redirects instead of following them', async () => {
+    const server = serve(() => Response.redirect('http://169.254.169.254/latest/meta-data', 302));
+    try {
+      await expect(federationFetch(`http://127.0.0.1:${server.port}/x`)).rejects.toThrow(
+        'redirect'
+      );
+    } finally {
+      void server.stop(true);
+    }
+  });
+
+  test('gives up after the timeout', async () => {
+    const server = serve(() => new Promise(() => {}));
+    try {
+      const started = Date.now();
+      await expect(
+        federationFetch(`http://127.0.0.1:${server.port}/x`, { timeoutMs: 300 })
+      ).rejects.toThrow();
+      expect(Date.now() - started).toBeLessThan(2000);
+    } finally {
+      void server.stop(true);
+    }
   });
 });

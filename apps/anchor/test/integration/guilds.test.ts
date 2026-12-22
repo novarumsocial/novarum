@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
 import { signup } from '../harness/users';
-import { call, createGuild, join } from '../harness/chat';
+import { call, createGuild, join, send } from '../harness/chat';
+import { connect as pg } from '../harness/db';
 import { z } from 'zod';
 
 let anchor: RunningAnchor;
@@ -16,6 +17,70 @@ const listSchema = z.object({
 const guildIds = async (user: Awaited<ReturnType<typeof signup>>) =>
   listSchema.parse((await call(user, 'GET', '/guilds/list')).body).guilds.map((g) => g.id);
 
+describe('list', () => {
+  test('every guild gets its channels, read states, unread flags and manage rights', async () => {
+    const [owner, member, admin] = await Promise.all([
+      signup(anchor.url),
+      signup(anchor.url),
+      signup(anchor.url),
+    ]);
+    const a = await createGuild(owner, 'A');
+    const b = await createGuild(owner, 'B');
+    const empty = await createGuild(owner, 'empty');
+    for (const { guild } of [a, b, empty]) {
+      await join(owner, guild.id, member);
+      await join(owner, guild.id, admin);
+    }
+    const db = pg(anchor.databaseUrl);
+    await db.unsafe(
+      `UPDATE guild_member SET role = 'ADMIN' WHERE "userId" = '${admin.user.id}' AND "guildId" = '${a.guild.id}'`
+    );
+    await db.close();
+    await send(owner, a.channel.id, 'a1');
+    const latestA = (await send(owner, a.channel.id, 'a2')).body.message.id;
+    const latestB = (await send(owner, b.channel.id, 'b1')).body.message.id;
+    const channelOf = async (user: typeof owner, guildId: string) =>
+      (await call(user, 'GET', '/guilds/list')).body.guilds.find((g: any) => g.id === guildId)
+        .channels[0];
+
+    // the first list starts the member's read state at the newest message of every channel
+    expect(await channelOf(member, a.guild.id)).toMatchObject({
+      lastReadMessageId: latestA,
+      unread: false,
+    });
+    expect(await channelOf(member, b.guild.id)).toMatchObject({
+      lastReadMessageId: latestB,
+      unread: false,
+    });
+    expect(await channelOf(member, empty.guild.id)).toMatchObject({
+      lastReadMessageId: null,
+      unread: false,
+    });
+
+    await send(owner, a.channel.id, 'a3');
+    expect(await channelOf(member, a.guild.id)).toMatchObject({
+      lastReadMessageId: latestA,
+      unread: true,
+    });
+    expect((await channelOf(member, b.guild.id)).unread).toBe(false);
+
+    const manage = async (user: typeof owner) =>
+      Object.fromEntries(
+        listSchema
+          .parse((await call(user, 'GET', '/guilds/list')).body)
+          .guilds.map((g) => [g.name, g.canManageChannels])
+      );
+    expect(await manage(owner)).toEqual({ A: true, B: true, empty: true });
+    expect(await manage(admin)).toEqual({ A: true, B: false, empty: false });
+    expect(await manage(member)).toEqual({ A: false, B: false, empty: false });
+  });
+
+  test('a user in no guild gets an empty list', async () => {
+    const user = await signup(anchor.url);
+    expect((await call(user, 'GET', '/guilds/list')).body).toEqual({ guilds: [] });
+  });
+});
+
 describe('create', () => {
   test('creates a guild owned by the caller with a default general channel', async () => {
     const owner = await signup(anchor.url);
@@ -24,7 +89,7 @@ describe('create', () => {
 
     const { guilds } = (await call(owner, 'GET', '/guilds/list')).body;
     expect(guilds).toHaveLength(1);
-    expect(guilds[0]).toMatchObject({ id: guild.id, canManageChannels: true });
+    expect(guilds[0]).toMatchObject({ id: guild.id, canManageChannels: true, owner: true });
     expect(guilds[0].channels).toEqual([
       expect.objectContaining({
         id: channel.id,
@@ -224,7 +289,7 @@ describe('avatar upload (needs Garage)', () => {
     (c) => c.charCodeAt(0)
   );
 
-  test('the owner uploads a png, the guild gets an avatarUrl that redirects to storage', async () => {
+  test('the owner uploads a png, the guild gets an avatarUrl served with cache headers', async () => {
     const owner = await signup(s3.url);
     const { guild } = await createGuild(owner);
     const form = new FormData();
@@ -236,8 +301,13 @@ describe('avatar upload (needs Garage)', () => {
 
     const { guilds } = (await call(owner, 'GET', '/guilds/list')).body;
     expect(guilds[0].avatarUrl).toBe(avatarUrl);
-    const redirect = await fetch(`${s3.url}/guilds/avatar/${guild.id}`, { redirect: 'manual' });
-    expect(redirect.status).toBe(302);
-    expect(redirect.headers.get('cache-control')).toContain('no-store');
+    const image = await fetch(avatarUrl, { redirect: 'manual' });
+    expect(image.status).toBe(200);
+    expect(image.headers.get('content-type')).toBe('image/webp');
+    expect(image.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect((await image.arrayBuffer()).byteLength).toBeGreaterThan(0);
+    const unversioned = await fetch(`${s3.url}/guilds/avatar/${guild.id}`);
+    expect(unversioned.status).toBe(200);
+    expect(unversioned.headers.get('cache-control')).toBe('no-cache');
   });
 });

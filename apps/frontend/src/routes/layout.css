@@ -132,6 +132,17 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
+  --animate-input-progress: input-progress 1.1s ease-in-out infinite;
+
+  @keyframes input-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+
   @keyframes message-flash {
     0%,
     20% {

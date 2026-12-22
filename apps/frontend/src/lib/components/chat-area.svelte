@@ -8,27 +8,30 @@
     NotebookPen,
     Phone,
     RotateCw,
+    UserPlus,
     Users,
     Volume2,
     X,
   } from '@lucide/svelte';
-  import { Button } from '$lib/components/ui/button/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
   import { tick, type Snippet } from 'svelte';
-  import { chat } from '$lib/chat-state.svelte';
-  import { dms } from '$lib/dms.svelte';
-  import { settings } from '$lib/settings.svelte';
-  import { cn } from '$lib/utils';
-  import type { Channel, Message } from '$lib/types/chat';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { dms } from '#lib/dms.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { cn } from '#lib/utils.ts';
+  import type { Channel, Message } from '#lib/types/chat.ts';
   import MessageComponent from './message.svelte';
+  import SystemMessage from './system-message.svelte';
+  import NewDmDialog from './new-dm-dialog.svelte';
   import MessageInput from './message-input.svelte';
   import Avatar from './avatar.svelte';
-  import { formatDate } from '$lib/formatDate';
-  import { session } from '$lib/session.svelte';
-  import { Progress } from '$lib/components/ui/progress/index.js';
+  import { formatDate } from '#lib/formatDate.ts';
+  import { session } from '#lib/session.svelte.ts';
+  import { Progress } from '#lib/components/ui/progress/index.js';
   import CanvasPanel from './canvas-panel.svelte';
   import SearchPanel from './search-panel.svelte';
   import SearchBox from './search-box.svelte';
-  import { messageSearch } from '$lib/search.svelte';
+  import { messageSearch } from '#lib/search.svelte.ts';
 
   // an optimistic message: shown right away, dropped once the server has accepted it, kept for a retry if it failed
   type Pending = {
@@ -83,6 +86,11 @@
   const canvasSupported = $derived(channel.type !== 'VOICE' && !channel.id.startsWith('fed:'));
   const callers = $derived(channel.type === 'DM' ? (chat.voiceStates[channel.id] ?? []) : []);
   const ringing = $derived(!!call && dms.outgoingCall === channel.id);
+  let addPeopleOpen = $state(false);
+  const dmEntry = $derived(channel.type === 'DM' ? dms.get(channel.id) : null);
+  const selfDm = $derived(
+    dmEntry?.type === 'DM' && dmEntry.participants[0]?.userId === session.user?.id
+  );
 
   function resizeCall(event: PointerEvent) {
     event.preventDefault();
@@ -395,7 +403,18 @@
         <NotebookPen class="size-5" />
       </Button>
     {/if}
-    {#if channel.type === 'DM'}
+    {#if dmEntry && !channel.group && !selfDm}
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        onclick={() => (addPeopleOpen = true)}
+        aria-label="Start a group with them"
+        title="Start a group with them"
+      >
+        <UserPlus class="size-5" />
+      </Button>
+    {/if}
+    {#if channel.type === 'DM' && !selfDm}
       {#if !call}
         <Button variant="ghost" size="icon-lg" onclick={onCall} aria-label="Start call">
           <Phone class="size-5" />
@@ -405,7 +424,8 @@
           <BellRing class="size-5" />
         </Button>
       {/if}
-    {:else}
+    {/if}
+    {#if channel.type !== 'DM' || channel.group}
       <Button
         variant="ghost"
         size="icon-lg"
@@ -498,9 +518,11 @@
                 {/if}
                 <div class="border border-dashed border-border p-4">
                   <p class="text-sm font-medium text-foreground">
-                    {channel.type === 'DM'
-                      ? `This is the beginning of your conversation with ${channel.name}.`
-                      : 'No messages yet'}
+                    {channel.group
+                      ? `This is the beginning of the ${channel.name} group.`
+                      : channel.type === 'DM'
+                        ? `This is the beginning of your conversation with ${channel.name}.`
+                        : 'No messages yet'}
                   </p>
                   {#if channel.type !== 'DM'}
                     <p class="mt-1 text-sm text-muted-foreground">
@@ -520,6 +542,8 @@
                     prev !== undefined &&
                     !msg.interaction &&
                     !msg.ephemeral &&
+                    !msg.system &&
+                    !prev.system &&
                     prev.author.username === msg.author.username &&
                     prev.author.server === msg.author.server &&
                     msg.timestamp.getTime() - prev.timestamp.getTime() < 5 * 60 * 1000}
@@ -548,15 +572,19 @@
                       <span>New</span>
                     </div>
                   {/if}
-                  <MessageComponent
-                    message={msg}
-                    {repliedMessage}
-                    {grouped}
-                    {onDelete}
-                    {onEdit}
-                    onReply={() => (replyingTo = msg)}
-                    {onProfileCall}
-                  />
+                  {#if msg.system}
+                    <SystemMessage message={{ ...msg, system: msg.system }} />
+                  {:else}
+                    <MessageComponent
+                      message={msg}
+                      {repliedMessage}
+                      {grouped}
+                      {onDelete}
+                      {onEdit}
+                      onReply={() => (replyingTo = msg)}
+                      {onProfileCall}
+                    />
+                  {/if}
                 {/each}
                 {#each channelPending as item (item.id)}
                   {@render pendingMessage(item)}
@@ -587,9 +615,11 @@
 
       {#if chat.canSendInCurrentChannel}
         <MessageInput
-          placeholder={channel.type === 'DM'
-            ? `Message @${channel.name}`
-            : `Message #${channel.name}`}
+          placeholder={channel.group
+            ? `Message ${channel.name}`
+            : channel.type === 'DM'
+              ? `Message @${channel.name}`
+              : `Message #${channel.name}`}
           onSend={sendMessage}
           onTyping={() => chat.onTyping()}
           context={replyingTo ? replyContext : undefined}
@@ -642,3 +672,7 @@
     {/if}
   </div>
 </div>
+
+{#if dmEntry}
+  <NewDmDialog bind:open={addPeopleOpen} addTo={dmEntry} />
+{/if}

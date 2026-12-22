@@ -51,31 +51,55 @@ test('a host that never stops paging is cut off after maxRemoteMessagePages', as
   expect(asked).toHaveLength(maxRemoteMessagePages);
 });
 
+const message = (i: number) => ({
+  id: `m${i}`,
+  channelId: 'endless',
+  guildId: 'endless',
+  content: 'x',
+  nonce: `n${i}`,
+  replyTo: null,
+  createdAt: new Date().toISOString(),
+  attachments: [],
+  author: {
+    userId: 'u',
+    username: 'evil',
+    homeserver: host,
+    displayName: null,
+    avatarUrl: null,
+    avatarColor: null,
+    speakingRingColor: null,
+    isBot: false,
+  },
+});
+
+test('a host without message-offset-pages is walked, and only the page asked for comes back', async () => {
+  const user = await signup('a');
+  await pg(
+    'a'
+  )`INSERT INTO guild_member ("guildId", "userId", position) VALUES (${guildId}, ${user.user.id}, 0)`;
+  await fake.respond(1, pagesPath, {
+    json: { messages: Array.from({ length: 25 }, (_, i) => message(i)), nextCursor: null },
+  });
+  const page = async (cursor: number) =>
+    (
+      await call(
+        user,
+        'GET',
+        `/message/list?channelId=${encodeURIComponent(channelId)}&cursor=${cursor}&amount=20`
+      )
+    ).body.messages.map((m: any) => m.id);
+
+  expect(await page(0)).toEqual(Array.from({ length: 20 }, (_, i) => `m${i + 5}`));
+  expect(await page(20)).toEqual(['m0', 'm1', 'm2', 'm3', 'm4']);
+  expect(await page(40)).toEqual([]);
+  await fake.clearRoutes(1);
+});
+
 test('a page with more messages than asked for is refused', async () => {
   const user = await signup('a');
   await pg(
     'a'
   )`INSERT INTO guild_member ("guildId", "userId", position) VALUES (${guildId}, ${user.user.id}, 0)`;
-  const message = (i: number) => ({
-    id: `m${i}`,
-    channelId: 'endless',
-    guildId: 'endless',
-    content: 'x',
-    nonce: `n${i}`,
-    replyTo: null,
-    createdAt: new Date().toISOString(),
-    attachments: [],
-    author: {
-      userId: 'u',
-      username: 'evil',
-      homeserver: host,
-      displayName: null,
-      avatarUrl: null,
-      avatarColor: null,
-      speakingRingColor: null,
-      isBot: false,
-    },
-  });
   await fake.respond(1, pagesPath, {
     json: { messages: Array.from({ length: 101 }, (_, i) => message(i)), nextCursor: null },
   });

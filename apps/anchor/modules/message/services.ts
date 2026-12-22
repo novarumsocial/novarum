@@ -7,6 +7,8 @@ import {
   parseFederatedGuildId,
 } from '../../utils/federationIds';
 import { callRemote, federationChannelPath, passThrough } from '../../utils/federationClient';
+import { discoverRemoteAnchor } from '../../utils/discovery';
+import { remoteSupports } from '../../utils/federationFeatures';
 import { attachmentPayload, maxAttachmentCount } from '../../utils/attachments';
 import { storage } from '../../utils/services/storage';
 import { mentionHandles, mentionsEveryone } from '../../utils/mentions';
@@ -80,16 +82,47 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
 
       const federatedChannel = parseFederatedChannelId(channelId);
       if (federatedChannel) {
+        const remote = await discoverRemoteAnchor(federatedChannel.homeserver).catch(() => null);
+        if (!remote) return status(502, { error: 'Could not reach remote homeserver' });
+        const toLocal = (messages: z.infer<typeof messageSchema>[]) =>
+          messages.map((message) => mapFederatedMessage(message, channel.id, channel.guildId));
+
+        if (remoteSupports(remote, 'message-offset-pages')) {
+          const jumpTo = cursor === 0 ? until : undefined;
+          const limit = jumpTo ? remotePageSize : amount;
+          const found: z.infer<typeof messageSchema>[] = [];
+          let page;
+          // a jump keeps asking for older pages until one holds the message
+          do {
+            page = await fetchRemoteMessagePage(federatedChannel, session, {
+              limit,
+              offset: cursor + found.length,
+            });
+            if (!page.ok) return status(page.status, page.error);
+            found.unshift(...page.data.messages);
+          } while (
+            jumpTo &&
+            page.data.messages.length === limit &&
+            found.length < maxJumpMessages &&
+            !found.some((message) => message.id === jumpTo)
+          );
+          return { messages: toLocal(found) };
+        }
+
+        // older hosts only page oldest first, so we walk everything and cut out the page asked for
         const remoteMessages: z.infer<typeof messageSchema>[] = [];
         const seenCursors = new Set<string>();
-        let cursor: string | null = null;
+        let remoteCursor: string | null = null;
 
         // the remote sends the channel one page at a time
         do {
           if (seenCursors.size >= maxRemoteMessagePages) {
             return status(502, { error: 'Remote channel history is too long' });
           }
-          const page = await fetchRemoteMessagePage(federatedChannel, session, cursor);
+          const page = await fetchRemoteMessagePage(federatedChannel, session, {
+            limit: remotePageSize,
+            ...(remoteCursor ? { cursor: remoteCursor } : {}),
+          });
           if (!page.ok) return status(page.status, page.error);
 
           // a cursor we have seen before would make us loop forever
@@ -98,14 +131,16 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
           }
 
           remoteMessages.push(...page.data.messages);
-          cursor = page.data.nextCursor;
-          if (cursor) seenCursors.add(cursor);
-        } while (cursor);
+          remoteCursor = page.data.nextCursor;
+          if (remoteCursor) seenCursors.add(remoteCursor);
+        } while (remoteCursor);
 
+        const end = remoteMessages.length - cursor;
+        const target =
+          until && cursor === 0 ? remoteMessages.findIndex((message) => message.id === until) : -1;
+        const start = target < 0 ? end - amount : Math.min(end - amount, target - 20);
         return {
-          messages: remoteMessages.map((message) =>
-            mapFederatedMessage(message, channel.id, channel.guildId)
-          ),
+          messages: toLocal(remoteMessages.slice(Math.max(0, start), Math.max(0, end))),
         };
       }
 
@@ -673,22 +708,16 @@ const remoteSearchOptions = {
 function fetchRemoteMessagePage(
   channel: { homeserver: string; id: string },
   session: Parameters<typeof callRemote>[2],
-  cursor: string | null
+  page: { limit: number; cursor?: string; offset?: number }
 ) {
-  return callRemote(
-    channel.homeserver,
-    federationChannelPath(channel, 'messages'),
-    session,
-    { limit: remotePageSize, ...(cursor ? { cursor } : {}) },
-    {
-      response: federatedMessageListResponseSchema,
-      forward: passThrough(401, 403, 404),
-      errors: {
-        failed: 'Remote messages failed',
-        invalid: 'Remote messages returned an invalid response',
-      },
-    }
-  );
+  return callRemote(channel.homeserver, federationChannelPath(channel, 'messages'), session, page, {
+    response: federatedMessageListResponseSchema,
+    forward: passThrough(401, 403, 404),
+    errors: {
+      failed: 'Remote messages failed',
+      invalid: 'Remote messages returned an invalid response',
+    },
+  });
 }
 
 function mapFederatedMessage(

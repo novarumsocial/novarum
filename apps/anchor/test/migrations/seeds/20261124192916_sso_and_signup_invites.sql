@@ -1,4 +1,4 @@
--- seed for the schema after the 22 migration(s) before 20261118222920_flippant_stellaris
+-- seed for the schema after the 23 migration(s) before 20261124192916_sso_and_signup_invites
 -- frozen: do not edit once the migration is merged
 INSERT INTO "user" ("id", "avatarUrl", "displayName", "createdAt", "homeserverName", "isBot", "updatedAt", "username", "status", "isHomeserverAdmin", "bannerUrl", "about", "avatarColor", "speakingRingColor") VALUES
   ('u1', NULL, 'ALICE', '2026-07-20 10:00:00+00', 'localhost', false, '2026-07-20 10:00:00+00', 'alice', 'OFFLINE', true, 'https://localhost/banner.png', 'hello', '#112233', '#abcdef'),
@@ -85,11 +85,8 @@ INSERT INTO "email_otps" ("id", "email", "otp", "intent", "createdAt", "expiresA
 INSERT INTO "channel_canvas" ("channelId", "state", "updatedById") VALUES
   ('c1', '\x0001'::bytea, 'u1');
 
-INSERT INTO "user" ("id", "avatarUrl", "displayName", "createdAt", "homeserverName", "isBot", "updatedAt", "username", "status", "isHomeserverAdmin", "bannerUrl", "about", "avatarColor", "speakingRingColor") VALUES
-  ('b1', NULL, 'Helper', '2026-11-07 10:00:00+00', 'localhost', true, '2026-11-07 10:00:00+00', 'helper', 'OFFLINE', false, NULL, NULL, '#112233', '#abcdef');
+INSERT INTO "user" ("id", "displayName", "createdAt", "homeserverName", "isBot", "updatedAt", "username", "status") VALUES
+  ('b1', 'Helper', '2026-11-08 10:00:00+00', 'localhost', true, '2026-11-08 10:00:00+00', 'helper', 'OFFLINE');
 
 INSERT INTO "bot" ("userId", "ownerId", "public", "commands") VALUES
-  ('b1', 'u1', true, '[]');
-
-INSERT INTO "message" ("authorId", "channelId", "content", "createdAt", "deletedAt", "id", "nonce", "updatedAt", "replyTo", "embeds") VALUES
-  ('b1', 'c1', NULL, '2026-11-07 10:00:00+00', NULL, 'm8', 'nonce-m8', '2026-11-07 10:00:00+00', NULL, '[{"title":"weather"}]');
+  ('b1', 'u1', true, '[{"name":"ping","description":"pong"}]');

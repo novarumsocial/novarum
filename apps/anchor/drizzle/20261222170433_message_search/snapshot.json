@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "5aaf6999-428d-4bdd-a241-f3d66fb871c1",
+  "id": "a10b93c0-3a93-43aa-80b7-9bc6753ae141",
   "prevIds": [
-    "2dd3fc68-ff84-4d9b-b093-01b7f5d4e9f0"
+    "2b4b2fba-83f4-4ac9-ace9-2d3423be6397"
   ],
   "ddl": [
     {
@@ -96,6 +96,12 @@
     },
     {
       "isRlsEnabled": false,
+      "name": "guild_ban",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
       "name": "guild_invite",
       "entityType": "tables",
       "schema": "public"
@@ -157,6 +163,24 @@
     {
       "isRlsEnabled": false,
       "name": "session",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "signup_invite",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "sso_flow",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "sso_identity",
       "entityType": "tables",
       "schema": "public"
     },
@@ -635,6 +659,32 @@
       "table": "channel"
     },
     {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "ownerId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "channel"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "iconUrl",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "channel"
+    },
+    {
       "type": "timestamp(3) with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1032,6 +1082,71 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "name": "guildId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "guild_ban"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "guild_ban"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "reason",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "guild_ban"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "bannedById",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "guild_ban"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "guild_ban"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
       "name": "id",
       "entityType": "columns",
       "schema": "public",
@@ -1391,7 +1506,7 @@
     {
       "type": "text",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -1618,6 +1733,19 @@
       "generated": null,
       "identity": null,
       "name": "interaction",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "system",
       "entityType": "columns",
       "schema": "public",
       "table": "message"
@@ -1881,6 +2009,305 @@
       "entityType": "columns",
       "schema": "public",
       "table": "session"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "code",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "signup_invite"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "maxUses",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "signup_invite"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "0",
+      "generated": null,
+      "identity": null,
+      "name": "uses",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "signup_invite"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "expiresAt",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "signup_invite"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "signup_invite"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "provider",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "pkceVerifier",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "nonce",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "redirectUri",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "verifier",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "linkUserId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "code",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "subject",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "email",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "username",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "displayName",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "expiresAt",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "provider",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_identity"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "subject",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_identity"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_identity"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "email",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_identity"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sso_identity"
     },
     {
       "type": "text",
@@ -2719,6 +3146,23 @@
     {
       "nameExplicit": false,
       "columns": [
+        "ownerId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "name": "channel_ownerId_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "channel"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "userOneId"
       ],
       "schemaTo": "public",
@@ -2766,6 +3210,57 @@
       "entityType": "fks",
       "schema": "public",
       "table": "friend_relationship"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "guildId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "guild",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "guild_ban_guildId_guild_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "guild_ban"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "userId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "guild_ban_userId_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "guild_ban"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "bannedById"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "name": "guild_ban_bannedById_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "guild_ban"
     },
     {
       "nameExplicit": false,
@@ -3040,6 +3535,40 @@
       "table": "session"
     },
     {
+      "nameExplicit": false,
+      "columns": [
+        "linkUserId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "sso_flow_linkUserId_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "sso_flow"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "userId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "sso_identity_userId_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "sso_identity"
+    },
+    {
       "columns": [
         "channelId",
         "userId"
@@ -3078,6 +3607,17 @@
         "userId"
       ],
       "nameExplicit": true,
+      "name": "guild_ban_pkey",
+      "entityType": "pks",
+      "schema": "public",
+      "table": "guild_ban"
+    },
+    {
+      "columns": [
+        "guildId",
+        "userId"
+      ],
+      "nameExplicit": true,
       "name": "guild_member_pkey",
       "entityType": "pks",
       "schema": "public",
@@ -3104,6 +3644,17 @@
       "entityType": "pks",
       "schema": "public",
       "table": "notification_setting"
+    },
+    {
+      "columns": [
+        "provider",
+        "subject"
+      ],
+      "nameExplicit": false,
+      "name": "sso_identity_pkey",
+      "entityType": "pks",
+      "schema": "public",
+      "table": "sso_identity"
     },
     {
       "columns": [
@@ -3257,6 +3808,26 @@
     },
     {
       "columns": [
+        "code"
+      ],
+      "nameExplicit": false,
+      "name": "signup_invite_pkey",
+      "schema": "public",
+      "table": "signup_invite",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "sso_flow_pkey",
+      "schema": "public",
+      "table": "sso_flow",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
         "id"
       ],
       "nameExplicit": false,
@@ -3311,6 +3882,18 @@
       "entityType": "uniques",
       "schema": "public",
       "table": "push_subscription"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "userId",
+        "provider"
+      ],
+      "nullsNotDistinct": false,
+      "name": "sso_identity_user_provider_unique",
+      "entityType": "uniques",
+      "schema": "public",
+      "table": "sso_identity"
     },
     {
       "nameExplicit": true,
@@ -3377,6 +3960,17 @@
       "name": "local_credential_email_key",
       "schema": "public",
       "table": "local_credential",
+      "entityType": "uniques"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "code"
+      ],
+      "nullsNotDistinct": false,
+      "name": "sso_flow_code_key",
+      "schema": "public",
+      "table": "sso_flow",
       "entityType": "uniques"
     },
     {

@@ -1,9 +1,10 @@
 import {
+  type AnchorAuthInfo,
   anchorUrlFromHomeServer,
   createAnchorClient,
   getAnchorInfo,
   normalizeHomeServer,
-} from '$lib/api';
+} from '#lib/api.ts';
 
 const homeServerStorageKey = 'novarum:home-server';
 const anchorBaseUrlStorageKey = 'novarum:anchor-base-url';
@@ -24,6 +25,8 @@ class AnchorState {
   homeServer = $state(getInitialHomeServer());
   baseUrl = $state(getInitialBaseUrl(this.homeServer));
   maxFileSize = $state(10);
+  maxGroupMembers = $state(30);
+  auth = $state<AnchorAuthInfo>({ passwordSignup: true, inviteOnly: false, providers: [] });
   client = $derived(createAnchorClient(this.baseUrl));
 
   constructor() {
@@ -37,6 +40,8 @@ class AnchorState {
     this.homeServer = normalizedHomeServer;
     this.baseUrl = info.baseUrl.replace(/\/+$/, '');
     this.maxFileSize = info.maxFileSize;
+    this.maxGroupMembers = info.maxGroupMembers;
+    this.auth = info.auth;
     localStorage.setItem(homeServerStorageKey, normalizedHomeServer);
     localStorage.setItem(anchorBaseUrlStorageKey, this.baseUrl);
   }
@@ -46,6 +51,8 @@ class AnchorState {
       const info = await getAnchorInfo(this.homeServer);
       this.baseUrl = info.baseUrl.replace(/\/+$/, '');
       this.maxFileSize = info.maxFileSize;
+      this.maxGroupMembers = info.maxGroupMembers;
+      this.auth = info.auth;
     } catch {
       // offline or unreachable — keep cached values
     }

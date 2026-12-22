@@ -478,6 +478,36 @@ describe('canvas', () => {
     }
   });
 
+  test('group members who are removed or leave stop getting the canvas', async () => {
+    const [a, b, c] = await Promise.all([
+      signup(anchor.url),
+      signup(anchor.url),
+      signup(anchor.url),
+    ]);
+    await Promise.all([befriend(a, b), befriend(a, c)]);
+    const group = (await call(a, 'POST', '/dm/group', { userIds: [b.user.id, c.user.id] })).body
+      .id as string;
+    const owner = await openCanvas(a, group);
+    const removed = await openCanvas(b, group);
+    const leaver = await openCanvas(c, group);
+    try {
+      expect((await call(a, 'DELETE', `/dm/${group}/members/${b.user.id}`)).status).toBe(200);
+      expect((await call(c, 'POST', `/dm/${group}/leave`)).status).toBe(200);
+      const doc = new Y.Doc();
+      doc.getText('t').insert(0, 'after they left');
+      owner.ws.send({ type: 'canvas.update', channelId: group, update: encode(doc) });
+      owner.ws.send({ type: 'canvas.awareness', channelId: group, update: 'AQ==' });
+      await Bun.sleep(300);
+      for (const gone of [removed, leaver]) {
+        expect(gone.ws.events.filter((e) => e.type.startsWith('canvas.'))).toEqual([
+          expect.objectContaining({ type: 'canvas.sync' }),
+        ]);
+      }
+    } finally {
+      for (const { ws } of [owner, removed, leaver]) ws.close();
+    }
+  });
+
   test('a DM participant who is no longer a friend can read the canvas but not edit it', async () => {
     const [a, b] = await Promise.all([signup(anchor.url), signup(anchor.url)]);
     await befriend(a, b);

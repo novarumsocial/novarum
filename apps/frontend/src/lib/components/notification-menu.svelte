@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Bell, BellOff } from '@lucide/svelte';
-  import * as ContextMenu from '$lib/components/ui/context-menu/index.js';
-  import { notificationSettings } from '$lib/notification-settings.svelte';
+  import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
+  import { notificationSettings } from '#lib/notification-settings.svelte.ts';
   import type { NotificationLevel } from 'anchor/notification-level';
 
   // the "Mute" and "Notify" entries of a right-click menu, for a guild, channel or DM.

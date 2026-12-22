@@ -3,6 +3,9 @@ import { Elysia } from 'elysia';
 import { getConfig } from '../utils/config';
 import { wellKnown } from '../modules/well-known/services';
 import { auth } from '../modules/auth/services';
+import { sso } from '../modules/auth/sso';
+import { csrf } from '../modules/auth/csrf';
+import { hideInternalErrors } from '../utils/hideInternalErrors';
 import { guilds } from '../modules/guilds/services';
 import { realtime } from '../modules/realtime/services';
 import { channel } from '../modules/channel/services';
@@ -27,6 +30,8 @@ export const createApp = () =>
     },
   })
     .use(cors({ credentials: true, origin: getConfig().files.s3_cors_origins }))
+    .use(csrf())
+    .use(hideInternalErrors)
     .use(serverTiming({ enabled: getConfig().server.server_timing }))
     .use(
       openapi({
@@ -55,6 +60,7 @@ export const createApp = () =>
     )
     .use(wellKnown)
     .use(auth)
+    .use(sso)
     .use(guilds)
     .use(realtime)
     .use(channel)

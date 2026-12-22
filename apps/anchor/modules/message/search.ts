@@ -65,6 +65,8 @@ export async function searchMessages(
     where: {
       channelId: { in: channelIds },
       deletedAt: { isNull: true },
+      // "Ana added Leo" and the like have no text of their own to find
+      system: { isNull: true },
       ...(authors ? { authorId: { in: authors } } : {}),
       RAW: (message) =>
         and(

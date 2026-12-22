@@ -128,6 +128,16 @@ describe('filters', () => {
     ).toEqual([]);
   });
 
+  test('system messages are left out, even when only filters are given', async () => {
+    const { owner, channel } = await world();
+    await send(owner, channel.id, 'a real message');
+    const { id } = (await send(owner, channel.id, 'placeholder')).body.message;
+    await sql`UPDATE message SET content = NULL, system = '{"type":"group.created"}' WHERE id = ${id}`;
+    expect(
+      contents(await search(owner, { channelId: channel.id, q: `from:${owner.user.username}` }))
+    ).toEqual(['a real message']);
+  });
+
   test('has:link, has:attachment and has:image', async () => {
     const { owner, channel } = await world();
     await send(owner, channel.id, 'plain words');
