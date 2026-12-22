@@ -357,6 +357,7 @@ type ChatState = {
   removeMember: (guildId: string, userId: string) => void;
   removeMessage: (channelId: string, messageId: string) => void;
   updateMessage: (channelId: string, message: AddMessageInput) => void;
+  updateEmbeds: (channelId: string, messageId: string, embeds: Embed[]) => void;
   updateMemberStatus: (userId: string, status: 'ONLINE' | 'OFFLINE') => void;
   updateUserProfile: (
     userId: string,
@@ -882,6 +883,16 @@ export const useChat = create<ChatState>((set, get) => {
       setChannelMessages(
         channelId,
         messages.map((item) => (item.id === message.id ? messageFromInput(message) : item))
+      );
+    },
+
+    updateEmbeds(channelId, messageId, embeds) {
+      const messages = get().messagesByChannel[channelId];
+      if (!messages?.some((item) => item.id === messageId)) return;
+
+      setChannelMessages(
+        channelId,
+        messages.map((item) => (item.id === messageId ? { ...item, embeds } : item))
       );
     },
 
