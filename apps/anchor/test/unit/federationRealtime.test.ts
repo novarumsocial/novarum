@@ -49,6 +49,12 @@ const fixtures: Record<string, unknown> = {
   'channel.updated': { ...channel, ownerOnly: true },
   'message.created': message,
   'message.updated': { ...message, edited: true },
+  'message.embeds.updated': {
+    id: 'm1',
+    channelId: 'c1',
+    guildId: 'g1',
+    embeds: [{ title: 'A page', url: 'https://example.com/' }],
+  },
   'message.deleted': { id: 'm1', channelId: 'c1', guildId: 'g1' },
   'user.status.changed': { userId: 'u1', status: 'ONLINE' },
   'member.joined': { guildId: 'g1', user: { ...user, status: 'ONLINE' } },
@@ -183,6 +189,17 @@ describe('mapFederatedRealtimeEvent', () => {
     ) as any;
     expect(event.data.guildId).toBeNull();
     channelOnce(event.data.channelId, 'c1');
+  });
+
+  test('message.embeds.updated', () => {
+    const { data } = map('message.embeds.updated');
+    expect(parseFederatedChannelId(data.channelId)).toEqual({ homeserver: HS, id: 'c1' });
+    expect(parseFederatedGuildId(data.guildId)).toEqual({ homeserver: HS, id: 'g1' });
+    expect(data.embeds).toEqual([{ title: 'A page', url: 'https://example.com/' }]);
+    // a remote can't hand us links our clients shouldn't open
+    expect(
+      parse('message.embeds.updated', { ...data, embeds: [{ url: 'javascript:alert(1)' }] })
+    ).toBeNull();
   });
 
   test('message.deleted', () => {

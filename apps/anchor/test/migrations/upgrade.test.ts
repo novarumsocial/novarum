@@ -411,6 +411,24 @@ const specs: Record<string, Spec> = {
       expect(await rows(url, `SELECT 1 FROM guild_ban`)).toHaveLength(0);
     },
   },
+  '20261222170810_message_link_previews': {
+    check: async (url) => {
+      // existing messages keep their content and have no previews until they are edited
+      expect(await rows(url, `SELECT id FROM message WHERE "linkPreviews" IS NOT NULL`)).toEqual(
+        []
+      );
+      expect(
+        await rows(url, `SELECT 1 FROM message WHERE id = 'm1' AND content = 'hello @bob'`)
+      ).toHaveLength(1);
+      await query(
+        url,
+        `UPDATE message SET "linkPreviews" = '[{"title":"A page"}]' WHERE id = 'm1'`
+      );
+      expect(
+        await rows(url, `SELECT 1 FROM message WHERE "linkPreviews"->0->>'title' = 'A page'`)
+      ).toHaveLength(1);
+    },
+  },
 };
 
 describe('step-wise upgrade with data', () => {

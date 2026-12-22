@@ -59,7 +59,8 @@ export const actionRowSchema = z.object({
   components: z.array(buttonSchema).min(1).max(5),
 });
 
-export const embedsSchema = z.array(embedSchema).max(10);
+export const maxEmbeds = 10;
+export const embedsSchema = z.array(embedSchema).max(maxEmbeds);
 export const componentsSchema = z
   .array(actionRowSchema)
   .max(5)

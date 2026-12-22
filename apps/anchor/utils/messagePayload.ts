@@ -1,6 +1,6 @@
 import { attachmentPayload } from './attachments';
 import { publicUser } from './publicUser';
-import type { ActionRow, Embed, MessageInteraction } from './botSchemas';
+import { maxEmbeds, type ActionRow, type Embed, type MessageInteraction } from './botSchemas';
 import type { SystemMessage } from './systemMessage';
 
 type MessageRow = {
@@ -12,6 +12,7 @@ type MessageRow = {
   createdAt: Date;
   updatedAt: Date;
   embeds?: Embed[] | null;
+  linkPreviews?: Embed[] | null;
   components?: ActionRow[] | null;
   interaction?: MessageInteraction | null;
   system?: SystemMessage | null;
@@ -20,9 +21,9 @@ type MessageRow = {
 
 /** What bots (or the homeserver, for system messages) added to a message, as every message response and event carries it. */
 export const messageExtras = (
-  message: Pick<MessageRow, 'embeds' | 'components' | 'interaction' | 'system'>
+  message: Pick<MessageRow, 'embeds' | 'linkPreviews' | 'components' | 'interaction' | 'system'>
 ) => ({
-  embeds: message.embeds ?? [],
+  embeds: [...(message.embeds ?? []), ...(message.linkPreviews ?? [])].slice(0, maxEmbeds),
   components: message.components ?? [],
   interaction: message.interaction ?? null,
   system: message.system ?? null,

@@ -198,4 +198,15 @@ describe('getConfig', () => {
     expect(() => load((c) => (c.federation!.nonce_max_age_seconds = 0))).toThrow();
     expect(() => load((c) => (c.files!.max_file_size = -1))).toThrow();
   });
+
+  test('link previews are off by default and need an https worker and a real secret', () => {
+    expect(load().link_previews).toBeUndefined();
+    const withPreviews = (worker_url: string, secret: string) =>
+      load((c) => (c.link_previews = { worker_url, secret })).link_previews;
+    expect(withPreviews('https://preview.test', 'x'.repeat(16))?.worker_url).toBe(
+      'https://preview.test'
+    );
+    expect(() => withPreviews('http://preview.test', 'x'.repeat(16))).toThrow();
+    expect(() => withPreviews('https://preview.test', 'short')).toThrow();
+  });
 });

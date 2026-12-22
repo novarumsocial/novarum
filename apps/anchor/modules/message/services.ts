@@ -10,6 +10,7 @@ import { storage } from '../../utils/services/storage';
 import { mentionHandles, mentionsEveryone } from '../../utils/mentions';
 import { canAccessChannel, canSendInChannel } from '../../utils/channelAccess';
 import { dmRecipients, notifyInBackground } from '../../utils/notify';
+import { previewLinksInBackground } from '../../utils/linkPreviews';
 import { db } from '../../src/db';
 import { createMessage, deleteMessage, editMessage, pingedUserIds } from './store';
 import { publicUser, publicUserSchema } from '../../utils/publicUser';
@@ -311,6 +312,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
           data: responseMessage,
         });
       }
+      previewLinksInBackground(server, channel, message);
       notifyInBackground(
         { ...message, author: session.user },
         channel,
@@ -443,6 +445,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
           data: responseMessage,
         });
       }
+      previewLinksInBackground(server, channel, updated);
       // anyone already pinged by the original message was already notified
       notifyInBackground(
         { ...updated, author: session.user },

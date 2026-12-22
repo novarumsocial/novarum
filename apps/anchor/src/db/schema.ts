@@ -367,6 +367,8 @@ export const messages = pgTable(
     // only bots can send these
     embeds: jsonb('embeds').$type<Embed[]>(),
     components: jsonb('components').$type<ActionRow[]>(),
+    // made by us from the links in the content; clients get them after the embeds
+    linkPreviews: jsonb('linkPreviews').$type<Embed[]>(),
     // set when a bot sent this in answer to a slash command
     interaction: jsonb('interaction').$type<MessageInteraction>(),
     // written by the homeserver itself, like "Ana added Leo" or a call
