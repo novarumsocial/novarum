@@ -30,7 +30,7 @@
 </script>
 
 <div class="flex w-full flex-col gap-1.5">
-  <audio-player bind:this={player} controls class="block w-full text-primary">
+  <audio-player bind:this={player} controls class="block w-full text-link">
     <audio-skin>
       <audio src={attachment.url} preload="metadata" aria-label={attachment.filename}></audio>
     </audio-skin>
@@ -44,7 +44,7 @@
       download={attachment.filename}
       variant="ghost"
       size="icon-sm"
-      class="shrink-0 text-muted-foreground hover:text-primary"
+      class="shrink-0 text-muted-foreground hover:text-link"
       aria-label={`Download ${attachment.filename}`}
     >
       <Download class="size-3.5" />

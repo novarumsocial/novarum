@@ -1,6 +1,8 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import { MediaQuery } from 'svelte/reactivity';
   import { useSession } from '#lib/session.svelte.ts';
   import { chat } from '#lib/chat-state.svelte.ts';
   import { realtime } from '#lib/realtime.svelte.ts';
@@ -19,7 +21,9 @@
   import MemberSidebar from './member-sidebar.svelte';
   import GroupMembers from './group-members.svelte';
   import type { Channel } from '#lib/types/chat.ts';
+  import Logo from './logo.svelte';
   import UserArea from './user-area.svelte';
+  import VoicePanel from './voice-panel.svelte';
   import FriendsHome from './friends-home.svelte';
   import DevelopersHome from './developers-home.svelte';
   import DmSidebar from './dm-sidebar.svelte';
@@ -32,6 +36,7 @@
   const session = useSession();
 
   const currentUser = $derived(session.user);
+  const wide = new MediaQuery('min-width: 768px');
   let booting = $state(true);
   let bootFinished = $state(false);
   let mobileNavigationOpen = $state(false);
@@ -177,6 +182,28 @@
     void voice.leave();
   }
 
+  let sidebar = $state<HTMLElement>();
+  let panel = $state<HTMLElement>();
+  let membersPanel = $state<HTMLElement>();
+  let shownServer = chat.activeServer;
+
+  // slides a server's content in from the side its tab is on
+  $effect(() => {
+    const next = chat.activeServer;
+    if (next === shownServer) return;
+    const [from, to] = untrack(() =>
+      [shownServer, next].map((id) => chat.servers.findIndex((server) => server.id === id))
+    );
+    shownServer = next;
+    if (prefersReducedMotion.current) return;
+    for (const element of [sidebar, panel, membersPanel]) {
+      element?.firstElementChild?.animate(
+        [{ opacity: 0, transform: `translateX(${to > from ? 32 : -32}px)` }, {}],
+        { duration: 280, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+      );
+    }
+  });
+
   function selectServer(id?: string) {
     chat.selectServer(id);
   }
@@ -262,148 +289,175 @@
   ontouchcancel={() => (swipeStart = null)}
 />
 
+{#snippet serverTabs()}
+  <ServerSidebar
+    servers={chat.servers}
+    activeId={chat.activeServer}
+    mentions={guildMentions}
+    {unreadDms}
+    friendRequests={friends.incoming.length}
+    onSelect={selectServer}
+    onCreateServer={(server) => chat.createServer(server)}
+    onReorder={async (guilds) => await chat.reorderGuilds(guilds)}
+  />
+{/snippet}
+
 {#if booting}
   {#if !window.electron?.behindSplash}
     <InitialLoader finished={bootFinished} />
   {/if}
 {:else if currentUser}
-  <div class="flex h-svh overflow-hidden bg-background">
-    {#if mobileNavigationOpen}
-      <button
-        class="fixed inset-0 z-30 bg-black/60 md:hidden"
-        aria-label="Close navigation"
-        onclick={() => {
-          mobileNavigationOpen = false;
-        }}
-      ></button>
+  <div class="flex h-svh flex-col overflow-hidden bg-background md:bg-sidebar">
+    {#if wide.current}
+      <header class="flex shrink-0 items-center gap-2 pr-3">
+        {@render serverTabs()}
+        <UserArea {voice} user={currentUser} />
+      </header>
     {/if}
-    {#if mobileMembersOpen}
-      <button
-        class="fixed inset-0 z-30 bg-black/60 lg:hidden"
-        aria-label="Close member list"
-        onclick={() => (mobileMembersOpen = false)}
-      ></button>
-    {/if}
-    <div
-      class="fixed inset-y-0 left-0 z-40 flex max-w-[calc(100vw-3rem)] shrink-0 flex-col bg-sidebar transition-transform md:static md:z-auto md:max-w-none md:translate-x-0"
-      class:-translate-x-full={!mobileNavigationOpen}
-    >
-      <div class="flex min-h-0 flex-1">
-        <ServerSidebar
-          servers={chat.servers}
-          activeId={chat.activeServer}
-          mentions={guildMentions}
-          {unreadDms}
-          friendRequests={friends.incoming.length}
-          onSelect={selectServer}
-          onCreateServer={(server) => chat.createServer(server)}
-          onReorder={async (guilds) => await chat.reorderGuilds(guilds)}
-        />
-        {#if currentServer}
-          <ChannelSidebar
-            server={currentServer}
-            categories={currentCategories}
-            activeChannel={chat.activeChannel}
-            onSelectChannel={selectChannel}
-            onCreateChannel={async (channel: Channel) =>
-              await chat.createChannel(
-                currentServer.id,
-                channel,
-                channel.type === 'VOICE' ? 'VOICE' : 'TEXT'
-              )}
-            onReorderChannels={(channelIds) => chat.reorderChannels(currentServer.id, channelIds)}
-            onSaveChannelOrder={async (channelIds) =>
-              await chat.saveChannelOrder(currentServer.id, channelIds)}
-            onSetOwnerOnly={(channelId, ownerOnly) =>
-              void chat.setOwnerOnly(currentServer.id, channelId, ownerOnly)}
-            canReorder={currentServer.canManageChannels}
-            {voice}
-            members={chat.members}
-            voiceStates={chat.voiceStates}
-          />
-        {/if}
-        {#if chat.route.kind === 'home' || chat.route.kind === 'dms' || chat.route.kind === 'developers'}
-          <DmSidebar onCall={startCall} />
-        {/if}
-      </div>
-      <UserArea {voice} user={currentUser} {voiceChannelName} onLeaveVoice={leaveVoice} />
-    </div>
-
-    {#if chat.route.kind === 'home'}
-      <FriendsHome onOpenNavigation={() => (mobileNavigationOpen = true)} />
-    {:else if chat.route.kind === 'developers'}
-      <DevelopersHome onOpenNavigation={() => (mobileNavigationOpen = true)} />
-    {:else if currentChannel && (currentChannel.type === 'TEXT' || currentChannel.type === 'DM')}
-      <ChatArea
-        channel={currentChannel}
-        messages={currentMessages}
-        loading={currentMessagesLoading}
-        onSend={(content, files, replyTo) =>
-          chat.sendMessage(currentChannel.id, content, files, replyTo)}
-        onDelete={(messageId) => chat.deleteMessage(currentChannel.id, messageId)}
-        onEdit={(messageId, content) => chat.editMessage(currentChannel.id, messageId, content)}
-        onOpenNavigation={() => (mobileNavigationOpen = true)}
-        onToggleMembers={toggleMembers}
-        onCall={() => startCall(currentChannel.id)}
-        onRing={() => realtime.ringCall(currentChannel.id)}
-        onProfileCall={startCall}
-        call={currentChannel.type === 'DM' && voice.channelId === currentChannel.id
-          ? dmCall
-          : undefined}
-        {callExpanded}
-      />
-      {#snippet dmCall()}
-        <VoiceArea
-          channel={currentChannel!}
-          {voice}
-          members={callMembers}
-          onJoin={() => startCall(currentChannel!.id)}
-          onLeave={() => {
-            callExpanded = false;
-            leaveVoice();
-          }}
-          embedded
-          expanded={callExpanded}
-          onToggleExpand={() => (callExpanded = !callExpanded)}
-        />
-      {/snippet}
-    {:else if currentChannel && currentChannel.type === 'VOICE'}
-      <VoiceArea
-        channel={currentChannel}
-        {voice}
-        members={chat.members}
-        onJoin={() => voice.join(currentChannel.id).catch(() => null)}
-        onLeave={leaveVoice}
-        onOpenNavigation={() => (mobileNavigationOpen = true)}
-      />
-    {:else}
-      <main class="relative flex min-w-0 flex-1 items-center justify-center bg-background px-6">
+    <div class="flex min-h-0 flex-1">
+      {#if mobileNavigationOpen}
         <button
-          class="absolute top-3 left-3 min-h-10 border border-border px-3 text-sm font-medium md:hidden"
-          onclick={() => (mobileNavigationOpen = true)}
-        >
-          Browse channels
-        </button>
-        <div class="max-w-sm text-center">
-          {#if chat.route.kind === 'dms'}
-            <p class="text-sm font-medium text-foreground">No conversation selected</p>
-            <p class="mt-1 text-sm text-muted-foreground">Pick a direct message to begin.</p>
-          {:else}
-            <p class="text-sm font-medium text-foreground">No channel selected</p>
-            <p class="mt-1 text-sm text-muted-foreground">Pick a server or create one to begin.</p>
+          class="fixed inset-0 z-30 bg-black/60 md:hidden"
+          aria-label="Close navigation"
+          onclick={() => {
+            mobileNavigationOpen = false;
+          }}
+        ></button>
+      {/if}
+      {#if mobileMembersOpen}
+        <button
+          class="fixed inset-0 z-30 bg-black/60 lg:hidden"
+          aria-label="Close member list"
+          onclick={() => (mobileMembersOpen = false)}
+        ></button>
+      {/if}
+      <div
+        class="fixed inset-y-0 left-0 z-40 flex w-76 max-w-[calc(100vw-3rem)] shrink-0 flex-col overflow-hidden rounded-r-3xl bg-sidebar transition-transform md:static md:w-60 md:rounded-none md:z-auto md:max-w-none md:translate-x-0"
+        class:-translate-x-full={!mobileNavigationOpen}
+      >
+        {#if !wide.current}
+          <div class="flex shrink-0">{@render serverTabs()}</div>
+        {/if}
+        <div class="flex min-h-0 flex-1" bind:this={sidebar}>
+          {#if currentServer}
+            <ChannelSidebar
+              server={currentServer}
+              categories={currentCategories}
+              activeChannel={chat.activeChannel}
+              onSelectChannel={selectChannel}
+              onCreateChannel={async (channel: Channel) =>
+                await chat.createChannel(
+                  currentServer.id,
+                  channel,
+                  channel.type === 'VOICE' ? 'VOICE' : 'TEXT'
+                )}
+              onReorderChannels={(channelIds) => chat.reorderChannels(currentServer.id, channelIds)}
+              onSaveChannelOrder={async (channelIds) =>
+                await chat.saveChannelOrder(currentServer.id, channelIds)}
+              onSetOwnerOnly={(channelId, ownerOnly) =>
+                void chat.setOwnerOnly(currentServer.id, channelId, ownerOnly)}
+              canReorder={currentServer.canManageChannels}
+              {voice}
+              members={chat.members}
+              voiceStates={chat.voiceStates}
+            />
+          {/if}
+          {#if chat.route.kind === 'home' || chat.route.kind === 'dms' || chat.route.kind === 'developers'}
+            <DmSidebar onCall={startCall} />
           {/if}
         </div>
-      </main>
-    {/if}
-    {#if showMembers}
+        <VoicePanel {voice} {voiceChannelName} onLeaveVoice={leaveVoice} />
+        {#if !wide.current}
+          <UserArea {voice} user={currentUser} />
+        {/if}
+      </div>
+
       <div
-        class="fixed inset-y-0 right-0 z-40 w-56 transition-transform lg:static lg:z-auto lg:translate-x-0 {settings
-          .value.showMemberList
-          ? ''
-          : 'lg:hidden'}"
-        class:translate-x-full={!mobileMembersOpen}
+        bind:this={panel}
+        class="flex min-w-0 flex-1 overflow-hidden bg-background md:mr-2 md:mb-2 md:rounded-3xl md:shadow-sm md:ring-1 md:ring-border"
       >
-        <!--
+        {#if chat.route.kind === 'home'}
+          <FriendsHome onOpenNavigation={() => (mobileNavigationOpen = true)} />
+        {:else if chat.route.kind === 'developers'}
+          <DevelopersHome onOpenNavigation={() => (mobileNavigationOpen = true)} />
+        {:else if currentChannel && (currentChannel.type === 'TEXT' || currentChannel.type === 'DM')}
+          <ChatArea
+            channel={currentChannel}
+            messages={currentMessages}
+            loading={currentMessagesLoading}
+            onSend={(content, files, replyTo) =>
+              chat.sendMessage(currentChannel.id, content, files, replyTo)}
+            onDelete={(messageId) => chat.deleteMessage(currentChannel.id, messageId)}
+            onEdit={(messageId, content) => chat.editMessage(currentChannel.id, messageId, content)}
+            onOpenNavigation={() => (mobileNavigationOpen = true)}
+            onToggleMembers={toggleMembers}
+            onCall={() => startCall(currentChannel.id)}
+            onRing={() => realtime.ringCall(currentChannel.id)}
+            onProfileCall={startCall}
+            call={currentChannel.type === 'DM' && voice.channelId === currentChannel.id
+              ? dmCall
+              : undefined}
+            {callExpanded}
+          />
+          {#snippet dmCall()}
+            <VoiceArea
+              channel={currentChannel!}
+              {voice}
+              members={callMembers}
+              onJoin={() => startCall(currentChannel!.id)}
+              onLeave={() => {
+                callExpanded = false;
+                leaveVoice();
+              }}
+              embedded
+              expanded={callExpanded}
+              onToggleExpand={() => (callExpanded = !callExpanded)}
+            />
+          {/snippet}
+        {:else if currentChannel && currentChannel.type === 'VOICE'}
+          <VoiceArea
+            channel={currentChannel}
+            {voice}
+            members={chat.members}
+            onJoin={() => voice.join(currentChannel.id).catch(() => null)}
+            onLeave={leaveVoice}
+            onOpenNavigation={() => (mobileNavigationOpen = true)}
+          />
+        {:else}
+          <main class="relative flex min-w-0 flex-1 items-center justify-center bg-background px-6">
+            <button
+              class="absolute top-3 left-3 min-h-10 rounded-xl border border-border px-4 text-sm font-medium md:hidden"
+              onclick={() => (mobileNavigationOpen = true)}
+            >
+              Browse channels
+            </button>
+            <div class="flex max-w-sm flex-col items-center text-center">
+              <Logo class="mb-4 size-16" />
+              {#if chat.route.kind === 'dms'}
+                <h2 class="text-xl font-semibold text-foreground">Who’s on your mind?</h2>
+                <p class="mt-1 text-sm text-muted-foreground">
+                  Pick a conversation to jump back in.
+                </p>
+              {:else}
+                <h2 class="text-xl font-semibold text-foreground">Good to see you</h2>
+                <p class="mt-1 text-sm text-muted-foreground">
+                  Pick a channel to join in, or start a server of your own.
+                </p>
+              {/if}
+            </div>
+          </main>
+        {/if}
+      </div>
+      {#if showMembers}
+        <div
+          bind:this={membersPanel}
+          class="fixed inset-y-0 right-0 z-40 w-60 overflow-hidden rounded-l-3xl transition-transform lg:static lg:z-auto lg:mr-2 lg:mb-2 lg:translate-x-0 lg:rounded-3xl lg:shadow-sm lg:ring-1 lg:ring-border {settings
+            .value.showMemberList
+            ? ''
+            : 'lg:hidden'}"
+          class:translate-x-full={!mobileMembersOpen}
+        >
+          <!--
         <button
           class="absolute top-1.5 right-2 z-10 flex size-9 items-center justify-center text-muted-foreground hover:text-foreground lg:hidden"
           aria-label="Close member list"
@@ -412,13 +466,19 @@
           <X class="size-5" />
         </button>
         -->
-        {#if currentGroup}
-          <GroupMembers group={currentGroup} onCall={startCall} />
-        {:else}
-          <MemberSidebar server={currentServer!} members={chat.members} onCall={startCall} />
-        {/if}
-      </div>
-    {/if}
+          {#if currentGroup}
+            <GroupMembers group={currentGroup} onCall={startCall} />
+          {:else}
+            <MemberSidebar
+              server={currentServer!}
+              members={chat.members}
+              loading={chat.membersLoading}
+              onCall={startCall}
+            />
+          {/if}
+        </div>
+      {/if}
+    </div>
   </div>
   <ModerationDialog />
   <CallRinging

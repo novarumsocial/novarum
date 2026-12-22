@@ -50,7 +50,7 @@
 </script>
 
 <main
-  class="flex h-svh flex-col items-center justify-center gap-7 border bg-background pb-4 text-foreground select-none [-webkit-app-region:drag]"
+  class="flex h-svh flex-col items-center justify-center gap-7 bg-sidebar pb-4 text-foreground select-none [-webkit-app-region:drag]"
 >
   <svg
     viewBox="0 0 24 24"

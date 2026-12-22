@@ -4,7 +4,6 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import { Hash, LoaderCircle, Plus, Users } from '@lucide/svelte';
   import type { Server } from '#lib/types/chat.ts';
-  import { settings } from '#lib/settings.svelte.ts';
 
   let {
     open = $bindable(false),
@@ -72,8 +71,7 @@
     <form method="POST" class="space-y-4" onsubmit={handleSubmit}>
       <div class="flex flex-col items-center gap-3">
         <div
-          class="flex size-16 items-center justify-center text-lg font-bold text-white bg-primary select-none"
-          class:rounded-full={settings.value.circleIcons}
+          class="flex size-20 items-center justify-center rounded-icon bg-primary font-heading text-2xl font-semibold text-primary-foreground select-none"
         >
           {initials(name) || 'N'}
         </div>

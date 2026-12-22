@@ -17,7 +17,6 @@
   import { tick, type Snippet } from 'svelte';
   import { chat } from '#lib/chat-state.svelte.ts';
   import { dms } from '#lib/dms.svelte.ts';
-  import { settings } from '#lib/settings.svelte.ts';
   import { cn } from '#lib/utils.ts';
   import type { Channel, Message } from '#lib/types/chat.ts';
   import MessageComponent from './message.svelte';
@@ -283,11 +282,11 @@
       <div class="mt-0.5 size-9 shrink-0 animate-pulse bg-muted"></div>
       <div class="min-w-0 flex-1 space-y-2">
         <div class="flex items-center gap-2">
-          <div class="h-3 w-24 animate-pulse bg-muted"></div>
-          <div class="h-2 w-10 animate-pulse bg-muted/70"></div>
+          <div class="h-3 w-24 animate-pulse rounded-full bg-muted"></div>
+          <div class="h-2 w-10 animate-pulse rounded-full bg-muted/70"></div>
         </div>
-        <div class="h-3 w-3/4 animate-pulse bg-muted"></div>
-        <div class="h-3 w-1/2 animate-pulse bg-muted/70"></div>
+        <div class="h-3 w-3/4 animate-pulse rounded-full bg-muted"></div>
+        <div class="h-3 w-1/2 animate-pulse rounded-full bg-muted/70"></div>
       </div>
     </div>
   {/each}
@@ -299,14 +298,16 @@
     <Avatar
       src={session.user?.avatarUrl}
       {name}
-      class="mt-0.5 size-9 text-xs"
+      class="mt-0.5 size-10 text-sm"
       bgColor={session.user?.avatarColor}
     />
     <div class="min-w-0 flex-1">
       <span class="text-sm font-semibold text-foreground">{name}</span>
       <div class:opacity-60={!item.failed}>
         {#if item.content}
-          <div class="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/90">
+          <div
+            class="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90"
+          >
             {item.content}
           </div>
         {/if}
@@ -344,7 +345,7 @@
 {/snippet}
 
 <div class="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-  <div class="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2 sm:px-4">
+  <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 sm:pr-3 sm:pl-5">
     <Button
       variant="ghost"
       size="icon-lg"
@@ -366,7 +367,7 @@
     {:else}
       <Hash class="size-5 text-muted-foreground" />
     {/if}
-    <span class="text-sm font-semibold text-foreground">{channel.name}</span>
+    <span class="truncate font-heading text-lg font-semibold text-foreground">{channel.name}</span>
     {#if channel.topic}
       <span class="mx-1.5 text-muted-foreground/30">|</span>
       <span class="truncate text-xs text-muted-foreground/70">{channel.topic}</span>
@@ -420,12 +421,12 @@
 
   {#if !call && callers.length}
     <div class="flex shrink-0 items-center gap-2 border-b border-border bg-primary/5 px-4 py-2">
-      <Phone class="size-4 shrink-0 animate-pulse text-green-500" />
+      <Phone class="size-4 shrink-0 animate-pulse text-success" />
       <span class="flex-1 truncate text-sm text-foreground">
         {callers.map((state) => state.name ?? 'Someone').join(', ')}
         {callers.length === 1 ? 'is' : 'are'} in the call
       </span>
-      <Button size="sm" class="bg-green-600 text-white hover:bg-green-700" onclick={onCall}>
+      <Button size="sm" class="bg-success text-background hover:bg-success/85" onclick={onCall}>
         Join
       </Button>
     </div>
@@ -442,10 +443,7 @@
       {#if ringing}
         <div class="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-4">
           <div
-            class={cn(
-              'flex min-w-0 items-center gap-2 border border-border bg-sidebar/80 py-1.5 pr-3 pl-1.5 text-sm text-foreground shadow-lg backdrop-blur',
-              settings.value.circleIcons && 'rounded-full'
-            )}
+            class="rounded-full flex min-w-0 items-center gap-2 border border-border bg-sidebar/80 py-1.5 pr-3 pl-1.5 text-sm text-foreground shadow-lg backdrop-blur"
           >
             <Avatar
               src={channel.avatarUrl}
@@ -478,11 +476,11 @@
       >
         <div bind:this={scrollContent} class="flex min-h-full flex-col">
           {#if olderLoading}
-            <div class="space-y-5 px-3 pt-4 sm:px-4">
+            <div class="space-y-5 px-3 pt-4 sm:px-5">
               {@render skeletonRows(2)}
             </div>
           {/if}
-          <div class="flex flex-1 flex-col justify-end px-3 py-4 sm:px-4">
+          <div class="flex flex-1 flex-col justify-end px-3 py-4 sm:px-5">
             {#if loading}
               <div class="space-y-5">
                 {@render skeletonRows(5)}
@@ -493,23 +491,29 @@
                   <Avatar
                     src={channel.avatarUrl}
                     name={channel.name}
-                    class="size-14 text-lg"
+                    class="size-20 text-3xl"
                     bgColor={channel.avatarColor}
                   />
+                {:else}
+                  <span
+                    class="shape-cookie flex size-24 items-center justify-center bg-primary text-primary-foreground"
+                  >
+                    <Hash class="size-9" />
+                  </span>
                 {/if}
-                <div class="border border-dashed border-border p-4">
-                  <p class="text-sm font-medium text-foreground">
+                <div>
+                  <h2 class="text-2xl font-semibold text-foreground">
                     {channel.group
-                      ? `This is the beginning of the ${channel.name} group.`
+                      ? `Welcome to ${channel.name}`
                       : channel.type === 'DM'
-                        ? `This is the beginning of your conversation with ${channel.name}.`
-                        : 'No messages yet'}
+                        ? channel.name
+                        : `Welcome to #${channel.name}`}
+                  </h2>
+                  <p class="mt-1 text-sm text-muted-foreground">
+                    {channel.type === 'DM' && !channel.group
+                      ? `This is the beginning of your conversation with ${channel.name}.`
+                      : 'It’s all fresh in here. Send the first message and get things going.'}
                   </p>
-                  {#if channel.type !== 'DM'}
-                    <p class="mt-1 text-sm text-muted-foreground">
-                      Start the conversation in #{channel.name}.
-                    </p>
-                  {/if}
                 </div>
               </div>
             {:else}
@@ -534,23 +538,26 @@
                     i === 0}
                   {#if dayDivider}
                     <div
-                      class="my-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/20"
+                      class="my-4 flex items-center gap-3 text-xs font-medium text-muted-foreground"
                       role="separator"
                       aria-label={msg.timestamp.toLocaleDateString()}
                     >
-                      <span class="h-px flex-1 bg-muted-foreground/20"></span>
+                      <span class="h-px flex-1 bg-border"></span>
                       <span>{formatDate(msg.timestamp)}</span>
+                      <span class="h-px flex-1 bg-border"></span>
                     </div>
                   {/if}
                   {#if firstUnread}
                     <div
                       id={`unread-${channel.id}`}
-                      class="my-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-destructive"
+                      class="my-3 flex items-center gap-2 text-xs font-semibold text-link"
                       role="separator"
                       aria-label="New messages"
                     >
-                      <span class="h-px flex-1 bg-destructive"></span>
-                      <span>New</span>
+                      <span class="h-px flex-1 bg-primary/50"></span>
+                      <span class="rounded-full bg-primary px-2 py-0.5 text-primary-foreground"
+                        >New</span
+                      >
                     </div>
                   {/if}
                   {#if msg.system}
@@ -607,7 +614,7 @@
         />
         {#snippet replyContext()}
           <div class="flex items-center gap-2 py-1.5 pr-1.5 pl-3 text-xs">
-            <CornerUpLeft class="size-3.5 shrink-0 text-primary" />
+            <CornerUpLeft class="size-3.5 shrink-0 text-link" />
             <div class="min-w-0 flex-1 border-l-2 border-primary/50 pl-2">
               <p class="truncate text-muted-foreground">
                 Replying to <span class="font-medium text-foreground"

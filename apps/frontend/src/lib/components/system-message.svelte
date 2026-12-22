@@ -31,16 +31,13 @@
   const Icon = $derived(missed ? PhoneMissed : icons[message.system.type]);
 </script>
 
-<div
-  class="-mx-3 flex items-center gap-3 px-3 py-1 text-sm text-muted-foreground sm:-mx-4 sm:px-4"
-  role="note"
->
-  <span class="flex w-9 shrink-0 justify-center">
+<div class="-mx-2 flex items-center gap-3.5 px-2 py-1.5 text-sm text-muted-foreground" role="note">
+  <span class="flex w-10 shrink-0 justify-center">
     <Icon
       class="size-4 {missed
         ? 'text-destructive'
         : message.system.type === 'call'
-          ? 'text-green-500'
+          ? 'text-success'
           : ''}"
     />
   </span>

@@ -47,7 +47,7 @@
 </div>
 {#if error}
   <p
-    class="mt-2 border border-destructive/20 bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive"
+    class="mt-2 rounded-lg border border-destructive/20 bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive"
   >
     {error}
   </p>

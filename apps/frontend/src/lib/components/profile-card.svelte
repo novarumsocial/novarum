@@ -176,7 +176,7 @@
           <Avatar
             src={user.avatarUrl}
             {name}
-            class="size-16 border-4 border-popover text-xl"
+            class="size-18 border-4 border-popover text-xl"
             bgColor={user.avatarColor}
           />
         </button>
@@ -184,31 +184,26 @@
         <Avatar
           src={user.avatarUrl}
           {name}
-          class="size-16 border-4 border-popover text-xl"
+          class="size-18 border-4 border-popover text-xl"
           bgColor={user.avatarColor}
         />
       {/if}
       {#if user.status}
         <span
-          class="absolute bottom-0 right-0 size-3.5 border-[3px] border-popover {user.status ===
+          class="absolute right-0 bottom-0 size-5 rounded-full border-4 border-popover {user.status ===
           'ONLINE'
-            ? 'bg-emerald-500'
-            : 'bg-neutral-900 ring-3 ring-inset ring-neutral-500'}"
-          class:rounded-full={settings.value.circleIcons}
-          class:size-5={settings.value.circleIcons}
-          class:mr-0.25={settings.value.circleIcons}
-          class:mb-0.25={settings.value.circleIcons}
-          class:border-[4px]={settings.value.circleIcons}
+            ? 'bg-success'
+            : 'bg-muted-foreground'}"
           aria-label={user.status === 'ONLINE' ? 'Online' : 'Offline'}
         ></span>
       {/if}
     </div>
 
     <div class="mt-2 flex items-center gap-2">
-      <Popover.Title class="truncate text-base font-semibold">{name}</Popover.Title>
+      <Popover.Title class="truncate text-xl font-semibold">{name}</Popover.Title>
       {#if user.isBot}<BotBadge />{/if}
     </div>
-    <Popover.Description class="flex items-center gap-1 truncate font-mono text-[11px]">
+    <Popover.Description class="flex items-center gap-1 truncate text-xs">
       <span class="truncate">@{user.username}:{user.server}</span>
       <!-- TODO: pronouns
         {#if user.pronouns
@@ -251,12 +246,10 @@
     {#if user.about}
       <div class="mt-3 space-y-1.5">
         <div class="flex items-center gap-2">
-          <span class="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-            Bio
-          </span>
+          <span class="text-xs font-semibold text-muted-foreground"> Bio </span>
           <Separator class="flex-1" />
         </div>
-        <div class="line-clamp-6 text-xs leading-relaxed text-foreground/80">
+        <div class="line-clamp-6 text-sm leading-relaxed text-foreground/80">
           <Markdown content={user.about.trim()} links compact />
         </div>
       </div>

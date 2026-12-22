@@ -13,7 +13,13 @@
   import type { Server } from '#lib/types/chat.ts';
   import Avatar from './avatar.svelte';
   import AvatarCropDialog from './avatar-crop-dialog.svelte';
-  import { canModerate, listBans, moderation, unban, type GuildBan } from '#lib/moderation.svelte.ts';
+  import {
+    canModerate,
+    listBans,
+    moderation,
+    unban,
+    type GuildBan,
+  } from '#lib/moderation.svelte.ts';
 
   let {
     open = $bindable(false),
@@ -156,7 +162,7 @@
         >
           <Tabs.Trigger
             value="server"
-            class="min-h-10 shrink-0 justify-start gap-2 rounded-none px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
+            class="min-h-10 shrink-0 justify-start gap-2 rounded-xl px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
           >
             <Cog class="size-3.5" />
             Server Profile
@@ -164,7 +170,7 @@
 
           <Tabs.Trigger
             value="members"
-            class="min-h-10 shrink-0 justify-start gap-2 rounded-none px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
+            class="min-h-10 shrink-0 justify-start gap-2 rounded-xl px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
           >
             <Users class="size-3.5" />
             Members
@@ -172,7 +178,7 @@
 
           <Tabs.Trigger
             value="bans"
-            class="min-h-10 shrink-0 justify-start gap-2 rounded-none px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
+            class="min-h-10 shrink-0 justify-start gap-2 rounded-xl px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
           >
             <Ban class="size-3.5" />
             Bans
@@ -180,7 +186,7 @@
 
           <Tabs.Trigger
             value="bots"
-            class="min-h-10 shrink-0 justify-start gap-2 rounded-none px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
+            class="min-h-10 shrink-0 justify-start gap-2 rounded-xl px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
           >
             <Bot class="size-3.5" />
             Bots
@@ -188,7 +194,7 @@
 
           <Tabs.Trigger
             value="roles"
-            class="min-h-10 shrink-0 justify-start gap-2 rounded-none px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
+            class="min-h-10 shrink-0 justify-start gap-2 rounded-xl px-2 py-1.5 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground sm:w-full"
           >
             <Tags class="size-3.5" />
             Roles
@@ -200,7 +206,7 @@
         <Tabs.Content value="server" class="sm:h-full sm:overflow-y-auto sm:pr-1">
           <div class="space-y-5 pb-1">
             <div class="flex items-center gap-4">
-              <div class="group relative size-16 shrink-0 overflow-hidden rounded-full">
+              <div class="group relative size-16 shrink-0 overflow-hidden rounded-icon">
                 <Avatar src={server.avatarUrl} name={server.name} class="size-16 text-lg" />
 
                 <input
@@ -245,7 +251,7 @@
               <Label for="guild-description">Description</Label>
               <textarea
                 id="guild-description"
-                class="min-h-20 w-full resize-none border border-input bg-transparent px-3 py-2 text-sm text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                class="min-h-20 w-full resize-none rounded-xl border border-input bg-transparent px-3 py-2 text-sm text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 disabled
                 placeholder="Add a description for your guild"
                 value={server.description ?? ''}></textarea>
@@ -310,7 +316,7 @@
             {/if}
             <div class="space-y-1.5">
               {#each bans as ban (ban.user.userId)}
-                <div class="flex items-center gap-3 border bg-card px-3 py-2">
+                <div class="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5">
                   <Avatar
                     src={ban.user.avatarUrl}
                     name={ban.user.displayName || ban.user.username}
@@ -377,7 +383,7 @@
               </div>
               {#if botMessage}
                 <p
-                  class="text-xs {botMessage.ok ? 'text-emerald-500' : 'text-destructive'}"
+                  class="text-xs {botMessage.ok ? 'text-success' : 'text-destructive'}"
                   role="status"
                 >
                   {botMessage.text}
@@ -395,7 +401,7 @@
                 In this guild <span class="text-muted-foreground">({bots.length})</span>
               </p>
               {#each bots as member (member.userId)}
-                <div class="flex items-center gap-3 border bg-card px-3 py-2">
+                <div class="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5">
                   <Avatar
                     src={member.avatarUrl}
                     name={member.displayName || member.username}

@@ -143,7 +143,7 @@
   class="absolute inset-0 z-20 flex min-h-0 flex-col bg-background md:static md:w-md md:shrink-0 md:border-l md:border-border"
   aria-label="Channel canvas"
 >
-  <div class="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
+  <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
     <NotebookPen class="size-4 text-muted-foreground" />
     <span class="truncate text-sm font-semibold text-foreground">Canvas</span>
     {#if canvas?.synced && !canvas.writable}
@@ -193,9 +193,9 @@
 
   {#if !canvas?.synced}
     <div class="space-y-2 p-4">
-      <div class="h-5 w-1/2 animate-pulse bg-muted"></div>
-      <div class="h-3 w-3/4 animate-pulse bg-muted/70"></div>
-      <div class="h-3 w-2/3 animate-pulse bg-muted/70"></div>
+      <div class="h-5 w-1/2 animate-pulse rounded-full bg-muted"></div>
+      <div class="h-3 w-3/4 animate-pulse rounded-full bg-muted/70"></div>
+      <div class="h-3 w-2/3 animate-pulse rounded-full bg-muted/70"></div>
     </div>
   {/if}
   <div

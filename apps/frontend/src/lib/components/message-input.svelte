@@ -404,7 +404,7 @@
       id="command-search-results"
       role="listbox"
       aria-label="Slash commands"
-      class="absolute right-2 bottom-full left-2 z-30 mb-1.5 max-h-72 overflow-y-auto border border-border bg-popover p-1 shadow-2xl sm:right-auto sm:left-4 sm:w-[32rem]"
+      class="absolute right-2 bottom-full left-2 z-30 mb-1.5 max-h-72 overflow-y-auto rounded-2xl border border-border bg-popover p-1.5 shadow-2xl shadow-black/20 sm:right-auto sm:left-4 sm:w-[32rem]"
     >
       {#each commandResults as result, index (`${result.entry.bot.userId}:${result.command.name}`)}
         <button
@@ -412,7 +412,7 @@
           type="button"
           role="option"
           aria-selected={selectedCommand === index}
-          class={`flex w-full min-w-0 items-center gap-2.5 px-2 py-1.5 text-left text-xs transition-colors ${selectedCommand === index ? 'bg-primary text-primary-foreground' : 'text-popover-foreground hover:bg-muted'}`}
+          class={`flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors ${selectedCommand === index ? 'bg-primary text-primary-foreground' : 'text-popover-foreground hover:bg-muted'}`}
           onmousedown={(event) => event.preventDefault()}
           onmouseenter={() => (selectedCommand = index)}
           onclick={() => pickCommand(result)}
@@ -438,7 +438,7 @@
       id="emoji-search-results"
       role="listbox"
       aria-label="Emoji search results"
-      class="absolute right-2 bottom-full left-2 z-30 mb-1.5 max-h-56 overflow-y-auto border border-border bg-popover p-1 shadow-2xl sm:right-auto sm:left-4 sm:w-[28rem]"
+      class="absolute right-2 bottom-full left-2 z-30 mb-1.5 max-h-56 overflow-y-auto rounded-2xl border border-border bg-popover p-1.5 shadow-2xl shadow-black/20 sm:right-auto sm:left-4 sm:w-[28rem]"
     >
       {#if emojiResults.length}
         <div class="grid grid-cols-1 sm:grid-cols-2">
@@ -448,7 +448,7 @@
               type="button"
               role="option"
               aria-selected={selectedEmoji === index}
-              class={`flex min-w-0 items-center gap-2 px-1.5 py-1 text-left text-xs transition-colors ${selectedEmoji === index ? 'bg-primary text-primary-foreground' : 'text-popover-foreground hover:bg-muted'}`}
+              class={`flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm transition-colors ${selectedEmoji === index ? 'bg-primary text-primary-foreground' : 'text-popover-foreground hover:bg-muted'}`}
               onmousedown={(event) => event.preventDefault()}
               onmouseenter={() => (selectedEmoji = index)}
               onclick={() => insertEmoji(emoji)}
@@ -469,7 +469,7 @@
       id="mention-search-results"
       role="listbox"
       aria-label="Member search results"
-      class="absolute right-2 bottom-full left-2 z-30 mb-1.5 max-h-56 overflow-y-auto border border-border bg-popover p-1 shadow-2xl sm:right-auto sm:left-4 sm:w-[28rem]"
+      class="absolute right-2 bottom-full left-2 z-30 mb-1.5 max-h-56 overflow-y-auto rounded-2xl border border-border bg-popover p-1.5 shadow-2xl shadow-black/20 sm:right-auto sm:left-4 sm:w-[28rem]"
     >
       {#if mentionResults.length}
         {#each mentionResults as result, index (result.id)}
@@ -478,7 +478,7 @@
             type="button"
             role="option"
             aria-selected={selectedMention === index}
-            class={`flex w-full min-w-0 items-center gap-2 px-2 py-1.5 text-left text-xs transition-colors ${selectedMention === index ? 'bg-primary text-primary-foreground' : 'text-popover-foreground hover:bg-muted'}`}
+            class={`flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors ${selectedMention === index ? 'bg-primary text-primary-foreground' : 'text-popover-foreground hover:bg-muted'}`}
             onmousedown={(event) => event.preventDefault()}
             onmouseenter={() => (selectedMention = index)}
             onclick={() => insertMention(result.handle)}
@@ -495,7 +495,7 @@
 
   <div
     class={cn(
-      'relative border bg-card transition-colors focus-within:border-primary/60',
+      'relative overflow-hidden rounded-2xl border bg-card transition-[border-color,box-shadow] focus-within:border-primary/60 focus-within:ring-4 focus-within:ring-primary/10',
       draggingFiles ? 'border-primary' : 'border-border'
     )}
   >
@@ -507,19 +507,19 @@
       <div class="flex gap-2 overflow-x-auto border-b border-border/60 p-2">
         {#each files as file, index (`${file.name}:${file.size}:${file.lastModified}`)}
           <div
-            class="group relative size-20 shrink-0 overflow-hidden border border-border bg-background"
+            class="group relative size-20 shrink-0 overflow-hidden rounded-xl border border-border bg-background"
             title={file.name}
           >
             {#if previews[index]}
               <img src={previews[index]} alt={file.name} class="size-full object-cover" />
             {:else}
               <div class="flex size-full flex-col items-center justify-center gap-1.5 px-2 pb-4">
-                <FileText class="size-5 text-primary" />
+                <FileText class="size-5 text-link" />
                 <p class="w-full truncate text-center text-[11px] font-medium">{file.name}</p>
               </div>
             {/if}
             <span
-              class="absolute bottom-1 left-1 bg-background/80 px-1 py-px text-[10px] text-muted-foreground tabular-nums backdrop-blur"
+              class="absolute bottom-1 left-1 rounded-md bg-background/80 px-1 py-px text-[10px] text-muted-foreground tabular-nums backdrop-blur"
             >
               {formatBytes(file.size)}
             </span>
@@ -556,11 +556,11 @@
       />
     {/if}
 
-    <div class="flex items-end gap-1 p-1.5" class:hidden={!!activeCommand}>
+    <div class="flex items-end gap-1 p-1.5 sm:flex-wrap" class:hidden={!!activeCommand}>
       <Button
         variant="ghost"
         size="icon-lg"
-        class="size-10 shrink-0 text-muted-foreground hover:text-foreground"
+        class="size-10 shrink-0 text-muted-foreground sm:size-8 hover:text-foreground"
         aria-label="Add attachments"
         title="Add attachments"
         onclick={() => fileInput.click()}
@@ -600,8 +600,9 @@
               ? `emoji-result-${selectedEmoji}`
               : undefined}
         rows="1"
-        class="field-sizing-content max-h-48 min-h-10 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-1 py-2.5 text-sm leading-5 break-words text-foreground outline-none placeholder:text-muted-foreground"
+        class="field-sizing-content max-h-48 min-h-10 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-1 py-2.5 sm:order-first sm:basis-full sm:px-2.5 text-[15px] leading-5 break-words text-foreground outline-none placeholder:text-muted-foreground"
       ></textarea>
+      <div class="hidden flex-1 sm:block"></div>
       {#if remaining <= 200}
         <span
           class={cn(
@@ -609,7 +610,7 @@
             remaining <= 0
               ? 'text-destructive'
               : remaining <= 50
-                ? 'text-amber-500'
+                ? 'text-warning'
                 : 'text-muted-foreground'
           )}
           aria-live="polite"
@@ -626,9 +627,9 @@
         aria-label="Send message"
         title={device.isComputer ? 'Send (Enter)' : 'Send'}
         class={cn(
-          'size-10 shrink-0 transition-colors',
+          'size-10 shrink-0 transition-colors sm:size-8',
           canSend
-            ? 'bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground'
+            ? 'bg-primary text-primary-foreground hover:bg-primary/85! hover:text-primary-foreground'
             : 'text-muted-foreground'
         )}
       >
@@ -638,7 +639,7 @@
 
     {#if draggingFiles}
       <div
-        class="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 border border-dashed border-primary bg-card/90 text-sm font-medium text-primary"
+        class="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-card/90 text-sm font-medium text-link"
       >
         <Paperclip class="size-4" />
         Drop to attach

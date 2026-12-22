@@ -19,7 +19,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const style = getComputedStyle(document.documentElement);
       ipcRenderer.send(
         'titlebar-colors',
-        rgba(style.getPropertyValue('--background').trim()),
+        rgba(style.getPropertyValue('--sidebar').trim()),
         rgba(style.getPropertyValue('--foreground').trim())
       );
     });

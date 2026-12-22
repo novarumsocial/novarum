@@ -27,11 +27,9 @@
   import Avatar from './avatar.svelte';
   import ProfileCard from './profile-card.svelte';
   import Markdown from './markdown.svelte';
-  import * as ButtonGroup from '#lib/components/ui/button-group/index.js';
   import type { LucideProps } from '@lucide/svelte';
   import type { Component } from 'svelte';
   import { goto } from '$app/navigation';
-  import { settings } from '#lib/settings.svelte.ts';
   import Textarea from './ui/textarea/textarea.svelte';
   import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import { formatDate, formatTime } from '#lib/formatDate.ts';
@@ -292,30 +290,31 @@
         {...props}
         id={message.id}
         data-message-id={message.id}
-        class="relative -mx-3 flex gap-3 px-3 py-0.5 first:mt-0 motion-reduce:animate-none sm:-mx-4 sm:px-4 {selfMentioned
-          ? 'bg-amber-400/10 hover:bg-amber-400/15'
-          : 'hover:bg-muted/30'}"
+        class="relative -mx-2 flex gap-3.5 rounded-xl px-2 py-0.5 first:mt-0 motion-reduce:animate-none {selfMentioned
+          ? 'bg-primary/10 hover:bg-primary/15'
+          : 'hover:bg-muted/40'}"
         class:animate-message-flash={chat.activeMessage === message.id}
         onanimationend={() => {
           if (chat.activeMessage === message.id) {
             goto(chat.existingChannelPath(), { replace: true, reset: false });
           }
         }}
-        class:mt-0.5={grouped}
+        class:mt-0={grouped}
         class:mt-4={!grouped}
         onmouseenter={() => (hovered = true)}
         onmouseleave={() => (hovered = false)}
         role="group"
       >
         {#if selfMentioned}
-          <span class="absolute inset-y-0 left-0 w-0.5 bg-amber-400" aria-hidden="true"></span>
+          <span class="absolute inset-y-1.5 left-0 w-1 rounded-full bg-primary" aria-hidden="true"
+          ></span>
         {/if}
         {#if !grouped}
           <ProfileCard user={message.author} onCall={onProfileCall} class="self-start">
             <Avatar
               src={message.author.avatarUrl}
               name={authorName}
-              class="{message.interaction ? 'mt-5' : 'mt-0.5'} size-9 text-xs"
+              class="{message.interaction ? 'mt-5' : 'mt-0.5'} size-9 text-sm"
               bgColor={message.author.avatarColor}
             />
           </ProfileCard>
@@ -328,7 +327,7 @@
             <p
               class="mb-0.5 flex min-w-0 items-center gap-1 text-[11px] leading-4 text-muted-foreground"
             >
-              <SquareSlash class="size-3 shrink-0 text-primary/70" aria-hidden="true" />
+              <SquareSlash class="size-3 shrink-0 text-link/70" aria-hidden="true" />
               <span class="truncate">
                 <span class="font-medium text-foreground/75"
                   >{message.interaction.user.displayName || message.interaction.user.username}</span
@@ -342,7 +341,7 @@
               <ProfileCard
                 user={message.author}
                 onCall={onProfileCall}
-                class="text-sm font-semibold text-foreground"
+                class="text-[15px] font-semibold text-foreground"
               >
                 {authorName}
               </ProfileCard>
@@ -354,9 +353,9 @@
           {#if message.replyTo}
             <a
               href={chat.messagePath(message.replyTo)}
-              class="mt-0.5 flex max-w-2xl min-w-0 items-start gap-1 border-l-2 border-primary/40 pl-1.5 text-[11px] leading-4 hover:border-primary hover:bg-muted/40"
+              class="mt-0.5 mb-1 flex w-fit max-w-[min(100%,42rem)] min-w-0 items-center gap-1.5 rounded-lg bg-muted/60 px-2 py-1 text-xs leading-4 transition-colors hover:bg-muted"
             >
-              <Reply class="size-3 shrink-0 text-primary/60" aria-hidden="true" />
+              <Reply class="size-3 shrink-0 text-link" aria-hidden="true" />
               {#if repliedMessage}
                 <span class="shrink-0 font-medium text-foreground/75">
                   {repliedMessage.author.displayName || repliedMessage.author.username}
@@ -399,7 +398,7 @@
               </div>
             </div>
           {:else if message.content?.trim() || (message.edited && !message.embeds.length)}
-            <div class="text-sm leading-relaxed text-foreground/90">
+            <div class="text-[15px] leading-relaxed text-foreground/90">
               <Markdown content={message.content?.trim() ? message.content : ''} links>
                 {#snippet trailing()}
                   {#if message.edited}
@@ -448,66 +447,66 @@
           {/if}
 
           {#if (hovered || dropdownOpen || contextMenuOpen) && !localOnly}
-            <div class="absolute top-0 right-0">
-              <ButtonGroup.Root>
-                <Button variant="ghost" size="icon-xs" aria-label="Reply" onclick={onReply}
-                  ><Reply class="size-3" /></Button
+            <div
+              class="absolute -top-3 right-2 z-10 flex gap-0.5 rounded-lg border border-border bg-popover p-0.5 shadow-md"
+            >
+              <Button variant="ghost" size="icon-xs" aria-label="Reply" onclick={onReply}
+                ><Reply class="size-3" /></Button
+              >
+              {#if isSelf(message.author)}
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Edit"
+                  onclick={() => {
+                    chat.editingMessage = true;
+                    chat.editingMessageId = message.id;
+                    dropdownOpen = false;
+                  }}><Pencil class="size-3" /></Button
                 >
-                {#if isSelf(message.author)}
+              {/if}
+              {#if shiftPressed && !chat.editingMessage}
+                {#each dropdownItems.filter((i) => !i.hideFromShift) as item (item.label)}
                   <Button
-                    variant="ghost"
+                    onclick={item.onclick}
+                    variant={item.variant === 'default' ? 'ghost' : 'destructive'}
+                    disabled={item.disabled?.()}
                     size="icon-xs"
-                    aria-label="Edit"
-                    onclick={() => {
-                      chat.editingMessage = true;
-                      chat.editingMessageId = message.id;
-                      dropdownOpen = false;
-                    }}><Pencil class="size-3" /></Button
                   >
-                {/if}
-                {#if shiftPressed && !chat.editingMessage}
-                  {#each dropdownItems.filter((i) => !i.hideFromShift) as item (item.label)}
-                    <Button
-                      onclick={item.onclick}
-                      variant={item.variant === 'default' ? 'ghost' : 'destructive'}
-                      disabled={item.disabled?.()}
-                      size="icon-xs"
-                    >
-                      <item.icon class="size-3" />
-                    </Button>
-                  {/each}
-                {:else}
-                  <DropdownMenu.Root bind:open={dropdownOpen}>
-                    <DropdownMenu.Trigger>
-                      {#snippet child({ props })}
-                        <Button
-                          {...props}
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label="Message actions"
+                    <item.icon class="size-3" />
+                  </Button>
+                {/each}
+              {:else}
+                <DropdownMenu.Root bind:open={dropdownOpen}>
+                  <DropdownMenu.Trigger>
+                    {#snippet child({ props })}
+                      <Button
+                        {...props}
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Message actions"
+                      >
+                        <Ellipsis class="size-3" />
+                      </Button>
+                    {/snippet}
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Content>
+                    <DropdownMenu.Group>
+                      {#each dropdownItems as item (item.label)}
+                        <DropdownMenu.Item
+                          onclick={item.onclick}
+                          disabled={item.disabled?.()}
+                          variant={item.variant}
+                          closeOnSelect={item.closeOnSelect ?? true}
                         >
-                          <Ellipsis class="size-3" />
-                        </Button>
-                      {/snippet}
-                    </DropdownMenu.Trigger>
-                    <DropdownMenu.Content>
-                      <DropdownMenu.Group>
-                        {#each dropdownItems as item (item.label)}
-                          <DropdownMenu.Item
-                            onclick={item.onclick}
-                            disabled={item.disabled?.()}
-                            variant={item.variant}
-                            closeOnSelect={item.closeOnSelect ?? true}
-                          >
-                            <item.icon class="size-3" />
-                            {item.label()}
-                          </DropdownMenu.Item>
-                        {/each}
-                      </DropdownMenu.Group>
-                    </DropdownMenu.Content>
-                  </DropdownMenu.Root>
-                {/if}
-              </ButtonGroup.Root>
+                          <item.icon class="size-3" />
+                          {item.label()}
+                        </DropdownMenu.Item>
+                      {/each}
+                    </DropdownMenu.Group>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Root>
+              {/if}
             </div>
           {/if}
 
@@ -533,7 +532,7 @@
                   <Button
                     variant="ghost"
                     class={cn(
-                      'group relative h-auto min-w-0 overflow-hidden rounded-none border border-border bg-muted/30 p-0 hover:border-primary/50 hover:bg-muted/30',
+                      'group relative h-auto min-w-0 overflow-hidden rounded-xl border border-border bg-muted/30 p-0 hover:border-primary/50 hover:bg-muted/30',
                       singleImage ? 'w-fit max-w-full' : 'aspect-square'
                     )}
                     aria-label={`View ${attachment.filename}`}
@@ -576,7 +575,7 @@
           variant={item.variant}
           closeOnSelect={item.closeOnSelect ?? true}
         >
-          <item.icon class="size-3" />
+          <item.icon class="size-4" />
           {item.label()}
         </ContextMenu.Item>
       {/each}

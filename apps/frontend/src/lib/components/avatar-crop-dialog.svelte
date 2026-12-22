@@ -86,7 +86,7 @@
     </Dialog.Header>
 
     <div
-      class="relative mx-auto w-full max-w-[420px] overflow-hidden bg-muted"
+      class="relative mx-auto w-full max-w-[420px] overflow-hidden rounded-xl bg-muted"
       style:aspect-ratio={`${outputWidth} / ${outputHeight}`}
     >
       {#if imageUrl}

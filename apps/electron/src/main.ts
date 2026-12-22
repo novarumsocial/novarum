@@ -296,7 +296,7 @@ async function updateOnLaunch() {
     resizable: false,
     maximizable: false,
     fullscreenable: false,
-    backgroundColor: '#0c090c',
+    backgroundColor: '#120e12',
     show: false,
     webPreferences: {
       contextIsolation: true,
@@ -336,13 +336,13 @@ function createWindow() {
     height: 800,
     minWidth: 720,
     minHeight: 480,
-    backgroundColor: '#0c090c',
+    backgroundColor: '#120e12',
     show: false,
     autoHideMenuBar: true,
     titleBarStyle: 'hidden',
     titleBarOverlay: {
-      color: '#171217',
-      symbolColor: '#f5f3f5',
+      color: '#120e12',
+      symbolColor: '#eee9ee',
       height: 36,
     },
     webPreferences: {
