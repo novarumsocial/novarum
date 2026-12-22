@@ -11,6 +11,11 @@ const columns = [
     { label: 'Host an Anchor', href: '/guides/deployment' },
     { label: 'Download', href: '/download' },
   ],
+  [
+    { label: 'Privacy', href: '/privacy' },
+    { label: 'Terms', href: '/terms' },
+    { label: 'Child safety', href: '/child-safety' },
+  ],
   [{ label: 'GitHub', href: 'https://github.com/novarumsocial/novarum' }],
 ];
 const link = 'text-inherit underline! underline-offset-2 transition-colors duration-500 hover:text-accent-500';
@@ -26,14 +31,14 @@ const link = 'text-inherit underline! underline-offset-2 transition-colors durat
     </svg>
   </span>
 
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-12 px-6 pt-16 pb-10">
+  <div class="mx-auto box-border flex w-full max-w-3xl flex-col gap-12 px-6 pt-16 pb-10">
     <div class="flex flex-col justify-between gap-8 sm:flex-row">
       <div class="flex flex-col gap-1 px-2">
         <a href="/" class="w-max text-base font-semibold text-inherit">Novarum</a>
         <p class="text-sm text-gray-500 dark:text-gray-400">A calm place to talk.</p>
       </div>
 
-      <nav aria-label="Footer" class="grid grid-cols-2 gap-x-12 gap-y-2 px-2 text-sm">
+      <nav aria-label="Footer" class="grid grid-cols-2 gap-x-12 gap-y-2 px-2 text-sm sm:grid-cols-3">
         {
           columns.map((column, index) => (
             <ul class="flex flex-col gap-2">
@@ -48,7 +53,7 @@ const link = 'text-inherit underline! underline-offset-2 transition-colors durat
                   </a>
                 </li>
               ))}
-              {index === 1 && (
+              {index === 2 && (
                 <li>
                   <span class="text-gray-400 dark:text-gray-500">HCB, soon</span>
                 </li>
