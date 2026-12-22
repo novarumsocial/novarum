@@ -1,16 +1,16 @@
 <script lang="ts">
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { realtime } from '$lib/realtime.svelte';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { realtime } from '#lib/realtime.svelte.ts';
   import { FileText, Paperclip, SendHorizontal, X } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
-  import { cn } from '$lib/utils';
-  import { chat, maxMessageLength } from '$lib/chat-state.svelte';
-  import { anchor } from '$lib/anchor.svelte';
-  import type { Author } from '$lib/types/chat';
-  import { device } from '$lib/device.svelte';
-  import { isSelf } from '$lib/session.svelte';
-  import { formatBytes } from '$lib/utils';
-  import { interactions, type GuildBotCommands } from '$lib/bots.svelte';
+  import { cn } from '#lib/utils.ts';
+  import { chat, maxMessageLength } from '#lib/chat-state.svelte.ts';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import type { Author } from '#lib/types/chat.ts';
+  import { device } from '#lib/device.svelte.ts';
+  import { isSelf } from '#lib/session.svelte.ts';
+  import { formatBytes } from '#lib/utils.ts';
+  import { interactions, type GuildBotCommands } from '#lib/bots.svelte.ts';
   import type { Command } from 'anchor/bot-schemas';
   import CommandForm from './command-form.svelte';
   import Avatar from './avatar.svelte';
@@ -33,20 +33,20 @@
   let activeCommand = $state<{ entry: GuildBotCommands; command: Command } | null>(null);
   // "/name" with nothing after it, in a guild: the person is picking a slash command
   const commandQuery = $derived(
-    chat.activeServer && /^\/[\w-]*$/.test(content) ? content.slice(1).toLowerCase() : null
+    chat.commandScope && /^\/[\w-]*$/.test(content) ? content.slice(1).toLowerCase() : null
   );
   const commandResults = $derived(
     commandQuery === null
       ? []
       : interactions
-          .commandsFor(chat.activeServer)
+          .commandsFor(chat.commandScope)
           .flatMap((entry) => entry.commands.map((command) => ({ entry, command })))
           .filter(({ command }) => command.name.startsWith(commandQuery))
           .slice(0, 10)
   );
   $effect(() => {
-    if (commandQuery !== null && chat.activeServer)
-      void interactions.loadCommands(chat.activeServer);
+    if (commandQuery !== null && chat.commandScope)
+      void interactions.loadCommands(chat.commandScope);
   });
 
   async function pickCommand(result: { entry: GuildBotCommands; command: Command }) {

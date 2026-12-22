@@ -1,16 +1,18 @@
 // Port of apps/frontend/src/lib/chat-state.svelte.ts
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import { z } from 'zod';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { PublicUser } from 'anchor/public-user';
 import { anchor } from './anchor';
-import { dms, dmPath, useDms, type DmEntry } from './dms';
+import { dms, dmDisplay, dmPath, useDms, type DmEntry } from './dms';
 import { goHome, goto } from './navigation';
-import { session } from './session';
+import { session, useSession } from './session';
 import { storage } from './storage';
 import { mentionsEveryone } from './utils';
 import type { ActionRow, Embed, MessageInteraction } from 'anchor/bot-schemas';
+import type { SystemMessage } from 'anchor/system-message';
 import type { Author, Channel, ChannelCategory, ChatRoute, Message, Server } from './types/chat';
 
 function initialsFor(name: string) {
@@ -60,6 +62,7 @@ type AddMessageInput = {
   }[];
   embeds?: Embed[];
   components?: ActionRow[];
+  system?: SystemMessage | null;
   interaction?: MessageInteraction | null;
   pinned?: boolean;
   pinnedAt?: string | Date | null;
@@ -69,6 +72,7 @@ type AddMessageInput = {
 
 type ChannelMemberInput = PublicUser & {
   status: 'ONLINE' | 'OFFLINE';
+  role?: 'OWNER' | 'ADMIN' | 'MEMBER';
 };
 
 type VoicePresenceInput = {
@@ -131,6 +135,7 @@ function messageFromInput(message: AddMessageInput): Message {
     interaction: message.interaction
       ? { ...message.interaction, user: authorFromInput(message.interaction.user) }
       : null,
+    system: message.system ?? null,
     pinned: message.pinned ?? false,
     pinnedAt: message.pinnedAt ? new Date(message.pinnedAt) : null,
     ephemeral: message.ephemeral,
@@ -165,16 +170,17 @@ function dmChannel(entry: DmEntry | null): Channel | null {
   const cached = dmChannels.get(entry);
   if (cached) return cached;
 
-  const other = entry.participants[0];
+  const display = dmDisplay(entry);
   const channel: Channel = {
     id: entry.id,
-    name: other ? other.displayName || other.username : 'Direct Message',
+    name: display.name,
     unread: entry.unread,
     lastReadMessageId: null,
     mention: 0,
     type: 'DM',
-    avatarUrl: other?.avatarUrl ?? null,
-    avatarColor: other?.avatarColor ?? null,
+    group: entry.type === 'GROUP_DM',
+    avatarUrl: display.avatarUrl,
+    avatarColor: display.avatarColor,
   };
   dmChannels.set(entry, channel);
   return channel;
@@ -248,6 +254,15 @@ export const selectActiveServer = (state: Pick<ChatState, 'route'>) =>
 
 export const selectActiveChannel = (state: Pick<ChatState, 'route'>) =>
   state.route.kind === 'guild' || state.route.kind === 'dms' ? state.route.channelId : null;
+
+// where slash commands come from: the guild, or the group DM (1:1 DMs have no bots)
+export const selectCommandScope = (state: Pick<ChatState, 'route'>) => {
+  const channelId = state.route.kind === 'dms' ? state.route.channelId : null;
+  return (
+    selectActiveServer(state) ??
+    (channelId && dms().get(channelId)?.type === 'GROUP_DM' ? channelId : null)
+  );
+};
 
 export const selectActiveMessage = (state: Pick<ChatState, 'route'>) =>
   state.route.kind === 'guild' || state.route.kind === 'dms'
@@ -338,16 +353,19 @@ type ChatState = {
     name: string;
     down?: boolean;
     ownerId?: string;
+    owner?: boolean;
     canManageChannels?: boolean;
     avatarUrl?: string | null;
     description?: string | null;
   }) => void;
+  /** we left the guild or were removed from it */
+  removeGuild: (guildId: string) => void;
   setGuildCategories: (guildId: string, categories: ChannelCategory[]) => void;
   addChannel: (channel: AddChannelInput) => Channel;
   setMessages: (channelId: string, messages: AddMessageInput[]) => void;
   addMessage: (message: AddMessageInput) => void;
   addEphemeral: (message: AddMessageInput) => void;
-  removeMember: (userId: string) => void;
+  removeMember: (guildId: string, userId: string) => void;
   removeMessage: (channelId: string, messageId: string) => void;
   updateMessage: (channelId: string, message: AddMessageInput) => void;
   addPin: (message: AddMessageInput) => void;
@@ -401,7 +419,8 @@ type ChatState = {
   ) => Promise<Channel | undefined>;
   createGuildInvite: (guildId: string) => Promise<unknown>;
   getGuildInvite: (inviteCode: string) => Promise<unknown>;
-  loadInitialData: () => Promise<void>;
+  // `signedIn` settles once the session is known, so the lists load alongside it instead of after
+  loadInitialData: (signedIn?: Promise<unknown>) => Promise<void>;
   recoverRealtimeState: () => Promise<void>;
   reorderGuilds: (guilds: string[]) => Promise<void>;
   reorderChannels: (guildId: string, channelIds: string[]) => void;
@@ -538,11 +557,16 @@ export const useChat = create<ChatState>((set, get) => {
       ? get().channelsByServer[serverId]?.[0]?.channels.filter((c) => c.type === 'TEXT')[0]
       : null;
 
-  const loadGuilds = async () => {
+  // guilds are matched against the session user, so the result waits for it
+  const loadGuilds = async (signedIn?: Promise<unknown>) => {
     const count = resetCount;
-    const result = await anchor().client.guilds.list.get();
+    const [result] = await Promise.all([anchor().client.guilds.list.get(), signedIn]);
 
     if (result.error || !result.data || count !== resetCount) return;
+
+    // guilds we left or were removed from while disconnected
+    const ids = new Set(result.data.guilds.map((guild) => guild.id));
+    for (const server of get().servers) if (!ids.has(server.id)) get().removeGuild(server.id);
 
     for (const guild of result.data.guilds) {
       get().addGuild(guild);
@@ -550,6 +574,22 @@ export const useChat = create<ChatState>((set, get) => {
       for (const channel of guild.channels) {
         get().addChannel(channel);
       }
+    }
+
+    void loadFederatedMentions(count);
+  };
+
+  // federated guilds' mention counts come from their hosts, after the list so a slow host can't hold it up
+  const loadFederatedMentions = async (count: number) => {
+    const result = await anchor().client.guilds['federated-mentions'].get();
+    if (result.error || !result.data || count !== resetCount) return;
+
+    for (const { id, mention } of result.data.channels) {
+      const channel = Object.values(get().channelsByServer)
+        .flat()
+        .flatMap((category) => category.channels)
+        .find((c) => c.id === id);
+      if (channel) setChannelUnread(id, channel.unread || mention > 0, undefined, mention);
     }
   };
 
@@ -675,7 +715,10 @@ export const useChat = create<ChatState>((set, get) => {
 
     addGuild(guild) {
       const down = guild.down ?? false;
-      const canManageChannels = guild.canManageChannels ?? guild.ownerId === session().user?.id;
+      // our copy of a remote guild names whoever joined first as its owner
+      const owner =
+        guild.owner ?? (!guild.id.startsWith('fed:') && guild.ownerId === session().user?.id);
+      const canManageChannels = guild.canManageChannels ?? owner;
 
       if (get().servers.some((server) => server.id === guild.id)) {
         set({
@@ -686,6 +729,7 @@ export const useChat = create<ChatState>((set, get) => {
                   name: guild.name,
                   initials: initialsFor(guild.name),
                   down,
+                  owner,
                   canManageChannels,
                   avatarUrl: guild.avatarUrl ?? null,
                   description: guild.description ?? null,
@@ -704,6 +748,7 @@ export const useChat = create<ChatState>((set, get) => {
             name: guild.name,
             initials: initialsFor(guild.name),
             down,
+            owner,
             canManageChannels,
             avatarUrl: guild.avatarUrl ?? null,
             description: guild.description ?? null,
@@ -825,8 +870,16 @@ export const useChat = create<ChatState>((set, get) => {
       );
     },
 
-    removeMember: (userId) =>
-      set({ members: get().members.filter((member) => member.userId !== userId) }),
+    removeMember(guildId, userId) {
+      if (selectActiveServer(get()) !== guildId) return;
+      set({ members: get().members.filter((member) => member.userId !== userId) });
+    },
+
+    removeGuild(guildId) {
+      const { [guildId]: _, ...channelsByServer } = get().channelsByServer;
+      set({ servers: get().servers.filter((server) => server.id !== guildId), channelsByServer });
+      if (selectActiveServer(get()) === guildId) goHome();
+    },
 
     removeMessage(channelId, messageId) {
       get().removePin(channelId, messageId);
@@ -1241,8 +1294,8 @@ export const useChat = create<ChatState>((set, get) => {
       return result.data;
     },
 
-    async loadInitialData() {
-      await Promise.all([loadGuilds(), dms().load()]);
+    async loadInitialData(signedIn) {
+      await Promise.all([loadGuilds(signedIn), dms().load(signedIn)]);
       await selectInitialChannel();
       await loadCurrentChannel();
     },
@@ -1323,8 +1376,26 @@ export function useChannelName(id: string | null) {
       : undefined
   );
   const dmName = useDms((s) => {
-    const other = id ? s.list.find((dm) => dm.id === id)?.participants[0] : undefined;
-    return other ? other.displayName || other.username : undefined;
+    const dm = id ? s.list.find((entry) => entry.id === id) : undefined;
+    return dm ? dmDisplay(dm).name : undefined;
   });
   return id ? (channelName ?? dmName ?? null) : null;
+}
+
+/** Who is in the current channel: the guild's members, or everyone in the group DM. */
+export function useChannelMembers(): Author[] {
+  const route = useChat((s) => s.route);
+  const members = useChat((s) => s.members);
+  const group = useDms((s) =>
+    route.kind === 'dms' ? s.list.find((dm) => dm.id === route.channelId) : undefined
+  );
+  const me = useSession((s) => s.user);
+  return useMemo(() => {
+    if (route.kind !== 'dms') return members;
+    if (group?.type !== 'GROUP_DM') return [];
+    return [
+      ...(me ? [{ ...me, userId: me.id, server: me.homeserver } as Author] : []),
+      ...group.participants.map(authorFromInput),
+    ];
+  }, [route.kind, members, group, me]);
 }

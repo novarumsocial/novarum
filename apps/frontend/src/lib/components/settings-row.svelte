@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { Label } from '$lib/components/ui/label/index.js';
-  import { cn } from '$lib/utils';
+  import { Label } from '#lib/components/ui/label/index.js';
+  import { cn } from '#lib/utils.ts';
 
   // `stacked` puts the control under the text, for wide controls like selects and sliders
   let {

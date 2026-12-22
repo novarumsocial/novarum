@@ -1,5 +1,5 @@
-import type { Author } from '$lib/types/chat';
-import type { VoiceState } from '$lib/voice.svelte';
+import type { Author } from '#lib/types/chat.ts';
+import type { VoiceState } from '#lib/voice.svelte.ts';
 
 export type VoiceTile = {
   key: string;

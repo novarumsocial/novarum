@@ -91,9 +91,10 @@ export interface APIEphemeralMessage extends Omit<APIMessage, 'nonce' | 'replyTo
 
 export interface APIChannel {
   id: string;
-  guildId: string;
+  /** null for group DMs */
+  guildId: string | null;
   name: string;
-  type: 'TEXT' | 'VOICE';
+  type: 'TEXT' | 'VOICE' | 'GROUP_DM';
   position: number;
   ownerOnly: boolean;
 }
@@ -105,6 +106,17 @@ export interface APIGuild {
   description: string | null;
   canManageChannels?: boolean;
   channels: APIChannel[];
+}
+
+/** A group DM the bot was added to. Participants are everyone in it but the bot. */
+export interface APIGroupDM {
+  id: string;
+  type: 'GROUP_DM';
+  /** empty when the group has no name; clients show the members' names instead */
+  name: string | null;
+  iconUrl: string | null;
+  ownerId: string | null;
+  participants: APIUser[];
 }
 
 export interface APIMember extends APIUser {
@@ -146,11 +158,23 @@ export interface APIInteraction {
   id: string;
   token: string;
   type: 'command' | 'autocomplete' | 'button';
-  guildId: string;
+  /** null when the interaction happened in a group DM */
+  guildId: string | null;
   channelId: string;
+  /** the call the user is in, if it's in this guild or is this group DM (older servers omit it) */
+  voiceChannelId?: string | null;
   user: APIUser;
   data: { name: string; options?: APIResolvedOption[]; customId?: string };
   message?: { id: string; ephemeral: boolean; content: string | null };
+}
+
+/** Someone in a call. */
+export interface APIVoiceState {
+  /** null for group DM calls */
+  guildId: string | null;
+  channelId: string;
+  userId: string;
+  name: string | null;
 }
 
 export interface APIMessageBody {
@@ -189,6 +213,17 @@ export type APIRealtimeEvent =
       };
     }
   | { type: 'interaction.created'; data: APIInteraction }
-  | { type: 'voice.states.snapshot'; data: { guildIds: string[]; states: unknown[] } }
+  | { type: 'dm.created'; data: APIGroupDM | { type: 'DM' } }
+  | {
+      type: 'dm.updated';
+      data: Pick<APIGroupDM, 'id' | 'name' | 'iconUrl' | 'ownerId' | 'participants'>;
+    }
+  | { type: 'dm.removed'; data: { id: string } }
+  | {
+      type: 'voice.states.snapshot';
+      /** every call in these guilds and group DMs, replacing what was known about them */
+      data: { guildIds: string[]; dmIds?: string[]; states: APIVoiceState[] };
+    }
+  | { type: 'voice.state.changed'; data: APIVoiceState & { connected: boolean } }
   | { type: 'misc.ping' }
   | { type: string; data?: unknown };

@@ -317,7 +317,101 @@ const specs: Record<string, Spec> = {
       expect(await rows(url, `SELECT id FROM message WHERE embeds IS NOT NULL`)).toHaveLength(1);
     },
   },
-  '20261118222554_massive_senator_kelly': {
+  '20261116190038_group_dms': {
+    check: async (url) => {
+      // existing channels have no owner or icon, and existing messages aren't system ones
+      expect(
+        await rows(
+          url,
+          `SELECT id FROM channel WHERE "ownerId" IS NOT NULL OR "iconUrl" IS NOT NULL`
+        )
+      ).toHaveLength(0);
+      expect(await rows(url, `SELECT id FROM message WHERE system IS NOT NULL`)).toHaveLength(0);
+      expect(
+        await rows(url, `SELECT 1 FROM channel WHERE id = 'd1' AND "dmKey" = 'u1:u2'`)
+      ).toHaveLength(1);
+
+      // a group DM keeps existing when its owner's account goes away, just without an owner
+      await query(
+        url,
+        `INSERT INTO "user" (id, username, "homeserverName", "isBot", "createdAt", "updatedAt") VALUES ('u9', 'owner', 'localhost', false, now(), now())`
+      );
+      await query(
+        url,
+        `INSERT INTO channel (id, name, type, "ownerId", "iconUrl") VALUES ('gd1', '', 'GROUP_DM', 'u9', 'https://localhost/icon.webp')`
+      );
+      await query(
+        url,
+        `INSERT INTO message (id, "channelId", "authorId", nonce, system) VALUES ('m8', 'gd1', 'u1', 'nonce-m8', '{"type":"group.created"}')`
+      );
+      await query(url, `DELETE FROM "user" WHERE id = 'u9'`);
+      expect(
+        await rows(url, `SELECT 1 FROM channel WHERE id = 'gd1' AND "ownerId" IS NULL`)
+      ).toHaveLength(1);
+    },
+  },
+  '20261124192916_sso_and_signup_invites': {
+    check: async (url) => {
+      // the new tables start empty, and an identity or pending flow goes away with its user
+      for (const table of ['sso_identity', 'sso_flow', 'signup_invite']) {
+        expect(await rows(url, `SELECT 1 FROM ${table}`)).toHaveLength(0);
+      }
+      await query(
+        url,
+        `INSERT INTO "user" (id, username, "homeserverName", "isBot", "createdAt", "updatedAt") VALUES ('u9', 'sso', 'localhost', false, now(), now())`
+      );
+      await query(
+        url,
+        `INSERT INTO sso_identity (provider, subject, "userId") VALUES ('pocketid', 'sub-1', 'u9')`
+      );
+      await query(
+        url,
+        `INSERT INTO sso_flow (id, provider, "pkceVerifier", nonce, "redirectUri", verifier, "linkUserId", "expiresAt") VALUES ('f1', 'pocketid', 'p', 'n', 'novarum://sso', 'v', 'u9', now())`
+      );
+      await query(url, `DELETE FROM "user" WHERE id = 'u9'`);
+      expect(await rows(url, `SELECT 1 FROM sso_identity`)).toHaveLength(0);
+      expect(await rows(url, `SELECT 1 FROM sso_flow`)).toHaveLength(0);
+    },
+  },
+  '20261124204644_optional_password': {
+    check: async (url) => {
+      // existing passwords are kept, and a credential can now hold just the email
+      expect(
+        await rows(url, `SELECT 1 FROM local_credential WHERE "passwordHash" IS NULL`)
+      ).toHaveLength(0);
+      await query(url, `UPDATE local_credential SET "passwordHash" = NULL WHERE "userId" = 'u3'`);
+      expect(
+        await rows(
+          url,
+          `SELECT 1 FROM local_credential WHERE "userId" = 'u3' AND email = 'u3@example.test'`
+        )
+      ).toHaveLength(1);
+      expect(await rows(url, `SELECT 1 FROM sso_identity WHERE "userId" = 'u3'`)).toHaveLength(1);
+    },
+  },
+  '20261204113543_guild_bans': {
+    check: async (url) => {
+      // nobody starts banned, memberships and bots survive, and a ban can be stored
+      expect(await rows(url, `SELECT 1 FROM guild_ban`)).toHaveLength(0);
+      expect(await rows(url, `SELECT 1 FROM bot WHERE "userId" = 'b1'`)).toHaveLength(1);
+      await query(
+        url,
+        `INSERT INTO guild_ban ("guildId", "userId", reason, "bannedById") VALUES ('g1', 'u3', 'spam', 'u1')`
+      );
+      expect(
+        await rows(
+          url,
+          `SELECT 1 FROM guild_ban WHERE "guildId" = 'g1' AND "userId" = 'u3' AND reason = 'spam' AND "createdAt" IS NOT NULL`
+        )
+      ).toHaveLength(1);
+      // the banner going away keeps the ban
+      await query(url, `UPDATE guild_ban SET "bannedById" = NULL`);
+      // deleting the guild drops its bans
+      await query(url, `DELETE FROM guild WHERE id = 'g1'`);
+      expect(await rows(url, `SELECT 1 FROM guild_ban`)).toHaveLength(0);
+    },
+  },
+  '20261222170431_pinned_messages': {
     check: async (url) => {
       // existing messages start unpinned
       expect(await rows(url, `SELECT id FROM message WHERE "pinnedAt" IS NOT NULL`)).toHaveLength(

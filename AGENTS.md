@@ -29,6 +29,7 @@
 - DB (Drizzle): `db:generate`, `db:migrate`, `db:push`; migrations in `apps/anchor/drizzle` run on startup.
 
 ## Other apps
+
 - `apps/electron` (desktop shell around the frontend), `apps/mobile` (Capacitor wrapper), `apps/native` (Expo/React Native rewrite, see `NATIVE_APP_PLAN.md`), `apps/landing` (Astro), and `worker` (Cloudflare Worker).
 
 ## Formatting

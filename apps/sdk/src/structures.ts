@@ -5,6 +5,7 @@ import type {
   APIChannel,
   APIEmbed,
   APIEphemeralMessage,
+  APIGroupDM,
   APIGuild,
   APIInteraction,
   APIMember,
@@ -90,10 +91,18 @@ export class Channel {
     return this.data.type;
   }
   get guild() {
-    return this.client.guilds.get(this.data.guildId);
+    return this.data.guildId ? this.client.guilds.get(this.data.guildId) : undefined;
   }
   isText() {
     return this.data.type === 'TEXT';
+  }
+  /** a channel with a call, joined with `joinVoiceChannel` from `@novarum/sdk/voice` */
+  isVoice() {
+    return this.data.type === 'VOICE';
+  }
+  /** Who is in this channel's call right now (the bot too, if it joined). */
+  get voiceStates() {
+    return [...this.client.voiceStates.values()].filter((state) => state.channelId === this.id);
   }
   send(options: MessageOptions) {
     return this.client.sendMessage(this.id, options);
@@ -120,6 +129,41 @@ export class Channel {
   }
 }
 
+export class GroupDM {
+  /** where its messages go; `channel.guild` is undefined */
+  readonly channel: Channel;
+  constructor(
+    private client: Client,
+    public data: APIGroupDM
+  ) {
+    this.channel = new Channel(client, {
+      id: data.id,
+      guildId: null,
+      name: data.name ?? '',
+      type: 'GROUP_DM',
+      position: 0,
+      ownerOnly: false,
+    });
+  }
+  get id() {
+    return this.data.id;
+  }
+  get name() {
+    return this.data.name;
+  }
+  /** Everyone in the group but the bot. */
+  get participants() {
+    return this.data.participants.map((user) => new User(user));
+  }
+  send(options: MessageOptions) {
+    return this.channel.send(options);
+  }
+  /** Leaves the group. */
+  leave() {
+    return this.client.rest.post(`/bots/@me/dms/${encodeURIComponent(this.id)}/leave`);
+  }
+}
+
 export class Guild {
   readonly channels = new Map<string, Channel>();
   constructor(
@@ -134,6 +178,10 @@ export class Guild {
   }
   get name() {
     return this.data.name;
+  }
+  /** Who is in a call in this guild right now. */
+  get voiceStates() {
+    return [...this.client.voiceStates.values()].filter((state) => state.guildId === this.id);
   }
   /** Members of the guild (asked from the server every time). */
   async members() {
@@ -181,7 +229,7 @@ export class Message {
   get guild() {
     return this.guildId ? this.client.guilds.get(this.guildId) : undefined;
   }
-  /** Whether this message @mentions the bot. */
+  /** Whether this message mentions the bot. */
   get mentionsMe() {
     const me = this.client.user;
     return (
@@ -277,8 +325,21 @@ abstract class BaseInteraction {
   get channel() {
     return this.client.channel(this.channelId);
   }
+  /** undefined in group DMs */
   get guild() {
-    return this.client.guilds.get(this.guildId);
+    return this.guildId ? this.client.guilds.get(this.guildId) : undefined;
+  }
+  /**
+   * The call the user is in, when it's in this guild, or this group DM's own call; null otherwise.
+   * Pass it to `joinVoiceChannel` to join them.
+   */
+  get voiceChannelId(): string | null {
+    if (this.data.voiceChannelId !== undefined) return this.data.voiceChannelId;
+    const state = this.client.voiceStates.get(this.user.id);
+    if (!state) return null;
+    return (this.guildId ? state.guildId === this.guildId : state.channelId === this.channelId)
+      ? state.channelId
+      : null;
   }
   isCommand(): this is CommandInteraction {
     return this.data.type === 'command';

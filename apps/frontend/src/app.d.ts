@@ -1,6 +1,6 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 
-import type { ElectronAPI } from '$lib/electron-api';
+import type { ElectronAPI } from '#lib/electron-api.ts';
 
 // for information about these interfaces
 declare global {

@@ -1,16 +1,16 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { anchor } from '$lib/anchor.svelte';
-  import { createAnchorClient, discoverAnchor, normalizeHomeServer } from '$lib/api';
-  import * as Card from '$lib/components/ui/card/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import { Input } from '$lib/components/ui/input/index.js';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import { createAnchorClient, discoverAnchor, normalizeHomeServer } from '#lib/api.ts';
+  import * as Card from '#lib/components/ui/card/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
   import { Users, LoaderCircle, Copy, Check, ArrowRight } from '@lucide/svelte';
-  import ConstellationBackground from '$lib/components/constellation-background.svelte';
-  import { useSession } from '$lib/session.svelte';
-  import Logo from '$lib/assets/favicon.svg';
-  import { settings } from '$lib/settings.svelte';
+  import ConstellationBackground from '#lib/components/constellation-background.svelte';
+  import { useSession } from '#lib/session.svelte.ts';
+  import Logo from '#lib/assets/favicon.svg';
+  import { settings } from '#lib/settings.svelte.ts';
 
   type InviteState = {
     invite: {

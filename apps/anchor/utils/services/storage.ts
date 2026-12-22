@@ -65,6 +65,21 @@ export function uploadPresign(key: string, options?: S3FilePresignOptions) {
   return publicPresign(key, options);
 }
 
+export async function serveImage(key: string, type: string, current: boolean) {
+  const file = storage.file(key);
+  if (!(await file.exists())) return null;
+  return new Response(await file.arrayBuffer(), {
+    headers: {
+      'content-type': type,
+      'x-content-type-options': 'nosniff',
+      'cache-control': current ? 'public, max-age=31536000, immutable' : 'no-cache',
+    },
+  });
+}
+
+export const isCurrentVersion = (storedUrl: string, v: string | undefined) =>
+  !!v && new URL(storedUrl).searchParams.get('v') === v;
+
 export function noStoreRedirect(url: string) {
   const response = Response.redirect(url);
   response.headers.set('Cache-Control', 'no-store');

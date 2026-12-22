@@ -1,5 +1,6 @@
 import type { PublicUser } from './publicUser';
 import type { ActionRow, Embed, MessageInteraction } from './botSchemas';
+import type { SystemMessage } from './systemMessage';
 import type { EphemeralMessage, InteractionPayload } from '../modules/interactions/schemas';
 
 export type RealtimeEvent =
@@ -47,6 +48,16 @@ export type RealtimeEvent =
       data: DmChannel;
     }
   | {
+      // a group DM's name, icon, owner or members changed
+      type: 'dm.updated';
+      data: Pick<DmChannel, 'id' | 'name' | 'iconUrl' | 'ownerId' | 'participants'>;
+    }
+  | {
+      // the user left or was removed from a group DM, or it was deleted
+      type: 'dm.removed';
+      data: { id: string };
+    }
+  | {
       type: 'user.status.changed';
       data: {
         userId: string;
@@ -69,7 +80,7 @@ export type RealtimeEvent =
   | {
       // only to the user who left (or was removed from) the guild
       type: 'guild.deleted';
-      data: { guildId: string };
+      data: { guildId: string; reason?: 'kicked' | 'banned' };
     }
   | {
       type: 'voice.states.snapshot';
@@ -186,6 +197,7 @@ export type MessageEventData = {
   embeds?: Embed[];
   components?: ActionRow[];
   interaction?: MessageInteraction | null;
+  system?: SystemMessage | null;
   pinned?: boolean;
   pinnedAt?: string | null;
 };
@@ -194,12 +206,16 @@ export type DmChannel = {
   id: string;
   type: 'DM' | 'GROUP_DM';
   participants: PublicUser[];
+  name: string | null;
+  iconUrl: string | null;
+  ownerId: string | null;
   lastMessageAt: string | null;
   lastMessage: {
     id: string;
     authorId: string;
     content: string | null;
     attachmentCount: number;
+    system: SystemMessage | null;
   } | null;
   unread: boolean;
   joinedAt: string;

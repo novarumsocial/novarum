@@ -52,7 +52,7 @@ describe('B. scheme', () => {
 
 describe('B. certificate validation', () => {
   test.each([
-    ['wrongcert.test', /ERR_TLS_CERT_ALTNAME_INVALID/],
+    ['wrongcert.test', /ERR_TLS_CERT_ALTNAME_INVALID|does not match certificate's altnames/],
     ['selfsigned.test', /self.signed|SELF_SIGNED|UNABLE_TO_VERIFY|CERT/i],
     ['expired.test', /expired|CERT_HAS_EXPIRED/i],
   ])('%s is refused', async (hs, reason) => {

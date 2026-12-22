@@ -1,6 +1,7 @@
+import { followRing } from '../modules/dm/ringing';
 import type { Server } from 'elysia/universal';
 import { z } from 'zod';
-import { discoverRemoteAnchor, signFederationRequest } from './discovery';
+import { assertSafeFederationUrl, discoverRemoteAnchor, signFederationRequest } from './discovery';
 import { getConfig } from './config';
 import { db, channelMembers, channels } from '../src/db';
 import { and, eq, sql } from 'drizzle-orm';
@@ -122,6 +123,10 @@ export const realtimeEventSchema = z.discriminatedUnion('type', [
         status: userStatusSchema,
       }),
     }),
+  }),
+  z.object({
+    type: z.literal('member.left'),
+    data: z.object({ guildId: z.string(), userId: z.string() }),
   }),
   z.object({
     type: z.literal('voice.states.snapshot'),
@@ -314,6 +319,15 @@ export async function ensureFederatedDmRealtimeBridge(server: Server, channelId:
           .where(eq(channelMembers.channelId, channelId));
       }
       await publishToChannel(server, { id: channelId, guildId: null }, event);
+      if (event.type === 'call.ringing') {
+        const channel = await db.query.channels.findFirst({ where: { id: channelId } });
+        await followRing(
+          channelId,
+          channel?.type === 'GROUP_DM',
+          event.data.user,
+          event.data.ringing
+        );
+      }
     },
   });
 }
@@ -351,22 +365,29 @@ const refusedCloseCode = 1008;
 
 // a bridge's own socket, or the shared one, opened with the signed headers in the query because
 // a WebSocket can't carry custom headers
-async function openSignedSocket(remote: { baseUrl: string }, path: string) {
+export async function openSignedSocket(remote: { baseUrl: string }, path: string) {
   const url = new URL(path, remote.baseUrl);
+  // Bun's WebSocket can't check the address when it connects like federationFetch does, so this
+  // check is all it gets (the baseUrl may be cached from a discovery minutes ago)
+  await assertSafeFederationUrl(url);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  const config = getConfig();
 
   const { headers } = await signFederationRequest({
     method: 'GET',
     path,
     host: url.host,
-    homeserver: getConfig().server.homeserver,
+    homeserver: config.server.homeserver,
     body: '',
   });
   for (const [key, value] of Object.entries(headers)) {
     url.searchParams.set(key, value);
   }
 
-  return new WebSocket(url);
+  // unlike fetch, Bun's WebSocket ignores HTTP(S)_PROXY, so the egress proxy has to be passed here.
+  // The cast is for the frontend, which typechecks this file against the DOM WebSocket (no options).
+  const options = { proxy: config.network.proxy_url } as unknown as string[];
+  return new WebSocket(url, options);
 }
 
 // An event from the host: map its ids to ours, check who it claims to be from, remember who is in
@@ -419,6 +440,7 @@ export async function vetBridgedEvent(
       return user && { ...event, data: { ...event.data, displayName: user.displayName } };
     }
     case 'user.status.changed':
+    case 'member.left':
     case 'voice.state.changed':
       return (await localUserIds([event.data.userId])).size ? null : event;
     case 'voice.states.snapshot': {
@@ -678,6 +700,8 @@ export function mapFederatedRealtimeEvent(event: RealtimeEvent, homeserver: stri
         },
       };
     case 'member.joined':
+      return { ...event, data: { ...event.data, guildId: guild(event.data.guildId) } };
+    case 'member.left':
       return { ...event, data: { ...event.data, guildId: guild(event.data.guildId) } };
     case 'voice.states.snapshot':
       return {

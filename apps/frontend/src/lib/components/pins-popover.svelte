@@ -1,10 +1,10 @@
 <script lang="ts">
   import { Pin, PinOff } from '@lucide/svelte';
   import { goto } from '$app/navigation';
-  import { chat } from '$lib/chat-state.svelte';
-  import { formatDate, formatTime } from '$lib/formatDate';
-  import { Button } from '$lib/components/ui/button/index.js';
-  import * as Popover from '$lib/components/ui/popover/index.js';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { formatDate, formatTime } from '#lib/formatDate.ts';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import * as Popover from '#lib/components/ui/popover/index.js';
   import Avatar from './avatar.svelte';
   import Markdown from './markdown.svelte';
 

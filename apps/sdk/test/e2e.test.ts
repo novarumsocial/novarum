@@ -4,6 +4,7 @@ import { signup } from '../../anchor/test/harness/users';
 import { call, createGuild, join, list, send } from '../../anchor/test/harness/chat';
 import { connect } from '../../anchor/test/harness/realtime';
 import { eventually } from '../../anchor/test/harness/wait';
+import { joinedCall } from '../../anchor/test/harness/livekit';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -132,6 +133,57 @@ describe('Client', () => {
     expect(pressed.body.type).toBe('update');
     await memberRt.waitFor('message.ephemeral', (e) => e.data.content === 'waved');
     memberRt.close();
+    client.destroy();
+  });
+
+  test('tracks who is in which call and tells interactions where the caller is', async () => {
+    const { owner, member, guild, channel, client, bot } = await setup();
+    const voice = (
+      await call(owner, 'POST', '/channel/create', {
+        name: 'voice',
+        guildId: guild.id,
+        type: 'VOICE',
+      })
+    ).body as { id: string };
+    // already in the call before the bot arrives: it learns from the snapshot
+    await joinedCall(anchor, owner.user.id, voice.id);
+    await client.login();
+    await client.commands.set([new SlashCommandBuilder().setName('play').setDescription('Play')]);
+    await call(owner, 'POST', `/guilds/${guild.id}/bots`, {
+      username: bot.username,
+      homeserver: bot.homeserver,
+    });
+    await eventually(() => client.voiceStates.get(owner.user.id)?.channelId === voice.id);
+
+    const updated = new Promise<unknown[]>((resolve) =>
+      client.once('voiceStateUpdate', (...states) => resolve(states))
+    );
+    await joinedCall(anchor, member.user.id, voice.id);
+    expect(await updated).toEqual([
+      null,
+      expect.objectContaining({ userId: member.user.id, channelId: voice.id, guildId: guild.id }),
+    ]);
+    const voiceChannel = client.guilds.get(guild.id)!.channels.get(voice.id)!;
+    await eventually(() => voiceChannel.voiceStates.length === 2);
+    expect(
+      client.guilds
+        .get(guild.id)!
+        .voiceStates.map((s) => s.userId)
+        .sort()
+    ).toEqual([owner.user.id, member.user.id].sort());
+
+    client.on('interactionCreate', async (interaction) => {
+      if (interaction.isCommand()) await interaction.reply(`join ${interaction.voiceChannelId}`);
+    });
+    const res = await call(member, 'POST', '/interactions', {
+      channelId: channel.id,
+      type: 'command',
+      botId: bot.userId,
+      name: 'play',
+    });
+    expect(res.status).toBe(200);
+    const reply = (await list(member, channel.id)).body.messages.at(-1);
+    expect(reply.content).toBe(`join ${voice.id}`);
     client.destroy();
   });
 

@@ -153,15 +153,21 @@ describe('accept', () => {
     expect(list.map((g: any) => g.id)).toEqual([guild.id, expect.any(String)]);
   });
 
-  // real bug (not in the plan): check-then-insert race on guild_member's primary key makes parallel accepts return 500
-  test.failing('concurrent accepts by one user never fail and leave one membership', async () => {
+  test('concurrent accepts by one user never fail and leave one membership', async () => {
     const { owner, joiner, guild } = await world();
+    const mine = await createGuild(joiner, 'mine');
     const { code } = await createInvite(owner, guild.id);
     const results = await Promise.all(
       Array.from({ length: 8 }, () => call(joiner, 'POST', '/invite/accept', { code }))
     );
     expect(results.map((r) => r.status)).toEqual(Array(8).fill(200));
     expect(await memberRows(guild.id)).toHaveLength(2);
+    const rows =
+      await sql`SELECT "guildId", position FROM guild_member WHERE "userId" = ${joiner.user.id} ORDER BY position`;
+    expect(rows.map((r: any) => [r.guildId, r.position])).toEqual([
+      [guild.id, 0],
+      [mine.guild.id, 1],
+    ]);
   });
 
   test('the owner accepting their own invite changes nothing', async () => {

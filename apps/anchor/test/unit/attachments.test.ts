@@ -190,6 +190,15 @@ describe('sniffAudioVideo (magic bytes, ignores any claimed type or extension)',
     expect(sniffAudioVideo(pad([0x1a, 0x45, 0xdf, 0xa3]))).toBe('video');
   });
 
+  test('ftyp boxes of any size, with avif brands treated as images', () => {
+    const ftyp = (size: number, brand: string) =>
+      pad([0, 0, 0, size, ...new TextEncoder().encode(`ftyp${brand}`)]);
+    expect(sniffAudioVideo(ftyp(0x24, 'iso4'))).toBe('video');
+    expect(sniffAudioVideo(ftyp(0x1c, 'qt  '))).toBe('video');
+    expect(sniffAudioVideo(ftyp(0x1c, 'avif'))).toBe('image');
+    expect(sniffAudioVideo(ftyp(0x20, 'avis'))).toBe('image');
+  });
+
   test('text, html, svg, zip, pdf and exe are not media', () => {
     const enc = (s: string) => new TextEncoder().encode(s).buffer as ArrayBuffer;
     expect(sniffAudioVideo(enc('<!doctype html><script>alert(1)</script>'))).toBeNull();
@@ -220,9 +229,7 @@ describe('sniffAudioVideo (magic bytes, ignores any claimed type or extension)',
     );
   });
 
-  // gap: only ftyp boxes of exactly 0x18/0x20 bytes are recognised; other mp4 box sizes
-  // (0x1c, 0x14, ...) are common and sniff as null, so they never get a video thumbnail.
-  test.failing('mp4 with a 0x1c-byte ftyp box is recognised as video', () => {
+  test('mp4 with a 0x1c-byte ftyp box is recognised as video', () => {
     expect(sniffAudioVideo(pad([0, 0, 0, 0x1c, 0x66, 0x74, 0x79, 0x70]))).toBe('video');
   });
 });

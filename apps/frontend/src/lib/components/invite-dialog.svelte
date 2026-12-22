@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { Input } from '$lib/components/ui/input/index.js';
-  import { Button } from '$lib/components/ui/button/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
   import { Check, Copy, RefreshCw, Search } from '@lucide/svelte';
-  import * as Dialog from '$lib/components/ui/dialog/index.js';
-  import { chat } from '$lib/chat-state.svelte';
-  import { anchor } from '$lib/anchor.svelte';
-  import { friends, type FriendEntry } from '$lib/friends.svelte';
-  import { dms } from '$lib/dms.svelte';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
+  import { chat } from '#lib/chat-state.svelte.ts';
+  import { anchor } from '#lib/anchor.svelte.ts';
+  import { friends, type FriendEntry } from '#lib/friends.svelte.ts';
+  import { dms } from '#lib/dms.svelte.ts';
   import Avatar from './avatar.svelte';
 
   let {

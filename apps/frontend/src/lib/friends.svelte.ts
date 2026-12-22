@@ -1,5 +1,5 @@
-import { anchor } from '$lib/anchor.svelte';
-import { dms } from '$lib/dms.svelte';
+import { anchor } from '#lib/anchor.svelte.ts';
+import { dms } from '#lib/dms.svelte.ts';
 import type { PublicUser } from 'anchor/public-user';
 import { z } from 'zod';
 

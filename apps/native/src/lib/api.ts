@@ -14,10 +14,29 @@ const anchorInfoSchema = z.object({
     })
     .optional(),
   maxFileSize: z.number(),
+  // older homeservers don't say
+  maxGroupMembers: z.number().default(30),
   homeserver: z.string(),
   baseUrl: z.url(),
   version: z.string().optional(),
+  // older homeservers have no single sign-on and no invite-only mode
+  auth: z
+    .object({
+      passwordSignup: z.boolean(),
+      inviteOnly: z.boolean(),
+      providers: z.array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          icon: z.string().optional(),
+          iconDark: z.string().optional(),
+        })
+      ),
+    })
+    .default({ passwordSignup: true, inviteOnly: false, providers: [] }),
 });
+
+export type AnchorAuthInfo = z.infer<typeof anchorInfoSchema>['auth'];
 
 export function normalizeHomeServer(homeServerUrl: string) {
   const url = homeServerUrl.trim().replace(/\/+$/, '');

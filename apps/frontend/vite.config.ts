@@ -35,6 +35,7 @@ export default defineConfig({
       adapter: adapter({
         fallback: 'index.html',
       }),
+      alias: { $lib: 'src/lib' },
     }),
   ],
   define: {

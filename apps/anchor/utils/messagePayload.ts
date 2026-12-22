@@ -1,6 +1,7 @@
 import { attachmentPayload } from './attachments';
 import { publicUser } from './publicUser';
 import type { ActionRow, Embed, MessageInteraction } from './botSchemas';
+import type { SystemMessage } from './systemMessage';
 
 type MessageRow = {
   id: string;
@@ -13,17 +14,19 @@ type MessageRow = {
   embeds?: Embed[] | null;
   components?: ActionRow[] | null;
   interaction?: MessageInteraction | null;
+  system?: SystemMessage | null;
   pinnedAt?: Date | null;
   attachments: Parameters<typeof attachmentPayload>[0][];
 };
 
-/** What bots added to a message and whether it is pinned, as every message response and event carries it. */
+/** What bots (or the homeserver, for system messages) added to a message and whether it is pinned, as every message response and event carries it. */
 export const messageExtras = (
-  message: Pick<MessageRow, 'embeds' | 'components' | 'interaction' | 'pinnedAt'>
+  message: Pick<MessageRow, 'embeds' | 'components' | 'interaction' | 'system' | 'pinnedAt'>
 ) => ({
   embeds: message.embeds ?? [],
   components: message.components ?? [],
   interaction: message.interaction ?? null,
+  system: message.system ?? null,
   pinned: !!message.pinnedAt,
   pinnedAt: message.pinnedAt?.toISOString() ?? null,
 });
