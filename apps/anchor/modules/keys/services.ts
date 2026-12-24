@@ -8,20 +8,25 @@ import { callRemote, federationChannelPath, passThrough } from '../../utils/fede
 import { remoteSupports } from '../../utils/federationFeatures';
 import { parseFederatedChannelId } from '../../utils/federationIds';
 import { fetchFederatedIdentity, publishedIdentitySchema } from '../../utils/federationPayload';
+import { portSchema } from '../../utils/e2ee';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import { rateLimiter } from '../../utils/rateLimit';
 import { requestSession, type SessionWithUser } from '../auth/provider';
 import {
   identitySchema,
   keyActions,
+  portsOf,
   publishedIdentity,
   saveIdentity,
   type KeyAction,
 } from './model';
+import { acceptPort, adoptState, portStateSchema } from './ports';
 
 const allowPublish = rateLimiter(10);
 const allowLookup = rateLimiter(120);
 const allowShare = rateLimiter(30);
+const allowPort = rateLimiter(10);
+const allowSendPort = rateLimiter(60);
 const tooMany = { error: 'Too many requests, try again in a minute' };
 
 const errors = {
@@ -29,6 +34,7 @@ const errors = {
   401: genericResponseErrorSchema,
   403: genericResponseErrorSchema,
   404: genericResponseErrorSchema,
+  409: genericResponseErrorSchema,
   429: genericResponseErrorSchema,
   502: genericResponseErrorSchema,
 };
@@ -124,6 +130,71 @@ export const keys = new Elysia({ prefix: '/keys', tags: ['Keys'] })
     {
       query: z.object({ username: z.string().max(32), homeserver: z.string().max(255) }),
       response: { 200: publishedIdentitySchema, ...errors },
+    }
+  )
+  // takes over an account they had on another homeserver, whose key signed `port`
+  .post(
+    '/port',
+    async ({ body, session, server, status }) => {
+      if (!allowPort(session.userId)) return status(429, tooMany);
+      const result = await acceptPort(server, session.user, body.bundle, body.port);
+      return result.ok
+        ? { homeservers: result.homeservers }
+        : status(result.status, { error: result.error });
+    },
+    {
+      body: identitySchema.extend({ port: portSchema }),
+      response: { 200: z.object({ homeservers: z.array(z.string()) }), ...errors },
+    }
+  )
+  // asks another homeserver to move what the old account has there. One at a time, because any of
+  // them can be slow, or gone.
+  .post(
+    '/port/send',
+    async ({ body, session, server, status }) => {
+      if (!allowSendPort(session.userId)) return status(429, tooMany);
+      const [identity, ports] = await Promise.all([
+        db.query.identityKeys.findFirst({ where: { userId: session.userId } }),
+        portsOf(session.userId),
+      ]);
+      const port = ports.find(({ from }) => from === body.from);
+      if (!identity || !port) return status(404, { error: 'You did not move from that account' });
+
+      const homeserver = body.homeserver.toLowerCase();
+      if (homeserver === getConfig().server.homeserver.toLowerCase()) {
+        return status(400, { error: 'You are on that homeserver already' });
+      }
+      const remote = await discoverRemoteAnchor(homeserver).catch(() => null);
+      if (!remote) return status(502, { error: 'Could not reach remote homeserver' });
+      if (!remoteSupports(remote, 'identity-port')) {
+        return status(502, { error: `${homeserver} does not support moving accounts yet` });
+      }
+      const result = await callRemote(
+        homeserver,
+        '/federation/port',
+        session,
+        { bundle: identity.bundle, port },
+        {
+          response: portStateSchema,
+          forward: passThrough(400, 403, 409, 429),
+          errors: { failed: 'The move failed', invalid: 'Invalid answer from the homeserver' },
+        }
+      );
+      if (!result.ok) return status(result.status, result.error);
+      const moved = await adoptState(server, session.user, remote.homeserver, result.data);
+      return { ...moved, homeservers: result.data.homeservers };
+    },
+    {
+      body: z.object({ from: z.string().max(300), homeserver: z.string().max(255) }),
+      response: {
+        200: z.object({
+          requests: z.number(),
+          dms: z.number(),
+          guilds: z.number(),
+          homeservers: z.array(z.string()),
+        }),
+        ...errors,
+      },
     }
   )
   .get(

@@ -3,6 +3,7 @@ import {
   createSession,
   openIdentity,
   readIdentity,
+  signPort,
   userHandle,
 } from '../../utils/e2ee';
 import { call } from './chat';
@@ -14,6 +15,13 @@ export async function publishIdentity(user: TestUser, seed = createSeed()) {
   const res = await call(user, 'PUT', '/keys/identity', { bundle: identity.public.bundle });
   if (res.status !== 200) throw new Error(`identity: ${res.status} ${JSON.stringify(res.body)}`);
   return identity;
+}
+
+/** `user` takes over the account `from` had, whose identity was made from `seed` */
+export async function port(user: TestUser, seed: Uint8Array, from: string) {
+  const identity = openIdentity(seed, userHandle(user.user));
+  const body = { bundle: identity.public.bundle, port: signPort(identity, from) };
+  return { identity, body, res: await call(user, 'POST', '/keys/port', body) };
 }
 
 export type TestIdentity = Awaited<ReturnType<typeof publishIdentity>>;

@@ -748,6 +748,27 @@ export const identityPorts = pgTable(
   ]
 );
 
+// owned guilds that were shared with the account their owner moved to, which happens once
+export const guildMoves = pgTable(
+  'guild_move',
+  {
+    guildId: text('guildId')
+      .notNull()
+      .references(() => guilds.id, { onDelete: 'cascade' }),
+
+    fromId: text('fromId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+
+    toId: text('toId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ name: 'guild_move_pkey', columns: [table.guildId, table.fromId, table.toId] }),
+  ]
+);
+
 // a key someone encrypts their messages in one channel with. Anchor only ever sees it wrapped.
 export const channelKeys = pgTable(
   'channel_key',

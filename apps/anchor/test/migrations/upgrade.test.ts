@@ -454,6 +454,18 @@ const specs: Record<string, Spec> = {
       await expect(query(url, port)).rejects.toThrow();
     },
   },
+  '20261224225614_guild_move': {
+    check: async (url) => {
+      expect(await rows(url, `SELECT 1 FROM identity_port WHERE "userId" = 'u1'`)).toHaveLength(1);
+      expect(await rows(url, `SELECT 1 FROM guild_move`)).toHaveLength(0);
+      await query(
+        url,
+        `INSERT INTO guild_move ("guildId", "fromId", "toId") VALUES ('g1', 'u1', 'u4'), ('g2', 'u2', 'u4')`
+      );
+      await query(url, `DELETE FROM guild WHERE id = 'g1'`);
+      expect(await rows(url, `SELECT 1 FROM guild_move`)).toHaveLength(1);
+    },
+  },
 };
 
 describe('step-wise upgrade with data', () => {

@@ -5,6 +5,7 @@ import { befriend, unfriend } from '../harness/friends';
 import { anonymous, call, createGuild, join, send } from '../harness/chat';
 import { addBot, createBot } from '../harness/bots';
 import { publishIdentity, shareKey } from '../harness/e2ee';
+import { signPort } from '../../utils/e2ee';
 
 // §7 authz matrix for the routes of §4.3. Each cell uses a fresh actor, so cells can't influence each other.
 // Statuses were pinned from the code: note the deliberate-looking inconsistencies (401 vs 403 for "not a member").
@@ -53,6 +54,7 @@ async function guildFixture() {
   const ownerIdentity = await publishIdentity(owner);
   const fx = {
     ownerKey: (await shareKey(owner, ownerIdentity, channel.id)).body,
+    ownerPort: signPort(ownerIdentity, '@before:gone.test'),
     memberBot,
     // removed by the owner cell of DELETE /guilds/{id}/bots/{userId}, so re-added before every cell
     removableBot: memberBot.bot,
@@ -304,6 +306,21 @@ const guildRoutes: Route[] = [
     path: () => '/keys/identity',
     body: (fx) => ({ bundle: fx.ownerKey.bundle }),
     expected: [401, 400, 400, 200],
+  },
+  // only whoever holds the keys can say which account they had before
+  {
+    key: 'POST /keys/port',
+    method: 'POST',
+    path: () => '/keys/port',
+    body: (fx) => ({ bundle: fx.ownerKey.bundle, port: fx.ownerPort }),
+    expected: [401, 400, 400, 200],
+  },
+  {
+    key: 'POST /keys/port/send',
+    method: 'POST',
+    path: () => '/keys/port/send',
+    body: () => ({ from: '@never:gone.test', homeserver: 'gone.test' }),
+    expected: [401, 404, 404, 404],
   },
   {
     key: 'DELETE /guilds/{id}/members/{userId}',

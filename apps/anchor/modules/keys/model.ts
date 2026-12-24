@@ -124,6 +124,9 @@ export async function identitiesOf(members: User[]) {
   return storedIdentities(members);
 }
 
+/** Keeps a copy of a remote user's identity, so they can prove who they are if their homeserver dies. */
+export const rememberIdentity = (user: User) => void identitiesOf([user]).catch(() => null);
+
 async function membersOf(channel: Channel) {
   const members = channel.guildId
     ? await db.query.guildMembers.findMany({

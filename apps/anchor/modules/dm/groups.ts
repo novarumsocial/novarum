@@ -156,6 +156,18 @@ export async function postSystemMessage(
   return message;
 }
 
+/** The group as its members' homeservers get it. Without one, it is gone. */
+export function groupState(groupId: string, group: Group | undefined, members: Member[]) {
+  const owner = members.find((member) => member.userId === group?.ownerId)?.user;
+  return {
+    channelId: groupId,
+    name: group?.name ?? '',
+    iconUrl: group?.iconUrl ?? null,
+    owner: owner ? federationUserPayload({ user: owner }) : null,
+    participants: members.map((member) => federationUserPayload(member)),
+  };
+}
+
 type Added = { user: User; by: User; grant?: string };
 
 /**
@@ -167,7 +179,6 @@ type Added = { user: User; by: User; grant?: string };
 async function pushState(groupId: string, added: Added[] = [], gone: string[] = []) {
   const group = await db.query.channels.findFirst({ where: { id: groupId } });
   const members = group ? await membersOf(groupId) : [];
-  const owner = members.find((member) => member.userId === group?.ownerId)?.user;
   const homeservers = new Set(
     [...members.map((member) => member.user.homeserver), ...gone]
       .map((homeserver) => homeserver.toLowerCase())
@@ -182,11 +193,7 @@ async function pushState(groupId: string, added: Added[] = [], gone: string[] = 
       const result =
         remote && remoteSupports(remote, 'group-dms')
           ? await postSignedFederationJson(homeserver, '/federation/dms/sync', {
-              channelId: groupId,
-              name: group?.name ?? '',
-              iconUrl: group?.iconUrl ?? null,
-              owner: owner ? federationUserPayload({ user: owner }) : null,
-              participants: members.map((member) => federationUserPayload(member)),
+              ...groupState(groupId, group, members),
               added: theirs.map((a) => ({
                 user: userRef(a.user),
                 by: federationUserPayload({ user: a.by }),
@@ -503,6 +510,37 @@ export async function hostTransferOwner(
   return { ok: true };
 }
 
+/** A member moved to another homeserver (see modules/keys/ports.ts): `to` takes their place. */
+export async function hostMoveMember(server: Server | null, group: Group, from: User, to: User) {
+  const moved = await db.transaction(async (tx) => {
+    const [left] = await tx
+      .delete(channelMembers)
+      .where(and(eq(channelMembers.channelId, group.id), eq(channelMembers.userId, from.id)))
+      .returning();
+    if (!left) return null;
+    await tx
+      .insert(channelMembers)
+      .values({ ...left, userId: to.id, closed: false })
+      .onConflictDoNothing();
+    // they may have handed it over since we read `group`
+    const [owned] = await tx
+      .update(channels)
+      .set({ ownerId: to.id })
+      .where(and(eq(channels.id, group.id), eq(channels.ownerId, from.id)))
+      .returning();
+    return owned ?? (await tx.query.channels.findFirst({ where: { id: group.id } }));
+  });
+  if (!moved) return;
+  unsubscribeUser(from.id, [canvasTopic(group.id)]);
+
+  // the homeserver they left may be gone, so nobody waits for it
+  void pushState(group.id, [], [from.homeserver]).catch(() => null);
+  announce(server, moved, await membersOf(group.id), {
+    created: [to.id],
+    removed: ours(from.homeserver) ? [from.id] : [],
+  });
+}
+
 // ---- keeping our shadow copy of a group hosted elsewhere ----------------------------------------
 
 export const groupSyncSchema = z.object({
@@ -542,11 +580,15 @@ async function ensureParticipant(user: z.infer<typeof federationUserSchema>, ori
   return known ?? upsertFederatedUser(user);
 }
 
-/** On a member's homeserver: the host pushed the group's state. */
+/**
+ * On a member's homeserver: the host pushed the group's state. `movedId` is one of ours who was in
+ * the group with an account they had before, so nobody has to add them.
+ */
 export async function acceptGroupSync(
   server: Server | null,
   origin: string,
-  sync: z.infer<typeof groupSyncSchema>
+  sync: z.infer<typeof groupSyncSchema>,
+  movedId?: string
 ): Promise<GroupResult> {
   // the id is rebuilt from the sender, so a homeserver can only push the groups it hosts
   const shadowId = makeFederatedChannelId(origin, sync.channelId);
@@ -562,7 +604,7 @@ export async function acceptGroupSync(
   // nobody of ours joins a group without a friend (or, for bots, its own say) letting them
   const usedGrants: (string | undefined)[] = [];
   for (const user of local) {
-    if (before.some((member) => member.userId === user.id)) continue;
+    if (user.id === movedId || before.some((member) => member.userId === user.id)) continue;
     const added = sync.added.find(
       (a) => a.user.username === user.username && ours(a.user.homeserver)
     );

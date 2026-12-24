@@ -1,20 +1,25 @@
+import { treaty } from '@elysia/eden';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import type { App } from '../../src';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
 import { createBot, addBot } from '../harness/bots';
 import { call, createGuild, join, list, nonce, send } from '../harness/chat';
 import { connect } from '../harness/db';
-import { publishIdentity, shareKey } from '../harness/e2ee';
+import { port, publishIdentity, shareKey } from '../harness/e2ee';
 import { befriend } from '../harness/friends';
 import { signup } from '../harness/users';
+import { eventually } from '../harness/wait';
 import {
   createSeed,
   maxEnvelopeLength,
   openIdentity,
   openSession,
   openText,
+  portedFingerprint,
   readEnvelope,
   readIdentity,
   seal,
+  signPort,
   userHandle,
 } from '../../utils/e2ee';
 
@@ -262,5 +267,240 @@ describe('message limits', () => {
     const handle = userHandle(member.user);
     const { body } = await send(owner, channel.id, `${envelope(100)} ${handle}`);
     expect(body.message.pingedHandles).toEqual([handle]);
+  });
+});
+
+// old and new account on the same homeserver; test/federation/ports.test.ts moves between them
+describe('moving an account', () => {
+  async function people() {
+    const [old, moved, friend] = await Promise.all([
+      signup(anchor.url),
+      signup(anchor.url),
+      signup(anchor.url),
+    ]);
+    const seed = createSeed();
+    const before = await publishIdentity(old, seed);
+    await publishIdentity(moved);
+    return { old, moved, friend, seed, before, from: userHandle(old.user) };
+  }
+  const friendsOf = async (user: Awaited<ReturnType<typeof signup>>) =>
+    (await call(user, 'GET', '/friends')).body.accepted.map((entry: any) => entry.user.userId);
+  const dmsOf = async (user: Awaited<ReturnType<typeof signup>>) =>
+    (await call(user, 'GET', '/dm')).body.dms;
+
+  test('friends, DMs, groups and their history follow the key', async () => {
+    const { old, moved, friend, seed, before, from } = await people();
+    const reader = await publishIdentity(friend);
+    await befriend(old, friend);
+    const dmId = (await call(old, 'POST', '/dm', { userId: friend.user.id })).body.id;
+    const group = (await call(old, 'POST', '/dm/group', { userIds: [friend.user.id] })).body.id;
+    const { session } = await shareKey(friend, reader, dmId);
+    const id = nonce();
+    await send(friend, dmId, seal(reader, session, { kind: 'message', nonce: id }, 'before'), {
+      nonce: id,
+    });
+
+    const { res, identity } = await port(moved, seed, from);
+    expect(res).toEqual({ status: 200, body: { homeservers: [] } });
+
+    expect(await friendsOf(moved)).toEqual([friend.user.id]);
+    expect(await friendsOf(friend)).toEqual([moved.user.id]);
+    expect(await friendsOf(old)).toEqual([]);
+    for (const [user, other] of [
+      [moved, friend],
+      [friend, moved],
+    ] as const) {
+      const dms = await dmsOf(user);
+      expect(dms.map((dm: any) => dm.id).sort()).toEqual([dmId, group].sort());
+      for (const dm of dms)
+        expect(dm.participants.map((p: any) => p.userId)).toEqual([other.user.id]);
+      expect((await call(user, 'POST', '/dm', { userId: other.user.id })).body.id).toBe(dmId);
+    }
+    expect((await dmsOf(moved)).find((dm: any) => dm.id === group).ownerId).toBe(moved.user.id);
+    expect((await list(old, dmId)).status).toBe(403);
+    expect((await send(moved, dmId, 'hi again')).status).toBe(200);
+    expect((await send(friend, dmId, 'welcome back')).status).toBe(200);
+
+    // the key was shared with the old account, whose identity the new one can still open
+    const open = { ids: [session.id] };
+    const { keys } = (await call(moved, 'POST', `/keys/channel/${dmId}/open`, open)).body;
+    expect(openSession(before, reader.public, session.channel, keys[0]).key).toEqual(session.key);
+
+    const published = (await call(friend, 'GET', identityPath(moved.user))).body;
+    expect(published.bundle).toBe(identity.public.bundle);
+    // through the client the apps use, which changes some of what it receives
+    const query = { username: moved.user.username, homeserver: moved.user.homeserver };
+    const { data } = await treaty<App>(anchor.url, {
+      headers: { cookie: `session_token=${friend.cookie}` },
+    }).keys.identity.get({ query });
+    expect(data!.ports.map((p) => portedFingerprint(identity.public, p))).toEqual([
+      before.public.fingerprint,
+    ]);
+    const { members } = (await call(friend, 'GET', `/keys/channel/${dmId}/members`)).body;
+    expect(members.find((m: any) => m.handle === identity.handle).movedFrom).toEqual([from]);
+
+    // doing it again changes nothing, and a new identity takes its ports away
+    expect((await port(moved, seed, from)).res.status).toBe(200);
+    expect(await friendsOf(moved)).toEqual([friend.user.id]);
+    await publishIdentity(moved);
+    expect((await call(friend, 'GET', identityPath(moved.user))).body.ports).toEqual([]);
+  });
+
+  test('both conversations stay when the friend was added again before the move', async () => {
+    const { old, moved, friend, seed, from } = await people();
+    await befriend(old, friend);
+    await befriend(moved, friend);
+    const open = async (user: typeof old) =>
+      (await call(user, 'POST', '/dm', { userId: friend.user.id })).body.id;
+    const [first, second] = [await open(old), await open(moved)];
+
+    expect((await port(moved, seed, from)).res.status).toBe(200);
+    expect(await open(moved)).toBe(second);
+    expect((await dmsOf(moved)).map((dm: any) => dm.id).sort()).toEqual([first, second].sort());
+    expect((await send(moved, first, 'still here')).status).toBe(200);
+    expect(await friendsOf(friend)).toEqual([moved.user.id]);
+  });
+
+  test('servers follow with their role, owned ones are shared, and bans come along', async () => {
+    const { old, moved, friend, seed, from } = await people();
+    const [theirs, banned, own] = [
+      await createGuild(friend),
+      await createGuild(friend),
+      await createGuild(old),
+    ];
+    await join(friend, theirs.guild.id, old);
+    await join(friend, banned.guild.id, old);
+    await call(friend, 'PUT', `/guilds/${banned.guild.id}/bans/${old.user.id}`, {});
+
+    expect((await port(moved, seed, from)).res.status).toBe(200);
+    const guilds = async (user: typeof old) =>
+      (await call(user, 'GET', '/guilds/list')).body.guilds.map((guild: any) => guild.id).sort();
+    expect(await guilds(moved)).toEqual([theirs.guild.id, own.guild.id].sort());
+    expect(await guilds(old)).toEqual([own.guild.id]);
+    expect((await send(moved, theirs.channel.id, 'hi')).status).toBe(200);
+
+    const { invite } = (await call(friend, 'POST', `/guilds/${banned.guild.id}/invites`, {})).body;
+    expect((await call(moved, 'POST', '/invite/accept', { code: invite.code })).status).toBe(403);
+    const db = connect(anchor.databaseUrl);
+    const roles =
+      await db`SELECT "guildId", role FROM guild_member WHERE "userId" = ${moved.user.id}`;
+    expect(Object.fromEntries(roles.map((row: any) => [row.guildId, row.role]))).toEqual({
+      [theirs.guild.id]: 'MEMBER',
+      [own.guild.id]: 'ADMIN',
+    });
+    await db.close();
+  });
+
+  test('an owned server is shared once, so replaying the move brings nobody back', async () => {
+    const { old, moved, seed, from } = await people();
+    const { guild } = await createGuild(old);
+    const { body } = await port(moved, seed, from);
+    const isIn = async () =>
+      (await call(moved, 'GET', '/guilds/list')).body.guilds.some((g: any) => g.id === guild.id);
+    expect(await isIn()).toBe(true);
+
+    await call(old, 'DELETE', `/guilds/${guild.id}/members/${moved.user.id}`);
+    expect(await isIn()).toBe(false);
+    expect((await call(moved, 'POST', '/keys/port', body)).status).toBe(200);
+    expect(await isIn()).toBe(false);
+    // the owner can still let them in
+    await join(old, guild.id, moved);
+    expect(await isIn()).toBe(true);
+  });
+
+  test('a group handed over during the move stays with its new owner', async () => {
+    const { old, moved, friend, seed, from } = await people();
+    await befriend(old, friend);
+    const group = (await call(old, 'POST', '/dm/group', { userIds: [friend.user.id] })).body.id;
+    const db = connect(anchor.databaseUrl);
+    let moving: ReturnType<typeof port>;
+    await db.begin(async (tx) => {
+      // holds the move back after it read who owns the group
+      await tx`SELECT 1 FROM channel_member WHERE "channelId" = ${group} AND "userId" = ${old.user.id} FOR UPDATE`;
+      moving = port(moved, seed, from);
+      await eventually(async () => {
+        const [row] = await db`SELECT count(*)::int AS waiting FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+        return row.waiting > 0;
+      });
+      await tx`UPDATE channel SET "ownerId" = ${friend.user.id} WHERE id = ${group}`;
+    });
+    expect((await moving!).res.status).toBe(200);
+    const [channel] = await db`SELECT "ownerId" FROM channel WHERE id = ${group}`;
+    expect(channel.ownerId).toBe(friend.user.id);
+    expect((await dmsOf(moved)).map((dm: any) => dm.id)).toEqual([group]);
+    await db.close();
+  });
+
+  test('without the old key nothing moves', async () => {
+    const { old, moved, friend, seed, from } = await people();
+    await befriend(old, friend);
+    const mine = openIdentity(seed, userHandle(moved.user));
+    const good = signPort(mine, from);
+    const attempt = (bundle: string, signed: object) =>
+      call(moved, 'POST', '/keys/port', { bundle, port: signed }).then(({ status }) => status);
+    const { bundle } = mine.public;
+
+    // our own key, a key that was replaced, and one that nobody has on record
+    expect((await port(moved, createSeed(), from)).res.status).toBe(403);
+    const keyless = await signup(anchor.url);
+    expect((await port(moved, seed, userHandle(keyless.user))).res.status).toBe(403);
+    // someone else's identity, and changed or missing parts of a good one
+    expect(await attempt(openIdentity(seed, from).public.bundle, good)).toBe(400);
+    expect(await attempt(bundle, { ...good, from: userHandle(friend.user) })).toBe(400);
+    expect(await attempt(bundle, { ...good, createdAt: good.createdAt - 1 })).toBe(400);
+    expect(await attempt(bundle, { ...good, signature: 'A'.repeat(6000) })).toBe(400);
+    expect(await attempt(bundle, { ...good, signature: '!!' })).toBe(400);
+    expect(await attempt(bundle, signPort(mine, mine.handle))).toBe(400);
+    expect(await attempt(bundle, signPort(mine, 'nobody'))).toBe(400);
+    expect(await attempt(bundle, { from })).toBe(422);
+    expect(await friendsOf(friend)).toEqual([old.user.id]);
+    expect((await call(friend, 'GET', identityPath(moved.user))).body.ports).toEqual([]);
+
+    await publishIdentity(old);
+    expect(await attempt(bundle, good)).toBe(403);
+  });
+
+  test('an old move cannot be replayed to undo a later one', async () => {
+    const { moved: second, old: first, friend, seed, from } = await people();
+    const third = await signup(anchor.url);
+    await befriend(first, friend);
+    const { body } = await port(second, seed, from);
+    await Bun.sleep(5);
+    expect((await port(third, seed, userHandle(second.user))).res.status).toBe(200);
+    expect(await friendsOf(friend)).toEqual([third.user.id]);
+
+    // the owner starts using the first account again, and the second one's homeserver kept `body`
+    await befriend(first, await signup(anchor.url));
+    const replayed = await call(second, 'POST', '/keys/port', body);
+    expect(replayed.status).toBe(409);
+    expect(await friendsOf(first)).toHaveLength(1);
+
+    // a stranger's claim to have moved on from someone doesn't block them
+    const [target, stranger] = [await people(), await signup(anchor.url)];
+    await port(stranger, createSeed(), '@before:gone.test');
+    const future = openIdentity(createSeed(), userHandle(stranger.user));
+    const db = connect(anchor.databaseUrl);
+    await db`INSERT INTO identity_port ("userId", "from", signature, "createdAt")
+      VALUES (${stranger.user.id}, ${userHandle(target.moved.user)},
+        ${signPort(future, userHandle(target.moved.user)).signature}, now() + interval '1 minute')`;
+    await db.close();
+    expect((await port(target.moved, target.seed, target.from)).res.status).toBe(200);
+  });
+
+  test('it is rate limited, and bots have nothing to move', async () => {
+    const { moved, seed, from } = await people();
+    const statuses = [];
+    for (let i = 0; i < 11; i++) statuses.push((await port(moved, seed, from)).res.status);
+    expect(statuses).toEqual([...Array(10).fill(200), 429]);
+
+    const { bot, token } = await createBot(moved);
+    const identity = openIdentity(seed, userHandle(bot));
+    const response = await fetch(`${anchor.url}/keys/port`, {
+      method: 'POST',
+      headers: { authorization: `Bot ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ bundle: identity.public.bundle, port: signPort(identity, from) }),
+    });
+    expect(response.status).toBe(400);
   });
 });
