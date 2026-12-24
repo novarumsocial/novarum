@@ -68,6 +68,24 @@ describe.each([
       expect(parseInline(value)).toEqual([text(value)]);
   });
 
+  test('urls in angle brackets lose the brackets and end at the closing one', () => {
+    expect(parseInline('see <https://x.com/*a*_b_>, **<https://y.com>**')).toEqual([
+      text('see '),
+      text('https://x.com/*a*_b_'),
+      text(', '),
+      { type: 'bold', children: [text('https://y.com')] },
+    ]);
+    for (const value of [
+      '`<https://x.com>`',
+      '<javascript:alert(1)>',
+      '<https://x.com',
+      'a < b > c',
+    ])
+      expect(parseInline(value)).toEqual([
+        value.startsWith('`') ? { type: 'code', text: '<https://x.com>' } : text(value),
+      ]);
+  });
+
   test('blocks: code fences, headings, quotes and lists', () => {
     expect(
       parseMarkdown(
@@ -100,7 +118,7 @@ describe.each([
 
   test('parses adversarial input in linear time', () => {
     const start = performance.now();
-    for (const value of ['*', 'a_', '**x ', '`', '[a](', '_a ', '||'])
+    for (const value of ['*', 'a_', '**x ', '`', '[a](', '_a ', '||', '<', '<https://a'])
       parseMarkdown(value.repeat(20000));
     expect(performance.now() - start).toBeLessThan(1000);
   });
