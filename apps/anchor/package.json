@@ -20,6 +20,14 @@
       "types": "./utils/botSchemas.ts",
       "import": "./utils/botSchemas.ts"
     },
+    "./e2ee": {
+      "types": "./utils/e2ee.ts",
+      "import": "./utils/e2ee.ts"
+    },
+    "./e2ee-client": {
+      "types": "./utils/e2eeClient.ts",
+      "import": "./utils/e2eeClient.ts"
+    },
     "./system-message": {
       "types": "./utils/systemMessage.ts",
       "import": "./utils/systemMessage.ts"
@@ -49,6 +57,10 @@
     "@elysia/server-timing": "^1.4.1",
     "@elysiajs/cors": "^1.4.2",
     "@leeoniya/ufuzzy": "^1.0.19",
+    "@noble/ciphers": "^2.5.0",
+    "@noble/curves": "^2.5.2",
+    "@noble/hashes": "^2.5.1",
+    "@noble/post-quantum": "^0.8.1",
     "@react-email/components": "^1.0.12",
     "aws4fetch": "^1.0.20",
     "dotenv": "^17.4.2",
