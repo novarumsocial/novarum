@@ -1,6 +1,5 @@
 <script lang="ts">
   import { Mic, MicOff, Headphones, HeadphoneOff, Settings, Check, Plus } from '@lucide/svelte';
-  import SettingsDialog from './settings-dialog.svelte';
   import type { Voice } from '#lib/voice.svelte.ts';
   import { cn } from '#lib/utils.ts';
   import Avatar from './avatar.svelte';
@@ -13,9 +12,11 @@
   let {
     voice,
     user,
+    compact = false,
   }: {
     voice: Voice;
     user: SessionUser;
+    compact?: boolean;
   } = $props();
   let acctSwitcherOpen = $state(false);
   const otherAccounts = $derived(
@@ -23,7 +24,9 @@
   );
 </script>
 
-<div class="flex h-14 shrink-0 items-center gap-1 px-2 md:flex-row-reverse md:px-0">
+<div
+  class="flex h-14 shrink-0 items-center gap-1 px-2 {compact ? '' : 'md:flex-row-reverse md:px-0'}"
+>
   <Popover.Root bind:open={acctSwitcherOpen}>
     <Popover.Trigger
       class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1 text-left transition-colors hover:bg-sidebar-accent md:max-w-44"
@@ -144,5 +147,3 @@
     </button>
   </div>
 </div>
-
-<SettingsDialog bind:open={settingsDialog.open} {voice} />

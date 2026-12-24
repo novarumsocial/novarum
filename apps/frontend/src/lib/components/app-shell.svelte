@@ -9,7 +9,7 @@
   import { friends } from '#lib/friends.svelte.ts';
   import { dms, dmDisplay, dmPath } from '#lib/dms.svelte.ts';
   import { device } from '#lib/device.svelte.ts';
-  import { settings } from '#lib/settings.svelte.ts';
+  import { settings, settingsDialog } from '#lib/settings.svelte.ts';
   import { syncPush, watchNotificationTaps } from '#lib/push.ts';
   import { notificationSettings } from '#lib/notification-settings.svelte.ts';
   import { Voice } from '#lib/voice.svelte.ts';
@@ -29,6 +29,7 @@
   import DmSidebar from './dm-sidebar.svelte';
   import CallRinging from './call-ringing.svelte';
   import ModerationDialog from './moderation-dialog.svelte';
+  import SettingsDialog from './settings-dialog.svelte';
   import { moderation } from '#lib/moderation.svelte.ts';
   import { X } from '@lucide/svelte';
   import { ConnectionState } from 'livekit-client';
@@ -37,6 +38,8 @@
 
   const currentUser = $derived(session.user);
   const wide = new MediaQuery('min-width: 768px');
+  const sidebarLeft = $derived(settings.value.sidebarDirection === 'left');
+  const desktopLeft = $derived(wide.current && sidebarLeft);
   let booting = $state(true);
   let bootFinished = $state(false);
   let mobileNavigationOpen = $state(false);
@@ -289,8 +292,9 @@
   ontouchcancel={() => (swipeStart = null)}
 />
 
-{#snippet serverTabs()}
+{#snippet serverTabs(orientation: 'horizontal' | 'vertical' = 'horizontal')}
   <ServerSidebar
+    {orientation}
     servers={chat.servers}
     activeId={chat.activeServer}
     mentions={guildMentions}
@@ -307,14 +311,14 @@
     <InitialLoader finished={bootFinished} />
   {/if}
 {:else if currentUser}
-  <div class="flex h-svh flex-col overflow-hidden bg-background md:bg-sidebar">
-    {#if wide.current}
+  <div class="flex h-svh overflow-hidden bg-background md:bg-sidebar" class:flex-col={!desktopLeft}>
+    {#if wide.current && !sidebarLeft}
       <header class="flex shrink-0 items-center gap-2 pr-3">
         {@render serverTabs()}
         <UserArea {voice} user={currentUser} />
       </header>
     {/if}
-    <div class="flex min-h-0 flex-1">
+    <div class="flex min-h-0 min-w-0 flex-1">
       {#if mobileNavigationOpen}
         <button
           class="fixed inset-0 z-30 bg-black/60 md:hidden"
@@ -332,49 +336,61 @@
         ></button>
       {/if}
       <div
-        class="fixed inset-y-0 left-0 z-40 flex w-76 max-w-[calc(100vw-3rem)] shrink-0 flex-col overflow-hidden rounded-r-3xl bg-sidebar transition-transform md:static md:w-60 md:rounded-none md:z-auto md:max-w-none md:translate-x-0"
+        class="fixed inset-y-0 left-0 z-40 flex w-76 max-w-[calc(100vw-3rem)] shrink-0 flex-col overflow-hidden rounded-r-3xl bg-sidebar transition-transform md:static md:z-auto md:max-w-none md:translate-x-0 md:rounded-none {desktopLeft
+          ? 'md:w-auto md:flex-row'
+          : 'md:w-60'}"
         class:-translate-x-full={!mobileNavigationOpen}
       >
-        {#if !wide.current}
-          <div class="flex shrink-0">{@render serverTabs()}</div>
+        {#if desktopLeft}
+          {@render serverTabs('vertical')}
         {/if}
-        <div class="flex min-h-0 flex-1" bind:this={sidebar}>
-          {#if currentServer}
-            <ChannelSidebar
-              server={currentServer}
-              categories={currentCategories}
-              activeChannel={chat.activeChannel}
-              onSelectChannel={selectChannel}
-              onCreateChannel={async (channel: Channel) =>
-                await chat.createChannel(
-                  currentServer.id,
-                  channel,
-                  channel.type === 'VOICE' ? 'VOICE' : 'TEXT'
-                )}
-              onReorderChannels={(channelIds) => chat.reorderChannels(currentServer.id, channelIds)}
-              onSaveChannelOrder={async (channelIds) =>
-                await chat.saveChannelOrder(currentServer.id, channelIds)}
-              onSetOwnerOnly={(channelId, ownerOnly) =>
-                void chat.setOwnerOnly(currentServer.id, channelId, ownerOnly)}
-              canReorder={currentServer.canManageChannels}
-              {voice}
-              members={chat.members}
-              voiceStates={chat.voiceStates}
-            />
+        <div
+          class="flex min-h-0 min-w-0 flex-1 flex-col {desktopLeft ? 'md:w-60 md:flex-none' : ''}"
+        >
+          {#if !wide.current}
+            <div class="flex shrink-0">{@render serverTabs()}</div>
           {/if}
-          {#if chat.route.kind === 'home' || chat.route.kind === 'dms' || chat.route.kind === 'developers'}
-            <DmSidebar onCall={startCall} />
+          <div class="flex min-h-0 flex-1" bind:this={sidebar}>
+            {#if currentServer}
+              <ChannelSidebar
+                server={currentServer}
+                categories={currentCategories}
+                activeChannel={chat.activeChannel}
+                onSelectChannel={selectChannel}
+                onCreateChannel={async (channel: Channel) =>
+                  await chat.createChannel(
+                    currentServer.id,
+                    channel,
+                    channel.type === 'VOICE' ? 'VOICE' : 'TEXT'
+                  )}
+                onReorderChannels={(channelIds) =>
+                  chat.reorderChannels(currentServer.id, channelIds)}
+                onSaveChannelOrder={async (channelIds) =>
+                  await chat.saveChannelOrder(currentServer.id, channelIds)}
+                onSetOwnerOnly={(channelId, ownerOnly) =>
+                  void chat.setOwnerOnly(currentServer.id, channelId, ownerOnly)}
+                canReorder={currentServer.canManageChannels}
+                {voice}
+                members={chat.members}
+                voiceStates={chat.voiceStates}
+              />
+            {/if}
+            {#if chat.route.kind === 'home' || chat.route.kind === 'dms' || chat.route.kind === 'developers'}
+              <DmSidebar onCall={startCall} />
+            {/if}
+          </div>
+          <VoicePanel {voice} {voiceChannelName} onLeaveVoice={leaveVoice} />
+          {#if !wide.current || desktopLeft}
+            <UserArea {voice} user={currentUser} compact={desktopLeft} />
           {/if}
         </div>
-        <VoicePanel {voice} {voiceChannelName} onLeaveVoice={leaveVoice} />
-        {#if !wide.current}
-          <UserArea {voice} user={currentUser} />
-        {/if}
       </div>
 
       <div
         bind:this={panel}
-        class="flex min-w-0 flex-1 overflow-hidden bg-background md:mr-2 md:mb-2 md:rounded-3xl md:shadow-sm md:ring-1 md:ring-border"
+        class="flex min-w-0 flex-1 overflow-hidden bg-background md:mr-2 md:mb-2 md:rounded-3xl md:shadow-sm md:ring-1 md:ring-border {desktopLeft
+          ? 'md:mt-2'
+          : ''}"
       >
         {#if chat.route.kind === 'home'}
           <FriendsHome onOpenNavigation={() => (mobileNavigationOpen = true)} />
@@ -454,7 +470,7 @@
           class="fixed inset-y-0 right-0 z-40 w-60 overflow-hidden rounded-l-3xl transition-transform lg:static lg:z-auto lg:mr-2 lg:mb-2 lg:translate-x-0 lg:rounded-3xl lg:shadow-sm lg:ring-1 lg:ring-border {settings
             .value.showMemberList
             ? ''
-            : 'lg:hidden'}"
+            : 'lg:hidden'} {desktopLeft ? 'lg:mt-2' : ''}"
           class:translate-x-full={!mobileMembersOpen}
         >
           <!--
@@ -481,6 +497,7 @@
     </div>
   </div>
   <ModerationDialog />
+  <SettingsDialog bind:open={settingsDialog.open} {voice} />
   <CallRinging
     {voice}
     onAccept={(id) => {

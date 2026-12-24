@@ -37,6 +37,7 @@
     noiseModelLabels,
     settings,
     type NoiseSuppressionModel,
+    type SidebarDirection,
     type TimeFormat,
   } from '#lib/settings.svelte.ts';
   import { VENMIC_DEVICE_LABEL, type Voice } from '#lib/voice.svelte.ts';
@@ -1219,6 +1220,27 @@
                 id="member-list"
               >
                 <Switch id="member-list" bind:checked={settings.value.showMemberList} />
+              </SettingsRow>
+              <SettingsRow
+                title="Sidebar direction"
+                description="Place the sidebar along the top or left edge."
+                stacked
+                id="sidebar-direction"
+              >
+                <Select.Root
+                  type="single"
+                  value={settings.value.sidebarDirection}
+                  onValueChange={(value) =>
+                    (settings.value.sidebarDirection = value as SidebarDirection)}
+                >
+                  <Select.Trigger id="sidebar-direction" class="w-full">
+                    {settings.value.sidebarDirection === 'top' ? 'Top' : 'Left'}
+                  </Select.Trigger>
+                  <Select.Content>
+                    <Select.Item value="top">Top</Select.Item>
+                    <Select.Item value="left">Left</Select.Item>
+                  </Select.Content>
+                </Select.Root>
               </SettingsRow>
               <SettingsRow
                 title="Compact mode"

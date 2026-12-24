@@ -2,6 +2,7 @@ import { getNotificationPermission, notificationsSupported } from './notificatio
 
 export type TimeFormat = 'auto' | '12hr' | '24hr';
 export type NoiseSuppressionModel = 'deepfilternet' | 'rnnoise';
+export type SidebarDirection = 'top' | 'left';
 
 export const noiseModelLabels: Record<NoiseSuppressionModel, string> = {
   deepfilternet: 'DeepFilterNet 3',
@@ -26,6 +27,7 @@ type Settings = {
   showOnlineStatus: boolean;
   compactMode: boolean;
   showMemberList: boolean;
+  sidebarDirection: SidebarDirection;
   circleIcons: boolean;
   roundedBorders: boolean;
   darkMode: boolean;
@@ -55,6 +57,7 @@ const defaults: Settings = {
   showOnlineStatus: true,
   compactMode: false,
   showMemberList: true,
+  sidebarDirection: 'left',
   circleIcons: false,
   roundedBorders: false,
   darkMode: true,

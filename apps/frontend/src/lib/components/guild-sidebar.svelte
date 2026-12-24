@@ -26,6 +26,7 @@
     onSelect,
     onCreateServer,
     onReorder,
+    orientation = 'horizontal',
   }: {
     servers: Server[];
     activeId: string | null;
@@ -35,6 +36,7 @@
     onSelect: (id?: string) => void;
     onCreateServer?: (server: Server) => void;
     onReorder?: (serverIds: string[]) => Promise<void>;
+    orientation?: 'horizontal' | 'vertical';
   } = $props();
 
   let createOpen = $state(false);
@@ -84,7 +86,9 @@
 </script>
 
 <nav
-  class="flex h-14 min-w-0 flex-1 items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none]"
+  class="flex min-w-0 [scrollbar-width:none] {orientation === 'vertical'
+    ? 'w-16 shrink-0 flex-col items-center gap-1.5 overflow-x-hidden overflow-y-auto px-2 py-2'
+    : 'h-14 flex-1 items-center gap-2 overflow-x-auto px-3'}"
   aria-label="Servers"
 >
   <button
@@ -125,10 +129,14 @@
     </button>
   {/each}
 
-  <div class="mx-1 h-6 w-px shrink-0 bg-border"></div>
+  <div
+    class={orientation === 'vertical'
+      ? 'my-0.5 h-px w-7 shrink-0 bg-border'
+      : 'mx-1 h-6 w-px shrink-0 bg-border'}
+  ></div>
 
   <div
-    class={`flex shrink-0 items-center gap-2 ${reordering ? 'opacity-70' : ''}`}
+    class={`flex shrink-0 items-center ${orientation === 'vertical' ? 'flex-col gap-1.5' : 'gap-2'} ${reordering ? 'opacity-70' : ''}`}
     use:dndzone={{
       items: orderedServers,
       flipDurationMs,
@@ -141,13 +149,20 @@
     aria-label="Server order"
   >
     {#each orderedServers as server (server.id)}
-      <div animate:flip={{ duration: flipDurationMs }} class="h-10 touch-none">
+      <div
+        animate:flip={{ duration: flipDurationMs }}
+        class={orientation === 'vertical' ? 'size-10 touch-none' : 'h-10 touch-none'}
+      >
         <ContextMenu.Root>
-          <ContextMenu.Trigger class="block h-full">
+          <ContextMenu.Trigger
+            class={orientation === 'vertical' ? 'block size-full' : 'block h-full'}
+          >
             <button
               onclick={() => onSelect(server.id)}
-              class="relative flex h-full cursor-pointer items-center rounded-xl p-1 transition-colors {activeId ===
-              server.id
+              class="relative flex cursor-pointer items-center rounded-xl p-1 transition-colors {orientation ===
+              'vertical'
+                ? 'size-10 justify-center'
+                : 'h-full'} {activeId === server.id
                 ? 'bg-background text-foreground shadow-xs ring-1 ring-border'
                 : 'text-sidebar-foreground hover:bg-sidebar-accent'}"
               class:opacity-40={server.down}
@@ -168,7 +183,7 @@
                   : 'bg-sidebar-accent! text-sidebar-foreground!'}"
                 focused={activeId === server.id}
               />
-              {#if activeId === server.id}
+              {#if orientation === 'horizontal' && activeId === server.id}
                 <span
                   class="hidden max-w-44 truncate pr-2.5 pl-2 text-sm font-semibold md:block"
                   transition:slide={{ axis: 'x', duration: prefersReducedMotion.current ? 0 : 240 }}
@@ -203,7 +218,10 @@
   </div>
 
   <button
-    class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-icon text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+    class="flex shrink-0 cursor-pointer items-center justify-center rounded-icon text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground {orientation ===
+    'vertical'
+      ? 'mt-auto size-10'
+      : 'size-8'}"
     aria-label="Add server"
     title="Add server"
     onclick={() => (createOpen = true)}
