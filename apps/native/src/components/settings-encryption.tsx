@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { SettingsGroup } from '@/components/settings-group';
+import { SettingsMove } from '@/components/settings-move';
 import { SettingsRow, SettingsSwitchRow } from '@/components/settings-row';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -75,7 +76,7 @@ export function SettingsEncryption() {
         {status === 'ready' && (
           <SettingsRow
             title="Recovery key"
-            description="The only way to read your messages on another device. Anyone who has it can read them and write as you."
+            description="The only way to read your messages on another device, or to move to another homeserver if this one is gone. Anyone who has it can read them and write as you."
             stacked={shown}
           >
             {shown ? (
@@ -143,6 +144,7 @@ export function SettingsEncryption() {
           {error}
         </Text>
       ) : null}
+      <SettingsMove />
     </View>
   );
 }

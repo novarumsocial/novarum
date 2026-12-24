@@ -6,6 +6,7 @@
   import { Input } from '#lib/components/ui/input/index.js';
   import { Switch } from '#lib/components/ui/switch/index.js';
   import SettingsGroup from './settings-group.svelte';
+  import SettingsMove from './settings-move.svelte';
   import SettingsRow from './settings-row.svelte';
 
   let shown = $state(false);
@@ -71,7 +72,7 @@
   {:else if e2ee.recoveryKey}
     <SettingsRow
       title="Recovery key"
-      description="The only way to read your messages on another device. Anyone who has it can read them and write as you."
+      description="The only way to read your messages on another device, or to move to another homeserver if this one is gone. Anyone who has it can read them and write as you."
       stacked={shown}
     >
       {#if shown}
@@ -120,3 +121,4 @@
   </SettingsRow>
 </SettingsGroup>
 {#if error}<p class="text-xs text-destructive" role="alert">{error}</p>{/if}
+<SettingsMove />
