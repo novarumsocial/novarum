@@ -87,7 +87,7 @@
 
 <nav
   class="flex min-w-0 [scrollbar-width:none] {orientation === 'vertical'
-    ? 'w-16 shrink-0 flex-col items-center gap-1.5 overflow-x-hidden overflow-y-auto px-2 py-2'
+    ? 'w-16 shrink-0 flex-col items-center gap-1.5 overflow-x-hidden overflow-y-auto border-r border-border px-2 py-2'
     : 'h-14 flex-1 items-center gap-2 overflow-x-auto px-3'}"
   aria-label="Servers"
 >

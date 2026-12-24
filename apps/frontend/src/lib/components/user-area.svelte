@@ -13,10 +13,12 @@
     voice,
     user,
     compact = false,
+    bordered = true,
   }: {
     voice: Voice;
     user: SessionUser;
     compact?: boolean;
+    bordered?: boolean;
   } = $props();
   let acctSwitcherOpen = $state(false);
   const otherAccounts = $derived(
@@ -25,7 +27,9 @@
 </script>
 
 <div
-  class="flex h-14 shrink-0 items-center gap-1 px-2 {compact ? '' : 'md:flex-row-reverse md:px-0'}"
+  class="flex h-14 shrink-0 items-center gap-1 px-2 {bordered
+    ? 'border-t border-border'
+    : ''} {compact ? '' : 'md:flex-row-reverse md:px-0'}"
 >
   <Popover.Root bind:open={acctSwitcherOpen}>
     <Popover.Trigger

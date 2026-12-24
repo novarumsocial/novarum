@@ -313,9 +313,9 @@
 {:else if currentUser}
   <div class="flex h-svh overflow-hidden bg-background md:bg-sidebar" class:flex-col={!desktopLeft}>
     {#if wide.current && !sidebarLeft}
-      <header class="flex shrink-0 items-center gap-2 pr-3">
+      <header class="flex shrink-0 items-center gap-2 border-b border-border pr-3">
         {@render serverTabs()}
-        <UserArea {voice} user={currentUser} />
+        <UserArea {voice} user={currentUser} bordered={false} />
       </header>
     {/if}
     <div class="flex min-h-0 min-w-0 flex-1">
@@ -336,7 +336,7 @@
         ></button>
       {/if}
       <div
-        class="fixed inset-y-0 left-0 z-40 flex w-76 max-w-[calc(100vw-3rem)] shrink-0 flex-col overflow-hidden rounded-r-3xl bg-sidebar transition-transform md:static md:z-auto md:max-w-none md:translate-x-0 md:rounded-none {desktopLeft
+        class="fixed inset-y-0 left-0 z-40 flex w-76 max-w-[calc(100vw-3rem)] shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar transition-transform md:static md:z-auto md:max-w-none md:translate-x-0 md:rounded-none {desktopLeft
           ? 'md:w-auto md:flex-row'
           : 'md:w-60'}"
         class:-translate-x-full={!mobileNavigationOpen}

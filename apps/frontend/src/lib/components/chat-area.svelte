@@ -485,7 +485,7 @@
               <div class="space-y-5">
                 {@render skeletonRows(5)}
               </div>
-            {:else if messages.length === 0 && channelPending.length === 0}
+            {:else}
               <div class="mb-4 flex max-w-md flex-col items-start gap-3 select-none">
                 {#if channel.type === 'DM'}
                   <Avatar
@@ -507,77 +507,79 @@
                       ? `Welcome to ${channel.name}`
                       : channel.type === 'DM'
                         ? channel.name
-                        : `Welcome to #${channel.name}`}
+                        : `Welcome to #${channel.name}!`}
                   </h2>
                   <p class="mt-1 text-sm text-muted-foreground">
                     {channel.type === 'DM' && !channel.group
                       ? `This is the beginning of your conversation with ${channel.name}.`
-                      : 'It’s all fresh in here. Send the first message and get things going.'}
+                      : `This is the beginning of the #${channel.name} channel.`}
                   </p>
                 </div>
               </div>
-            {:else}
-              <div>
-                {#each messages as msg, i (msg.id)}
-                  {@const prev = messages[i - 1]}
-                  {@const firstUnread = i === firstUnreadIndex}
-                  {@const repliedMessage = (msg.replyTo && messagesById.get(msg.replyTo)) || null}
-                  {@const grouped =
-                    !firstUnread &&
-                    prev !== undefined &&
-                    !msg.interaction &&
-                    !msg.ephemeral &&
-                    !msg.system &&
-                    !prev.system &&
-                    prev.author.username === msg.author.username &&
-                    prev.author.server === msg.author.server &&
-                    msg.timestamp.getTime() - prev.timestamp.getTime() < 5 * 60 * 1000}
-                  {@const dayDivider =
-                    (i > 0 &&
-                      msg.timestamp.toDateString() !== messages[i - 1].timestamp.toDateString()) ||
-                    i === 0}
-                  {#if dayDivider}
-                    <div
-                      class="my-4 flex items-center gap-3 text-xs font-medium text-muted-foreground"
-                      role="separator"
-                      aria-label={msg.timestamp.toLocaleDateString()}
-                    >
-                      <span class="h-px flex-1 bg-border"></span>
-                      <span>{formatDate(msg.timestamp)}</span>
-                      <span class="h-px flex-1 bg-border"></span>
-                    </div>
-                  {/if}
-                  {#if firstUnread}
-                    <div
-                      id={`unread-${channel.id}`}
-                      class="my-3 flex items-center gap-2 text-xs font-semibold text-link"
-                      role="separator"
-                      aria-label="New messages"
-                    >
-                      <span class="h-px flex-1 bg-primary/50"></span>
-                      <span class="rounded-full bg-primary px-2 py-0.5 text-primary-foreground"
-                        >New</span
+              {#if messages.length > 0 || channelPending.length > 0}
+                <div>
+                  {#each messages as msg, i (msg.id)}
+                    {@const prev = messages[i - 1]}
+                    {@const firstUnread = i === firstUnreadIndex}
+                    {@const repliedMessage = (msg.replyTo && messagesById.get(msg.replyTo)) || null}
+                    {@const grouped =
+                      !firstUnread &&
+                      prev !== undefined &&
+                      !msg.interaction &&
+                      !msg.ephemeral &&
+                      !msg.system &&
+                      !prev.system &&
+                      prev.author.username === msg.author.username &&
+                      prev.author.server === msg.author.server &&
+                      msg.timestamp.getTime() - prev.timestamp.getTime() < 5 * 60 * 1000}
+                    {@const dayDivider =
+                      (i > 0 &&
+                        msg.timestamp.toDateString() !==
+                          messages[i - 1].timestamp.toDateString()) ||
+                      i === 0}
+                    {#if dayDivider}
+                      <div
+                        class="my-4 flex items-center gap-3 text-xs font-medium text-muted-foreground"
+                        role="separator"
+                        aria-label={msg.timestamp.toLocaleDateString()}
                       >
-                    </div>
-                  {/if}
-                  {#if msg.system}
-                    <SystemMessage message={{ ...msg, system: msg.system }} />
-                  {:else}
-                    <MessageComponent
-                      message={msg}
-                      {repliedMessage}
-                      {grouped}
-                      {onDelete}
-                      {onEdit}
-                      onReply={() => (replyingTo = msg)}
-                      {onProfileCall}
-                    />
-                  {/if}
-                {/each}
-                {#each channelPending as item (item.id)}
-                  {@render pendingMessage(item)}
-                {/each}
-              </div>
+                        <span class="h-px flex-1 bg-border"></span>
+                        <span>{formatDate(msg.timestamp)}</span>
+                        <span class="h-px flex-1 bg-border"></span>
+                      </div>
+                    {/if}
+                    {#if firstUnread}
+                      <div
+                        id={`unread-${channel.id}`}
+                        class="my-3 flex items-center gap-2 text-xs font-semibold text-link"
+                        role="separator"
+                        aria-label="New messages"
+                      >
+                        <span class="h-px flex-1 bg-primary/50"></span>
+                        <span class="rounded-full bg-primary px-2 py-0.5 text-primary-foreground"
+                          >New</span
+                        >
+                      </div>
+                    {/if}
+                    {#if msg.system}
+                      <SystemMessage message={{ ...msg, system: msg.system }} />
+                    {:else}
+                      <MessageComponent
+                        message={msg}
+                        {repliedMessage}
+                        {grouped}
+                        {onDelete}
+                        {onEdit}
+                        onReply={() => (replyingTo = msg)}
+                        {onProfileCall}
+                      />
+                    {/if}
+                  {/each}
+                  {#each channelPending as item (item.id)}
+                    {@render pendingMessage(item)}
+                  {/each}
+                </div>
+              {/if}
             {/if}
           </div>
         </div>
