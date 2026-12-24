@@ -8,6 +8,7 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "check": "bun run scripts/check.ts",
+    "test": "bun test src/lib",
     "bundle": "expo export --platform android --output-dir .expo/export",
     "sync-theme": "bun run scripts/sync-theme.ts",
     "build-canvas": "bun run scripts/build-canvas-editor.ts"
