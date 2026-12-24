@@ -82,6 +82,13 @@ export const messageInteractionSchema = z.object({
 });
 
 export type Embed = z.infer<typeof embedSchema>;
+
+/** The preview of a link straight to an image: there is nothing else to show, so clients skip the card. */
+export const isDirectImage = (
+  embed: Embed
+): embed is Embed & Required<Pick<Embed, 'url' | 'image'>> =>
+  !!embed.url && !!embed.image && Object.keys(embed).length === 2;
+
 export type ActionRow = z.infer<typeof actionRowSchema>;
 export type MessageInteraction = z.infer<typeof messageInteractionSchema>;
 

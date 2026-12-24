@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { embedSchema } from '../../utils/botSchemas';
+import { embedSchema, isDirectImage } from '../../utils/botSchemas';
 
 // worker/src/link-preview.ts run in bun with a fake internet. The path is not a literal, so tsc
 // doesn't check the worker against bun's types.
@@ -171,10 +171,13 @@ describe('previews', () => {
   test('a link to an image is just the image', async () => {
     sites['https://site.test/cat.png'] = () =>
       new Response('png', { headers: { 'content-type': 'image/png' } });
-    expect(await preview('https://site.test/cat.png')).toEqual({
+    const embed = await preview('https://site.test/cat.png');
+    expect(embed).toEqual({
       url: 'https://site.test/cat.png',
       image: { url: imageUrl('https://site.test/cat.png') },
     });
+    expect(isDirectImage(embed)).toBe(true);
+    expect(isDirectImage({ ...embed, title: 'Cat' })).toBe(false);
   });
 
   test('hostile pages still give a valid embed, or none', async () => {
