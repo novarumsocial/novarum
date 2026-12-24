@@ -1,5 +1,6 @@
 import type { SystemMessage } from 'anchor/system-message';
 import type { ActionRow, Embed } from 'anchor/bot-schemas';
+import type { Encryption } from 'anchor/e2ee-client';
 // Port of apps/frontend/src/lib/types/chat.ts
 export interface Server {
   id: string;
@@ -51,6 +52,9 @@ export interface Message {
   timestamp: Date;
   edited: boolean;
   editedTime?: string;
+  // what an edit has to be encrypted with again
+  nonce: string | null;
+  encryption: Encryption;
   replyTo: string | null;
   pingedHandles: string[];
   attachments: Attachment[];
@@ -74,6 +78,8 @@ export interface Attachment {
   previewUrl: string;
   width?: number | null;
   height?: number | null;
+  // encrypted: `url` needs `useOpened` or `openAttachment` from lib/e2ee.ts
+  key?: string;
 }
 
 export interface VoiceUser {

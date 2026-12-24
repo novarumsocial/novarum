@@ -42,6 +42,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Avatar } from '@/components/avatar';
 import { CanvasPanel } from '@/components/canvas-panel';
+import { EncryptionNotice } from '@/components/encryption-notice';
 import { Message } from '@/components/message';
 import { ProfileSheet } from '@/components/profile-card';
 import { Sheet } from '@/components/ui/sheet';
@@ -60,6 +61,7 @@ import {
   type PickedFile,
   type TypingInput,
 } from '@/lib/chat-state';
+import { IdentityChangedError } from 'anchor/e2ee-client';
 import { useDms } from '@/lib/dms';
 import { formatDate } from '@/lib/format-date';
 import { useSession } from '@/lib/session';
@@ -89,6 +91,7 @@ type Pending = {
   files: PickedFile[];
   replyTo: string | null;
   failed: boolean;
+  reason?: string;
 };
 
 const noCallers: { name: string | null }[] = [];
@@ -172,7 +175,9 @@ function PendingMessage({
               className="min-h-11 flex-1 flex-row items-center gap-1.5 active:opacity-70"
             >
               <Icon as={RotateCw} size={14} className="text-destructive" />
-              <Text className="shrink text-xs text-destructive">Failed to send. Tap to retry</Text>
+              <Text className="shrink text-xs text-destructive">
+                {pending.reason ?? 'Failed to send.'} Tap to retry
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -419,8 +424,12 @@ export function ChatArea({
     try {
       await handlers.current.onSend?.(item.content, item.files, item.replyTo);
       setPending((list) => list.filter((p) => p.id !== item.id));
-    } catch {
-      setPending((list) => list.map((p) => (p.id === item.id ? { ...p, failed: true } : p)));
+    } catch (error) {
+      // why it couldn't be encrypted is up to the person sending it to fix
+      const reason = error instanceof IdentityChangedError ? error.message : undefined;
+      setPending((list) =>
+        list.map((p) => (p.id === item.id ? { ...p, failed: true, reason } : p))
+      );
     }
   }, []);
   const discard = useCallback(
@@ -796,6 +805,7 @@ export function ChatArea({
           )}
         </View>
 
+        <EncryptionNotice channelId={channel.id} />
         {canSend ? (
           <MessageInput
             channelId={channel.id}

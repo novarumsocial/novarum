@@ -13,6 +13,7 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Linking, View } from 'react-native';
 import { z } from 'zod';
+import { SettingsEncryption } from '@/components/settings-encryption';
 import { SettingsGroup, SettingsPage } from '@/components/settings-group';
 import { SettingsSwitchRow } from '@/components/settings-row';
 import { SettingsSso } from '@/components/settings-sso';
@@ -302,6 +303,8 @@ export default function Security() {
           onValueChange={(value) => update({ showOnlineStatus: value })}
         />
       </SettingsGroup>
+
+      <SettingsEncryption />
 
       <SettingsSso onPasswordless={setPasswordless} />
 

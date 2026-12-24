@@ -18,6 +18,7 @@ import {
   sendNotification,
   shouldNotify,
 } from './notifications';
+import { e2ee } from './e2ee';
 import { notificationSettings } from './notification-settings';
 import { friends } from './friends';
 import { dms, dmDisplay, dmPath } from './dms';
@@ -86,6 +87,7 @@ const dmChannelSchema = z.object({
       id: z.string(),
       authorId: z.string(),
       content: z.string().nullable(),
+      nonce: z.string().nullable().default(null),
       attachmentCount: z.number(),
       system: systemMessageSchema.nullable().catch(null),
       author: z
@@ -260,11 +262,16 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('canvas.sync'),
-    data: z.object({ channelId: z.string(), state: z.string(), writable: z.boolean() }),
+    data: z.object({
+      channelId: z.string(),
+      state: z.string().nullable(),
+      updates: z.array(z.object({ id: z.number(), update: z.string() })),
+      writable: z.boolean(),
+    }),
   }),
   z.object({
     type: z.literal('canvas.update'),
-    data: z.object({ channelId: z.string(), update: z.string() }),
+    data: z.object({ channelId: z.string(), id: z.number(), update: z.string() }),
   }),
   z.object({
     type: z.literal('canvas.awareness'),
@@ -288,6 +295,11 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
     }),
   }),
 ]) satisfies z.ZodType<RealtimeEvent>;
+
+type MessageEventData = Extract<
+  z.infer<typeof realtimeEventSchema>,
+  { type: 'message.created' | 'message.updated' | 'message.deleted' }
+>;
 
 // eden revives JSON frames into the payload itself; a raw socket frame can still arrive as a string or as `{ data }`
 function parseWith<T extends z.ZodType>(schema: T, data: unknown): z.infer<T> | null {
@@ -381,6 +393,107 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
     }
   };
 
+  const handleMessage = async (event: MessageEventData) => {
+    if (event.type === 'message.created') {
+      const message = await e2ee().decrypt(event.data);
+      const { user } = session();
+      const isDm = message.guildId === null;
+      const activeChannel = selectActiveChannel(chat());
+      const isActive = activeChannel === message.channelId;
+
+      if (
+        user &&
+        shouldNotify(message, {
+          user,
+          activeChannelId: activeChannel,
+          hasFocus: isForeground(),
+          entries: notificationSettings().entries,
+        })
+      ) {
+        // the sound follows its own switch, so it plays even with system notifications off
+        if (settings().mentionSound) notificationSound();
+        if (settings().pushNotifications) {
+          const guild = chat().servers.find((server) => server.id === message.guildId);
+          const channel = chat()
+            .channelsByServer[message.guildId ?? '']?.flatMap((category) => category.channels)
+            .find((item) => item.id === message.channelId);
+          // fed: ids stay as they are, so the link opens the shadow guild or DM
+          const url = isDm
+            ? dmPath(message.channelId)
+            : `/guilds/${[message.guildId!, message.channelId, message.id]
+                .map(encodeURIComponent)
+                .join('/')}`;
+          void sendNotification({
+            title: messageNotificationTitle(
+              message.author,
+              isDm ? null : { channel: channel?.name, guild: guild?.name }
+            ),
+            body: settings().messagePreview
+              ? (message.content ??
+                (message.encryption.state === 'failed'
+                  ? 'Encrypted message'
+                  : 'Sent an attachment'))
+              : isDm
+                ? 'Sent you a message'
+                : 'Mentioned you',
+            icon: message.author.avatarUrl ?? undefined,
+            tag: message.channelId,
+            url,
+            onClick: () => void goto(url),
+          });
+        }
+      }
+
+      chat().addMessage(message);
+      chat().clearTyping(message.channelId, message.author.userId);
+
+      if (isDm) {
+        // a federated DM's messages keep the hosting server's user ids, so match ourselves by handle
+        const { author } = message;
+        const fromSelf =
+          !!user &&
+          author.username.toLowerCase() === user.username.toLowerCase() &&
+          author.homeserver.toLowerCase() === user.homeserver.toLowerCase();
+        dms().handleMessage(message.channelId, message.createdAt, {
+          active: isActive,
+          fromSelf,
+          lastMessage: {
+            id: message.id,
+            // in a group the author is one of several participants, found by handle like ourselves
+            authorId: fromSelf
+              ? user.id
+              : (dms()
+                  .get(message.channelId)
+                  ?.participants.find(
+                    (p) =>
+                      p.username.toLowerCase() === author.username.toLowerCase() &&
+                      p.homeserver.toLowerCase() === author.homeserver.toLowerCase()
+                  )?.userId ?? author.userId),
+            content: message.content?.replace(/\s+/g, ' ').trim().slice(0, 140) || null,
+            nonce: message.nonce,
+            attachmentCount: message.attachments.length,
+            system: message.system ?? null,
+            author: { username: author.username, displayName: author.displayName },
+          },
+        });
+      }
+    }
+    if (event.type === 'message.updated') {
+      const message = await e2ee().decrypt(event.data);
+      chat().updateMessage(message.channelId, { ...message, edited: true });
+      dms().handleMessageEdit(
+        message.channelId,
+        message.id,
+        message.content ?? null,
+        message.system ?? null
+      );
+    }
+    if (event.type === 'message.deleted') {
+      chat().removeMessage(event.data.channelId, event.data.id);
+      dms().handleMessageDelete(event.data.channelId, event.data.id);
+    }
+  };
+
   const handleEvent = async (message: unknown) => {
     const emojiQueryResults = parseWith(emojiQueryResultsSchema, message);
     if (emojiQueryResults) {
@@ -421,97 +534,14 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
     if (event.type === 'channel.updated') {
       chat().setChannelOwnerOnly(event.data.guildId, event.data.id, event.data.ownerOnly);
     }
-    if (event.type === 'message.created') {
-      const { user } = session();
-      const isDm = event.data.guildId === null;
-      const activeChannel = selectActiveChannel(chat());
-      const isActive = activeChannel === event.data.channelId;
-
-      if (
-        user &&
-        shouldNotify(event.data, {
-          user,
-          activeChannelId: activeChannel,
-          hasFocus: isForeground(),
-          entries: notificationSettings().entries,
-        })
-      ) {
-        // the sound follows its own switch, so it plays even with system notifications off
-        if (settings().mentionSound) notificationSound();
-        if (settings().pushNotifications) {
-          const guild = chat().servers.find((server) => server.id === event.data.guildId);
-          const channel = chat()
-            .channelsByServer[event.data.guildId ?? '']?.flatMap((category) => category.channels)
-            .find((item) => item.id === event.data.channelId);
-          // fed: ids stay as they are, so the link opens the shadow guild or DM
-          const url = isDm
-            ? dmPath(event.data.channelId)
-            : `/guilds/${[event.data.guildId!, event.data.channelId, event.data.id]
-                .map(encodeURIComponent)
-                .join('/')}`;
-          void sendNotification({
-            title: messageNotificationTitle(
-              event.data.author,
-              isDm ? null : { channel: channel?.name, guild: guild?.name }
-            ),
-            body: settings().messagePreview
-              ? (event.data.content ?? 'Sent an attachment')
-              : isDm
-                ? 'Sent you a message'
-                : 'Mentioned you',
-            icon: event.data.author.avatarUrl ?? undefined,
-            tag: event.data.channelId,
-            url,
-            onClick: () => void goto(url),
-          });
-        }
-      }
-
-      chat().addMessage(event.data);
-      chat().clearTyping(event.data.channelId, event.data.author.userId);
-
-      if (isDm) {
-        // a federated DM's messages keep the hosting server's user ids, so match ourselves by handle
-        const { author } = event.data;
-        const fromSelf =
-          !!user &&
-          author.username.toLowerCase() === user.username.toLowerCase() &&
-          author.homeserver.toLowerCase() === user.homeserver.toLowerCase();
-        dms().handleMessage(event.data.channelId, event.data.createdAt, {
-          active: isActive,
-          fromSelf,
-          lastMessage: {
-            id: event.data.id,
-            // in a group the author is one of several participants, found by handle like ourselves
-            authorId: fromSelf
-              ? user.id
-              : (dms()
-                  .get(event.data.channelId)
-                  ?.participants.find(
-                    (p) =>
-                      p.username.toLowerCase() === author.username.toLowerCase() &&
-                      p.homeserver.toLowerCase() === author.homeserver.toLowerCase()
-                  )?.userId ?? author.userId),
-            content: event.data.content?.replace(/\s+/g, ' ').trim().slice(0, 140) || null,
-            attachmentCount: event.data.attachments.length,
-            system: event.data.system ?? null,
-            author: { username: author.username, displayName: author.displayName },
-          },
-        });
-      }
-    }
-    if (event.type === 'message.updated') {
-      chat().updateMessage(event.data.channelId, { ...event.data, edited: true });
-      dms().handleMessageEdit(
-        event.data.channelId,
-        event.data.id,
-        event.data.content ?? null,
-        event.data.system ?? null
-      );
-    }
-    if (event.type === 'message.deleted') {
-      chat().removeMessage(event.data.channelId, event.data.id);
-      dms().handleMessageDelete(event.data.channelId, event.data.id);
+    if (
+      event.type === 'message.created' ||
+      event.type === 'message.updated' ||
+      event.type === 'message.deleted'
+    ) {
+      void chat()
+        .inOrder(event.data.channelId, () => handleMessage(event))
+        .catch((error) => console.error('Failed to handle a message', error));
     }
     if (event.type === 'user.status.changed') {
       chat().updateMemberStatus(event.data.userId, event.data.status);

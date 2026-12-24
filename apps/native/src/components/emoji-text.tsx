@@ -86,19 +86,22 @@ function mentionUser(mention: string): Author {
 export function EmojiSpans({
   content,
   links = false,
+  secret = false,
   className,
   onMention,
 }: {
   content: string;
   links?: boolean;
+  // decrypted text: looking up and loading a picture for each emoji would tell the servers which ones were used
+  secret?: boolean;
   className?: string;
   onMention: (user: Author) => void;
 }) {
   const self = useSession((s) => s.user);
   const parts = useMemo(() => parse(content, links), [content, links]);
   const unicodes = useMemo(
-    () => parts.flatMap((part) => (part.unicode ? [part.unicode] : [])),
-    [parts]
+    () => (secret ? [] : parts.flatMap((part) => (part.unicode ? [part.unicode] : []))),
+    [parts, secret]
   );
   // only this text's emojis, so a new emoji elsewhere doesn't re-render every message
   const urls = useRealtime(useShallow((s) => unicodes.map((unicode) => s.emojiUrls[unicode])));

@@ -7,10 +7,13 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { PublicUser } from 'anchor/public-user';
 import { anchor } from './anchor';
 import { dms, dmDisplay, dmPath, useDms, type DmEntry } from './dms';
+import { e2ee, encryptFile, toFile } from './e2ee';
 import { goHome, goto } from './navigation';
 import { session, useSession } from './session';
 import { storage } from './storage';
 import { mentionsEveryone } from './utils';
+import type { Encryption } from 'anchor/e2ee-client';
+import type { MessageBody } from 'anchor/e2ee';
 import type { ActionRow, Embed, MessageInteraction } from 'anchor/bot-schemas';
 import type { SystemMessage } from 'anchor/system-message';
 import type { Author, Channel, ChannelCategory, ChatRoute, Message, Server } from './types/chat';
@@ -43,6 +46,8 @@ type AddMessageInput = {
   id: string;
   channelId: string;
   content: string | null;
+  nonce?: string | null;
+  encryption?: Encryption;
   createdAt: string | Date;
   edited?: boolean;
   editedTime?: string;
@@ -59,6 +64,7 @@ type AddMessageInput = {
     previewUrl: string;
     width?: number | null;
     height?: number | null;
+    key?: string;
   }[];
   embeds?: Embed[];
   components?: ActionRow[];
@@ -121,6 +127,8 @@ function messageFromInput(message: AddMessageInput): Message {
     id: message.id,
     author: authorFromInput(message.author),
     content: message.content ?? '',
+    nonce: message.nonce ?? null,
+    encryption: message.encryption ?? { state: 'none' },
     timestamp: new Date(message.createdAt),
     edited: message.edited ?? false,
     editedTime: message.editedTime ?? undefined,
@@ -379,6 +387,8 @@ type ChatState = {
   ) => Promise<void>;
   deleteMessage: (channelId: string, messageId: string) => Promise<void>;
   editMessage: (channelId: string, messageId: string, content: string | null) => Promise<void>;
+  /** Decrypting takes a moment, so what happens in a channel is handled one thing at a time. */
+  inOrder: <T>(channelId: string, task: () => Promise<T>) => Promise<T>;
   loadMessages: (
     channelId: string
   ) => Promise<{ id: string; createdAt: string | Date } | undefined>;
@@ -420,6 +430,7 @@ type ChatState = {
 const lastTypingByChannel = new Map<string, number>();
 const nextCursorByChannel = new Map<string, number>();
 const hasMoreByChannel = new Map<string, boolean>();
+const ordered = new Map<string, Promise<unknown>>();
 let resetCount = 0;
 
 // Native-only: where you were, kept across launches like a phone chat app does: the hub's server, the last text
@@ -574,6 +585,44 @@ export const useChat = create<ChatState>((set, get) => {
         .flatMap((category) => category.channels)
         .find((c) => c.id === id);
       if (channel) setChannelUnread(id, channel.unread || mention > 0, undefined, mention);
+    }
+  };
+
+  const fetchMessages = async (channelId: string) => {
+    // show the last session's messages right away while the fresh page loads
+    if (!get().messagesByChannel[channelId]?.length) {
+      const cached = z.string().safeParse(storage.getString(messagesKey(channelId)));
+      if (cached.success) {
+        const messages = JSON.parse(cached.data);
+        e2ee().restore(messages);
+        get().setMessages(channelId, messages);
+      }
+    }
+    setFlag('messagesLoadingByChannel', channelId, true);
+    nextCursorByChannel.set(channelId, 0);
+
+    try {
+      const count = resetCount;
+      const result = await anchor().client.message.list.get({
+        query: { channelId, cursor: 0, amount: messagesPageSize },
+      });
+      if (count !== resetCount) return;
+
+      if (result.error || !result.data || 'error' in result.data) {
+        if (sendToGuildsIfFederatedServerDown(result.error)) return;
+
+        console.error('Failed to load messages', result.error ?? result.data);
+        return;
+      }
+
+      const messages = await e2ee().decryptAll(result.data.messages);
+      if (count !== resetCount) return;
+      hasMoreByChannel.set(channelId, messages.length === messagesPageSize);
+      get().setMessages(channelId, messages);
+      storage.set(messagesKey(channelId), JSON.stringify(messages));
+      return messages.at(-1);
+    } finally {
+      setFlag('messagesLoadingByChannel', channelId, false);
     }
   };
 
@@ -967,13 +1016,24 @@ export const useChat = create<ChatState>((set, get) => {
     // `onProgress(index, fraction)` fires per attachment; `uploadProgress` holds the same numbers
     async sendMessage(channelId, content, files = [], replyTo = null, onProgress) {
       const nonce = messageNonce();
-      const attachmentIds: string[] = [];
+      const sent: MessageBody['files'] = [];
 
       for (const [index, file] of files.entries()) {
+        const { uri, name, mimeType, size } = await stripImageMetadata(file);
+        const encrypted = await encryptFile(uri);
+        // the server only learns the size
+        const uploadFile = {
+          uri: encrypted.file.uri,
+          name: 'encrypted',
+          mimeType: 'application/octet-stream',
+          size: encrypted.file.size,
+        };
         try {
-          const uploadFile = await stripImageMetadata(file);
-          attachmentIds.push(await uploadAttachment(channelId, uploadFile, index, onProgress));
+          const id = await uploadAttachment(channelId, uploadFile, index, onProgress);
+          const type = mimeType || 'application/octet-stream';
+          sent.push({ id, key: encrypted.key, name, type, size });
         } finally {
+          encrypted.file.delete();
           const { [index]: _removed, ...rest } = get().uploadProgress;
           set({ uploadProgress: rest });
         }
@@ -981,9 +1041,9 @@ export const useChat = create<ChatState>((set, get) => {
 
       const result = await anchor().client.message.send.post({
         channelId,
-        content,
+        content: await e2ee().encrypt(channelId, nonce, { text: content, files: sent }),
         nonce,
-        attachmentIds,
+        attachmentIds: sent.map((file) => file.id),
         ...(replyTo ? { replyTo } : {}),
       });
 
@@ -1009,7 +1069,15 @@ export const useChat = create<ChatState>((set, get) => {
     },
 
     async editMessage(channelId, messageId, content) {
-      const result = await anchor().client.message.edit.post({ channelId, messageId, content });
+      const message = get().messagesByChannel[channelId]?.find((item) => item.id === messageId);
+      if (!message) return;
+
+      const files = message.attachments.map(toFile);
+      const result = await anchor().client.message.edit.post({
+        channelId,
+        messageId,
+        content: await e2ee().encrypt(channelId, message.nonce ?? '', { text: content, files }),
+      });
 
       if (result.error || !result.data || 'error' in result.data) {
         if (sendToGuildsIfFederatedServerDown(result.error)) return;
@@ -1018,40 +1086,19 @@ export const useChat = create<ChatState>((set, get) => {
         throw new Error('Failed to edit message');
       }
 
-      get().updateMessage(channelId, result.data.message);
+      get().updateMessage(channelId, await e2ee().decrypt(result.data.message));
     },
 
-    async loadMessages(channelId) {
-      // show the last session's messages right away while the fresh page loads
-      if (!get().messagesByChannel[channelId]?.length) {
-        const cached = z.string().safeParse(storage.getString(messagesKey(channelId)));
-        if (cached.success) get().setMessages(channelId, JSON.parse(cached.data));
-      }
-      setFlag('messagesLoadingByChannel', channelId, true);
-      nextCursorByChannel.set(channelId, 0);
-
-      try {
-        const count = resetCount;
-        const result = await anchor().client.message.list.get({
-          query: { channelId, cursor: 0, amount: messagesPageSize },
-        });
-        if (count !== resetCount) return;
-
-        if (result.error || !result.data || 'error' in result.data) {
-          if (sendToGuildsIfFederatedServerDown(result.error)) return;
-
-          console.error('Failed to load messages', result.error ?? result.data);
-          return;
-        }
-
-        hasMoreByChannel.set(channelId, result.data.messages.length === messagesPageSize);
-        get().setMessages(channelId, result.data.messages);
-        storage.set(messagesKey(channelId), JSON.stringify(result.data.messages));
-        return result.data.messages.at(-1);
-      } finally {
-        setFlag('messagesLoadingByChannel', channelId, false);
-      }
+    inOrder(channelId, task) {
+      const next = (ordered.get(channelId) ?? Promise.resolve()).then(task);
+      ordered.set(
+        channelId,
+        next.catch(() => undefined)
+      );
+      return next;
     },
+
+    loadMessages: (channelId) => get().inOrder(channelId, () => fetchMessages(channelId)),
 
     async loadOlderMessages(channelId) {
       if (get().messagesLoadingByChannel[channelId] || get().loadingOlderByChannel[channelId])
@@ -1073,7 +1120,7 @@ export const useChat = create<ChatState>((set, get) => {
           return;
         }
 
-        const loaded = result.data.messages.map(messageFromInput);
+        const loaded = (await e2ee().decryptAll(result.data.messages)).map(messageFromInput);
         const existing = get().messagesByChannel[channelId] ?? [];
         const existingIds = new Set(existing.map((message) => message.id));
         const older = loaded.filter((message: Message) => !existingIds.has(message.id));
@@ -1274,6 +1321,7 @@ export const useChat = create<ChatState>((set, get) => {
       lastTypingByChannel.clear();
       nextCursorByChannel.clear();
       hasMoreByChannel.clear();
+      ordered.clear();
       set(initialData());
     },
   };

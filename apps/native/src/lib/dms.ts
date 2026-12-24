@@ -5,7 +5,10 @@ import type { SystemMessage } from 'anchor/system-message';
 import { systemText } from './system-message';
 import { z } from 'zod';
 import { anchor } from './anchor';
+import { readEnvelope } from 'anchor/e2ee';
+import { e2ee } from './e2ee';
 import { goto } from './navigation';
+import { session } from './session';
 
 export type DmEntry = {
   id: string;
@@ -24,7 +27,9 @@ export type DmEntry = {
 export type DmLastMessage = {
   id: string;
   authorId: string;
+  // still encrypted until `readPreview` gets to it
   content: string | null;
+  nonce: string | null;
   attachmentCount: number;
   system: SystemMessage | null;
   // names the author even after they left the group
@@ -43,7 +48,8 @@ export function dmPreviewText(
       : (participants.find((user) => user.userId === lastMessage.authorId) ?? lastMessage.author);
   if (lastMessage.system) return author ? systemText(lastMessage.system, author) : null;
 
-  const { content, attachmentCount } = lastMessage;
+  const { attachmentCount } = lastMessage;
+  const content = readEnvelope(lastMessage.content) ? 'Encrypted message' : lastMessage.content;
   const text =
     content ??
     (attachmentCount > 1
@@ -167,6 +173,26 @@ export const useDms = create<DmsState>((set, get) => {
     set({ pending: get().pending.filter((item) => item !== homeserver) });
   }
 
+  async function readPreview({ id, participants, lastMessage }: DmEntry) {
+    if (!lastMessage || !readEnvelope(lastMessage.content)) return;
+    const self = session().user;
+    const author =
+      lastMessage.authorId === self?.id
+        ? self
+        : participants.find((user) => user.userId === lastMessage.authorId);
+    if (!author) return;
+
+    const { content, encryption } = await e2ee().decrypt({ ...lastMessage, channelId: id, author });
+    if (encryption.state !== 'ok') return;
+    set({
+      list: get().list.map((dm) =>
+        dm.lastMessage?.id === lastMessage.id && dm.lastMessage.content === lastMessage.content
+          ? { ...dm, lastMessage: { ...lastMessage, content: content?.slice(0, 200) ?? null } }
+          : dm
+      ),
+    });
+  }
+
   return {
     list: [],
     loading: false,
@@ -210,6 +236,7 @@ export const useDms = create<DmsState>((set, get) => {
           ],
           pending,
         });
+        for (const dm of dms) void readPreview(dm);
         for (const homeserver of pending) void loadHomeserver(homeserver, current);
       } catch {
         set({ error: 'Could not load your direct messages.' });
@@ -321,6 +348,7 @@ export const useDms = create<DmsState>((set, get) => {
           ? get().list.map((item) => (item.id === dm.id ? { ...item, ...dm } : item))
           : [dm, ...get().list],
       });
+      void readPreview(dm);
     },
 
     handleMessage(channelId, createdAt, { active, fromSelf, lastMessage }) {
