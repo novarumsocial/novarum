@@ -24,12 +24,8 @@ import { publishRealtime, publishToChannel } from '../../utils/publishRealtime';
 import { bridgedVoicePresenceFor } from '../../utils/federationRealtime';
 import { clearOnlineUsers, getOnlineUsers } from '../../utils/clearOnlineUsers';
 import { canAccessChannel } from '../../utils/channelAccess';
-import {
-  applyCanvasUpdate,
-  canvasTopic,
-  findCanvasChannel,
-  loadCanvasState,
-} from '../../utils/canvas';
+import { addCanvasUpdate, canvasTopic, findCanvasChannel, loadCanvas } from '../../utils/canvas';
+import { maxEnvelopeLength, readEnvelope } from '../../utils/e2ee';
 import { db, users } from '../../src/db';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -231,12 +227,14 @@ export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).
     t.Object({
       type: t.Literal('canvas.update'),
       channelId: t.String(),
-      update: t.String({ maxLength: 1_000_000 }),
+      update: t.String({ maxLength: 3_000_000 }),
+      // a snapshot: it holds every update up to this id, so they can go
+      replaces: t.Optional(t.Integer({ minimum: 0 })),
     }),
     t.Object({
       type: t.Literal('canvas.awareness'),
       channelId: t.String(),
-      update: t.String({ maxLength: 10_000 }),
+      update: t.String({ maxLength: maxEnvelopeLength }),
       hello: t.Optional(t.Boolean()),
     }),
     t.Object({
@@ -426,10 +424,13 @@ export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).
       if (!channel || !(await canAccessChannel(channel, session.userId))) return;
 
       ws.subscribe(canvasTopic(channel.id));
-      const state = Buffer.from(await loadCanvasState(channel.id)).toString('base64');
+      const canvas = await loadCanvas(channel.id);
       const writable = await canAccessChannel(channel, session.userId, true);
       ws.send(
-        JSON.stringify({ type: 'canvas.sync', data: { channelId: channel.id, state, writable } })
+        JSON.stringify({
+          type: 'canvas.sync',
+          data: { channelId: channel.id, ...canvas, writable },
+        })
       );
       return;
     }
@@ -442,13 +443,21 @@ export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).
     // only sockets that joined the canvas can talk to it
     if (message.type === 'canvas.awareness' || message.type === 'canvas.update') {
       const topic = canvasTopic(message.channelId);
-      if (!ws.isSubscribed(topic)) return;
+      if (!ws.isSubscribed(topic) || !readEnvelope(message.update)) return;
 
       if (message.type === 'canvas.update') {
         const channel = await findCanvasChannel(message.channelId);
         if (!channel || !(await canAccessChannel(channel, session.userId, true))) return;
-        const update = Buffer.from(message.update, 'base64');
-        if (!(await applyCanvasUpdate(channel.id, update, session.userId))) return;
+        await addCanvasUpdate(channel.id, message.update, message.replaces, (id) => {
+          const event = JSON.stringify({
+            type: 'canvas.update',
+            data: { channelId: channel.id, id, update: message.update },
+          });
+          ws.publish(topic, event);
+          // the sender needs the id too, to know what their next snapshot replaces
+          ws.send(event);
+        });
+        return;
       }
 
       const { type, ...data } = message;

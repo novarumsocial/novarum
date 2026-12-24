@@ -411,6 +411,49 @@ const specs: Record<string, Spec> = {
       expect(await rows(url, `SELECT 1 FROM guild_ban`)).toHaveLength(0);
     },
   },
+  '20261224180317_e2ee': {
+    check: async (url) => {
+      // plain messages and canvases stay readable until a client replaces them
+      expect(
+        await rows(url, `SELECT 1 FROM message WHERE id = 'm1' AND content = 'hello @bob'`)
+      ).toHaveLength(1);
+      expect(
+        await rows(
+          url,
+          `SELECT 1 FROM channel_canvas WHERE "channelId" = 'c1' AND state = '\\x0001'`
+        )
+      ).toHaveLength(1);
+      for (const table of ['identity_key', 'channel_key', 'channel_key_share']) {
+        expect(await rows(url, `SELECT 1 FROM ${table}`)).toHaveLength(0);
+      }
+
+      // keys, their shares and encrypted edits go away with the channel
+      await query(
+        url,
+        `INSERT INTO identity_key ("userId", bundle, fingerprint) VALUES ('u1', 'b', 'f');
+         INSERT INTO channel_key (id, "channelId", bundle, header, signature) VALUES ('k1', 'c1', 'b', 'h', 's');
+         INSERT INTO channel_key_share ("keyId", "userId", share) VALUES ('k1', 'u1', 'x'), ('k1', 'u2', 'y');
+         INSERT INTO channel_canvas_update ("channelId", "update") VALUES ('c1', 'e2ee1:x')`
+      );
+      await query(url, `DELETE FROM channel WHERE id = 'c1'`);
+      for (const table of ['channel_key', 'channel_key_share', 'channel_canvas_update']) {
+        expect(await rows(url, `SELECT 1 FROM ${table}`)).toHaveLength(0);
+      }
+      expect(await rows(url, `SELECT 1 FROM identity_key`)).toHaveLength(1);
+    },
+  },
+  '20261224213412_identity_port': {
+    check: async (url) => {
+      expect(
+        await rows(url, `SELECT 1 FROM identity_key WHERE fingerprint = 'fingerprint-1'`)
+      ).toHaveLength(1);
+      expect(await rows(url, `SELECT 1 FROM identity_port`)).toHaveLength(0);
+      const port = `INSERT INTO identity_port ("userId", "from", signature, "createdAt")
+        VALUES ('u1', '@old:gone.test', 's', now())`;
+      await query(url, port);
+      await expect(query(url, port)).rejects.toThrow();
+    },
+  },
 };
 
 describe('step-wise upgrade with data', () => {

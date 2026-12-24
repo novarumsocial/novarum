@@ -19,8 +19,17 @@ import sharp from 'sharp';
 import { attachmentResponseSchema, messageResponseBaseSchema } from '../../src/db/zod';
 import { messageExtras } from '../../utils/messagePayload';
 import { componentsSchema, embedsSchema } from '../../utils/botSchemas';
+import { maxEnvelopeLength, readEnvelope } from '../../utils/e2ee';
 
 export const maxMessageLength = 4000;
+// an encrypted message also carries its signature (or a tag per recipient) and file keys
+export const messageContentSchema = z
+  .string()
+  .max(maxEnvelopeLength)
+  .refine((content) => content.length <= maxMessageLength || readEnvelope(content), {
+    message: `Messages can be up to ${maxMessageLength} characters`,
+  })
+  .nullable();
 // a remote channel is walked page by page on every list, so a host that never stops paging is cut off here
 const maxRemoteMessagePages = 100;
 const remotePageSize = 100;
@@ -322,7 +331,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
     {
       body: z.object({
         channelId: z.string(),
-        content: z.string().max(maxMessageLength).nullable(),
+        content: messageContentSchema,
         nonce: z.string(),
         replyTo: z.string().optional(),
         attachmentIds: z
@@ -456,7 +465,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
       body: z.object({
         channelId: z.string(),
         messageId: z.string(),
-        content: z.string().max(maxMessageLength).nullable(),
+        content: messageContentSchema,
         embeds: embedsSchema.optional(),
         components: componentsSchema.optional(),
       }),

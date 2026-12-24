@@ -3,6 +3,7 @@ import webpush from 'web-push';
 import { eq } from 'drizzle-orm';
 import { db, pushSubscriptions } from '../src/db';
 import { getConfig } from './config';
+import { readEnvelope } from './e2ee';
 import { postSignedFederationJson } from './discovery';
 import { safePost } from './safePost';
 import { effectiveLevel, levelAllows } from './notificationLevel';
@@ -284,7 +285,9 @@ export async function notifyMessage(
     channelId: channel.id,
     messageId: message.id,
     author: { username, displayName, homeserver, avatarUrl },
-    snippet: message.content?.slice(0, maxSnippetLength) ?? null,
+    snippet: readEnvelope(message.content)
+      ? null
+      : (message.content?.slice(0, maxSnippetLength) ?? null),
   };
 
   await Promise.all(
