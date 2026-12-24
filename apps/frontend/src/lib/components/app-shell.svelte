@@ -5,6 +5,7 @@
   import { chat } from '#lib/chat-state.svelte.ts';
   import { realtime } from '#lib/realtime.svelte.ts';
   import { friends } from '#lib/friends.svelte.ts';
+  import { e2ee } from '#lib/e2ee.svelte.ts';
   import { dms, dmDisplay, dmPath } from '#lib/dms.svelte.ts';
   import { device } from '#lib/device.svelte.ts';
   import { settings } from '#lib/settings.svelte.ts';
@@ -149,6 +150,7 @@
   async function boot() {
     // everything starts at once: waiting for the session first cost a whole round trip on every load
     const signedIn = session.refresh();
+    void e2ee.start(signedIn);
     const loading = Promise.all([
       chat.loadInitialData(signedIn),
       friends.load(),

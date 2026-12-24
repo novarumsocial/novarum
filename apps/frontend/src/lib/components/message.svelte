@@ -22,6 +22,7 @@
   import AttachmentViewer from './attachment-viewer.svelte';
   import { cn, mentionsEveryone } from '#lib/utils.ts';
   import VideoPlayer from './video-player.svelte';
+  import EncryptionBadge from './encryption-badge.svelte';
   import FileAttachment from './file-attachment.svelte';
   import AudioPlayer from './audio-player.svelte';
   import Avatar from './avatar.svelte';
@@ -76,6 +77,10 @@
   // ephemeral answers and "thinking…" only exist on this screen: nothing to reply to, link or delete
   const localOnly = $derived(!!message.ephemeral || !!message.thinking);
   const channelId = $derived(chat.activeChannel ?? '');
+  const unusual = $derived(
+    message.encryption.state === 'failed' ||
+      (message.encryption.state === 'ok' && message.encryption.trust === 'changed')
+  );
 
   const dropdownItems: DropdownItems[] = $derived(
     localOnly
@@ -320,7 +325,9 @@
             />
           </ProfileCard>
         {:else}
-          <div class="w-9 shrink-0"></div>
+          <div class="flex w-9 shrink-0 justify-center pt-1">
+            {#if hovered || unusual}<EncryptionBadge encryption={message.encryption} />{/if}
+          </div>
         {/if}
 
         <div class="min-w-0 flex-1">
@@ -348,6 +355,9 @@
               </ProfileCard>
               {#if message.author.isBot}<BotBadge class="self-center" />{/if}
               <span class="text-[11px] text-muted-foreground">{formatTime(message.timestamp)}</span>
+              {#if !localOnly}
+                <EncryptionBadge encryption={message.encryption} class="self-center" />
+              {/if}
             </div>
           {/if}
 
@@ -364,7 +374,11 @@
                 <span class="text-muted-foreground/40">·</span>
                 <span class="min-w-0 truncate text-muted-foreground">
                   {#if repliedMessage.content}
-                    <Markdown content={repliedMessage.content} inline />
+                    <Markdown
+                      content={repliedMessage.content}
+                      inline
+                      secret={repliedMessage.encryption.state !== 'none'}
+                    />
                   {:else}
                     {repliedMessage.attachments.length} attachment{repliedMessage.attachments
                       .length === 1
@@ -398,9 +412,13 @@
                 >
               </div>
             </div>
-          {:else if message.content?.trim() || (message.edited && !message.embeds.length)}
+          {:else if message.content?.trim() || (message.edited && !message.embeds.length && message.encryption.state !== 'failed')}
             <div class="text-sm leading-relaxed text-foreground/90">
-              <Markdown content={message.content?.trim() ? message.content : ''} links>
+              <Markdown
+                content={message.content?.trim() ? message.content : ''}
+                links
+                secret={message.encryption.state !== 'none'}
+              >
                 {#snippet trailing()}
                   {#if message.edited}
                     <Tooltip.Root>
@@ -419,6 +437,12 @@
                 {/snippet}
               </Markdown>
             </div>
+          {/if}
+
+          {#if message.encryption.state === 'failed'}
+            <p class="text-sm text-muted-foreground italic">
+              Couldn't decrypt this message. {message.encryption.reason}.
+            </p>
           {/if}
 
           {#if message.thinking}

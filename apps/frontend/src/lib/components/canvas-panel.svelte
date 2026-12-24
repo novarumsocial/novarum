@@ -15,6 +15,7 @@
     List,
     ListOrdered,
     ListTodo,
+    Lock,
     NotebookPen,
     Quote,
     SquareCode,
@@ -96,7 +97,7 @@
   });
 
   $effect(() => {
-    editor?.setEditable(!!canvas?.synced && canvas.writable);
+    editor?.setEditable(!!canvas?.synced && canvas.writable && !canvas.incomplete);
   });
 
   const tools = $derived.by(() => {
@@ -196,6 +197,22 @@
       <div class="h-5 w-1/2 animate-pulse bg-muted"></div>
       <div class="h-3 w-3/4 animate-pulse bg-muted/70"></div>
       <div class="h-3 w-2/3 animate-pulse bg-muted/70"></div>
+    </div>
+  {/if}
+  {#if canvas?.incomplete}
+    <div class="flex items-start gap-3 border-b border-border bg-muted/30 px-4 py-3 text-xs">
+      <Lock class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <div class="min-w-0 flex-1 text-muted-foreground">
+        <p>
+          Part of this canvas was encrypted before you could read it. It will appear when someone
+          who can opens the canvas.
+        </p>
+        {#if canvas.writable}
+          <Button variant="link" size="xs" class="mt-1 px-0" onclick={() => canvas?.startOver()}>
+            Start over and delete what's missing
+          </Button>
+        {/if}
+      </div>
     </div>
   {/if}
   <div

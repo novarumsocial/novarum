@@ -31,6 +31,7 @@
   import { goto } from '$app/navigation';
   import { getErrorMessage, useSession } from '#lib/session.svelte.ts';
   import AvatarCropDialog from './avatar-crop-dialog.svelte';
+  import LogoutDialog from './logout-dialog.svelte';
   import Avatar from './avatar.svelte';
   import AnimatedImage from './animated-image.svelte';
   import {
@@ -41,6 +42,7 @@
   } from '#lib/settings.svelte.ts';
   import { VENMIC_DEVICE_LABEL, type Voice } from '#lib/voice.svelte.ts';
   import { chat } from '#lib/chat-state.svelte.ts';
+  import { e2ee } from '#lib/e2ee.svelte.ts';
   import {
     getNotificationPermission,
     notificationSound,
@@ -58,13 +60,18 @@
   import QRCode from 'qrcode';
   import { cn } from '#lib/utils.ts';
   import SettingsGroup from './settings-group.svelte';
+  import SettingsEncryption from './settings-encryption.svelte';
   import SettingsSso from './settings-sso.svelte';
   import SettingsRow from './settings-row.svelte';
   import ScreenShareQuality from './screen-share-quality.svelte';
   import SettingsDevices from './settings-devices.svelte';
   import MicTest from './mic-test.svelte';
 
-  let { open = $bindable(false), voice }: { open: boolean; voice: Voice } = $props();
+  let {
+    open = $bindable(false),
+    activeTab = $bindable('account'),
+    voice,
+  }: { open: boolean; activeTab?: string; voice: Voice } = $props();
 
   const session = useSession();
   let displayName = $state('');
@@ -89,8 +96,7 @@
   let aboutError = $state<string | null>(null);
   let aboutSaved = $state(false);
   let logoutLoading = $state(false);
-  let confirmLogout = $state(false);
-  let confirmLogoutTimer: ReturnType<typeof setTimeout> | undefined;
+  let logoutOpen = $state(false);
   let audioDevices = $state<{
     input: MediaDeviceInfo[];
     output: MediaDeviceInfo[];
@@ -101,7 +107,6 @@
     camera: [],
   });
   let audioDeviceError = $state<string | null>(null);
-  let activeTab = $state('account');
   let mfaOptions = $state<('EMAIL' | 'TOTP')[]>([]);
   let mfaLoaded = $state(false);
   // accounts made through single sign-on have no password, so no two-step verification of their own
@@ -323,8 +328,9 @@
     }
   }
 
-  async function logout() {
+  async function logout(forgetKey: boolean) {
     logoutLoading = true;
+    if (forgetKey) e2ee.client.forget();
     await anchor.client.auth.logout.post();
     session.forget(anchor.homeServer);
     const me = await anchor.client.auth.me.get();
@@ -666,17 +672,6 @@
     { value: 'de', label: 'Deutsch' },
     { value: 'la', label: 'Latin' },
   ];
-
-  function requestLogout() {
-    if (!confirmLogout) {
-      confirmLogout = true;
-      confirmLogoutTimer = setTimeout(() => (confirmLogout = false), 5000);
-      return;
-    }
-    clearTimeout(confirmLogoutTimer);
-    confirmLogout = false;
-    void logout();
-  }
 </script>
 
 {#snippet head(title: string, description: string)}
@@ -768,10 +763,10 @@
           variant="destructive"
           class="hidden w-full sm:inline-flex"
           disabled={logoutLoading}
-          onclick={requestLogout}
+          onclick={() => (logoutOpen = true)}
         >
           <LogOut class="size-4" />
-          {confirmLogout ? 'You sure?' : 'Log out'}
+          Log out
         </Button>
       </nav>
 
@@ -953,7 +948,12 @@
                   title="Log out"
                   description="You'll need to sign in again on this device."
                 >
-                  <Button variant="destructive" size="sm" disabled={logoutLoading} onclick={logout}>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    disabled={logoutLoading}
+                    onclick={() => (logoutOpen = true)}
+                  >
                     <LogOut class="size-3.5" />
                     Log out
                   </Button>
@@ -977,6 +977,8 @@
                 <Switch id="online-status" bind:checked={settings.value.showOnlineStatus} />
               </SettingsRow>
             </SettingsGroup>
+
+            <SettingsEncryption />
 
             <SettingsSso onPasswordless={(value) => (passwordless = value)} />
 
@@ -1658,6 +1660,8 @@
     </div>
   </div>
 {/snippet}
+
+<LogoutDialog bind:open={logoutOpen} loading={logoutLoading} onLogout={logout} />
 
 <AvatarCropDialog
   bind:open={cropOpen}

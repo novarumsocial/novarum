@@ -34,7 +34,7 @@
   this={pdf ? 'button' : 'a'}
   {...pdf
     ? { type: 'button', onclick: onview }
-    : { href: attachment.url, target: '_blank', rel: 'noreferrer' }}
+    : { href: attachment.url, target: '_blank', rel: 'noreferrer', download: attachment.filename }}
   aria-label={`${pdf ? 'View' : 'Download'} ${attachment.filename}`}
   class="group flex min-w-0 cursor-pointer items-center gap-3 border border-border bg-card/60 p-2.5 pr-3 text-left transition-colors hover:border-primary/50 hover:bg-card"
 >

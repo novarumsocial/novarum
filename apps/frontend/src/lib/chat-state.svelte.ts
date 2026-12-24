@@ -12,7 +12,10 @@ import type {
 import { useSession } from './session.svelte';
 import type { PublicUser } from 'anchor/public-user';
 import { dms, dmDisplay, dmPath } from './dms.svelte';
+import { e2ee, EncryptedFile } from './e2ee.svelte';
 import { mentionsEveryone } from './utils';
+import type { Encryption } from 'anchor/e2ee-client';
+import type { MessageBody } from 'anchor/e2ee';
 import type { ActionRow, Embed, MessageInteraction } from 'anchor/bot-schemas';
 import type { SystemMessage } from 'anchor/system-message';
 
@@ -44,6 +47,8 @@ type AddMessageInput = {
   id: string;
   channelId: string;
   content: string | null;
+  nonce?: string | null;
+  encryption?: Encryption;
   createdAt: string | Date;
   edited?: boolean;
   editedTime?: string;
@@ -120,6 +125,8 @@ function messageFromInput(message: AddMessageInput): Message {
     id: message.id,
     author: authorFromInput(message.author),
     content: message.content ?? '',
+    nonce: message.nonce ?? null,
+    encryption: message.encryption ?? { state: 'none' },
     timestamp: new Date(message.createdAt),
     edited: message.edited ?? false,
     editedTime: message.editedTime ?? undefined,
@@ -226,6 +233,7 @@ class ChatState {
   private lastTypingByChannel = new Map<string, number>();
   private nextCursorByChannel = new Map<string, number>();
   private hasMoreByChannel = new Map<string, boolean>();
+  private ordered = new Map<string, Promise<unknown>>();
 
   route = $derived(currentRoute());
   activeServer = $derived(this.route.kind === 'guild' ? this.route.serverId : null);
@@ -621,14 +629,16 @@ class ChatState {
     replyTo: string | null = null
   ) {
     const nonce = messageNonce();
-    const attachmentIds: string[] = [];
+    const sent: MessageBody['files'] = [];
 
     for (const [index, file] of files.entries()) {
       const uploadFile = await stripImageMetadata(file);
+      const { name, type, size } = uploadFile;
+      const encrypted = await e2ee.encryptFile(uploadFile);
 
       try {
-        const attachmentId = await this.uploadAttachment(channelId, uploadFile, index);
-        attachmentIds.push(attachmentId);
+        const id = await this.uploadAttachment(channelId, encrypted.file, index);
+        sent.push({ id, key: encrypted.key, name, type, size });
       } finally {
         const { [index]: _removed, ...rest } = this.uploadProgress;
         this.uploadProgress = rest;
@@ -637,9 +647,9 @@ class ChatState {
 
     const result = await anchor.client.message.send.post({
       channelId,
-      content,
+      content: await e2ee.encrypt(channelId, nonce, { text: content, files: sent }),
       nonce,
-      attachmentIds,
+      attachmentIds: sent.map((file) => file.id),
       ...(replyTo ? { replyTo } : {}),
     });
 
@@ -701,7 +711,25 @@ class ChatState {
   }
 
   async editMessage(channelId: string, messageId: string, content: string | null) {
-    const result = await anchor.client.message.edit.post({ channelId, messageId, content });
+    const message = this.messagesByChannel[channelId]?.find((item) => item.id === messageId);
+    if (!message) return;
+
+    const files = message.attachments.map((attachment) =>
+      attachment instanceof EncryptedFile
+        ? attachment.file
+        : {
+            id: attachment.id,
+            key: null,
+            name: attachment.filename,
+            type: attachment.contentType,
+            size: attachment.size,
+          }
+    );
+    const result = await anchor.client.message.edit.post({
+      channelId,
+      messageId,
+      content: await e2ee.encrypt(channelId, message.nonce ?? '', { text: content, files }),
+    });
 
     if (result.error || !result.data || 'error' in result.data) {
       if (sendToGuildsIfFederatedServerDown(result.error)) return;
@@ -710,10 +738,24 @@ class ChatState {
       throw new Error('Failed to edit message');
     }
 
-    this.updateMessage(channelId, result.data.message);
+    this.updateMessage(channelId, await e2ee.decrypt(result.data.message));
   }
 
-  async loadMessages(channelId: string) {
+  /** Decrypting takes a moment, so what happens in a channel is handled one thing at a time. */
+  inOrder<T>(channelId: string, task: () => Promise<T>) {
+    const next = (this.ordered.get(channelId) ?? Promise.resolve()).then(task);
+    this.ordered.set(
+      channelId,
+      next.catch(() => undefined)
+    );
+    return next;
+  }
+
+  loadMessages(channelId: string) {
+    return this.inOrder(channelId, () => this.fetchMessages(channelId));
+  }
+
+  private async fetchMessages(channelId: string) {
     this.messagesLoadingByChannel = {
       ...this.messagesLoadingByChannel,
       [channelId]: true,
@@ -733,7 +775,7 @@ class ChatState {
       }
 
       this.hasMoreByChannel.set(channelId, result.data.messages.length === messagesPageSize);
-      this.setMessages(channelId, result.data.messages);
+      this.setMessages(channelId, await e2ee.decryptAll(result.data.messages));
       return result.data.messages.at(-1);
     } finally {
       this.messagesLoadingByChannel = {
@@ -765,7 +807,7 @@ class ChatState {
         return;
       }
 
-      const loaded = result.data.messages.map(messageFromInput);
+      const loaded = (await e2ee.decryptAll(result.data.messages)).map(messageFromInput);
       const existing = this.messagesByChannel[channelId] ?? [];
       const existingIds = new Set(existing.map((message) => message.id));
       const older = loaded.filter((message: Message) => !existingIds.has(message.id));

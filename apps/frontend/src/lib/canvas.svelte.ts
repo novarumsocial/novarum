@@ -5,24 +5,38 @@ import {
   encodeAwarenessUpdate,
   removeAwarenessStates,
 } from 'y-protocols/awareness';
-import { fromBase64, toBase64 } from 'lib0/buffer';
+import { fromBase64 } from 'lib0/buffer';
 import type { RealtimeEvent } from 'anchor';
+import { IdentityChangedError } from 'anchor/e2ee-client';
+import { toast } from 'svelte-sonner';
+import { e2ee } from './e2ee.svelte';
 
 type CanvasEvent = Extract<RealtimeEvent, { type: `canvas.${string}` }>;
 export type CanvasMessage =
   | { type: 'canvas.join' | 'canvas.leave'; channelId: string }
-  | { type: 'canvas.update'; channelId: string; update: string }
+  | { type: 'canvas.update'; channelId: string; update: string; replaces?: number }
   | { type: 'canvas.awareness'; channelId: string; update: string; hello?: boolean };
 
 // the canvases open right now, so the realtime socket can route events to them and rejoin after reconnecting
 export const openCanvases = new Map<string, CanvasSession>();
 
-// one open canvas: a Yjs document and everyone's cursors, kept in sync through the realtime socket
+// how many updates pile up before a snapshot takes their place
+const maxUpdates = 200;
+
+// One open canvas: a Yjs document and everyone's cursors, kept in sync through the realtime socket.
+// The server only has a list of encrypted updates. A snapshot is an update holding the whole
+// document, which replaces the ones before it: to keep the list short, and to let people read what
+// was written before they joined.
 export class CanvasSession {
   doc = new Y.Doc();
   awareness = new Awareness(this.doc);
   synced = $state(false);
   writable = $state(false);
+  // some of it was encrypted before we joined; whoever can read it sends a snapshot when they see us
+  incomplete = $state(false);
+  private lastId = 0;
+  private updates = 0;
+  private queue: Promise<unknown> = Promise.resolve();
   private pending: Uint8Array[] = [];
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -30,11 +44,11 @@ export class CanvasSession {
     readonly channelId: string,
     private send: (message: CanvasMessage) => void
   ) {
-    // local edits are batched, so fast typing sends a few messages a second instead of one per key
+    // local edits are batched, because each one sent is signed
     this.doc.on('update', (update: Uint8Array, origin: unknown) => {
       if (origin === this) return;
       this.pending.push(update);
-      this.flushTimer ??= setTimeout(() => this.flush(), 50);
+      this.flushTimer ??= setTimeout(() => this.flush(), 200);
     });
     this.awareness.on(
       'update',
@@ -50,50 +64,152 @@ export class CanvasSession {
     this.send({ type: 'canvas.join', channelId: this.channelId });
   }
 
+  // encrypting takes a moment, so everything sent or received waits for what came before it
+  private enqueue(task: () => Promise<void>) {
+    this.queue = this.queue.then(task).catch((error) => console.error('Canvas failed', error));
+  }
+
   handle(event: CanvasEvent) {
+    this.enqueue(() => this.receive(event));
+  }
+
+  // both kinds start with a byte: whether an update is a snapshot, or a sender is missing something
+  private async open(kind: 'canvas' | 'canvas.awareness', content: string) {
+    const opened = await e2ee.client.openTrusted(this.channelId, { kind, nonce: '' }, content);
+    return { ...opened, flag: opened.data[0] === 1, update: opened.data.subarray(1) };
+  }
+
+  // null when we can't use it, which makes the canvas incomplete
+  private openUpdate(update: string) {
+    return this.open('canvas', update).catch((error) => {
+      if (error instanceof IdentityChangedError) toast.error(error.message, { id: error.handle });
+      return null;
+    });
+  }
+
+  private async seal(
+    kind: 'canvas' | 'canvas.awareness',
+    flag: boolean,
+    update: Uint8Array,
+    options?: { deniable: boolean }
+  ) {
+    const body = Uint8Array.from([flag ? 1 : 0, ...update]);
+    const context = { kind, nonce: '' };
+    return e2ee.client.seal(this.channelId, context, body, { live: true, ...options });
+  }
+
+  private async receive(event: CanvasEvent) {
     if (event.type === 'canvas.sync') {
-      const state = fromBase64(event.data.state);
-      Y.applyUpdate(this.doc, state, this);
-      this.writable = event.data.writable;
+      const { state, updates, writable } = event.data;
+      const isEncrypted = !state || updates.length > 0;
+      const plain = e2ee.client.allowsPlainCanvas(this.channelId, isEncrypted) ? state : null;
+      const opened = await Promise.all(updates.map(({ update }) => this.openUpdate(update)));
+      const known = opened.filter((update) => update !== null);
+      const stored = Y.mergeUpdates([
+        plain ? fromBase64(plain) : Y.encodeStateAsUpdate(new Y.Doc()),
+        ...known.map(({ update }) => update),
+      ]);
+      Y.applyUpdate(this.doc, stored, this);
+      this.lastId = updates.at(-1)?.id ?? 0;
+      this.updates = updates.length;
+      this.incomplete = known.length < updates.length;
+      this.writable = writable;
       this.synced = true;
-      // whatever we typed while offline (or before this sync) and the server doesn't have yet
+
+      const now = this.canSnapshot ? await e2ee.client.readers(this.channelId) : [];
+      const outdated =
+        !!plain ||
+        updates.length > maxUpdates ||
+        known.some(({ readers }) => now.some((reader) => !readers.includes(reader)));
       this.pending = [];
-      const missing = Y.encodeStateAsUpdate(this.doc, Y.encodeStateVectorFromUpdate(state));
-      if (this.writable && missing.length > 2) this.sendUpdate(missing);
+      if (outdated && this.canSnapshot) await this.snapshot();
+      else {
+        // whatever we typed while offline (or before this sync) and the server doesn't have yet
+        const missing = Y.encodeStateAsUpdate(this.doc, Y.encodeStateVectorFromUpdate(stored));
+        if (this.writable && missing.length > 2) await this.sendUpdate(missing);
+      }
       this.sendAwareness([this.doc.clientID], true);
     }
     if (event.type === 'canvas.update') {
-      Y.applyUpdate(this.doc, fromBase64(event.data.update), this);
+      const opened = await this.openUpdate(event.data.update);
+      e2ee.client.allowsPlainCanvas(this.channelId, true);
+      this.lastId = event.data.id;
+      this.updates += 1;
+      if (!opened) {
+        this.incomplete = true;
+        return;
+      }
+      Y.applyUpdate(this.doc, opened.update, this);
+      if (opened.flag) this.incomplete = false;
+      // only whoever wrote the last one, so a full list isn't replaced by everyone at once
+      const ours = opened.handle === e2ee.client.identity?.handle;
+      if (ours && this.updates > maxUpdates && this.canSnapshot) await this.snapshot();
     }
     if (event.type === 'canvas.awareness') {
-      applyAwarenessUpdate(this.awareness, fromBase64(event.data.update), 'remote');
+      const { flag: incomplete, update } = await this.open('canvas.awareness', event.data.update);
+      applyAwarenessUpdate(this.awareness, update, 'remote');
+      if (!event.data.hello) return;
       // someone just opened the canvas; tell them we're here too
-      if (event.data.hello) this.sendAwareness([this.doc.clientID]);
+      this.sendAwareness([this.doc.clientID]);
+      if (incomplete && this.canSnapshot) await this.snapshot();
     }
+  }
+
+  private get canSnapshot() {
+    return this.writable && !this.incomplete;
   }
 
   private flush() {
     this.flushTimer = null;
     if (!this.synced || !this.pending.length) return;
-    this.sendUpdate(Y.mergeUpdates(this.pending));
+    const update = Y.mergeUpdates(this.pending);
     this.pending = [];
+    this.enqueue(() =>
+      this.sendUpdate(update).catch((error) => {
+        this.pending.unshift(update);
+        throw error;
+      })
+    );
   }
 
-  private sendUpdate(update: Uint8Array) {
-    this.send({ type: 'canvas.update', channelId: this.channelId, update: toBase64(update) });
+  private async sendUpdate(update: Uint8Array, replaces?: number) {
+    const sealed = await this.seal('canvas', replaces !== undefined, update);
+    this.send({ type: 'canvas.update', channelId: this.channelId, update: sealed, replaces });
+  }
+
+  private async snapshot() {
+    this.updates = 0;
+    await this.sendUpdate(Y.encodeStateAsUpdate(this.doc), this.lastId);
+  }
+
+  /** Gives up on what nobody here can read, and keeps only what we have. */
+  startOver() {
+    this.incomplete = false;
+    this.enqueue(() => this.snapshot());
   }
 
   private sendAwareness(clients: number[], hello?: boolean) {
-    const update = toBase64(encodeAwarenessUpdate(this.awareness, clients));
-    this.send({ type: 'canvas.awareness', channelId: this.channelId, update, hello });
+    const update = encodeAwarenessUpdate(this.awareness, clients);
+    this.enqueue(async () => {
+      // cursors move all the time and nobody keeps them, so they aren't worth a signature
+      const sealed = await this.seal('canvas.awareness', this.incomplete, update, {
+        deniable: true,
+      });
+      this.send({ type: 'canvas.awareness', channelId: this.channelId, update: sealed, hello });
+    });
   }
 
   destroy() {
     if (this.flushTimer) clearTimeout(this.flushTimer);
     this.flush();
     removeAwarenessStates(this.awareness, [this.doc.clientID], 'local');
-    this.send({ type: 'canvas.leave', channelId: this.channelId });
     openCanvases.delete(this.channelId);
+    // after what is still being encrypted, unless the canvas was opened again meanwhile
+    this.enqueue(async () => {
+      if (!openCanvases.has(this.channelId)) {
+        this.send({ type: 'canvas.leave', channelId: this.channelId });
+      }
+    });
     this.awareness.destroy();
     this.doc.destroy();
   }

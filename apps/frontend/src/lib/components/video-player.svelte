@@ -52,11 +52,13 @@
   <video-skin>
     <video
       src={attachment.url}
-      poster={attachment.previewUrl}
+      poster={attachment.previewUrl || undefined}
       preload="metadata"
       aria-label={attachment.filename}
     ></video>
-    <img slot="poster" src={attachment.previewUrl} alt={attachment.filename} />
+    {#if attachment.previewUrl}
+      <img slot="poster" src={attachment.previewUrl} alt={attachment.filename} />
+    {/if}
   </video-skin>
 </video-player>
 

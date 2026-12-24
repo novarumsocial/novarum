@@ -5,18 +5,21 @@
   import { linkTarget } from '#lib/utils.ts';
 
   // `inline` flattens everything to one line (reply previews); `compact` shrinks and truncates headings (profile cards);
+  // `secret`: decrypted text, whose emoji nobody else may be asked about;
   // `trailing` goes at the end of the last paragraph ("(edited)")
   let {
     content,
     links = false,
     inline = false,
     compact = false,
+    secret = false,
     trailing,
   }: {
     content: string;
     links?: boolean;
     inline?: boolean;
     compact?: boolean;
+    secret?: boolean;
     trailing?: Snippet;
   } = $props();
 
@@ -31,7 +34,7 @@
 {#snippet spans(nodes: Inline[])}
   {#each nodes as node, index (index)}
     {#if node.type === 'text'}
-      <EmojiText content={node.text} {links} />
+      <EmojiText content={node.text} {links} {secret} />
     {:else if node.type === 'code'}
       <code class="rounded-[3px] bg-muted px-1 py-0.5 font-mono text-[0.85em]">{node.text}</code>
     {:else if node.type === 'bold'}

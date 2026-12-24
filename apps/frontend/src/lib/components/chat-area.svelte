@@ -29,6 +29,8 @@
   import { session } from '#lib/session.svelte.ts';
   import { Progress } from '#lib/components/ui/progress/index.js';
   import CanvasPanel from './canvas-panel.svelte';
+  import EncryptionNotice from './encryption-notice.svelte';
+  import { IdentityChangedError } from 'anchor/e2ee-client';
 
   // an optimistic message: shown right away, dropped once the server has accepted it, kept for a retry if it failed
   type Pending = {
@@ -38,6 +40,7 @@
     files: File[];
     replyTo: string | null;
     failed: boolean;
+    reason?: string;
   };
 
   let {
@@ -227,8 +230,10 @@
     try {
       await onSend?.(item.content, item.files, item.replyTo);
       pending = pending.filter((p) => p.id !== item.id);
-    } catch {
-      pending = pending.map((p) => (p.id === item.id ? { ...p, failed: true } : p));
+    } catch (error) {
+      // why it couldn't be encrypted is up to the person sending it to fix
+      const reason = error instanceof IdentityChangedError ? error.message : undefined;
+      pending = pending.map((p) => (p.id === item.id ? { ...p, failed: true, reason } : p));
     }
   }
 
@@ -327,7 +332,7 @@
             onclick={() => send(item)}
           >
             <RotateCw class="size-3.5" />
-            Failed to send. Click to retry
+            {item.reason ?? 'Failed to send.'} Click to retry
           </button>
           <Button
             variant="ghost"
@@ -594,6 +599,7 @@
         </div>
       {/if}
 
+      <EncryptionNotice channelId={channel.id} />
       {#if chat.canSendInCurrentChannel}
         <MessageInput
           placeholder={channel.group
