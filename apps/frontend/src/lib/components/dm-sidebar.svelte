@@ -23,7 +23,10 @@
     )
   );
 
-  let { onCall }: { onCall?: (channelId: string) => void } = $props();
+  let {
+    onCall,
+    reserveCard = false,
+  }: { onCall?: (channelId: string) => void; reserveCard?: boolean } = $props();
 
   const me = $derived(useSession().user);
   let newDmOpen = $state(false);
@@ -38,7 +41,10 @@
 </script>
 
 <aside class="flex w-full flex-col bg-sidebar">
-  <div class="flex-1 space-y-0.5 overflow-y-auto px-2 py-2" class:mt-2={device.isComputer}>
+  <div
+    class="flex-1 space-y-0.5 overflow-y-auto px-2 pt-2 {reserveCard ? 'pb-[72px]' : 'pb-2'}"
+    class:mt-2={device.isComputer}
+  >
     {#if device.isComputer}
       <button class={itemClass(chat.route.kind === 'home')} onclick={() => goto('/guilds')}>
         <Users class="size-4 shrink-0" />

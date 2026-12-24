@@ -13,12 +13,12 @@
     voice,
     user,
     compact = false,
-    bordered = true,
+    floating = false,
   }: {
     voice: Voice;
     user: SessionUser;
     compact?: boolean;
-    bordered?: boolean;
+    floating?: boolean;
   } = $props();
   let acctSwitcherOpen = $state(false);
   const otherAccounts = $derived(
@@ -27,13 +27,15 @@
 </script>
 
 <div
-  class="flex h-14 shrink-0 items-center gap-1 px-2 {bordered
-    ? 'border-t border-border'
+  class="flex h-14 shrink-0 items-center gap-1 px-2 {floating
+    ? 'absolute right-2 bottom-2 left-2 z-10 rounded-[8px] border border-border bg-sidebar shadow-sm'
     : ''} {compact ? '' : 'md:flex-row-reverse md:px-0'}"
 >
   <Popover.Root bind:open={acctSwitcherOpen}>
     <Popover.Trigger
-      class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1 text-left transition-colors hover:bg-sidebar-accent md:max-w-44"
+      class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1 text-left transition-colors hover:bg-sidebar-accent {compact
+        ? ''
+        : 'md:max-w-44'}"
       aria-label="Switch account"
     >
       <div class="relative shrink-0">
@@ -51,7 +53,7 @@
         <p class="truncate text-sm font-medium leading-tight text-sidebar-foreground">
           {user.displayName || user.username}
         </p>
-        <p class="truncate text-[11px] text-muted-foreground md:hidden">
+        <p class="truncate text-[11px] text-muted-foreground">
           @{user.username}:{user.homeserver}
         </p>
       </div>

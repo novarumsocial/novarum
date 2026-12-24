@@ -28,10 +28,12 @@
     voice,
     voiceChannelName,
     onLeaveVoice,
+    class: className = '',
   }: {
     voice: Voice;
     voiceChannelName: string | null;
     onLeaveVoice: () => void;
+    class?: string;
   } = $props();
   const canScreenShare = !!navigator.mediaDevices?.getDisplayMedia;
   let latency = $state<number | null>(null);
@@ -100,7 +102,7 @@
 {/snippet}
 
 {#if voice.connected || voice.connecting}
-  <div class="m-2 shrink-0 rounded-2xl bg-sidebar-accent p-2.5">
+  <div class="m-2 shrink-0 rounded-2xl bg-sidebar-accent p-2.5 {className}">
     <div class="flex items-center gap-2">
       <Tooltip.Root>
         <Tooltip.Trigger

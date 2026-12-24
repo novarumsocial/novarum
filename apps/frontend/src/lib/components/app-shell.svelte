@@ -315,7 +315,7 @@
     {#if wide.current && !sidebarLeft}
       <header class="flex shrink-0 items-center gap-2 border-b border-border pr-3">
         {@render serverTabs()}
-        <UserArea {voice} user={currentUser} bordered={false} />
+        <UserArea {voice} user={currentUser} />
       </header>
     {/if}
     <div class="flex min-h-0 min-w-0 flex-1">
@@ -336,16 +336,18 @@
         ></button>
       {/if}
       <div
-        class="fixed inset-y-0 left-0 z-40 flex w-76 max-w-[calc(100vw-3rem)] shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar transition-transform md:static md:z-auto md:max-w-none md:translate-x-0 md:rounded-none {desktopLeft
-          ? 'md:w-auto md:flex-row'
-          : 'md:w-60'}"
+        class="fixed inset-y-0 left-0 z-40 flex w-76 max-w-[calc(100vw-3rem)] shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar transition-transform md:z-auto md:max-w-none md:translate-x-0 md:rounded-none {desktopLeft
+          ? 'md:relative md:w-auto md:flex-row'
+          : 'md:static md:w-60'}"
         class:-translate-x-full={!mobileNavigationOpen}
       >
         {#if desktopLeft}
           {@render serverTabs('vertical')}
         {/if}
         <div
-          class="flex min-h-0 min-w-0 flex-1 flex-col {desktopLeft ? 'md:w-60 md:flex-none' : ''}"
+          class="flex min-h-0 min-w-0 flex-1 flex-col {desktopLeft
+            ? 'md:w-60 md:flex-none md:overflow-hidden md:rounded-tl-[8px] md:border-t md:border-l md:border-border'
+            : ''}"
         >
           {#if !wide.current}
             <div class="flex shrink-0">{@render serverTabs()}</div>
@@ -373,17 +375,23 @@
                 {voice}
                 members={chat.members}
                 voiceStates={chat.voiceStates}
+                reserveCard={desktopLeft}
               />
             {/if}
             {#if chat.route.kind === 'home' || chat.route.kind === 'dms' || chat.route.kind === 'developers'}
-              <DmSidebar onCall={startCall} />
+              <DmSidebar onCall={startCall} reserveCard={desktopLeft} />
             {/if}
           </div>
-          <VoicePanel {voice} {voiceChannelName} onLeaveVoice={leaveVoice} />
-          {#if !wide.current || desktopLeft}
-            <UserArea {voice} user={currentUser} compact={desktopLeft} />
-          {/if}
+          <VoicePanel
+            {voice}
+            {voiceChannelName}
+            onLeaveVoice={leaveVoice}
+            class={desktopLeft ? 'mb-16!' : ''}
+          />
         </div>
+        {#if !wide.current || desktopLeft}
+          <UserArea {voice} user={currentUser} compact={desktopLeft} floating={desktopLeft} />
+        {/if}
       </div>
 
       <div
