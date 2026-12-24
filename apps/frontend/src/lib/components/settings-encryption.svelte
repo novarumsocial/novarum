@@ -41,7 +41,7 @@
 
 <SettingsGroup
   title="Encryption"
-  description="Messages, files and canvases are encrypted so only the people in them can read them."
+  description="Messages, files, canvases and calls are encrypted so only the people in them can read them. Calls with someone on a phone use weaker, 128-bit keys."
 >
   {#if e2ee.status === 'locked'}
     <SettingsRow

@@ -17,6 +17,7 @@
     TriangleAlert,
     MonitorOff,
     ChevronUp,
+    ShieldAlert,
   } from '@lucide/svelte';
   import { ConnectionState } from 'livekit-client';
   import { BitsConfig } from 'bits-ui';
@@ -363,6 +364,19 @@
         >
           <LoaderCircle class="size-3.5 animate-spin" />
           Reconnecting to voice...
+        </div>
+      {/if}
+
+      {#if active && voice.phones.length}
+        <div
+          class="flex shrink-0 items-center gap-2 border-b border-border bg-amber-500/10 px-3 py-2 text-xs text-foreground"
+          role="status"
+        >
+          <ShieldAlert class="size-3.5 shrink-0 text-amber-500" />
+          <span class="min-w-0 break-words">
+            Weaker encryption (AES-128, not AES-256) while someone is on a phone:
+            {voice.phones.map(nameFor).join(', ')}
+          </span>
         </div>
       {/if}
 
