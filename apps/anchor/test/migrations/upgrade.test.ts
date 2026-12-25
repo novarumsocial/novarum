@@ -411,6 +411,18 @@ const specs: Record<string, Spec> = {
       expect(await rows(url, `SELECT 1 FROM guild_ban`)).toHaveLength(0);
     },
   },
+  '20261222170433_message_search': {
+    check: async (url) => {
+      // existing messages (null content too) are searchable through the new index
+      const search = `SELECT id FROM message WHERE to_tsvector('simple', coalesce(content, '')) @@ to_tsquery('simple', 'hel:*') ORDER BY id`;
+      expect(await rows(url, search)).toEqual([{ id: 'm1' }] as never);
+      const [index] = await rows<{ indexdef: string }>(
+        url,
+        `SELECT indexdef FROM pg_indexes WHERE indexname = 'message_content_search_idx'`
+      );
+      expect(index?.indexdef).toContain(`gin (to_tsvector('simple'::regconfig`);
+    },
+  },
 };
 
 describe('step-wise upgrade with data', () => {
