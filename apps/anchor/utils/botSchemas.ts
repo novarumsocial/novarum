@@ -5,7 +5,9 @@ import { publicUserSchema } from './publicUser';
 // other people's clients (possibly on other homeservers), so links are http(s) only and every
 // string has a length limit.
 
-const httpUrl = z.url({ protocol: /^https?$/ }).max(2048);
+/** For anything that ends up in a link or a frame, where `javascript:` would run. */
+export const webUrl = z.url({ protocol: /^https?$/ });
+const httpUrl = webUrl.max(2048);
 
 export const embedSchema = z.object({
   title: z.string().max(256).optional(),

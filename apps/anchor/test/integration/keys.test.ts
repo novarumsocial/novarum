@@ -4,6 +4,7 @@ import type { App } from '../../src';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
 import { createBot, addBot } from '../harness/bots';
 import { call, createGuild, join, list, nonce, send } from '../harness/chat';
+import { brokenIdentity } from '../harness/brokenIdentity';
 import { connect } from '../harness/db';
 import { port, publishIdentity, shareKey } from '../harness/e2ee';
 import { befriend } from '../harness/friends';
@@ -68,6 +69,9 @@ describe('identities', () => {
       bundle.slice(0, 100),
       '',
       '!!!',
+      // signed by whoever made it, but nobody could send them anything
+      brokenIdentity(userHandle(a.user), 'kem').bundle,
+      brokenIdentity(userHandle(a.user), 'kemEc').bundle,
     ]) {
       expect((await call(a, 'PUT', '/keys/identity', { bundle: bad })).status).toBe(400);
     }

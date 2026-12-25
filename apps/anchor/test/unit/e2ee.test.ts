@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { gcm } from '@noble/ciphers/aes.js';
 import {
   createSeed,
   createSession,
@@ -20,6 +21,7 @@ import {
   type Session,
 } from '../../utils/e2ee';
 import { mentionHandles } from '../../utils/mentions';
+import { brokenIdentity } from '../harness/brokenIdentity';
 
 const channel = 'channel-1@one.test';
 const alice = openIdentity(createSeed(), '@alice:one.test');
@@ -71,6 +73,13 @@ describe('identities', () => {
       expect(() => readIdentity(alice.handle, flip(alice.public.bundle, index))).toThrow();
     }
     expect(() => readIdentity(alice.handle, 'AAAA')).toThrow();
+  });
+
+  test('a signed bundle that nothing can be encrypted for is refused', () => {
+    for (const half of ['kem', 'kemEc'] as const) {
+      const { bundle } = brokenIdentity(alice.handle, half);
+      expect(() => readIdentity(alice.handle, bundle)).toThrow();
+    }
   });
 
   test('both sides see the same safety number, and a swapped key changes it', () => {
@@ -178,8 +187,17 @@ test('another member cannot write as the sender, signed or deniable', () => {
 test('files round trip, and a changed file or another key is refused', () => {
   const data = crypto.getRandomValues(new Uint8Array(50_000));
   const sealed = sealFile(data);
-  expect(openFile(sealed.key, sealed.data)).toEqual(data);
-  expect(() => openFile(sealFile(data).key, sealed.data)).toThrow();
-  sealed.data[100]! ^= 1;
-  expect(() => openFile(sealed.key, sealed.data)).toThrow();
+  expect(openFile(sealed, sealed.data)).toEqual(data);
+  expect(() => openFile({ ...sealed, key: sealFile(data).key }, sealed.data)).toThrow();
+  const changed = sealed.data.slice();
+  changed[100]! ^= 1;
+  expect(() => openFile(sealed, changed)).toThrow();
+});
+
+test('another member cannot swap a file for one encrypted with the same key', () => {
+  const sealed = sealFile(new Uint8Array(100));
+  const iv = new Uint8Array(12);
+  const swapped = Buffer.concat([iv, gcm(fromBase64(sealed.key), iv).encrypt(Buffer.from('evil'))]);
+  expect(() => openFile(sealed, swapped)).toThrow('Not the file that was sent');
+  expect(() => openFile({ key: sealed.key, hash: null }, sealed.data)).toThrow();
 });

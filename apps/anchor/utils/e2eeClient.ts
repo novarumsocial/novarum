@@ -67,7 +67,38 @@ export type Trust = 'verified' | 'unverified' | 'changed';
 export type Encryption =
   | { state: 'none' }
   | { state: 'failed'; reason: string }
-  | { state: 'ok'; deniable: boolean; trust: Trust; fingerprint: string };
+  | {
+      state: 'ok';
+      deniable: boolean;
+      trust: Trust;
+      fingerprint: string;
+      sentAt: number;
+      // the homeserver says it was sent at quite another time, so it may be showing an old message as new
+      wrongTime: boolean;
+    };
+
+const maxClockDifferenceMs = 10 * 60_000;
+
+const warning = (encryption: Encryption) => {
+  if (encryption.state === 'none') return 'Not encrypted';
+  if (encryption.state === 'failed') return null;
+  if (encryption.trust === 'changed') return 'Identity changed';
+  return encryption.wrongTime ? 'Sent at another time' : null;
+};
+
+/** For where there is no badge: notifications and the list of chats. */
+export function withWarning(text: string, encryption: Encryption) {
+  const found = warning(encryption);
+  return found ? `(${found}) ${text}` : text;
+}
+
+/** Whether a message needs its badge even below another one of the same author. */
+export const isSuspicious = (encryption: Encryption) =>
+  encryption.state === 'failed' || (encryption.state === 'ok' && !!warning(encryption));
+
+/** Whether one badge can stand for both messages. */
+export const sameBadge = (a: Encryption, b: Encryption) =>
+  a.state === b.state && warning(a) === warning(b);
 
 /** Only bots have embeds and the like, and they don't encrypt, so here the server made them up. */
 export function showOpened<T extends object>(
@@ -77,6 +108,12 @@ export function showOpened<T extends object>(
   const unsigned = { embeds: [], components: [], interaction: null };
   return { ...message, ...unsigned, content: text, encryption };
 }
+
+/** Who wrote the parts of a canvas that were held back, nobody being from before it was encrypted. */
+export const describeHeld = (held: { from: string | null }[]) =>
+  [...new Set(held.map(({ from }) => from))]
+    .map((from) => (from ? `by ${from}, who isn't in this channel` : 'before it was encrypted'))
+    .join(' and ');
 
 /** What came along from one homeserver after a move, or why nothing did. */
 export type MoveResult = { homeserver: string } & (Moved | { error: string });
@@ -93,6 +130,15 @@ export function describeMove(result: MoveResult) {
   return moved.length ? `You have ${moved.join(', ')} there` : 'You had nothing there';
 }
 
+type SealedMessage = {
+  id: string;
+  channelId: string;
+  content: string | null;
+  nonce: string | null;
+  author: User;
+  // not known for the preview of a chat
+  createdAt?: string | Date;
+};
 type OpenedSession = { session: Session; identity: Identity };
 
 const knownSchema = z.record(
@@ -128,6 +174,9 @@ export class E2eeClient {
   private sending = new Map<string, Promise<Session>>();
   private wanted = new Map<string, { ids: Set<string>; keys: ReturnType<KeysApi['open']> }>();
   private checkedAt = new Map<string, number>();
+  // fingerprints of identities nothing can be encrypted for
+  private unusable = new Set<string>();
+  private messageIds = new Map<string, string>();
 
   constructor(
     private api: KeysApi,
@@ -264,7 +313,10 @@ export class E2eeClient {
     this.ports = [...kept.filter((known) => known.from !== port.from), port];
     // the people we knew there, if it was on this device
     const people = this.readKnown(port.from);
-    this.known = { ...people, ...this.known };
+    for (const [person, known] of Object.entries(people)) {
+      const current = this.known[person];
+      if (!current || (known.verified && !current.verified)) this.known[person] = known;
+    }
     this.use(identity);
     this.saveKnown();
 
@@ -430,6 +482,14 @@ export class E2eeClient {
     return members;
   }
 
+  /** Whether someone is in the channel, which anyone the homeserver has a key made for isn't always. */
+  async isMember(channelId: string, handle: string) {
+    if (this.mine.some((identity) => identity.handle === handle)) return true;
+    const isListed = (members: Member[]) => members.some((member) => member.handle === handle);
+    const known = (await this.members.get(channelId)?.catch(() => [])) ?? [];
+    return isListed(known) || isListed(await this.listMembers(channelId));
+  }
+
   /** Someone's current identity, and the number to compare with them. Null when they have none. */
   async lookup(user: User) {
     if (!this.identity) return null;
@@ -448,8 +508,11 @@ export class E2eeClient {
 
   /** Accepts the identity someone has now, as compared with them or just as the one to use. */
   accept(handle: string, fingerprint: string, verified: boolean) {
+    const known = this.known[handle];
+    // what we took for them before we ever compared numbers may not have been them
+    const kept = verified && !known?.verified ? [] : (known?.accepted ?? []);
     // the last one is the one they have now
-    const accepted = (this.known[handle]?.accepted ?? []).filter((old) => old !== fingerprint);
+    const accepted = kept.filter((old) => old !== fingerprint);
     this.known[handle] = {
       accepted: [...accepted, fingerprint],
       verified: verified ? fingerprint : null,
@@ -533,10 +596,14 @@ export class E2eeClient {
 
     const members = (await this.listMembers(channelId)).filter((member) => !member.isBot);
     this.checkedAt.set(channelId, Date.now());
-    const readers = members.filter((member) => member.fingerprint);
-    const excluded = members.filter((member) => !member.fingerprint).map(({ handle }) => handle);
-    this.excluded.set(channelId, excluded);
-    this.onChange();
+    const canRead = ({ fingerprint }: Member) => !!fingerprint && !this.unusable.has(fingerprint);
+    const exclude = () => {
+      const excluded = members.filter((member) => !canRead(member)).map(({ handle }) => handle);
+      this.excluded.set(channelId, excluded);
+      this.onChange();
+    };
+    exclude();
+    const readers = members.filter(canRead);
 
     const ours = readers.find((member) => member.handle === identity.handle);
     if (ours && ours.fingerprint !== identity.public.fingerprint) {
@@ -577,15 +644,23 @@ export class E2eeClient {
     for (let i = 0; i < missing.length; i += 100) {
       const handles = missing.slice(i, i + 100).map(({ handle }) => handle);
       for (const { handle, bundle } of await this.api.identities(channelId, handles)) {
-        const found = readIdentity(handle, bundle);
-        this.identities.set(found.fingerprint, found);
+        try {
+          const found = readIdentity(handle, bundle);
+          this.identities.set(found.fingerprint, found);
+        } catch (error) {
+          // one person's broken identity must not stop everyone else from writing
+          console.error(`Could not read the identity of ${handle}`, error);
+        }
       }
     }
     // looked up by what we checked above, so a bundle that doesn't match its fingerprint is left out
     const recipients = readers.flatMap(({ handle, fingerprint }) => {
       const found = this.identities.get(fingerprint!);
-      return found?.handle === handle ? [found] : [];
+      if (found?.handle === handle) return [found];
+      this.unusable.add(fingerprint!);
+      return [];
     });
+    exclude();
 
     const created = createSession(identity, this.canonical(channelId), recipients);
     await this.api.share(channelId, { ...created.upload, bundle: identity.public.bundle });
@@ -668,25 +743,37 @@ export class E2eeClient {
     return this.seal(channelId, { kind: 'message', nonce, pings }, JSON.stringify(body));
   }
 
+  /** A nonce is used once, so a second message with it is the homeserver showing the first again. */
+  isRepeated({ id, channelId, nonce, author }: Omit<SealedMessage, 'content'>) {
+    const key = `${channelId} ${userHandle(author)} ${nonce}`;
+    const first = this.messageIds.get(key) ?? id;
+    this.messageIds.set(key, first);
+    return first !== id;
+  }
+
   /** Never throws: a message that can't be opened comes back empty, saying why. */
-  async openMessage(message: {
-    channelId: string;
-    content: string | null;
-    nonce: string | null;
-    author: User;
-  }): Promise<MessageBody & { encryption: Encryption }> {
-    const { channelId, content, nonce, author } = message;
+  async openMessage(
+    message: SealedMessage
+  ): Promise<Pick<MessageBody, 'text' | 'files'> & { encryption: Encryption }> {
+    const { channelId, content, nonce, author, createdAt } = message;
     if (!readEnvelope(content)) return { text: content, files: [], encryption: { state: 'none' } };
     // checking a signature takes a while, so a page of messages gives the screen a turn between them
     await new Promise((resolve) => setTimeout(resolve));
     try {
       const opened = await this.open(channelId, { kind: 'message', nonce: nonce ?? '' }, content!);
       if (opened.handle !== userHandle(author)) throw new Error('Written by someone else');
-      const body = messageBodySchema.parse(
+      if (this.isRepeated(message)) throw new Error('A copy of another message');
+      const { text, files, sentAt } = messageBodySchema.parse(
         JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(opened.data))
       );
       const { deniable, trust, fingerprint } = opened;
-      return { ...body, encryption: { state: 'ok', deniable, trust, fingerprint } };
+      const wrongTime =
+        !!createdAt && Math.abs(new Date(createdAt).getTime() - sentAt) > maxClockDifferenceMs;
+      return {
+        text,
+        files,
+        encryption: { state: 'ok', deniable, trust, fingerprint, sentAt, wrongTime },
+      };
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Could not decrypt';
       return { text: null, files: [], encryption: { state: 'failed', reason } };

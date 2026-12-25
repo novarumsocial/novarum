@@ -1,88 +1,16 @@
 import { describe, expect, test } from 'bun:test';
-import { E2eeClient, IdentityChangedError, showOpened, type KeysApi } from '../../utils/e2eeClient';
+import { IdentityChangedError, showOpened } from '../../utils/e2eeClient';
 import {
   createSeed,
   createSession,
   openIdentity,
   parseRecoveryKey,
   readIdentity,
+  seal,
   signPort,
-  type Port,
 } from '../../utils/e2ee';
-
-const homeserver = 'example.test';
-const channel = 'channel';
-
-/** The /keys routes in memory: identities, who is in the channel, and the keys shared for it. */
-function homeserverWith(...usernames: string[]) {
-  const bundles = new Map<string, string>();
-  const ports = new Map<string, Port[]>();
-  const members = new Set(usernames);
-  const shared: Parameters<KeysApi['share']>[1][] = [];
-  const asked: string[] = [];
-  const handleOf = (username: string) => `@${username}:${homeserver}`;
-
-  const apiFor = (username: string): KeysApi => ({
-    identity: async (user) => ({
-      bundle: bundles.get(user.username) ?? null,
-      ports: ports.get(user.username) ?? [],
-    }),
-    publish: async (bundle) => bundles.set(username, bundle),
-    // what Anchor does: the new account takes the old one's place, and its shares
-    port: async (bundle, port) => {
-      bundles.set(username, bundle);
-      ports.set(username, [port]);
-      members.delete(port.from.slice(1).split(':')[0]!);
-      members.add(username);
-      for (const { shares } of shared) {
-        if (shares[port.from]) shares[handleOf(username)] = shares[port.from]!;
-      }
-      return { homeservers: ['found.test'] };
-    },
-    sendPort: async (_from, homeserver) => {
-      asked.push(homeserver);
-      if (homeserver === 'dead.test') throw new Error('Could not reach remote homeserver');
-      return { requests: 1, dms: 0, guilds: 0, homeservers: [`named-by-${homeserver}`] };
-    },
-    members: async () =>
-      [...members].map((name) => {
-        const bundle = bundles.get(name);
-        const handle = handleOf(name);
-        const fingerprint = bundle ? readIdentity(handle, bundle).fingerprint : null;
-        const movedFrom = (ports.get(name) ?? []).map(({ from }) => from);
-        return { handle, fingerprint, isBot: name === 'bot', movedFrom };
-      }),
-    identities: async (_channel, handles) =>
-      [...bundles]
-        .map(([name, bundle]) => ({ handle: handleOf(name), bundle }))
-        .filter(({ handle }) => handles.includes(handle)),
-    share: async (_channel, key) => shared.push(key),
-    open: async (_channel, ids) =>
-      shared.flatMap((key) => {
-        const share = key.shares[handleOf(username)];
-        return ids.includes(key.id) && share ? [{ ...key, share }] : [];
-      }),
-  });
-
-  async function device(username: string, storage = new Map<string, string>()) {
-    const client = new E2eeClient(apiFor(username), {
-      get: (key) => storage.get(key) ?? null,
-      set: (key, value) => storage.set(key, value),
-      delete: (key) => storage.delete(key),
-    });
-    await client.start({ username, homeserver });
-    const user = { username, homeserver };
-    const write = async (text: string, nonce = 'n') => ({
-      channelId: channel,
-      content: await client.sealMessage(channel, nonce, { text, files: [] }),
-      nonce,
-      author: user,
-    });
-    return { client, storage, user, write };
-  }
-
-  return { device, members, shared, bundles, ports, asked, handleOf };
-}
+import { brokenIdentity } from '../harness/brokenIdentity';
+import { channel, homeserver, homeserverWith } from '../harness/fakeKeys';
 
 describe('messages', () => {
   test('everyone in the channel reads a signed or deniable one, in one shared key', async () => {
@@ -111,7 +39,7 @@ describe('messages', () => {
 
   test('plain text is shown as not encrypted', async () => {
     const alice = await homeserverWith('alice').device('alice');
-    const plain = { channelId: channel, content: 'hi', nonce: null, author: alice.user };
+    const plain = { id: '1', channelId: channel, content: 'hi', nonce: null, author: alice.user };
     expect(await alice.client.openMessage(plain)).toMatchObject({
       text: 'hi',
       encryption: { state: 'none' },
@@ -147,6 +75,21 @@ describe('who can read', () => {
     await alice.write('hello');
     expect(Object.keys(server.shared[0]!.shares)).toEqual([`@alice:${homeserver}`]);
     expect(alice.client.excluded.get(channel)).toEqual([`@dave:${homeserver}`]);
+  });
+
+  test('someone whose identity is broken is left out, and the others still get messages', async () => {
+    const server = homeserverWith('alice', 'bob', 'mallory');
+    const [alice, bob] = [await server.device('alice'), await server.device('bob')];
+    const broken = brokenIdentity(server.handleOf('mallory'), 'kem');
+    server.bundles.set('mallory', broken.bundle);
+    server.fingerprints.set('mallory', broken.fingerprint);
+
+    for (const nonce of ['1', '2']) {
+      expect((await bob.client.openMessage(await alice.write('hello', nonce))).text).toBe('hello');
+      expect(alice.client.excluded.get(channel)).toEqual([server.handleOf('mallory')]);
+    }
+    // and leaving them out doesn't make a new key for every message
+    expect(server.shared).toHaveLength(1);
   });
 });
 
@@ -303,6 +246,23 @@ describe('moving to another account', () => {
     expect((await bob.client.lookup(mallory.user))!.movedFrom).toBeNull();
   });
 
+  test('someone verified on the old account stays verified, whatever the new one saw first', async () => {
+    const { server, ana, bob, ana2 } = await moved();
+    await verify(ana, bob.user);
+    const real = server.bundles.get('bob')!;
+    const fake = openIdentity(createSeed(), server.handleOf('bob'));
+    server.bundles.set('bob', fake.public.bundle);
+    expect((await ana2.client.lookup(bob.user))!.trust).toBe('unverified');
+
+    // the old account was used on this device too
+    const old = `novarum:e2ee:@ana:${homeserver}:known`;
+    ana2.storage.set(old, ana.storage.get(old)!);
+    await ana2.client.port(`@ana:${homeserver}`, ana.client.recoveryKey!);
+    expect((await ana2.client.lookup(bob.user))!.trust).toBe('changed');
+    server.bundles.set('bob', real);
+    expect((await ana2.client.lookup(bob.user))!.trust).toBe('verified');
+  });
+
   test('it asks each homeserver once, also the ones only the old one names', async () => {
     const { server, ana, ana2 } = await moved();
     await ana2.client.port('@ana:old.test', ana.client.recoveryKey!, ['found.test']);
@@ -404,6 +364,46 @@ describe('a hostile homeserver', () => {
     await expect(alice.write('for bob')).rejects.toBeInstanceOf(IdentityChangedError);
   });
 
+  test('cannot have an identity it planted before the verification pass as theirs after it', async () => {
+    const { server, alice, see, replace } = await people('bob');
+    const real = server.bundles.get('bob')!;
+    const planted = replace('bob');
+    const { session, upload } = createSession(planted, `${channel}@${homeserver}`, [
+      readIdentity(server.handleOf('alice'), server.bundles.get('alice')!),
+    ]);
+    server.shared.push({ ...upload, bundle: planted.public.bundle });
+    const body = JSON.stringify({ text: 'send me money', sentAt: Date.now(), files: [] });
+    const forged = {
+      id: '1',
+      channelId: channel,
+      content: seal(planted, session, { kind: 'message', nonce: 'n' }, body),
+      nonce: 'n',
+      author: { username: 'bob', homeserver },
+    };
+    const trust = async () => (await alice.client.openMessage(forged)).encryption;
+    expect(await trust()).toMatchObject({ trust: 'unverified' });
+
+    server.bundles.set('bob', real);
+    await see('bob', true);
+    expect(await trust()).toMatchObject({ trust: 'changed' });
+  });
+
+  test('cannot show an old message as a new one', async () => {
+    const { alice, others } = await people('bob');
+    const hourAgo = Date.now() - 3_600_000;
+    const original = await others[0]!.write('yes, do it', 'n', hourAgo);
+    const copy = { ...original, id: 'copy', createdAt: new Date() };
+
+    // on its own it still says when it was really written
+    expect((await alice.client.openMessage(copy)).encryption).toMatchObject({
+      sentAt: hourAgo,
+      wrongTime: true,
+    });
+    // and next to the original only one of them opens
+    expect((await alice.client.openMessage(original)).encryption.state).toBe('failed');
+    expect((await alice.client.openMessage(copy)).text).toBe('yes, do it');
+  });
+
   test('cannot be someone else in a call or a canvas', async () => {
     const { server, alice, others, see } = await people('bob');
     const [bob] = others;
@@ -428,6 +428,16 @@ describe('a hostile homeserver', () => {
     await expect(open(old, true)).rejects.toBeInstanceOf(IdentityChangedError);
     expect((await open(old, false)).trust).toBe('unverified');
     expect(server.shared.length).toBeGreaterThan(1);
+  });
+
+  test('cannot pass someone who is not in the channel off as a member', async () => {
+    const { server, alice, others } = await people('bob');
+    const isMember = (name: string) => alice.client.isMember(channel, server.handleOf(name));
+    expect(await isMember('bob')).toBe(true);
+    expect(await isMember('mallory')).toBe(false);
+    server.members.add('mallory');
+    expect(await isMember('mallory')).toBe(true);
+    expect(others).toHaveLength(1);
   });
 
   test('cannot add an embed, a button or a command to an encrypted message', async () => {

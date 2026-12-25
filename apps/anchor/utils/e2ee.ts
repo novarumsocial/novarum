@@ -121,6 +121,9 @@ export function readIdentity(handle: string, bundle: string) {
   const keys = { kem, kemEc, dsa, dsaEc };
   const signed = identityTranscript(handle, keys);
   if (!verify(keys, signed, signature)) throw new Error('Invalid identity');
+  // it signs any bytes, so make sure a key can really be wrapped to them; ML-KEM throws if not
+  if (!p384.utils.isValidPublicKey(kemEc, true)) throw new Error('Invalid identity');
+  ml_kem1024.encapsulate(kem);
   return { handle, bundle, fingerprint: toBase64(sha512(signed)), ...keys };
 }
 
@@ -432,14 +435,19 @@ export const openText = (...args: Parameters<typeof open>) => {
 
 export const fileOverhead = ivLength + 16;
 
-/** Encrypts a file under a key of its own, which travels inside the message's envelope. */
-export function sealFile(data: Uint8Array) {
+/**
+ * Encrypts a file under a key of its own. That and the hash travel inside the message's envelope: the
+ * others have the key too, so only the hash proves the file is the one the author sent.
+ */
+export function sealFile(file: Uint8Array) {
   const key = randomBytes(keyLength);
   const iv = randomBytes(ivLength);
-  return { key: toBase64(key), data: concatBytes(iv, gcm(key, iv).encrypt(data)) };
+  const data = concatBytes(iv, gcm(key, iv).encrypt(file));
+  return { key: toBase64(key), hash: toBase64(sha512(data)), data };
 }
 
-export function openFile(key: string, sealed: Uint8Array) {
+export function openFile({ key, hash }: { key: string; hash: string | null }, sealed: Uint8Array) {
+  if (toBase64(sha512(sealed)) !== hash) throw new Error('Not the file that was sent');
   const [iv, data] = split(sealed, ivLength);
   return gcm(fromBase64(key), iv).decrypt(data);
 }
@@ -448,12 +456,15 @@ export function openFile(key: string, sealed: Uint8Array) {
 
 export const messageBodySchema = z.object({
   text: z.string().nullable(),
+  // by the author's clock, and kept by an edit
+  sentAt: z.int().positive(),
   files: z
     .array(
       z.object({
         id: z.string(),
         // null for a file sent before its message was encrypted, by editing it
         key: z.string().nullable(),
+        hash: z.string().nullable(),
         name: z.string(),
         type: z.string(),
         size: z.number(),
