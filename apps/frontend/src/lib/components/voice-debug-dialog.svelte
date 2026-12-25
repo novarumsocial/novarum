@@ -41,10 +41,10 @@
     [Track.Source.ScreenShare]: 'Stream',
   };
   const qualityColors: Record<string, string> = {
-    excellent: 'text-emerald-400',
+    excellent: 'text-success',
     good: 'text-lime-400',
-    poor: 'text-amber-400',
-    lost: 'text-rose-400',
+    poor: 'text-warning',
+    lost: 'text-destructive',
   };
 
   let sending = $state<ConnectionStats>();
@@ -183,7 +183,7 @@
       <p class="text-sm text-muted-foreground">You're not in a call.</p>
     {:else}
       <section
-        class="grid grid-cols-2 gap-x-6 gap-y-1.5 border border-border bg-muted/20 p-3 text-xs sm:grid-cols-3"
+        class="grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-xl border border-border bg-muted/20 p-3 text-xs sm:grid-cols-3"
       >
         {#each connectionFields as [label, value]}
           <div class="flex justify-between gap-3">
@@ -194,7 +194,7 @@
       </section>
 
       {#each participants as participant (participant.identity)}
-        <section class="flex flex-col gap-2 border border-border p-3">
+        <section class="flex flex-col gap-2 rounded-xl border border-border p-3">
           <header class="flex items-baseline justify-between gap-3">
             <p class="truncate text-sm font-medium">
               {participant.name}
@@ -218,7 +218,7 @@
             {:else}
               {#each track.streams as stream (stream.id)}
                 {@const points = history[`${participant.identity}:${stream.id}`] ?? []}
-                <div class="bg-muted/20 p-2.5">
+                <div class="rounded-lg bg-muted/20 p-2.5">
                   <div class="mb-1.5 flex items-center justify-between gap-3">
                     <p class="text-xs font-medium">
                       {sourceLabels[track.source] ?? track.source}
@@ -232,7 +232,7 @@
                       <svg
                         viewBox="0 0 100 20"
                         preserveAspectRatio="none"
-                        class="h-5 w-28 text-primary"
+                        class="h-5 w-28 text-link"
                         aria-label="Bitrate over the last minute"
                       >
                         <polyline

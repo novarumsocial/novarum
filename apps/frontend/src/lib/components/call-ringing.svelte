@@ -6,8 +6,6 @@
   import { dms, dmDisplay, RING_TIMEOUT } from '#lib/dms.svelte.ts';
   import { realtime } from '#lib/realtime.svelte.ts';
   import { notificationSound } from '#lib/notifications.ts';
-  import { settings } from '#lib/settings.svelte.ts';
-  import { cn } from '#lib/utils.ts';
   import type { Voice } from '#lib/voice.svelte.ts';
   import Avatar from './avatar.svelte';
 
@@ -79,10 +77,7 @@
     transition:fly={{ y: -16, duration: 200 }}
     role="alertdialog"
     aria-label="Incoming call from {name}"
-    class={cn(
-      'fixed inset-x-4 top-4 z-50 mx-auto flex max-w-sm items-center gap-3 border border-border bg-sidebar/80 p-3 shadow-lg backdrop-blur in-[.desktop]:top-[calc(37px+1rem)]',
-      settings.value.circleIcons && 'rounded-xl'
-    )}
+    class="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-border bg-popover/90 p-3 shadow-xl backdrop-blur in-[.desktop]:top-[calc(37px+1rem)]"
   >
     <Avatar
       src={call.user.avatarUrl}
@@ -99,7 +94,7 @@
     <Button
       variant="destructive"
       size="icon-lg"
-      class={cn(settings.value.circleIcons && 'rounded-full')}
+      class="rounded-full"
       aria-label="Decline"
       onclick={decline}
     >
@@ -107,10 +102,7 @@
     </Button>
     <Button
       size="icon-lg"
-      class={cn(
-        'bg-green-500/20 text-green-500 hover:bg-green-500/30',
-        settings.value.circleIcons && 'rounded-full'
-      )}
+      class="rounded-full bg-success/20 text-success hover:bg-success/30"
       aria-label="Accept"
       onclick={accept}
     >

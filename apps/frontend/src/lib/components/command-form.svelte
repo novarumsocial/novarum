@@ -181,14 +181,14 @@
             {#if suggestions.option === option.name && suggestions.choices.length}
               <div
                 role="listbox"
-                class="max-h-40 overflow-y-auto border border-border bg-popover p-1"
+                class="max-h-40 overflow-y-auto rounded-xl border border-border bg-popover p-1"
               >
                 {#each suggestions.choices as choice (choice.value)}
                   <button
                     type="button"
                     role="option"
                     aria-selected={values[option.name] === String(choice.value)}
-                    class="block w-full truncate px-2 py-1.5 text-left text-xs hover:bg-muted"
+                    class="block w-full truncate rounded-lg px-2 py-1.5 text-left text-xs hover:bg-muted"
                     onmousedown={(event) => event.preventDefault()}
                     onclick={() => {
                       values[option.name] = String(choice.value);

@@ -81,7 +81,7 @@
 
     <div class="space-y-5">
       <form class="flex items-end gap-4" onsubmit={saveName}>
-        <div class="group relative size-16 shrink-0 overflow-hidden rounded-full">
+        <div class="group relative size-16 shrink-0 overflow-hidden rounded-icon">
           <Avatar src={group.iconUrl} name={dmDisplay(group).name} class="size-16 text-lg" />
           <input
             bind:this={fileInput}

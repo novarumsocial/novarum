@@ -101,8 +101,7 @@
   {:else if unifiedPushDevices.length === 0}
     <div class="flex items-start gap-3 px-4 py-3.5">
       <div
-        class="flex size-9 shrink-0 items-center justify-center border border-dashed border-muted-foreground/30 text-muted-foreground"
-        class:rounded-full={settings.value.circleIcons}
+        class="flex size-10 shrink-0 items-center justify-center rounded-icon border border-dashed border-muted-foreground/30 text-muted-foreground"
       >
         <Smartphone class="size-4" />
       </div>
@@ -125,8 +124,7 @@
         transition:slide={{ duration: reduceMotion ? 0 : 160 }}
       >
         <div
-          class="flex size-9 shrink-0 items-center justify-center bg-muted text-muted-foreground"
-          class:rounded-full={settings.value.circleIcons}
+          class="flex size-10 shrink-0 items-center justify-center rounded-icon bg-muted text-muted-foreground"
         >
           <Smartphone class="size-4" />
         </div>

@@ -33,7 +33,7 @@
     {#if node.type === 'text'}
       <EmojiText content={node.text} {links} />
     {:else if node.type === 'code'}
-      <code class="rounded-[3px] bg-muted px-1 py-0.5 font-mono text-[0.85em]">{node.text}</code>
+      <code class="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">{node.text}</code>
     {:else if node.type === 'bold'}
       <strong class="font-semibold">{@render spans(node.children)}</strong>
     {:else if node.type === 'italic'}
@@ -47,7 +47,7 @@
         role="button"
         tabindex="0"
         title="Spoiler"
-        class="rounded-[3px] bg-muted-foreground/20 transition-colors not-data-revealed:cursor-pointer not-data-revealed:bg-muted-foreground not-data-revealed:text-transparent not-data-revealed:**:invisible"
+        class="rounded bg-muted-foreground/20 transition-colors not-data-revealed:cursor-pointer not-data-revealed:bg-muted-foreground not-data-revealed:text-transparent not-data-revealed:**:invisible"
         onclick={(event) => (event.currentTarget.dataset.revealed = '')}
         onkeydown={(event) => event.key === 'Enter' && (event.currentTarget.dataset.revealed = '')}
         >{@render spans(node.children)}</span
@@ -80,11 +80,11 @@
       </p>
     {:else if block.type === 'code'}
       <pre
-        class="my-1 overflow-x-auto rounded-md border border-border bg-muted px-3 py-2 font-mono text-[0.85em] leading-normal whitespace-pre"><code
+        class="my-1 overflow-x-auto rounded-xl border border-border bg-muted px-3 py-2 font-mono text-[0.85em] leading-normal whitespace-pre"><code
           >{block.text}</code
         ></pre>
     {:else if block.type === 'quote'}
-      <blockquote class="border-l-3 border-muted-foreground/40 pl-3">
+      <blockquote class="border-l-3 border-primary/50 pl-3">
         {@render render(block.children, end)}
       </blockquote>
     {:else}

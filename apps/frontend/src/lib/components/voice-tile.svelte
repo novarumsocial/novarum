@@ -1,7 +1,6 @@
 <script lang="ts">
   import { MicOff, HeadphoneOff, MonitorUp } from '@lucide/svelte';
   import { cn } from '#lib/utils.ts';
-  import { settings } from '#lib/settings.svelte.ts';
   import type { Voice, VoiceVideoTrack } from '#lib/voice.svelte.ts';
   import { fallbackAvatarBg, initialsFor, type VoiceTile } from '#lib/voice-layout.ts';
   import Avatar from './avatar.svelte';
@@ -84,7 +83,7 @@
     type={onSelect ? 'button' : undefined}
     role={onSelect ? 'button' : undefined}
     class={cn(
-      'group/tile relative block overflow-hidden rounded-none border border-border bg-muted p-0 text-left',
+      'group/tile relative block overflow-hidden rounded-2xl border border-border bg-muted p-0 text-left',
       isScreen && 'bg-black',
       onSelect &&
         'cursor-pointer transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2',
@@ -116,7 +115,9 @@
       <div class="flex size-full flex-col items-center justify-center gap-2 text-white">
         <MonitorUp class={compact ? 'size-5' : 'size-8'} />
         {#if !compact}
-          <span class="bg-white/10 px-3 py-1.5 text-sm font-medium group-hover/tile:bg-white/20">
+          <span
+            class="rounded-lg bg-white/10 px-3 py-1.5 text-sm font-medium group-hover/tile:bg-white/20"
+          >
             Watch Stream
           </span>
         {/if}
@@ -135,7 +136,7 @@
           fallback={initialsFor(tile.name)}
           bgColor={tile.member?.avatarColor}
           class={cn(
-            'rounded-full border-2 border-white/30 bg-black/20 text-white shadow-2xl ring-4 ring-black/10',
+            'border-2 border-white/30 bg-black/20 text-white shadow-2xl ring-4 ring-black/10',
             compact ? 'size-10 text-sm' : 'size-16 text-xl sm:size-24 sm:text-2xl'
           )}
         />
@@ -145,14 +146,14 @@
     <!-- speaking ring, drawn inside so it never changes the tile's box -->
     {#if tile.state.speaking && !isScreen}
       <div
-        class="pointer-events-none absolute inset-0 rounded-none"
+        class="pointer-events-none absolute inset-0 rounded-2xl"
         style:box-shadow="inset 0 0 0 2px {ringColor}"
       ></div>
     {/if}
 
     <div
       class={cn(
-        'absolute bottom-0 left-0 flex max-w-full items-center gap-1.5 bg-black/65 px-2 py-1 font-medium text-white backdrop-blur',
+        'absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-lg bg-black/65 px-2 py-1 font-medium text-white backdrop-blur',
         compact ? 'text-[11px]' : 'text-xs sm:text-sm'
       )}
     >
@@ -168,10 +169,9 @@
     {#if !isScreen && (tile.state.selfMuted || tile.state.selfDeafened)}
       <div
         class={cn(
-          'absolute bottom-1.5 right-1.5 flex items-center justify-center bg-rose-600 text-white',
+          'absolute right-2 bottom-2 flex items-center justify-center rounded-full bg-destructive text-destructive-foreground',
           compact ? 'size-5' : 'size-7'
         )}
-        class:rounded-full={settings.value.circleIcons}
       >
         {#if tile.state.selfDeafened}
           <HeadphoneOff class={compact ? 'size-3' : 'size-4'} />

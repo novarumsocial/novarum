@@ -3,7 +3,6 @@
   import { goto } from '$app/navigation';
   import { dms, dmDisplay, dmPath, dmPreviewText } from '#lib/dms.svelte.ts';
   import { friends } from '#lib/friends.svelte.ts';
-  import { settings } from '#lib/settings.svelte.ts';
   import { chat } from '#lib/chat-state.svelte.ts';
   import Avatar from './avatar.svelte';
   import { useSession } from '#lib/session.svelte.ts';
@@ -31,14 +30,14 @@
   let settingsGroup = $state<DmEntry | null>(null);
 
   const itemClass = (active: boolean) =>
-    `flex w-full items-center gap-1.5 px-2 py-1 text-left text-sm transition-colors ${
+    `flex w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-left text-sm font-medium transition-colors ${
       active
-        ? 'bg-primary/10 text-sidebar-foreground'
-        : 'text-muted-foreground hover:text-sidebar-foreground'
+        ? 'bg-background text-sidebar-foreground shadow-xs dark:bg-primary/40 [&>svg]:text-link'
+        : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground'
     }`;
 </script>
 
-<aside class="flex w-60 flex-col bg-sidebar">
+<aside class="flex w-full flex-col bg-sidebar">
   <div class="flex-1 space-y-0.5 overflow-y-auto px-2 py-2" class:mt-2={device.isComputer}>
     {#if device.isComputer}
       <button class={itemClass(chat.route.kind === 'home')} onclick={() => goto('/guilds')}>
@@ -58,10 +57,8 @@
     {/if}
 
     <div class="flex items-center justify-between px-2 pt-3 pb-1">
-      <span
-        class="text-xs font-semibold uppercase tracking-wider text-muted-foreground select-none"
-      >
-        Direct Messages
+      <span class="text-[13px] font-semibold text-muted-foreground select-none">
+        Direct messages
       </span>
       <button
         class="text-muted-foreground transition-colors hover:text-sidebar-foreground"
@@ -100,13 +97,12 @@
               <Avatar
                 src={display.avatarUrl}
                 {name}
-                class="size-6 text-[10px]"
+                class="size-8 text-xs"
                 bgColor={display.avatarColor}
               />
               {#if other && friends.isOnline(other.userId)}
                 <span
-                  class="absolute -right-px -bottom-px size-2.5 border-2 border-sidebar bg-emerald-500"
-                  class:rounded-full={settings.value.circleIcons}
+                  class="rounded-full absolute -right-px -bottom-px size-3 border-2 border-sidebar bg-success"
                 ></span>
               {/if}
             </div>
@@ -115,7 +111,7 @@
               {#if preview}
                 <span
                   class={[
-                    'truncate text-xs',
+                    'truncate text-xs font-normal',
                     unread ? 'text-sidebar-foreground' : 'text-muted-foreground',
                   ]}
                 >
@@ -124,10 +120,10 @@
               {/if}
             </span>
             {#if chat.voiceStates[entry.id]?.length}
-              <Phone class="size-3.5 shrink-0 text-green-500" aria-label="In a call" />
+              <Phone class="size-3.5 shrink-0 text-success" aria-label="In a call" />
             {/if}
             {#if unread}
-              <span class="size-1.5 shrink-0 rounded-full bg-primary"></span>
+              <span class="size-2 shrink-0 rounded-full bg-primary"></span>
             {/if}
             <button
               class="shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-sidebar-foreground group-hover:opacity-100"
@@ -219,13 +215,10 @@
         aria-label="Loading direct messages from {homeserver}"
         title={homeserver}
       >
-        <div
-          class="size-6 shrink-0 animate-pulse bg-muted"
-          class:rounded-full={settings.value.circleIcons}
-        ></div>
+        <div class="size-8 shrink-0 animate-pulse rounded-icon bg-muted"></div>
         <div class="flex flex-1 flex-col gap-1.5 py-0.5">
-          <div class="h-3 w-24 animate-pulse bg-muted"></div>
-          <div class="h-2 w-32 animate-pulse bg-muted/70"></div>
+          <div class="h-3 w-24 animate-pulse rounded-full bg-muted"></div>
+          <div class="h-2 w-32 animate-pulse rounded-full bg-muted/70"></div>
         </div>
       </div>
     {/each}
@@ -234,7 +227,7 @@
       <p
         class="pointer-events-none mt-4 flex items-center justify-center px-2 text-center text-xs text-muted-foreground select-none"
       >
-        No direct messages yet :(
+        No conversations yet. Say hi to someone!
       </p>
     {/if}
   </div>

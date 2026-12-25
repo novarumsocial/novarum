@@ -2,6 +2,7 @@
   import './layout.css';
   import { browser } from '$app/env';
   import { page } from '$app/state';
+  import Logo from '#lib/components/logo.svelte';
   import favicon from '#lib/assets/favicon.svg';
   import { settings } from '#lib/settings.svelte.ts';
   import { onMount } from 'svelte';
@@ -29,7 +30,7 @@
     } else {
       root.classList.remove('dark');
     }
-    root.dataset.rounded = String(settings.value.circleIcons);
+    root.dataset.roundIcons = String(settings.value.circleIcons);
   });
 </script>
 
@@ -37,7 +38,7 @@
 
 {#if desktop}
   <header class="desktop-titlebar" aria-hidden="true">
-    <img src={favicon} alt="" />
+    <Logo class="size-4.5" />
     <span>novarum</span>
   </header>
 {/if}

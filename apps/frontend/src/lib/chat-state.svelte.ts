@@ -217,7 +217,7 @@ class ChatState {
   channelsByServer = $state<Record<string, ChannelCategory[]>>({});
   messagesByChannel = $state<Record<string, Message[]>>({});
   messagesLoadingByChannel = $state<Record<string, boolean>>({});
-  members = $state<Author[]>([]);
+  membersByServer = $state<Record<string, Author[]>>({});
   mentionRequest = $state<Author | null>(null);
   voiceStates = $state<Record<string, VoicePresenceInput[]>>({});
   typingByChannel = $state<Record<string, TypingInput[]>>({});
@@ -229,6 +229,8 @@ class ChatState {
 
   route = $derived(currentRoute());
   activeServer = $derived(this.route.kind === 'guild' ? this.route.serverId : null);
+  members = $derived(this.membersByServer[this.activeServer ?? ''] ?? []);
+  membersLoading = $derived(!!this.activeServer && !this.membersByServer[this.activeServer]);
   activeChannel = $derived(
     this.route.kind === 'guild' || this.route.kind === 'dms' ? this.route.channelId : null
   );
@@ -491,8 +493,9 @@ class ChatState {
   }
 
   removeMember(guildId: string, userId: string) {
-    if (this.activeServer !== guildId) return;
-    this.members = this.members.filter((member) => member.userId !== userId);
+    const members = this.membersByServer[guildId];
+    if (!members) return;
+    this.membersByServer[guildId] = members.filter((member) => member.userId !== userId);
   }
 
   /** we left the guild or were removed from it */
@@ -523,10 +526,17 @@ class ChatState {
     );
   }
 
-  updateMemberStatus(userId: string, status: 'ONLINE' | 'OFFLINE') {
-    this.members = this.members.map((member) =>
-      member.userId === userId ? { ...member, status } : member
+  private patchMember(userId: string, patch: Partial<Author>) {
+    this.membersByServer = Object.fromEntries(
+      Object.entries(this.membersByServer).map(([guildId, members]) => [
+        guildId,
+        members.map((member) => (member.userId === userId ? { ...member, ...patch } : member)),
+      ])
     );
+  }
+
+  updateMemberStatus(userId: string, status: 'ONLINE' | 'OFFLINE') {
+    this.patchMember(userId, { status });
   }
 
   updateUserProfile(
@@ -538,9 +548,7 @@ class ChatState {
       >
     >
   ) {
-    this.members = this.members.map((member) =>
-      member.userId === userId ? { ...member, ...profile } : member
-    );
+    this.patchMember(userId, profile);
     this.messagesByChannel = Object.fromEntries(
       Object.entries(this.messagesByChannel).map(([channelId, messages]) => [
         channelId,
@@ -554,17 +562,14 @@ class ChatState {
   }
 
   addOrUpdateMember(guildId: string, member: ChannelMemberInput) {
-    if (this.activeServer !== guildId) return;
+    const members = this.membersByServer[guildId];
+    if (!members) return;
 
     const nextMember = memberFromInput(member);
-    const existing = this.members.findIndex((item) => item.userId === nextMember.userId);
+    const existing = members.findIndex((item) => item.userId === nextMember.userId);
 
-    if (existing === -1) {
-      this.members = [...this.members, nextMember];
-      return;
-    }
-
-    this.members = this.members.map((item, index) => (index === existing ? nextMember : item));
+    this.membersByServer[guildId] =
+      existing === -1 ? [...members, nextMember] : members.with(existing, nextMember);
   }
 
   setVoiceStates(guildIds: string[], states: VoicePresenceInput[], dmIds: string[] = []) {
@@ -852,16 +857,16 @@ class ChatState {
     };
   }
 
-  async loadMembers(channelId: string) {
+  async loadMembers(guildId: string, channelId: string) {
     const result = await anchor.client.channel({ id: channelId }).users.get();
 
     if (result.error || !result.data || 'error' in result.data) {
       console.error('Failed to load members', result.error ?? result.data);
-      this.members = [];
+      this.membersByServer[guildId] ??= [];
       return;
     }
 
-    this.members = result.data.users.map(memberFromInput);
+    this.membersByServer[guildId] = result.data.users.map(memberFromInput);
   }
 
   private setChannelUnread(
@@ -1037,15 +1042,16 @@ class ChatState {
     const channelId = this.currentChannel?.id ?? null;
     this.loadedChannel = channelId;
 
+    const guildId = this.activeServer;
     if (!channelId) {
-      this.members = [];
+      if (guildId) this.membersByServer[guildId] = [];
       return;
     }
 
     const isDm = this.route.kind === 'dms';
     const [lastMessage] = await Promise.all([
       this.loadMessages(channelId),
-      isDm ? Promise.resolve() : this.loadMembers(channelId),
+      guildId ? this.loadMembers(guildId, channelId) : Promise.resolve(),
     ]);
     if (!lastMessage) {
       if (isDm) dms.markRead(channelId);

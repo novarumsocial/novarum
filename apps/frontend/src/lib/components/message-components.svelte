@@ -13,8 +13,11 @@
   const variants: Record<string, { variant: ButtonVariant; class?: string }> = {
     primary: { variant: 'default' },
     secondary: { variant: 'secondary' },
-    success: { variant: 'default', class: 'bg-emerald-600 text-white hover:bg-emerald-600/85' },
-    danger: { variant: 'default', class: 'bg-destructive text-white hover:bg-destructive/85' },
+    success: { variant: 'default', class: 'bg-success text-background hover:bg-success/85' },
+    danger: {
+      variant: 'default',
+      class: 'bg-destructive text-destructive-foreground hover:bg-destructive/85',
+    },
     link: { variant: 'outline' },
   };
 

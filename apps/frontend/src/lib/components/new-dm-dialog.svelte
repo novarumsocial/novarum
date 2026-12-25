@@ -124,7 +124,7 @@
             type="button"
             role="checkbox"
             aria-checked={checked}
-            class="flex w-full items-center gap-2.5 px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent disabled:opacity-50"
+            class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent disabled:opacity-50"
             disabled={busy || (!checked && selected.length >= room)}
             onclick={() => toggle(entry.user.userId)}
           >
@@ -141,7 +141,7 @@
               </p>
             </div>
             <span
-              class="flex size-4 shrink-0 items-center justify-center border border-border"
+              class="flex size-4 shrink-0 items-center justify-center rounded border border-border"
               class:bg-primary={checked}
               class:border-primary={checked}
             >

@@ -6,7 +6,7 @@
 
 <main
   transition:fade={{ duration: 100 }}
-  class="relative flex h-svh items-center justify-center overflow-hidden bg-background px-6 text-foreground"
+  class="relative flex h-svh items-center justify-center overflow-hidden bg-sidebar px-6 text-foreground"
 >
   <div
     class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,color-mix(in_oklab,var(--primary)_10%,transparent),transparent_30rem)]"
@@ -19,7 +19,7 @@
   >
     <svg
       viewBox="0 0 24 24"
-      class="size-36 overflow-visible text-primary drop-shadow-[0_0_2rem_color-mix(in_oklab,var(--primary)_30%,transparent)]"
+      class="size-36 overflow-visible drop-shadow-[0_0_2rem_color-mix(in_oklab,var(--primary)_30%,transparent)]"
       aria-hidden="true"
     >
       <defs>
@@ -46,7 +46,7 @@
     </svg>
 
     <div class="mt-8">
-      <h1 class="text-xl font-semibold tracking-tight">novarum</h1>
+      <h1 class="text-3xl font-semibold">novarum</h1>
     </div>
   </div>
 </main>

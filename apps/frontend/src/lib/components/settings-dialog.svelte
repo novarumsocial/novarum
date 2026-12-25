@@ -681,20 +681,20 @@
 
 {#snippet head(title: string, description: string)}
   <header class="mb-8">
-    <h2 class="text-2xl font-semibold tracking-tight">{title}</h2>
+    <h2 class="text-3xl font-semibold">{title}</h2>
     <p class="mt-1 text-sm text-muted-foreground">{description}</p>
   </header>
 {/snippet}
 
 {#snippet colorButton(label: string, color: string)}
   <span class="sr-only">{label}</span>
-  <span class="size-4 border border-black/15" style:background-color={color}></span>
+  <span class="size-4 rounded-full border border-black/15" style:background-color={color}></span>
   <span class="font-mono text-xs">{color.toUpperCase()}</span>
 {/snippet}
 
 <Dialog.Root bind:open>
   <Dialog.Content
-    class="top-0 left-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 grid-cols-1 gap-0 overflow-hidden bg-background p-0 sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[calc(100dvh-1rem)] sm:max-w-4xl sm:-translate-x-1/2 sm:-translate-y-1/2"
+    class="top-0 left-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 grid-cols-1 gap-0 overflow-hidden rounded-none bg-background p-0 sm:top-1/2 sm:rounded-3xl sm:left-1/2 sm:h-auto sm:max-h-[calc(100dvh-1rem)] sm:max-w-4xl sm:-translate-x-1/2 sm:-translate-y-1/2"
   >
     <Dialog.Header class="sr-only">
       <Dialog.Title>Settings</Dialog.Title>
@@ -703,7 +703,6 @@
 
     <Tabs.Root
       bind:value={activeTab}
-      style="--you: {savedAvatarColor}"
       orientation="vertical"
       class="flex h-dvh min-w-0 flex-col gap-0 sm:h-[min(680px,88vh)] sm:flex-row"
     >
@@ -712,8 +711,7 @@
       >
         <div class="hidden items-center gap-3 px-2 py-2 sm:flex">
           <div
-            class="size-10 shrink-0 overflow-hidden"
-            class:rounded-full={settings.value.circleIcons}
+            class="size-10 shrink-0 overflow-hidden rounded-icon"
             style:background-color={savedAvatarColor}
           >
             <Avatar
@@ -745,7 +743,7 @@
                   <Tabs.Trigger
                     value={page.id}
                     data-page={page.id}
-                    class="min-h-9 shrink-0 justify-start gap-2.5 border-0 px-2.5 py-1.5 text-muted-foreground hover:text-foreground data-active:bg-sidebar-accent! data-active:text-foreground data-active:shadow-[inset_0_-2px_0_var(--you)] sm:w-full sm:data-active:shadow-[inset_2px_0_0_var(--you)]"
+                    class="min-h-9 shrink-0 justify-start gap-2.5 rounded-full border-0 px-3 py-1.5 text-muted-foreground hover:text-foreground data-active:bg-background! dark:data-active:bg-primary/40! data-active:text-foreground data-active:[&>svg]:text-link sm:w-full"
                   >
                     <page.icon class="size-4" />
                     {page.title}
@@ -780,7 +778,7 @@
           <Tabs.Content value="account" class="space-y-6 outline-none">
             {@render head('Account', 'How you appear to everyone on Novarum.')}
 
-            <section class="overflow-hidden bg-card">
+            <section class="overflow-hidden rounded-2xl bg-card">
               <div
                 class="group relative h-28 overflow-hidden sm:h-32"
                 style:background={`linear-gradient(125deg, ${selectedAvatarColor}, color-mix(in srgb, ${selectedAvatarColor} 35%, var(--background)))`}
@@ -827,8 +825,7 @@
                   onchange={(event) => selectMedia(event, 'avatar')}
                 />
                 <div
-                  class="group relative -mt-10 size-20 shrink-0 overflow-hidden border-4 border-card"
-                  class:rounded-full={settings.value.circleIcons}
+                  class="group relative -mt-10 size-20 shrink-0 overflow-hidden rounded-icon border-4 border-card"
                   style:background-color={selectedAvatarColor}
                 >
                   <Avatar
@@ -1020,7 +1017,7 @@
                       class={cn(
                         'flex size-8 shrink-0 items-center justify-center',
                         mfaOptions.includes('EMAIL')
-                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                          ? 'bg-success/15 text-success'
                           : 'bg-muted text-muted-foreground'
                       )}
                     >
@@ -1056,7 +1053,7 @@
                         class={cn(
                           'flex size-8 shrink-0 items-center justify-center',
                           mfaOptions.includes('TOTP')
-                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                            ? 'bg-success/15 text-success'
                             : 'bg-muted text-muted-foreground'
                         )}
                       >
@@ -1118,7 +1115,9 @@
                             Enter this setup key manually. Keep it private.
                           </p>
                         </div>
-                        <div class="flex items-stretch border bg-muted/40">
+                        <div
+                          class="flex items-stretch overflow-hidden rounded-lg border bg-muted/40"
+                        >
                           <code
                             class="min-w-0 flex-1 break-all px-2.5 py-2 font-mono text-[11px] not-hover:blur-xs transition blur-none"
                           >
@@ -1206,7 +1205,7 @@
               </SettingsRow>
               <SettingsRow
                 title="Round icons"
-                description="Show avatars and server icons as circles instead of squares."
+                description="Show avatars and server icons as full circles."
                 id="circle-icons"
               >
                 <Switch id="circle-icons" bind:checked={settings.value.circleIcons} />
@@ -1270,7 +1269,7 @@
                 />
               </SettingsRow>
               {#if pushWarning}
-                <p class="px-4 py-2 text-xs text-amber-500" aria-live="polite">{pushWarning}</p>
+                <p class="px-4 py-2 text-xs text-warning" aria-live="polite">{pushWarning}</p>
               {/if}
               {#if pushError}
                 <p class="px-4 py-2 text-xs text-destructive" aria-live="polite">{pushError}</p>
