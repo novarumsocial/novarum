@@ -113,6 +113,8 @@ export const messageResponseBaseSchema = createSelectSchema(messages, {
     components: componentsSchema.default([]).catch([]),
     interaction: messageInteractionSchema.nullish().catch(null),
     system: systemMessageSchema.nullish().catch(null),
+    pinned: z.boolean().default(false),
+    pinnedAt: isoDateSchema.nullish(),
   });
 
 export const friendRelationshipResponseSchema = createSelectSchema(friendRelationships, {

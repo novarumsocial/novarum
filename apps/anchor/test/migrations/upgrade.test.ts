@@ -411,6 +411,21 @@ const specs: Record<string, Spec> = {
       expect(await rows(url, `SELECT 1 FROM guild_ban`)).toHaveLength(0);
     },
   },
+  '20261222170431_pinned_messages': {
+    check: async (url) => {
+      // existing messages start unpinned
+      expect(await rows(url, `SELECT id FROM message WHERE "pinnedAt" IS NOT NULL`)).toHaveLength(
+        0
+      );
+      await query(url, `UPDATE message SET "pinnedAt" = now() WHERE id = 'm1'`);
+      expect(
+        await rows(
+          url,
+          `SELECT id FROM message WHERE "channelId" = 'c1' AND "pinnedAt" IS NOT NULL`
+        )
+      ).toEqual([{ id: 'm1' }] as never);
+    },
+  },
 };
 
 describe('step-wise upgrade with data', () => {

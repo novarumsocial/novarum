@@ -371,9 +371,13 @@ export const messages = pgTable(
     interaction: jsonb('interaction').$type<MessageInteraction>(),
     // written by the homeserver itself, like "Ana added Leo" or a call
     system: jsonb('system').$type<SystemMessage>(),
+
+    pinnedAt: date('pinnedAt'),
   },
   (table) => [
     unique('message_authorId_nonce_unique').on(table.authorId, table.nonce),
+
+    index('message_channelId_pinnedAt_idx').on(table.channelId, table.pinnedAt),
 
     index('message_channelId_createdAt_id_idx').on(table.channelId, table.createdAt, table.id),
 
