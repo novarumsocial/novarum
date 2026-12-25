@@ -25,6 +25,7 @@
   import Avatar from './avatar.svelte';
   import AnimatedImage from './animated-image.svelte';
   import AttachmentViewer from './attachment-viewer.svelte';
+  import IdentityCheck from './identity-check.svelte';
   import Markdown from './markdown.svelte';
 
   let {
@@ -260,6 +261,9 @@
           <Markdown content={user.about.trim()} links compact />
         </div>
       </div>
+    {/if}
+    {#if user.username && !isSelf && !user.isBot}
+      <IdentityCheck username={user.username} homeserver={user.server} {name} />
     {/if}
     {#if user.username && !isSelf && friendStatus === 'FRIEND' && device.isComputer}
       <Input

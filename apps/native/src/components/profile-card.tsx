@@ -14,6 +14,7 @@ import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/ui/button';
+import { IdentityCheck } from '@/components/identity-check';
 import { Icon } from '@/components/ui/icon';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -136,6 +137,10 @@ export function ProfileSheet({
             />
           </View>
         ) : null}
+
+        {open && user.userId !== self?.id && !user.isBot && (
+          <IdentityCheck username={user.username} homeserver={user.server} name={name} />
+        )}
 
         {!!user.userId && (
           <View className="mt-4 flex-row gap-2">

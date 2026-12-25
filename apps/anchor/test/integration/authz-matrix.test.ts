@@ -4,6 +4,8 @@ import { signup, type TestUser } from '../harness/users';
 import { befriend, unfriend } from '../harness/friends';
 import { anonymous, call, createGuild, join, send } from '../harness/chat';
 import { addBot, createBot } from '../harness/bots';
+import { publishIdentity, shareKey } from '../harness/e2ee';
+import { signPort } from '../../utils/e2ee';
 
 // §7 authz matrix for the routes of §4.3. Each cell uses a fresh actor, so cells can't influence each other.
 // Statuses were pinned from the code: note the deliberate-looking inconsistencies (401 vs 403 for "not a member").
@@ -49,7 +51,10 @@ async function guildFixture() {
   const memberMessage = (await send(member, channel.id, 'by member')).body.message;
   const memberBot = await createBot(owner);
   await addBot(owner, guild.id, memberBot.bot);
+  const ownerIdentity = await publishIdentity(owner);
   const fx = {
+    ownerKey: (await shareKey(owner, ownerIdentity, channel.id)).body,
+    ownerPort: signPort(ownerIdentity, '@before:gone.test'),
     memberBot,
     // removed by the owner cell of DELETE /guilds/{id}/bots/{userId}, so re-added before every cell
     removableBot: memberBot.bot,
@@ -260,6 +265,64 @@ const guildRoutes: Route[] = [
     expected: [401, 403, 403, 200],
   },
   {
+    key: 'GET /keys/channel/{id}/members',
+    method: 'GET',
+    path: (fx) => `/keys/channel/${fx.channel.id}/members`,
+    expected: [401, 403, 200, 200],
+  },
+  {
+    key: 'POST /keys/channel/{id}/identities',
+    method: 'POST',
+    path: (fx) => `/keys/channel/${fx.channel.id}/identities`,
+    body: () => ({ handles: [] }),
+    expected: [401, 403, 200, 200],
+  },
+  {
+    key: 'POST /keys/channel/{id}/open',
+    method: 'POST',
+    path: (fx) => `/keys/channel/${fx.channel.id}/open`,
+    body: (fx) => ({ ids: [fx.ownerKey.id] }),
+    expected: [401, 403, 200, 200],
+  },
+  // the owner's key: a member may share keys too, but not one in the owner's name
+  {
+    key: 'POST /keys/channel/{id}/share',
+    method: 'POST',
+    path: (fx) => `/keys/channel/${fx.channel.id}/share`,
+    body: (fx) => fx.ownerKey,
+    expected: [401, 403, 400, 200],
+  },
+  // an identity is public to everyone signed in, but only its owner can sign one for themselves
+  {
+    key: 'GET /keys/identity',
+    method: 'GET',
+    path: (fx) =>
+      `/keys/identity?username=${fx.owner.user.username}&homeserver=${fx.owner.user.homeserver}`,
+    expected: [401, 200, 200, 200],
+  },
+  {
+    key: 'PUT /keys/identity',
+    method: 'PUT',
+    path: () => '/keys/identity',
+    body: (fx) => ({ bundle: fx.ownerKey.bundle }),
+    expected: [401, 400, 400, 200],
+  },
+  // only whoever holds the keys can say which account they had before
+  {
+    key: 'POST /keys/port',
+    method: 'POST',
+    path: () => '/keys/port',
+    body: (fx) => ({ bundle: fx.ownerKey.bundle, port: fx.ownerPort }),
+    expected: [401, 400, 400, 200],
+  },
+  {
+    key: 'POST /keys/port/send',
+    method: 'POST',
+    path: () => '/keys/port/send',
+    body: () => ({ from: '@never:gone.test', homeserver: 'gone.test' }),
+    expected: [401, 404, 404, 404],
+  },
+  {
     key: 'DELETE /guilds/{id}/members/{userId}',
     method: 'DELETE',
     path: (fx) => `/guilds/${fx.guild.id}/members/${fx.victimId}`,
@@ -367,7 +430,7 @@ describe('guild routes: anonymous / non-member / member / owner', () => {
       paths: Record<string, Record<string, unknown>>;
     };
     const keys = Object.entries(doc.paths)
-      .filter(([path]) => /^\/(guilds|channel|message|invite)\//.test(path))
+      .filter(([path]) => /^\/(guilds|channel|message|invite|keys)\//.test(path))
       .flatMap(([path, methods]) => Object.keys(methods).map((m) => `${m.toUpperCase()} ${path}`));
     const known = new Set([...guildRoutes.map((r) => r.key), ...covered]);
     expect(keys.filter((k) => !known.has(k))).toEqual([]);

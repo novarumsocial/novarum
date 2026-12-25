@@ -11,6 +11,7 @@ import { realtime } from '../modules/realtime/services';
 import { channel } from '../modules/channel/services';
 import { message } from '../modules/message/services';
 import { invite } from '../modules/invite/services';
+import { keys } from '../modules/keys/services';
 import { federation } from '../modules/federation';
 import { upload } from '../modules/upload/services';
 import { user } from '../modules/user/services';
@@ -49,6 +50,7 @@ export const createApp = () =>
             { name: 'User', description: 'the user/ routes' },
             { name: 'Friends', description: 'the friends/ routes' },
             { name: 'DM', description: 'the dm/ routes' },
+            { name: 'Keys', description: 'end-to-end encryption identities and channel keys' },
             { name: 'Notifications', description: 'the notifications/ routes' },
             {
               name: 'Bots',
@@ -71,6 +73,7 @@ export const createApp = () =>
     .use(user)
     .use(friends)
     .use(dm)
+    .use(keys)
     .use(notifications)
     .use(developers)
     .use(botSelf)

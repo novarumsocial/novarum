@@ -280,7 +280,7 @@ async function remoteUserRow(bot: BotRef) {
   return remoteUserRow(bot);
 }
 
-async function addMember(guildId: string, userId: string, role: BotRole) {
+export async function addMember(guildId: string, userId: string, role: BotRole) {
   await db.transaction(async (tx) => {
     await tx
       .update(guildMembers)

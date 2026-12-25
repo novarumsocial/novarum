@@ -3,6 +3,7 @@
 import {
   type AnyPgColumn,
   bigint,
+  bigserial,
   boolean,
   bytea,
   check,
@@ -329,6 +330,22 @@ export const channelCanvases = pgTable('channel_canvas', {
   updatedById: text('updatedById').references(() => users.id, { onDelete: 'set null' }),
   updatedAt: date('updatedAt').notNull().defaultNow(),
 });
+
+// the encrypted edits of a canvas, oldest first. Anchor can't merge what it can't read, so clients
+// replace the ones they have seen with a snapshot now and then.
+export const channelCanvasUpdates = pgTable(
+  'channel_canvas_update',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+
+    channelId: text('channelId')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+
+    update: text('update').notNull(),
+  },
+  (table) => [index('channel_canvas_update_channelId_id_idx').on(table.channelId, table.id)]
+);
 
 export const messages = pgTable(
   'message',
@@ -701,4 +718,93 @@ export const bots = pgTable(
     createdAt: date('createdAt').notNull().defaultNow(),
   },
   (table) => [index('bot_ownerId_idx').on(table.ownerId)]
+);
+
+// a user's public end-to-end encryption keys, signed by themselves (see utils/e2ee.ts)
+export const identityKeys = pgTable('identity_key', {
+  userId: text('userId')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+
+  bundle: text('bundle').notNull(),
+  fingerprint: text('fingerprint').notNull(),
+});
+
+// an account this user says they had before, signed with the keys both share (see utils/e2ee.ts)
+export const identityPorts = pgTable(
+  'identity_port',
+  {
+    userId: text('userId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+
+    from: text('from').notNull(),
+    signature: text('signature').notNull(),
+    createdAt: date('createdAt').notNull(),
+  },
+  (table) => [
+    primaryKey({ name: 'identity_port_pkey', columns: [table.userId, table.from] }),
+    index('identity_port_from_idx').on(table.from),
+  ]
+);
+
+// owned guilds that were shared with the account their owner moved to, which happens once
+export const guildMoves = pgTable(
+  'guild_move',
+  {
+    guildId: text('guildId')
+      .notNull()
+      .references(() => guilds.id, { onDelete: 'cascade' }),
+
+    fromId: text('fromId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+
+    toId: text('toId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ name: 'guild_move_pkey', columns: [table.guildId, table.fromId, table.toId] }),
+  ]
+);
+
+// a key someone encrypts their messages in one channel with. Anchor only ever sees it wrapped.
+export const channelKeys = pgTable(
+  'channel_key',
+  {
+    id: text('id').primaryKey(),
+
+    channelId: text('channelId')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+
+    // the sender's identity when they made it, so it still verifies after they replace theirs
+    bundle: text('bundle').notNull(),
+    header: text('header').notNull(),
+    signature: text('signature').notNull(),
+
+    createdAt: date('createdAt').notNull().defaultNow(),
+  },
+  (table) => [index('channel_key_channelId_idx').on(table.channelId)]
+);
+
+// the same key wrapped for one member
+export const channelKeyShares = pgTable(
+  'channel_key_share',
+  {
+    keyId: text('keyId')
+      .notNull()
+      .references(() => channelKeys.id, { onDelete: 'cascade' }),
+
+    userId: text('userId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+
+    share: text('share').notNull(),
+  },
+  (table) => [
+    primaryKey({ name: 'channel_key_share_pkey', columns: [table.keyId, table.userId] }),
+    index('channel_key_share_userId_idx').on(table.userId),
+  ]
 );

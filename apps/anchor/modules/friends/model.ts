@@ -9,6 +9,7 @@ import {
   upsertFederatedUser,
 } from '../../utils/federationPayload';
 import { friendStatusSchema } from '../../src/db/zod';
+import { rememberIdentity } from '../keys/model';
 
 export const friendActionSchema = z.enum(['REQUEST', 'ACCEPT', 'DECLINE', 'CANCEL', 'REMOVE']);
 export type FriendAction = z.infer<typeof friendActionSchema>;
@@ -28,13 +29,16 @@ export const friendCommandSchema = z.object({
   expectedVersion: z.number().int().nonnegative(),
 });
 
+// far more changes than a friendship can have, but adding one still fits in the database
+const maxVersion = 1_000_000_000;
+
 export const friendSnapshotSchema = z.object({
   commandId: z.string().min(1).max(128).nullable(),
   remoteUser: federationUserSchema,
   localUsername: z.string().min(2).max(32),
   requestedBy: friendIdentitySchema,
   status: friendStatusSchema,
-  version: z.number().int().positive(),
+  version: z.number().int().positive().max(maxVersion),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   acceptedAt: z.iso.datetime().nullable(),
@@ -180,6 +184,7 @@ export async function applyFriendSnapshot(
   }
 
   const remoteUser = await upsertFederatedUser(snapshot.remoteUser);
+  rememberIdentity(remoteUser);
   const requestedById =
     snapshot.requestedBy.username === localUser.username &&
     snapshot.requestedBy.homeserver.toLowerCase() === localUser.homeserver.toLowerCase()

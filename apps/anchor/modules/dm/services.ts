@@ -209,9 +209,16 @@ export const dm = new Elysia({ prefix: '/dm', tags: ['DM'] })
 
       const localHomeserver = getConfig().server.homeserver;
       const isRemote = target.homeserver.toLowerCase() !== localHomeserver.toLowerCase();
-      const isHost =
+      const isAuthority =
         !isRemote ||
         friendAuthority(localHomeserver, target.homeserver) === localHomeserver.toLowerCase();
+      // when one of them moved here or away (see modules/keys/ports.ts) their DM stayed where it was
+      const moved = await findMovedDm(session.userId, target.id, isAuthority);
+      if (moved && parseFederatedChannelId(moved.id)) {
+        const { joinedAt } = await upsertDmShadow(moved.id, session.userId);
+        return dmResponse(moved, joinedAt, [target]);
+      }
+      const isHost = isAuthority || !!moved;
 
       if (isHost) {
         const { channel, joinedAt, created } = await openLocalDm(session.userId, target.id);
@@ -501,6 +508,15 @@ export function dmResponse(
   };
 }
 
+// the DM two users have when it isn't on the homeserver that would host a new one
+async function findMovedDm(userId: string, otherId: string, isAuthority: boolean) {
+  const dms = await db.query.channels.findMany({
+    where: { type: 'DM', AND: [{ members: { userId } }, { members: { userId: otherId } }] },
+  });
+  const isUsual = ({ id }: { id: string }) => !parseFederatedChannelId(id) === isAuthority;
+  return dms.some(isUsual) ? undefined : dms[0];
+}
+
 // finds or creates the 1:1 DM between two local users, and makes sure both are members.
 // dmKey is unique, so a race just means one insert wins and the other reads it back.
 export async function openLocalDm(userOneId: string, userTwoId: string) {
@@ -581,6 +597,7 @@ export async function latestMessages(channelIds: string[]) {
         displayName: users.displayName,
       },
       content: messages.content,
+      nonce: messages.nonce,
       system: messages.system,
       createdAt: messages.createdAt,
       attachmentCount: db.$count(attachments, eq(attachments.messageId, messages.id)),
@@ -660,6 +677,7 @@ async function buildDms(
                 id: message.id,
                 authorId: authorId ?? '',
                 content: messagePreview(message.content),
+                nonce: message.nonce ?? null,
                 attachmentCount: message.attachmentCount ?? 0,
                 system: message.system ?? null,
                 author: author
@@ -679,6 +697,7 @@ async function buildDms(
           id: message.id,
           authorId: message.authorId,
           content: messagePreview(message.content),
+          nonce: message.nonce,
           attachmentCount: message.attachmentCount,
           system: message.system,
           author: { username: message.author.username, displayName: message.author.displayName },

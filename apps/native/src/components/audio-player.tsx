@@ -5,8 +5,10 @@ import * as Haptics from 'expo-haptics';
 import { Download, Pause, Play } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
+import { openFileWith } from '@/components/attachment-viewer';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { useOpened } from '@/lib/e2ee';
 import type { Attachment } from '@/lib/types/chat';
 import { useVoice } from '@/lib/voice';
 
@@ -79,7 +81,9 @@ function Controls({
           accessibilityRole="button"
           accessibilityLabel={`Download ${attachment.filename}`}
           hitSlop={8}
-          onPress={() => void Linking.openURL(attachment.url)}
+          onPress={() =>
+            void (attachment.key ? openFileWith(attachment) : Linking.openURL(attachment.url))
+          }
           className="size-11 items-center justify-center"
         >
           <Icon as={Download} size={16} className="text-muted-foreground" />
@@ -96,7 +100,8 @@ function Controls({
 function LoadedPlayer({ attachment }: { attachment: Attachment }) {
   // see lib/sounds.ts: during a call, pausing or finishing must not end the audio session
   const inCall = useVoice((s) => s.channelId !== null);
-  const player = useAudioPlayer(attachment.url, { keepAudioSessionActive: inCall });
+  const { url } = useOpened(attachment);
+  const player = useAudioPlayer(url || null, { keepAudioSessionActive: inCall });
   const status = useAudioPlayerStatus(player);
 
   useEffect(() => {

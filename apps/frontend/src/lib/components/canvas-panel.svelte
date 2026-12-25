@@ -15,14 +15,17 @@
     List,
     ListOrdered,
     ListTodo,
+    Lock,
     NotebookPen,
     Quote,
+    ShieldAlert,
     SquareCode,
     Strikethrough,
     X,
   } from '@lucide/svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import Avatar from './avatar.svelte';
+  import { describeHeld } from 'anchor/e2ee-client';
   import { CanvasSession } from '#lib/canvas.svelte.ts';
   import { realtime } from '#lib/realtime.svelte.ts';
   import { session, type SessionUser } from '#lib/session.svelte.ts';
@@ -96,8 +99,12 @@
   });
 
   $effect(() => {
-    editor?.setEditable(!!canvas?.synced && canvas.writable);
+    editor?.setEditable(
+      !!canvas?.synced && canvas.writable && !canvas.incomplete && !canvas.held.length
+    );
   });
+
+  const heldSources = $derived(describeHeld(canvas?.held ?? []));
 
   const tools = $derived.by(() => {
     void revision;
@@ -196,6 +203,43 @@
       <div class="h-5 w-1/2 animate-pulse bg-muted"></div>
       <div class="h-3 w-3/4 animate-pulse bg-muted/70"></div>
       <div class="h-3 w-2/3 animate-pulse bg-muted/70"></div>
+    </div>
+  {/if}
+  {#if canvas?.held.length}
+    <div class="flex items-start gap-3 border-b border-border bg-muted/30 px-4 py-3 text-xs">
+      <ShieldAlert class="mt-0.5 size-4 shrink-0 text-amber-500" />
+      <div class="min-w-0 flex-1 text-muted-foreground">
+        <p>
+          Part of this canvas was written {heldSources}. The server could have made it up, so it
+          isn't shown yet.
+        </p>
+        <div class="mt-1 flex gap-3">
+          <Button variant="link" size="xs" class="px-0" onclick={() => canvas?.settleHeld(true)}>
+            Show it
+          </Button>
+          {#if canvas.writable}
+            <Button variant="link" size="xs" class="px-0" onclick={() => canvas?.settleHeld(false)}>
+              Delete it
+            </Button>
+          {/if}
+        </div>
+      </div>
+    </div>
+  {/if}
+  {#if canvas?.incomplete}
+    <div class="flex items-start gap-3 border-b border-border bg-muted/30 px-4 py-3 text-xs">
+      <Lock class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <div class="min-w-0 flex-1 text-muted-foreground">
+        <p>
+          Part of this canvas can't be read here, often because it was encrypted before you joined.
+          It will appear when someone who can read it opens the canvas.
+        </p>
+        {#if canvas.writable}
+          <Button variant="link" size="xs" class="mt-1 px-0" onclick={() => canvas?.startOver()}>
+            Start over and delete what's missing
+          </Button>
+        {/if}
+      </div>
     </div>
   {/if}
   <div

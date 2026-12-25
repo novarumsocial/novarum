@@ -26,6 +26,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
 import { getAnchorInfo } from '@/lib/api';
+import { e2ee, useE2ee } from '@/lib/e2ee';
 import { session, useSession } from '@/lib/session';
 
 const groups: { label: string; pages: { href: string; title: string; icon: LucideIcon }[] }[] = [
@@ -53,6 +54,8 @@ const row = 'min-h-14 flex-row items-center gap-3 px-4 active:bg-accent';
 
 export default function Settings() {
   const user = useSession((s) => s.user);
+  const hasKey = useE2ee((s) => !!s.recoveryKey);
+  const keySaved = useE2ee((s) => s.recoveryKeySaved);
   const insets = useSafeAreaInsets();
   const [anchorVersion, setAnchorVersion] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -66,19 +69,36 @@ export default function Settings() {
       .catch(() => {});
   }, []);
 
+  const signInAgain = `You will need to sign in again to use ${user?.homeserver ?? 'this account'}.`;
   const confirmLogout = () =>
     Alert.alert(
       'Log out?',
-      `You will need to sign in again to use ${user?.homeserver ?? 'this account'}.`,
+      hasKey
+        ? `${signInAgain} Your encryption key stays on this phone unless you remove it.`
+        : signInAgain,
       [
         { text: 'Cancel', style: 'cancel' },
+        ...(hasKey ? [{ text: 'Remove key too', onPress: confirmForget }] : []),
         { text: 'Log out', style: 'destructive', onPress: () => void logout() },
       ]
     );
 
-  async function logout() {
+  const confirmForget = () =>
+    Alert.alert(
+      'Remove your encryption key?',
+      keySaved
+        ? 'You will need your recovery key to read your messages here again.'
+        : "You haven't saved your recovery key. Without it, or another device that has it, your messages are lost. You can find it in Privacy & security.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove and log out', style: 'destructive', onPress: () => void logout(true) },
+      ]
+    );
+
+  async function logout(forgetKey = false) {
     setLoggingOut(true);
     try {
+      if (forgetKey && user) e2ee().forget(user.id);
       await session().logout();
       session().forget(anchor().homeServer);
       router.replace('/login');

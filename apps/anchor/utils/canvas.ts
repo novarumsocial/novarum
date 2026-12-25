@@ -1,11 +1,12 @@
-import * as Y from 'yjs';
-import { channelCanvases, db } from '../src/db';
+import { and, eq, gt, lte, sql } from 'drizzle-orm';
+import { channelCanvases, channelCanvasUpdates, db } from '../src/db';
 import { parseFederatedChannelId } from './federationIds';
 
-// past this the canvas stops taking edits; plenty for text, and keeps one row from growing forever
-const maxStateBytes = 2 * 1024 * 1024;
-// updates to one canvas are merged one at a time, so two people typing at once can't drop each other's edits
-const queues = new Map<string, Promise<boolean>>();
+// past this the canvas stops taking edits; clients replace the log with a snapshot long before
+const maxLogLength = 8 * 1024 * 1024;
+// updates to one canvas are stored and sent one at a time, so everyone sees their ids in order and
+// a snapshot never replaces an update its author had not received
+const queues = new Map<string, Promise<unknown>>();
 
 export const canvasTopic = (channelId: string) => `canvas:${channelId}`;
 
@@ -16,31 +17,63 @@ export async function findCanvasChannel(channelId: string) {
   return channel && channel.type !== 'VOICE' ? channel : null;
 }
 
-export async function loadCanvasState(channelId: string) {
-  const canvas = await db.query.channelCanvases.findFirst({ where: { channelId } });
-  return canvas?.state ?? Y.encodeStateAsUpdate(new Y.Doc());
+export async function loadCanvas(channelId: string) {
+  const [canvas, updates] = await Promise.all([
+    db.query.channelCanvases.findFirst({ where: { channelId } }),
+    db.query.channelCanvasUpdates.findMany({
+      where: { channelId },
+      columns: { id: true, update: true },
+      orderBy: { id: 'asc' },
+    }),
+  ]);
+  return { state: canvas ? Buffer.from(canvas.state).toString('base64') : null, updates };
 }
 
-// false when the update is garbage or would make the canvas too big
-export function applyCanvasUpdate(channelId: string, update: Uint8Array, userId: string) {
-  const applied = (queues.get(channelId) ?? Promise.resolve(true))
+/** Stores an encrypted update and hands its id to `publish`, unless the canvas is full. */
+export function addCanvasUpdate(
+  channelId: string,
+  update: string,
+  replaces: number | undefined,
+  publish: (id: number) => void
+) {
+  const added = (queues.get(channelId) ?? Promise.resolve())
     .then(async () => {
-      const doc = new Y.Doc();
-      Y.applyUpdate(doc, await loadCanvasState(channelId));
-      Y.applyUpdate(doc, update);
-      const state = Y.encodeStateAsUpdate(doc);
-      if (state.byteLength > maxStateBytes) return false;
+      const [kept] = await db
+        .select({
+          length: sql<number>`coalesce(sum(length(${channelCanvasUpdates.update})), 0)::int`,
+        })
+        .from(channelCanvasUpdates)
+        .where(
+          and(
+            eq(channelCanvasUpdates.channelId, channelId),
+            gt(channelCanvasUpdates.id, replaces ?? 0)
+          )
+        );
+      if (kept!.length + update.length > maxLogLength) return;
 
-      const values = { state: Buffer.from(state), updatedById: userId, updatedAt: new Date() };
-      await db
-        .insert(channelCanvases)
-        .values({ channelId, ...values })
-        .onConflictDoUpdate({ target: channelCanvases.channelId, set: values });
-      return true;
+      const id = await db.transaction(async (tx) => {
+        if (replaces !== undefined) {
+          await tx
+            .delete(channelCanvasUpdates)
+            .where(
+              and(
+                eq(channelCanvasUpdates.channelId, channelId),
+                lte(channelCanvasUpdates.id, replaces)
+              )
+            );
+          await tx.delete(channelCanvases).where(eq(channelCanvases.channelId, channelId));
+        }
+        const [row] = await tx
+          .insert(channelCanvasUpdates)
+          .values({ channelId, update })
+          .returning();
+        return row!.id;
+      });
+      publish(id);
     })
-    .catch(() => false);
+    .catch((error) => console.warn('canvas update failed', error));
 
-  queues.set(channelId, applied);
-  void applied.then(() => queues.get(channelId) === applied && queues.delete(channelId));
-  return applied;
+  queues.set(channelId, added);
+  void added.then(() => queues.get(channelId) === added && queues.delete(channelId));
+  return added;
 }

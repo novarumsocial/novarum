@@ -70,6 +70,7 @@ export const behaviourSchema = z.object({
       baseUrl: z.unknown().optional(),
       version: z.unknown().optional(),
       maxFileSize: z.unknown().optional(),
+      features: z.unknown().optional(),
       publicKey: z.unknown().optional(),
     })
     .optional(),

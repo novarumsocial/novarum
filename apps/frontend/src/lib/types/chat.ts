@@ -1,5 +1,6 @@
 import type { SystemMessage } from 'anchor/system-message';
 import type { ActionRow, Embed } from 'anchor/bot-schemas';
+import type { Encryption } from 'anchor/e2ee-client';
 export interface Server {
   id: string;
   name: string;
@@ -50,6 +51,9 @@ export interface Message {
   timestamp: Date;
   edited: boolean;
   editedTime?: string;
+  // what an edit has to be encrypted with again
+  nonce: string | null;
+  encryption: Encryption;
   replyTo: string | null;
   pingedHandles: string[];
   attachments: Attachment[];

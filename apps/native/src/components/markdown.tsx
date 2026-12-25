@@ -50,17 +50,20 @@ function Spoiler({
   );
 }
 
+// `secret`: decrypted text, whose emoji nobody else may be asked about.
 // `inline` flattens everything to one line (reply previews); `children` go at the end of the last paragraph ("(edited)")
 export function Markdown({
   content,
   links = false,
   inline = false,
+  secret = false,
   className,
   children,
 }: {
   content: string;
   links?: boolean;
   inline?: boolean;
+  secret?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
@@ -74,6 +77,7 @@ export function Markdown({
             key={index}
             content={node.text}
             links={links}
+            secret={secret}
             className={cls}
             onMention={setProfile}
           />

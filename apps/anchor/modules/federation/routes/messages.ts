@@ -15,7 +15,7 @@ import { dmRecipients, notifyInBackground } from '../../../utils/notify';
 import { createMessage, deleteMessage, editMessage, pingedUserIds } from '../../message/store';
 import {
   getPingRecipients,
-  maxMessageLength,
+  messageContentSchema,
   messageEdited,
   pingedHandles,
   verifyPendingAttachments,
@@ -40,7 +40,7 @@ const maxPageSize = 100;
 
 // what the sender may put in a message; anything else in the body is ignored
 const sendBodySchema = z.object({
-  content: z.string().max(maxMessageLength).nullable(),
+  content: messageContentSchema,
   nonce: z.string(),
   replyTo: z.string().nullish(),
   embeds: embedsSchema.optional(),
@@ -48,7 +48,7 @@ const sendBodySchema = z.object({
 });
 const editBodySchema = z.object({
   messageId: z.string(),
-  content: z.string().max(maxMessageLength).nullable(),
+  content: messageContentSchema,
   embeds: embedsSchema.optional(),
   components: componentsSchema.optional(),
 });

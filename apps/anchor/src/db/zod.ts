@@ -14,7 +14,12 @@ import {
   users,
 } from './schema';
 import { publicUserSchema } from '../../utils/publicUser';
-import { componentsSchema, embedsSchema, messageInteractionSchema } from '../../utils/botSchemas';
+import {
+  componentsSchema,
+  embedsSchema,
+  messageInteractionSchema,
+  webUrl,
+} from '../../utils/botSchemas';
 import { systemMessageSchema } from '../../utils/systemMessage';
 
 const isoDateSchema = z.iso.datetime();
@@ -83,8 +88,8 @@ export const attachmentResponseSchema = createSelectSchema(attachments, { size: 
   })
   // older homeservers don't send image sizes
   .extend({
-    url: z.url(),
-    previewUrl: z.url(),
+    url: webUrl,
+    previewUrl: webUrl,
     width: z.number().int().nullish(),
     height: z.number().int().nullish(),
   });
@@ -153,6 +158,8 @@ export const dmLastMessageSchema = z.object({
   id: z.string(),
   authorId: z.string(),
   content: z.string().nullable(),
+  // needed to decrypt the content; older homeservers don't send it
+  nonce: z.string().nullable().default(null),
   attachmentCount: z.number().int().nonnegative(),
   // "Ana added Leo", a missed call...: the client writes the text
   system: systemMessageSchema.nullable().default(null),
@@ -191,6 +198,7 @@ export const dmLatestResponseSchema = z.object({
       own: z.boolean(),
       // older homeservers don't send these, so their DMs just get no preview
       content: z.string().nullable().optional(),
+      nonce: z.string().optional(),
       attachmentCount: z.number().int().nonnegative().optional(),
       system: systemMessageSchema.nullish().catch(null),
       // who wrote it, so a group's preview names them; older homeservers only send `own`

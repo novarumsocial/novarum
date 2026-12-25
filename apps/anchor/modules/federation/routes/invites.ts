@@ -13,6 +13,8 @@ import { genericResponseErrorSchema } from '../../../utils/genericResponseError'
 import { publicUser } from '../../../utils/publicUser';
 import { publishRealtime } from '../../../utils/publishRealtime';
 import { isBanned } from '../../guilds/membership';
+import { guildChannels } from '../../invite/services';
+import { rememberIdentity } from '../../keys/model';
 import { federationAuth } from '../plugin';
 import { federationErrors } from '../schemas';
 
@@ -31,6 +33,11 @@ const guildSummary = (guild: {
   description: guild.description,
   avatarUrl: guild.avatarUrl,
 });
+
+/** What the homeserver of a new member needs to show the guild. */
+export async function guildSnapshot(guild: Parameters<typeof guildSummary>[0]) {
+  return { guild: guildSummary(guild), channels: await guildChannels(guild.id) };
+}
 
 export const invites = new Elysia()
   .use(federationAuth)
@@ -112,22 +119,8 @@ export const invites = new Elysia()
         }
       }
 
-      const channels = await db.query.channels.findMany({
-        where: { guildId: guild.id },
-        orderBy: { position: 'asc' },
-      });
-
-      return {
-        guild: guildSummary(guild),
-        channels: channels.map((channel) => ({
-          id: channel.id,
-          guildId: guild.id,
-          name: channel.name,
-          position: channel.position,
-          type: channel.type as 'TEXT' | 'VOICE',
-          ownerOnly: channel.ownerOnly,
-        })),
-      };
+      rememberIdentity(user);
+      return guildSnapshot(guild);
     },
     {
       federatedUser: true,

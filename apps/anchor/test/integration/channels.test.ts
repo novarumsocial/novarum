@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
 import { signup } from '../harness/users';
+import { connect } from '../harness/db';
 import { befriend, unfriend } from '../harness/friends';
-import * as Y from 'yjs';
 import { openRealtime } from '../harness/ws';
 import { call, createGuild, join, list, send } from '../harness/chat';
 
@@ -386,12 +386,11 @@ describe('typing', () => {
 });
 
 describe('canvas', () => {
-  const encode = (doc: Y.Doc) => Buffer.from(Y.encodeStateAsUpdate(doc)).toString('base64');
-  const textOf = (state: string) => {
-    const doc = new Y.Doc();
-    Y.applyUpdate(doc, Buffer.from(state, 'base64'));
-    return doc.getText('t').toString();
-  };
+  // shaped like an envelope, which is all the homeserver can tell about it
+  const sealed = (text: string) =>
+    `e2ee1:${'k'.repeat(22)}:${Buffer.from(text).toString('base64url')}`;
+  const updatesOf = (sync: { updates: { update: string }[] }) =>
+    sync.updates.map(({ update }) => update);
   async function openCanvas(user: { cookie: string }, channelId: string) {
     const ws = await openRealtime(anchor.url, user.cookie);
     ws.send({ type: 'canvas.join', channelId });
@@ -399,32 +398,74 @@ describe('canvas', () => {
     return { ws, sync: sync.data };
   }
 
-  test('everyone in the canvas gets edits live, and a later visitor gets them merged', async () => {
+  test('everyone in the canvas gets edits live, and a later visitor gets them all in order', async () => {
     const { owner, member, channel } = await world();
     const a = await openCanvas(owner, channel.id);
     const b = await openCanvas(member, channel.id);
     try {
-      expect(a.sync).toMatchObject({ channelId: channel.id, writable: true });
-      expect(textOf(a.sync.state)).toBe('');
+      expect(a.sync).toEqual({ channelId: channel.id, state: null, updates: [], writable: true });
 
-      // both type at once, from the same starting point
-      const docA = new Y.Doc();
-      docA.getText('t').insert(0, 'hello');
-      const docB = new Y.Doc();
-      docB.getText('t').insert(0, 'world');
-      a.ws.send({ type: 'canvas.update', channelId: channel.id, update: encode(docA) });
-      b.ws.send({ type: 'canvas.update', channelId: channel.id, update: encode(docB) });
-
+      a.ws.send({ type: 'canvas.update', channelId: channel.id, update: sealed('hello') });
       const fromA = await b.ws.waitFor('canvas.update');
-      expect(textOf(fromA.data.update)).toBe('hello');
-      await a.ws.waitFor('canvas.update');
+      expect(fromA.data).toEqual({
+        channelId: channel.id,
+        id: expect.any(Number),
+        update: sealed('hello'),
+      });
+      b.ws.send({ type: 'canvas.update', channelId: channel.id, update: sealed('world') });
+      await a.ws.waitFor('canvas.update', (e) => e.data.update === sealed('world'));
 
       const later = await openCanvas(member, channel.id);
       later.ws.close();
-      const merged = textOf(later.sync.state);
-      expect(merged).toHaveLength(10);
-      expect(merged).toContain('hello');
-      expect(merged).toContain('world');
+      expect(updatesOf(later.sync)).toEqual([sealed('hello'), sealed('world')]);
+    } finally {
+      a.ws.close();
+      b.ws.close();
+    }
+  });
+
+  test('a snapshot replaces only the updates it names, and what was stored unencrypted', async () => {
+    const { owner, channel, stranger } = await world();
+    const { channel: other } = await createGuild(stranger);
+    const db = connect(anchor.databaseUrl);
+    await db`INSERT INTO channel_canvas ("channelId", state) VALUES (${channel.id}, ${Buffer.from('old')}), (${other.id}, ${Buffer.from('old')})`;
+    const canvas = await openCanvas(owner, channel.id);
+    try {
+      expect(canvas.sync.state).toBe(Buffer.from('old').toString('base64'));
+      const write = async (update: string, replaces?: number) => {
+        canvas.ws.send({ type: 'canvas.update', channelId: channel.id, update, replaces });
+        return (await canvas.ws.waitFor('canvas.update', (e) => e.data.update === update)).data.id;
+      };
+      const first = await write(sealed('one'));
+      await write(sealed('two'));
+      await write(sealed('snapshot'), first);
+
+      const later = await openCanvas(owner, channel.id);
+      later.ws.close();
+      expect(later.sync.state).toBeNull();
+      expect(updatesOf(later.sync)).toEqual([sealed('two'), sealed('snapshot')]);
+      expect(await db`SELECT 1 FROM channel_canvas WHERE "channelId" = ${other.id}`).toHaveLength(
+        1
+      );
+    } finally {
+      canvas.ws.close();
+      await db.close();
+    }
+  });
+
+  test('an update that is not encrypted is refused', async () => {
+    const { owner, member, channel } = await world();
+    const a = await openCanvas(owner, channel.id);
+    const b = await openCanvas(member, channel.id);
+    try {
+      for (const type of ['canvas.update', 'canvas.awareness']) {
+        a.ws.send({ type, channelId: channel.id, update: 'AQ==' });
+      }
+      await Bun.sleep(300);
+      expect(b.ws.events.map((e) => e.type)).not.toContain('canvas.awareness');
+      const later = await openCanvas(owner, channel.id);
+      later.ws.close();
+      expect(later.sync.updates).toEqual([]);
     } finally {
       a.ws.close();
       b.ws.close();
@@ -437,9 +478,14 @@ describe('canvas', () => {
     const b = await openCanvas(member, channel.id);
     const outside = await openRealtime(anchor.url, member.cookie);
     try {
-      a.ws.send({ type: 'canvas.awareness', channelId: channel.id, update: 'AQ==', hello: true });
+      a.ws.send({
+        type: 'canvas.awareness',
+        channelId: channel.id,
+        update: sealed('here'),
+        hello: true,
+      });
       const event = await b.ws.waitFor('canvas.awareness');
-      expect(event.data).toEqual({ channelId: channel.id, update: 'AQ==', hello: true });
+      expect(event.data).toEqual({ channelId: channel.id, update: sealed('here'), hello: true });
       await Bun.sleep(200);
       expect(outside.events.some((e) => e.type.startsWith('canvas.'))).toBe(false);
     } finally {
@@ -461,17 +507,15 @@ describe('canvas', () => {
     try {
       ws.send({ type: 'canvas.join', channelId: channel.id });
       ownerWs.send({ type: 'canvas.join', channelId: voice.body.id });
-      const doc = new Y.Doc();
-      doc.getText('t').insert(0, 'sneaky');
       // the owner can write, but never joined this canvas
-      ownerWs.send({ type: 'canvas.update', channelId: channel.id, update: encode(doc) });
-      ws.send({ type: 'canvas.update', channelId: channel.id, update: encode(doc) });
+      ownerWs.send({ type: 'canvas.update', channelId: channel.id, update: sealed('nope') });
+      ws.send({ type: 'canvas.update', channelId: channel.id, update: sealed('nope') });
       await Bun.sleep(300);
       expect([...ws.events, ...ownerWs.events].some((e) => e.type === 'canvas.sync')).toBe(false);
 
       const check = await openCanvas(owner, channel.id);
       check.ws.close();
-      expect(textOf(check.sync.state)).toBe('');
+      expect(check.sync.updates).toEqual([]);
     } finally {
       ws.close();
       ownerWs.close();
@@ -493,10 +537,8 @@ describe('canvas', () => {
     try {
       expect((await call(a, 'DELETE', `/dm/${group}/members/${b.user.id}`)).status).toBe(200);
       expect((await call(c, 'POST', `/dm/${group}/leave`)).status).toBe(200);
-      const doc = new Y.Doc();
-      doc.getText('t').insert(0, 'after they left');
-      owner.ws.send({ type: 'canvas.update', channelId: group, update: encode(doc) });
-      owner.ws.send({ type: 'canvas.awareness', channelId: group, update: 'AQ==' });
+      owner.ws.send({ type: 'canvas.update', channelId: group, update: sealed('nope') });
+      owner.ws.send({ type: 'canvas.awareness', channelId: group, update: sealed('here') });
       await Bun.sleep(300);
       for (const gone of [removed, leaver]) {
         expect(gone.ws.events.filter((e) => e.type.startsWith('canvas.'))).toEqual([
@@ -517,15 +559,13 @@ describe('canvas', () => {
     const canvas = await openCanvas(a, dmId);
     try {
       expect(canvas.sync.writable).toBe(false);
-      const doc = new Y.Doc();
-      doc.getText('t').insert(0, 'nope');
-      canvas.ws.send({ type: 'canvas.update', channelId: dmId, update: encode(doc) });
+      canvas.ws.send({ type: 'canvas.update', channelId: dmId, update: sealed('nope') });
       await Bun.sleep(300);
     } finally {
       canvas.ws.close();
     }
     const check = await openCanvas(b, dmId);
     check.ws.close();
-    expect(textOf(check.sync.state)).toBe('');
+    expect(check.sync.updates).toEqual([]);
   });
 });

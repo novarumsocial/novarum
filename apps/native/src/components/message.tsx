@@ -14,6 +14,7 @@ import {
   FileText,
   IdCardLanyard,
   Link,
+  LockOpen,
   Pencil,
   Reply,
   Trash2,
@@ -27,6 +28,7 @@ import Reanimated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { isSuspicious } from 'anchor/e2ee-client';
 import { Avatar } from '@/components/avatar';
 import { AudioPlayer } from '@/components/audio-player';
 import { BotBadge } from '@/components/bot-badge';
@@ -36,6 +38,7 @@ import { openAttachmentViewer, openFileWith } from '@/components/attachment-view
 import { handlePattern } from '@/components/emoji-text';
 import { Markdown } from '@/components/markdown';
 import { ProfileCard } from '@/components/profile-card';
+import { describeEncryption, EncryptionBadge } from '@/components/encryption-badge';
 import { Icon } from '@/components/ui/icon';
 import { Sheet } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
@@ -43,6 +46,7 @@ import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
 import { VideoPlayer } from '@/components/video-player';
 import { chat, selectActiveChannel, useChat } from '@/lib/chat-state';
+import { useOpened } from '@/lib/e2ee';
 import { formatDate, formatTime } from '@/lib/format-date';
 import { goto } from '@/lib/navigation';
 import { useSession } from '@/lib/session';
@@ -107,6 +111,7 @@ function ImageTile({
   single: boolean;
   onPress: () => void;
 }) {
+  const { previewUrl } = useOpened(attachment);
   const [size, setSize] = useState(
     imageSizes.get(attachment.id) ??
       (attachment.width && attachment.height
@@ -135,7 +140,7 @@ function ImageTile({
       }
     >
       <Image
-        source={{ uri: attachment.previewUrl }}
+        source={{ uri: previewUrl || undefined }}
         recyclingKey={attachment.id}
         contentFit="cover"
         onLoad={(event) => {
@@ -216,7 +221,8 @@ function MessageMenu({
       title={`${message.author.displayName || message.author.username} · ${stamp(message.timestamp)}`}
       subtitle={
         (text || `${attachments} attachment${attachments === 1 ? '' : 's'}`) +
-        (edited ? `\nEdited ${stamp(edited)}` : '')
+        (edited ? `\nEdited ${stamp(edited)}` : '') +
+        (message.thinking ? '' : `\n${describeEncryption(message.encryption).label}`)
       }
     >
       {/* ephemeral answers and "thinking…" only exist on this screen: nothing to reply to, link or delete */}
@@ -282,6 +288,8 @@ export const Message = memo(function Message({
   const authorName = message.author.displayName || message.author.username;
   const localOnly = !!message.ephemeral || !!message.thinking;
   const channelId = useChat((s) => selectActiveChannel(s)) ?? '';
+  // files from before their message was encrypted, by editing it
+  const plainFiles = message.encryption.state === 'ok' && message.attachments.some((a) => !a.key);
 
   const inGuild = useChat((s) => s.route.kind === 'guild');
   const selfMentioned = useMemo(() => {
@@ -416,7 +424,12 @@ export const Message = memo(function Message({
           {flash && <Flash onEnd={onFlashEnd} />}
 
           {grouped ? (
-            <View className="w-9 shrink-0" />
+            // grouped rows only show it when something is wrong; the long-press sheet always says it
+            <View className="w-9 shrink-0 items-center pt-1.5">
+              {isSuspicious(message.encryption) && (
+                <EncryptionBadge encryption={message.encryption} />
+              )}
+            </View>
           ) : (
             <ProfileCard user={message.author} className="self-start">
               <Avatar
@@ -455,6 +468,9 @@ export const Message = memo(function Message({
                 </ProfileCard>
                 {message.author.isBot && <BotBadge className="self-center" />}
                 <Text className="text-xs text-muted-foreground">{stamp(message.timestamp)}</Text>
+                {!message.thinking && (
+                  <EncryptionBadge encryption={message.encryption} className="self-center" />
+                )}
               </View>
             )}
 
@@ -477,6 +493,7 @@ export const Message = memo(function Message({
                         <Markdown
                           content={repliedMessage.content}
                           inline
+                          secret={repliedMessage.encryption.state !== 'none'}
                           className="text-sm leading-5 text-muted-foreground"
                         />
                       ) : (
@@ -495,15 +512,23 @@ export const Message = memo(function Message({
               </Pressable>
             )}
 
-            {message.content?.trim() || (message.edited && !message.embeds.length) ? (
+            {message.content?.trim() ||
+            (message.edited && !message.embeds.length && message.encryption.state !== 'failed') ? (
               <Markdown
                 content={message.content?.trim() ? message.content : ''}
                 links
+                secret={message.encryption.state !== 'none'}
                 className={bodyClass}
               >
                 {message.edited && <Text className="text-xs text-muted-foreground"> (edited)</Text>}
               </Markdown>
             ) : null}
+
+            {message.encryption.state === 'failed' && (
+              <Text className="text-sm text-muted-foreground italic">
+                Couldn't decrypt this message. {message.encryption.reason}.
+              </Text>
+            )}
 
             {message.thinking && (
               <View className="flex-row items-center gap-1.5" accessibilityLiveRegion="polite">
@@ -578,6 +603,14 @@ export const Message = memo(function Message({
                     )}
                   </View>
                 ))}
+              </View>
+            )}
+            {plainFiles && (
+              <View className="mt-1 flex-row items-center gap-1.5">
+                <Icon as={LockOpen} size={12} className="text-muted-foreground" />
+                <Text className="shrink text-xs text-muted-foreground">
+                  Files sent before encryption: the server can read and replace them
+                </Text>
               </View>
             )}
           </View>

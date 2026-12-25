@@ -36,6 +36,10 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.notificationPreferences.userId,
     }),
     bot: r.one.bots({ from: r.users.id, to: r.bots.userId }),
+    identity: r.one.identityKeys({ from: r.users.id, to: r.identityKeys.userId }),
+  },
+  identityPorts: {
+    user: r.one.users({ from: r.identityPorts.userId, to: r.users.id, optional: false }),
   },
   bots: {
     user: r.one.users({ from: r.bots.userId, to: r.users.id, optional: false }),

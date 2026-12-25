@@ -6,6 +6,7 @@ import { federationFetch } from './safePost';
 import { publicUser, publicUserSchema, remoteProfile } from './publicUser';
 import { randomString } from './randomString';
 import { readJson } from './parseJson';
+import { portSchema } from './e2ee';
 
 export const federationUserSchema = publicUserSchema.omit({ userId: true });
 export type FederationUserPayload = z.infer<typeof federationUserSchema>;
@@ -31,6 +32,23 @@ export async function fetchFederatedUser(homeserver: string, username: string) {
     return null;
   }
   return { ...result.data.user, homeserver: expectedHomeserver };
+}
+
+// `ports` are the accounts they had before (see utils/e2ee.ts), which older homeservers don't send
+export const publishedIdentitySchema = z.object({
+  bundle: z.string().nullable(),
+  ports: z.array(portSchema).max(20).catch([]),
+});
+
+/** The encryption identity a homeserver publishes for its user, null when they have none. */
+export async function fetchFederatedIdentity(homeserver: string, username: string) {
+  const remote = await discoverRemoteAnchor(homeserver);
+  const path = `/federation/users/${encodeURIComponent(username)}/identity`;
+  const response = await federationFetch(new URL(path, remote.baseUrl), {
+    headers: { accept: 'application/json' },
+  });
+  if (!response.ok) return null;
+  return publishedIdentitySchema.parse(await readJson(response));
 }
 
 export async function upsertFederatedUser(input: FederationUserPayload) {

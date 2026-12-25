@@ -14,6 +14,7 @@ import {
   syncFriendship,
   transitionFriendship,
 } from '../../friends/model';
+import { rememberIdentity } from '../../keys/model';
 import { federationAuth } from '../plugin';
 import { federationErrors } from '../schemas';
 
@@ -50,6 +51,7 @@ export const friends = new Elysia()
       if (!peer || peer.isBot) return status(404, { error: 'User not found.' });
 
       const actor = await upsertFederatedUser(command.actor);
+      rememberIdentity(actor);
       const result = await transitionFriendship(
         actor,
         peer,
