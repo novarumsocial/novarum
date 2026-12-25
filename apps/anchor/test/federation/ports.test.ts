@@ -186,6 +186,8 @@ test('a homeserver that is asked cannot make friends in our name', async () => {
 
 test('checking moves stops at the first one that is not signed, and after a few', async () => {
   const bea = await signup('b');
+  // otherwise B keeps resending these requests to the fake homeserver while other files run
+  await fake.respond(1, 'POST /federation/friends/sync', { json: { version: 1 } });
   /** what B keeps of the moves someone's homeserver publishes for them */
   const kept = async (name: string, publish: (signed: Port[]) => Port[]) => {
     const user = fakeUser(name);
