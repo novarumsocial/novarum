@@ -37,6 +37,8 @@ type Member = {
   isBot: boolean;
   movedFrom: string[];
 };
+// someone in a channel who has an identity we can encrypt for
+type Reader = Member & { fingerprint: string };
 type Moved = { requests: number; dms: number; guilds: number };
 type SharedKey = { id: string; bundle: string; header: string; signature: string };
 
@@ -140,6 +142,21 @@ type SealedMessage = {
   createdAt?: string | Date;
 };
 type OpenedSession = { session: Session; identity: Identity };
+
+const keyHeaderSchema = z.object({
+  sender: z.string(),
+  recipients: z.array(z.object({ fingerprint: z.string() })),
+});
+
+/** Whether a key is for exactly these people, with the identities they have now. */
+function isSharedWith(session: Session, readers: Reader[]) {
+  const list = (people: { handle: string; fingerprint: string }[]) =>
+    people
+      .map(({ handle, fingerprint }) => `${handle} ${fingerprint}`)
+      .sort()
+      .join('\n');
+  return list(session.recipients) === list(readers);
+}
 
 const knownSchema = z.record(
   z.string(),
@@ -311,16 +328,11 @@ export class E2eeClient {
     const kept = this.identity?.public.fingerprint === fingerprint ? this.ports : [];
     this.published = bundle;
     this.ports = [...kept.filter((known) => known.from !== port.from), port];
-    // the people we knew there, if it was on this device
-    const people = this.readKnown(port.from);
-    for (const [person, known] of Object.entries(people)) {
-      const current = this.known[person];
-      if (!current || (known.verified && !current.verified)) this.known[person] = known;
-    }
+    const people = this.mergeKnown(port.from);
     this.use(identity);
     this.saveKnown();
 
-    const theirs = Object.keys(people).flatMap((known) => parseHandle(known)?.homeserver ?? []);
+    const theirs = people.flatMap((person) => parseHandle(person)?.homeserver ?? []);
     return this.sendPort(port.from, [
       old.homeserver,
       ...theirs,
@@ -404,6 +416,16 @@ export class E2eeClient {
   private saveKnown() {
     this.storage.set(this.key('known'), JSON.stringify(this.known));
     this.onChange();
+  }
+
+  // adds the people an old account knew, if it was on this device. Returns their handles.
+  private mergeKnown(from: string) {
+    const people = this.readKnown(from);
+    for (const [person, known] of Object.entries(people)) {
+      const current = this.known[person];
+      if (!current || (known.verified && !current.verified)) this.known[person] = known;
+    }
+    return Object.keys(people);
   }
 
   /** How far to trust that an identity is really someone's. The first one we see for them is remembered. */
@@ -558,14 +580,10 @@ export class E2eeClient {
     if (!identity) throw new Error('This device does not have your encryption key');
     const session = this.fetchKey(channelId, id).then((key) => {
       if (!key) throw new Error('This was not encrypted for you');
-      const { sender, recipients } = z
-        .object({
-          sender: z.string(),
-          recipients: z.array(z.object({ fingerprint: z.string() })),
-        })
-        .parse(JSON.parse(key.header));
+      const { sender, recipients } = keyHeaderSchema.parse(JSON.parse(key.header));
       const isFor = ({ public: { fingerprint } }: Identity) =>
         recipients.some((recipient) => recipient.fingerprint === fingerprint);
+      // it may be from before we moved here or replaced our key
       const reader = isFor(identity) ? identity : (this.past.find(isFor) ?? identity);
       const from = readIdentity(sender, key.bundle);
       return {
@@ -596,16 +614,31 @@ export class E2eeClient {
 
     const members = (await this.listMembers(channelId)).filter((member) => !member.isBot);
     this.checkedAt.set(channelId, Date.now());
-    const canRead = ({ fingerprint }: Member) => !!fingerprint && !this.unusable.has(fingerprint);
-    const exclude = () => {
-      const excluded = members.filter((member) => !canRead(member)).map(({ handle }) => handle);
-      this.excluded.set(channelId, excluded);
-      this.onChange();
-    };
-    exclude();
-    const readers = members.filter(canRead);
+    this.updateExcluded(channelId, members);
+    const readers = members.filter(this.canRead);
+    await this.checkReaders(channelId, identity, readers);
 
-    const ours = readers.find((member) => member.handle === identity.handle);
+    const session = current ?? (await this.storedSession(channelId, identity));
+    if (session && isSharedWith(session, readers)) return session;
+
+    const recipients = await this.loadIdentities(channelId, readers);
+    // loading them may have shown that some can't be used
+    this.updateExcluded(channelId, members);
+    return this.shareNewSession(channelId, identity, recipients);
+  }
+
+  private canRead = (member: Member): member is Reader =>
+    !!member.fingerprint && !this.unusable.has(member.fingerprint);
+
+  private updateExcluded(channelId: string, members: Member[]) {
+    const excluded = members.filter((member) => !this.canRead(member)).map(({ handle }) => handle);
+    this.excluded.set(channelId, excluded);
+    this.onChange();
+  }
+
+  // throws when nothing should be sent: our identity was replaced, or that of someone we verified
+  private async checkReaders(channelId: string, identity: Identity, readers: Reader[]) {
+    const ours = readers.find((reader) => reader.handle === identity.handle);
     if (ours && ours.fingerprint !== identity.public.fingerprint) {
       this.setStatus('locked');
       throw new Error('Your identity was replaced on another device');
@@ -613,34 +646,27 @@ export class E2eeClient {
     for (const { handle, fingerprint, movedFrom } of readers) {
       // only people who say they moved can be someone we knew
       if (!movedFrom.length || handle === identity.handle) continue;
-      await this.recognize(channelId, handle, fingerprint!);
+      await this.recognize(channelId, handle, fingerprint);
     }
     const changed = readers.find(
       ({ handle, fingerprint }) =>
-        this.trustNow(handle, fingerprint!) === 'changed' && this.isVerified(handle)
+        this.trustNow(handle, fingerprint) === 'changed' && this.isVerified(handle)
     );
     if (changed) throw new IdentityChangedError(changed.handle);
+  }
 
-    const storageKey = this.key(`sending:${channelId}`);
-    const stored = this.storage.get(storageKey);
-    const session =
-      current ??
-      (stored
-        ? await this.session(channelId, stored).then(
-            // only one we made: the homeserver stores it, and could have put its own under that id
-            ({ session }) =>
-              session.sender.fingerprint === identity.public.fingerprint ? session : null,
-            () => null
-          )
-        : null);
-    const people = (list: { handle: string; fingerprint: string | null }[]) =>
-      list
-        .map(({ handle, fingerprint }) => `${handle} ${fingerprint}`)
-        .sort()
-        .join('\n');
-    if (session && people(session.recipients) === people(readers)) return session;
+  // the key we sent with before a restart
+  private async storedSession(channelId: string, identity: Identity) {
+    const id = this.storage.get(this.key(`sending:${channelId}`, identity.handle));
+    if (!id) return null;
+    const opened = await this.session(channelId, id).catch(() => null);
+    // only one we made: the homeserver stores it, and could have put its own under that id
+    const isOurs = opened?.session.sender.fingerprint === identity.public.fingerprint;
+    return isOurs ? opened.session : null;
+  }
 
-    const missing = readers.filter(({ fingerprint }) => !this.identities.has(fingerprint!));
+  private async loadIdentities(channelId: string, readers: Reader[]) {
+    const missing = readers.filter(({ fingerprint }) => !this.identities.has(fingerprint));
     for (let i = 0; i < missing.length; i += 100) {
       const handles = missing.slice(i, i + 100).map(({ handle }) => handle);
       for (const { handle, bundle } of await this.api.identities(channelId, handles)) {
@@ -653,23 +679,25 @@ export class E2eeClient {
         }
       }
     }
-    // looked up by what we checked above, so a bundle that doesn't match its fingerprint is left out
-    const recipients = readers.flatMap(({ handle, fingerprint }) => {
-      const found = this.identities.get(fingerprint!);
+    // looked up by the fingerprints we checked, so a bundle that doesn't match its own is left out
+    return readers.flatMap(({ handle, fingerprint }) => {
+      const found = this.identities.get(fingerprint);
       if (found?.handle === handle) return [found];
-      this.unusable.add(fingerprint!);
+      this.unusable.add(fingerprint);
       return [];
     });
-    exclude();
+  }
 
-    const created = createSession(identity, this.canonical(channelId), recipients);
-    await this.api.share(channelId, { ...created.upload, bundle: identity.public.bundle });
-    this.sessions.set(
-      `${channelId} ${created.session.id}`,
-      Promise.resolve({ session: created.session, identity })
-    );
-    this.storage.set(storageKey, created.session.id);
-    return created.session;
+  private async shareNewSession(
+    channelId: string,
+    identity: Identity,
+    recipients: PublicIdentity[]
+  ) {
+    const { session, upload } = createSession(identity, this.canonical(channelId), recipients);
+    await this.api.share(channelId, { ...upload, bundle: identity.public.bundle });
+    this.sessions.set(`${channelId} ${session.id}`, Promise.resolve({ session, identity }));
+    this.storage.set(this.key(`sending:${channelId}`, identity.handle), session.id);
+    return session;
   }
 
   /**

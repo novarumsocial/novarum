@@ -141,31 +141,43 @@ export class CallKeys {
   async receive(identity: string, message: string) {
     // nobody else picks the key we encrypt with, whoever the media server says we are
     if (!this.self || identity === this.self || !this.call.isHere(identity)) return;
-    if (!readEnvelope(message)) {
-      this.challenges.set(identity, helloSchema.parse(parseJson(message)).hello);
-      return this.share(identity);
-    }
+    if (readEnvelope(message)) return this.receiveKey(identity, message);
+    this.challenges.set(identity, helloSchema.parse(parseJson(message)).hello);
+    return this.share(identity);
+  }
 
+  // checks who signed a key and that it is for this call. Null when it isn't
+  private async openKey(identity: string, message: string) {
     const context = { kind: 'call', nonce: identity };
     const { data, handle } = await this.client.openTrusted(this.channelId, context, message, {
       now: true,
     });
     const sent = keySchema.parse(parseJson(new TextDecoder().decode(data)));
     // from another call, or sent before they heard of us, and then ours is on its way
-    if (!sent.to.includes(this.challenge)) return;
+    if (!sent.to.includes(this.challenge)) return null;
     if (!(await this.client.isMember(this.channelId, handle))) {
       throw new Error(`${handle} is in the call but not in the channel`);
     }
-    // they may have left while we were opening it
-    if (!this.call.isHere(identity)) return;
+    return { ...sent, handle };
+  }
 
+  private async receiveKey(identity: string, message: string) {
+    const sent = await this.openKey(identity, message);
+    // they may have left while we were opening it
+    if (!sent || !this.call.isHere(identity)) return;
+
+    const { handle, isPhone, key, count, challenge } = sent;
     const known = this.peers.get(identity);
     // we may still have a key of whoever it was before, which would be heard as this one
     if (known && known.handle !== handle) throw new Error(`${handle} is not ${known.handle}`);
-    const { isPhone, key, count, challenge } = sent;
-    const rejoined = known && known.challenge !== challenge;
-    if (rejoined ? this.replacedChallenges.has(challenge) : count < (known?.count ?? 0)) return;
-    if (rejoined) this.replacedChallenges.add(known.challenge);
+    if (known?.challenge === challenge) {
+      // arrived late, after a newer one
+      if (count < known.count) return;
+    } else if (known) {
+      // they left and came back, so what they sent before that is old
+      if (this.replacedChallenges.has(challenge)) return;
+      this.replacedChallenges.add(known.challenge);
+    }
 
     const hasOurs = this.challenges.get(identity) === challenge;
     this.peers.set(identity, { handle, challenge, count, isPhone, size: key.length });
