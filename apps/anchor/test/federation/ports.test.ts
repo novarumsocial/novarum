@@ -1,5 +1,14 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { anchors, fake, resetHarness, signup, stackIsUp, start, stop } from '../harness/federation';
+import {
+  anchors,
+  fake,
+  resetHarness,
+  restart,
+  signup,
+  stackIsUp,
+  start,
+  stop,
+} from '../harness/federation';
 import { call, createGuild, join, list, nonce, send } from '../harness/chat';
 import {
   closePg,
@@ -135,6 +144,7 @@ test('a homeserver that is asked cannot make friends in our name', async () => {
   await fake.respond(2, 'GET /.well-known/anchor/info', {
     discovery: { features: ['identity-port'] },
   });
+  await restart('b'); // other files made it remember this homeserver without the feature
   const moved = await signup('b');
   const from = '@before:gone.test';
   expect((await port(moved, createSeed(), from)).res.status).toBe(200);
