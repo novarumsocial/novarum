@@ -55,6 +55,7 @@ describe('the web worker', () => {
       const key = { key: material, keyIndex: 0, updateCurrentKeyIndex: true };
       await post('setKey', { ...key, participantIdentity });
     }
+    await post('self', { participantIdentity: 'alice' });
   });
 
   test('what we send stays encrypted, whatever is said about us or our tracks', async () => {
@@ -79,6 +80,12 @@ describe('the web worker', () => {
     expect(await isEncrypted()).toBe(true);
     await post('removeTransform', { participantIdentity: 'mallory', trackId: 'mic' });
     expect(await isEncrypted()).toBe(true);
+  });
+
+  test('nothing is sent under another name, which may have a key the server knows', async () => {
+    await post('self', { participantIdentity: 'bob' });
+    expect(await (await pipe('encode', 'bob', 'mic-after-reconnecting'))()).toEqual([]);
+    expect(await (await pipe('encode', 'alice', 'mic-again'))()).toHaveLength(1);
   });
 
   test('others are heard only if they encrypt, even if they are said not to', async () => {

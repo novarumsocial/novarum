@@ -20,6 +20,7 @@
     ShieldAlert,
   } from '@lucide/svelte';
   import { ConnectionState } from 'livekit-client';
+  import { userHandle } from 'anchor/e2ee';
   import { BitsConfig } from 'bits-ui';
   import { cn } from '#lib/utils.ts';
   import type { Author, Channel } from '#lib/types/chat.ts';
@@ -69,20 +70,17 @@
 
   function memberFor(identity: string) {
     const handle = voice.participantHandle(identity);
-    return (
-      memberById.get(identity) ??
-      members.find(
-        (m) =>
-          handle &&
-          m.username === handle.username &&
-          m.server.toLowerCase() === handle.homeserver.toLowerCase()
-      )
+    if (!handle) return memberById.get(identity);
+    return members.find(
+      (m) =>
+        m.username === handle.username && m.server.toLowerCase() === handle.homeserver.toLowerCase()
     );
   }
 
   function nameFor(identity: string) {
     const member = memberFor(identity);
-    return member?.displayName || member?.username || identity;
+    const handle = voice.participantHandle(identity);
+    return member?.displayName || member?.username || (handle ? userHandle(handle) : identity);
   }
 
   const tiles = $derived.by<VoiceTile[]>(() => {
@@ -367,15 +365,20 @@
         </div>
       {/if}
 
-      {#if active && voice.phones.length}
+      {#if active && voice.weakEncryption}
+        {@const { phones } = voice.weakEncryption}
         <div
           class="flex shrink-0 items-center gap-2 border-b border-border bg-amber-500/10 px-3 py-2 text-xs text-foreground"
           role="status"
         >
           <ShieldAlert class="size-3.5 shrink-0 text-amber-500" />
           <span class="min-w-0 break-words">
-            Weaker encryption (AES-128, not AES-256) while someone is on a phone:
-            {voice.phones.map(nameFor).join(', ')}
+            {#if phones.length}
+              Weaker encryption (AES-128, not AES-256) while someone is on a phone:
+              {phones.map(nameFor).join(', ')}
+            {:else}
+              Weaker encryption (AES-128, not AES-256) until everyone has a new key.
+            {/if}
           </span>
         </div>
       {/if}

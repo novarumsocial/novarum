@@ -5,7 +5,13 @@ import { useSession } from './session.svelte';
 import { goto } from '$app/navigation';
 import { z } from 'zod';
 import { publicUserSchema } from 'anchor/public-user';
-import { componentsSchema, embedsSchema, messageInteractionSchema } from 'anchor/bot-schemas';
+import {
+  componentsSchema,
+  embedsSchema,
+  messageInteractionSchema,
+  webUrl,
+} from 'anchor/bot-schemas';
+import { withWarning } from 'anchor/e2ee-client';
 import { systemMessageSchema } from 'anchor/system-message';
 import type { RealtimeEvent } from 'anchor';
 import {
@@ -29,8 +35,8 @@ const attachmentSchema = z.object({
   filename: z.string(),
   contentType: z.string(),
   size: z.number(),
-  url: z.string().url(),
-  previewUrl: z.string().url(),
+  url: webUrl,
+  previewUrl: webUrl,
 });
 
 const emojiSchema = z.object({
@@ -611,10 +617,13 @@ class RealtimeState {
               isDm ? null : { channel: channel?.name, guild: guild?.name }
             ),
             body: settings.value.messagePreview
-              ? (message.content ??
-                (message.encryption.state === 'failed'
-                  ? 'Encrypted message'
-                  : 'Sent an attachment'))
+              ? withWarning(
+                  message.content ??
+                    (message.encryption.state === 'failed'
+                      ? 'Encrypted message'
+                      : 'Sent an attachment'),
+                  message.encryption
+                )
               : isDm
                 ? 'Sent you a message'
                 : 'Mentioned you',

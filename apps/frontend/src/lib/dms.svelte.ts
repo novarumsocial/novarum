@@ -6,6 +6,7 @@ import { useSession } from '#lib/session.svelte.ts';
 import type { SystemMessage } from 'anchor/system-message';
 import { systemText } from '#lib/system-message.ts';
 import { readEnvelope } from 'anchor/e2ee';
+import { withWarning, type Encryption } from 'anchor/e2ee-client';
 import { e2ee } from '#lib/e2ee.svelte.ts';
 
 export type DmEntry = {
@@ -28,6 +29,8 @@ export type DmPreview = {
   // still encrypted until `#readPreview` gets to it
   content: string | null;
   nonce: string | null;
+  // missing on what comes straight from the server
+  encryption?: Encryption;
   attachmentCount: number;
   system: SystemMessage | null;
   // names the author even after they left the group
@@ -40,6 +43,7 @@ type PreviewMessage = {
   createdAt: string;
   content: string | null;
   nonce?: string | null;
+  encryption: Encryption;
   attachments: unknown[];
   system?: SystemMessage | null;
   author: Pick<PublicUser, 'userId' | 'username' | 'homeserver' | 'displayName'>;
@@ -62,6 +66,7 @@ function toPreview(dm: DmEntry, message: PreviewMessage): DmPreview {
     authorId,
     content: message.content,
     nonce: message.nonce ?? null,
+    encryption: message.encryption,
     attachmentCount: message.attachments.length,
     system: message.system ?? null,
     author: { username: message.author.username, displayName: message.author.displayName },
@@ -77,16 +82,16 @@ export function dmPreviewText({ lastMessage, participants, type }: DmEntry) {
       : (participants.find((user) => user.userId === lastMessage.authorId) ?? lastMessage.author);
   if (lastMessage.system) return author ? systemText(lastMessage.system, author) : null;
 
-  const { attachmentCount } = lastMessage;
-  const content = readEnvelope(lastMessage.content) ? 'Encrypted message' : lastMessage.content;
-  const text =
-    content ??
+  const { attachmentCount, encryption = { state: 'none' } } = lastMessage;
+  const content =
+    lastMessage.content ??
     (attachmentCount > 1
       ? `Sent ${attachmentCount} attachments`
       : attachmentCount
         ? 'Sent an attachment'
         : null);
-  if (!text) return null;
+  if (!content) return null;
+  const text = readEnvelope(content) ? 'Encrypted message' : withWarning(content, encryption);
   if (author === self) return `You: ${text}`;
   // in a group, who said it matters
   return type === 'GROUP_DM' && author ? `${author.displayName || author.username}: ${text}` : text;
@@ -304,7 +309,10 @@ class DmsState {
     if (encryption.state !== 'ok') return;
     this.list = this.list.map((dm) =>
       dm.lastMessage?.id === lastMessage.id && dm.lastMessage.content === lastMessage.content
-        ? { ...dm, lastMessage: { ...lastMessage, content: content?.slice(0, 200) ?? null } }
+        ? {
+            ...dm,
+            lastMessage: { ...lastMessage, content: content?.slice(0, 200) ?? null, encryption },
+          }
         : dm
     );
   }

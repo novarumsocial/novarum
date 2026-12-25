@@ -18,7 +18,8 @@ import {
 import { anchor } from './anchor.svelte';
 import { realtime } from './realtime.svelte';
 import { e2ee } from './e2ee.svelte';
-import { userHandle } from 'anchor/e2ee';
+import { CallKeys, callKeyTopic, keyringSize } from 'anchor/call-keys';
+import { parseHandle } from 'anchor/e2ee';
 import { IdentityChangedError } from 'anchor/e2ee-client';
 import { toast } from 'svelte-sonner';
 import E2eeWorker from './call-encryption.worker?worker';
@@ -145,68 +146,17 @@ const cameraOffSound = new Sound(CameraOff);
 const screenSound = new Sound(Screen);
 const screenOffSound = new Sound(ScreenOff);
 
-// Everyone in a call encrypts with a key of their own, which they send the others inside the
-// channel's encryption, after a byte that says if they are on a phone and one with the key's index.
-// Phones can only do AES-128 and nobody can encrypt for them alone, so while one is in the call
-// everyone's keys are 16 bytes instead of 32. The worker picks the cipher by how a key is imported.
-const callKeyTopic = 'novarum:call-key';
-const keyringSize = 16;
-
-class CallKeys extends BaseKeyProvider {
-  /** Who is on a phone, by identity. */
-  readonly phones = new SvelteSet<string>();
-  private index = 0;
-  private current: Uint8Array | null = null;
-  private renewing: Promise<void> = Promise.resolve();
-
-  constructor(private channelId: string) {
+// The worker picks the cipher by how a key is imported: AES-256, or the AES-128 of phones.
+class KeyProvider extends BaseKeyProvider {
+  constructor() {
     super({ sharedKey: false, keyringSize, ratchetWindowSize: 0 });
   }
 
-  private async use(identity: string, key: Uint8Array<ArrayBuffer>, index: number) {
+  async use(identity: string, key: Uint8Array<ArrayBuffer>, index: number) {
     const kdf = key.length === 32 ? 'HKDF' : 'PBKDF2';
     const usages: KeyUsage[] = ['deriveBits', 'deriveKey'];
     const material = await crypto.subtle.importKey('raw', key, kdf, false, usages);
     this.onSetEncryptionKey(material, identity, index);
-  }
-
-  /**
-   * Makes a new key of ours: when we join, when someone leaves so they can't keep listening, and
-   * when a phone joins. One at a time, so the last one made is the one we end up using.
-   */
-  renew(room: Room) {
-    this.renewing = this.renewing
-      .catch(() => undefined)
-      .then(async () => {
-        const key = crypto.getRandomValues(new Uint8Array(this.phones.size ? 16 : 32));
-        const index = this.index++ % keyringSize;
-        await this.send(room, Uint8Array.from([0, index, ...key]));
-        await this.use(room.localParticipant.identity, key, index);
-      });
-    return this.renewing;
-  }
-
-  async send(room: Room, body = this.current, to?: string) {
-    if (!body) return;
-    this.current = body;
-    const context = { kind: 'call', nonce: room.localParticipant.identity };
-    const sealed = await e2ee.client.seal(this.channelId, context, body);
-    const destinationIdentities = to ? [to] : undefined;
-    await room.localParticipant.sendText(sealed, { topic: callKeyTopic, destinationIdentities });
-  }
-
-  async receive(room: Room, identity: string, handle: string | null, sealed: string) {
-    const context = { kind: 'call', nonce: identity };
-    const opened = await e2ee.client.openTrusted(this.channelId, context, sealed, {
-      now: true,
-    });
-    if (opened.handle !== handle) throw new Error(`${opened.handle} is not ${handle}`);
-    const [phone, index, ...key] = opened.data;
-    await this.use(identity, Uint8Array.from(key), index!);
-    // they may have left while we were opening it
-    if (!phone || this.phones.has(identity) || !room.remoteParticipants.has(identity)) return;
-    this.phones.add(identity);
-    if (this.phones.size === 1) await this.renew(room);
   }
 }
 
@@ -233,6 +183,8 @@ const joined = (room: Room, identity: string) =>
 export class Voice {
   room = $state<Room | null>(null);
   private callKeys = $state.raw<CallKeys | null>(null);
+  // CallKeys is plain TypeScript, so its getters below read this to update the screen
+  private callKeysVersion = $state(0);
   channelId = $state<string | null>(null);
   connectionState = $state<ConnectionState>(ConnectionState.Disconnected);
   private connectionAttempt = 0;
@@ -286,17 +238,24 @@ export class Voice {
     }
   }
 
-  /** Who makes this call use AES-128 instead of AES-256, by being on a phone. */
-  get phones() {
-    return this.room ? [...(this.callKeys?.phones ?? [])] : [];
+  /** Whether this call uses AES-128 instead of AES-256, and who makes it do so by being on a phone. */
+  get weakEncryption() {
+    void this.callKeysVersion;
+    return this.callKeys?.isWeak ? { phones: this.callKeys.phones } : null;
   }
 
   get participantCount() {
     return this.voiceStates.size;
   }
 
-  /** Federated users join with their id on the call's host, so match them by handle instead. */
+  /**
+   * Whose voice it is: who signed the key we hear it with, and until then who the media server says.
+   * Federated users join with their id on the call's host, so they can only be matched by handle.
+   */
   participantHandle(identity: string) {
+    void this.callKeysVersion;
+    const signer = this.callKeys?.signer(identity);
+    if (signer) return parseHandle(signer);
     const metadata = this.room?.getParticipantByIdentity(identity)?.metadata;
     const parsed = handleMetadataSchema.safeParse(safeJson(metadata));
     return parsed.success ? parsed.data : null;
@@ -333,10 +292,11 @@ export class Voice {
       this.connectionState = ConnectionState.Disconnected;
       throw new Error('This browser cannot encrypt calls');
     }
-    const keys = new CallKeys(channelId);
+    const keyProvider = new KeyProvider();
+    const worker = new E2eeWorker();
     const room = new Room({
       // `encryption` would also encrypt data messages, which is how the keys arrive
-      e2ee: { keyProvider: keys, worker: new E2eeWorker() },
+      e2ee: { keyProvider, worker },
       webAudioMix: true,
       audioCaptureDefaults: microphoneCaptureOptions(),
       audioOutput: { deviceId: settings.value.voiceOutputDeviceId },
@@ -348,15 +308,19 @@ export class Voice {
       },
     });
     this.room = room;
+    const keys = this.exchangeKeys(room, channelId, keyProvider);
     this.callKeys = keys;
     this.bindRoomEvents(room, channelId);
-    this.exchangeKeys(room, keys);
 
     const connectPromise = room
       .setE2EEEnabled(true)
       .then(() => room.connect(data.serverUrl, data.token, { autoSubscribe: false }))
       // nothing is published before we have a key to encrypt it with
-      .then(() => keys.renew(room));
+      .then(() => {
+        const { identity } = room.localParticipant;
+        worker.postMessage({ kind: 'self', data: { participantIdentity: identity } });
+        return keys.join(identity);
+      });
     connectPromise.catch(() => null);
 
     try {
@@ -370,6 +334,7 @@ export class Voice {
         }),
       ]);
     } catch (error) {
+      keys.close();
       void room.disconnect().catch(() => null);
       if (this.connectionAttempt !== connectionAttempt || this.room !== room) return;
 
@@ -404,25 +369,42 @@ export class Voice {
     }
   }
 
-  private exchangeKeys(room: Room, keys: CallKeys) {
+  private exchangeKeys(room: Room, channelId: string, keyProvider: KeyProvider) {
     const report = (error: unknown) => {
       showIdentityChange(error);
       console.error('Call key exchange failed', error);
     };
-    room.registerTextStreamHandler(callKeyTopic, async (reader, { identity }) => {
-      const sealed = await reader.readAll();
-      await joined(room, identity);
-      const user = this.participantHandle(identity);
-      await keys.receive(room, identity, user && userHandle(user), sealed).catch(report);
+    const keys = new CallKeys(e2ee.client, channelId, false, {
+      send: (message, to) =>
+        room.localParticipant.sendText(message, {
+          topic: callKeyTopic,
+          destinationIdentities: to ? [to] : undefined,
+        }),
+      isHere: (identity) => room.remoteParticipants.has(identity),
+      use: (identity, key, index) => keyProvider.use(identity, key, index),
+      onChange: () => this.callKeysVersion++,
+      onError: report,
     });
+    room.registerTextStreamHandler(callKeyTopic, async (reader, { identity }) => {
+      const message = await reader.readAll();
+      await joined(room, identity);
+      await keys.receive(identity, message).catch(report);
+    });
+    // The worker already stopped encrypting: under another name it could be with someone else's key.
+    const checkSelf = () => {
+      if (!keys.self || room.localParticipant.identity === keys.self) return;
+      toast.error('The call ended because the server changed who you are in it.');
+      void this.leave();
+    };
     room
       .on(RoomEvent.ParticipantConnected, ({ identity }) => {
-        void keys.send(room, undefined, identity).catch(report);
+        void keys.hello(identity).catch(report);
       })
-      .on(RoomEvent.ParticipantDisconnected, ({ identity }) => {
-        keys.phones.delete(identity);
-        void keys.renew(room).catch(report);
-      });
+      .on(RoomEvent.ParticipantDisconnected, ({ identity }) => void keys.left(identity))
+      .on(RoomEvent.Reconnected, checkSelf)
+      .on(RoomEvent.Moved, checkSelf)
+      .on(RoomEvent.Disconnected, () => keys.close());
+    return keys;
   }
 
   watchStream(identity: string) {
@@ -472,6 +454,7 @@ export class Voice {
 
     if (!room) return;
 
+    this.callKeys?.close();
     room.removeAllListeners();
     await room.disconnect().catch(() => null);
     if (channelId) realtime.leaveVoice();

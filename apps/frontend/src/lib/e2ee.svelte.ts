@@ -10,6 +10,8 @@ type Sealed = {
   channelId: string;
   content: string | null;
   nonce?: string | null;
+  id: string;
+  createdAt?: string | Date;
   author: { username: string; homeserver: string };
   attachments?: Attachment[];
 };
@@ -61,7 +63,7 @@ export class EncryptedFile implements Attachment {
       .parse(await (await fetch(`${this.source}&redirect=false`)).json());
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Download failed: ${response.status}`);
-    const data = openFile(this.file.key, new Uint8Array(await response.arrayBuffer()));
+    const data = openFile(this.file, new Uint8Array(await response.arrayBuffer()));
     this.#url = URL.createObjectURL(new Blob([data], { type: this.contentType }));
   }
 }
@@ -147,10 +149,12 @@ class E2eeState {
   }
 
   #attachment({ key, ...file }: StoredFile, stored: Attachment) {
-    if (!key) return stored;
+    if (!key) {
+      return { ...stored, filename: file.name, contentType: file.type, size: file.size };
+    }
     // the same object each time, so a file isn't downloaded again when its message is
     const known = this.#files.get(file.id);
-    if (known?.file.key === key) return known;
+    if (known?.file.key === key && known.file.hash === file.hash) return known;
     const opened = new EncryptedFile({ ...file, key }, stored.url);
     this.#files.set(file.id, opened);
     return opened;
@@ -162,9 +166,9 @@ class E2eeState {
   }
 
   async encryptFile(file: File) {
-    const { key, data } = sealFile(new Uint8Array(await file.arrayBuffer()));
+    const { key, hash, data } = sealFile(new Uint8Array(await file.arrayBuffer()));
     // the server only learns the size
-    return { key, file: new File([data], 'encrypted', { type: 'application/octet-stream' }) };
+    return { key, hash, file: new File([data], 'encrypted', { type: 'application/octet-stream' }) };
   }
 }
 

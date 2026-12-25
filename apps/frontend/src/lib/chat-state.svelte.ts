@@ -16,7 +16,7 @@ import { e2ee, EncryptedFile } from './e2ee.svelte';
 import { mentionsEveryone } from './utils';
 import type { Encryption } from 'anchor/e2ee-client';
 import type { MessageBody } from 'anchor/e2ee';
-import type { ActionRow, Embed, MessageInteraction } from 'anchor/bot-schemas';
+import { webUrl, type ActionRow, type Embed, type MessageInteraction } from 'anchor/bot-schemas';
 import type { SystemMessage } from 'anchor/system-message';
 
 function initialsFor(name: string) {
@@ -121,16 +121,21 @@ async function stripImageMetadata(file: File) {
 }
 
 function messageFromInput(message: AddMessageInput): Message {
+  const { encryption = { state: 'none' } } = message;
+  const wrongTime = encryption.state === 'ok' && encryption.wrongTime;
   return {
     id: message.id,
     author: authorFromInput(message.author),
     content: message.content ?? '',
     nonce: message.nonce ?? null,
-    encryption: message.encryption ?? { state: 'none' },
-    timestamp: new Date(message.createdAt),
+    encryption,
+    timestamp: new Date(wrongTime ? encryption.sentAt : message.createdAt),
     edited: message.edited ?? false,
     editedTime: message.editedTime ?? undefined,
-    attachments: message.attachments ?? [],
+    // an encrypted file makes its own url, and reading that would download it
+    attachments: (message.attachments ?? []).filter(
+      (file) => file instanceof EncryptedFile || webUrl.safeParse(file.url).success
+    ),
     replyTo: message.replyTo ?? null,
     pingedHandles: message.pingedHandles ?? [],
     embeds: message.embeds ?? [],
@@ -638,7 +643,7 @@ class ChatState {
 
       try {
         const id = await this.uploadAttachment(channelId, encrypted.file, index);
-        sent.push({ id, key: encrypted.key, name, type, size });
+        sent.push({ id, key: encrypted.key, hash: encrypted.hash, name, type, size });
       } finally {
         const { [index]: _removed, ...rest } = this.uploadProgress;
         this.uploadProgress = rest;
@@ -647,7 +652,11 @@ class ChatState {
 
     const result = await anchor.client.message.send.post({
       channelId,
-      content: await e2ee.encrypt(channelId, nonce, { text: content, files: sent }),
+      content: await e2ee.encrypt(channelId, nonce, {
+        text: content,
+        sentAt: Date.now(),
+        files: sent,
+      }),
       nonce,
       attachmentIds: sent.map((file) => file.id),
       ...(replyTo ? { replyTo } : {}),
@@ -720,15 +729,18 @@ class ChatState {
         : {
             id: attachment.id,
             key: null,
+            hash: null,
             name: attachment.filename,
             type: attachment.contentType,
             size: attachment.size,
           }
     );
+    const { encryption, timestamp } = message;
+    const sentAt = encryption.state === 'ok' ? encryption.sentAt : timestamp.getTime();
     const result = await anchor.client.message.edit.post({
       channelId,
       messageId,
-      content: await e2ee.encrypt(channelId, message.nonce ?? '', { text: content, files }),
+      content: await e2ee.encrypt(channelId, message.nonce ?? '', { text: content, sentAt, files }),
     });
 
     if (result.error || !result.data || 'error' in result.data) {

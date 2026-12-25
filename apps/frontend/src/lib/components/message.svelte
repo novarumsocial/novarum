@@ -14,6 +14,7 @@
     LoaderCircle,
     SquareSlash,
     EyeOff,
+    LockOpen,
   } from '@lucide/svelte';
   import BotBadge from './bot-badge.svelte';
   import MessageEmbed from './message-embed.svelte';
@@ -23,6 +24,8 @@
   import { cn, mentionsEveryone } from '#lib/utils.ts';
   import VideoPlayer from './video-player.svelte';
   import EncryptionBadge from './encryption-badge.svelte';
+  import { isSuspicious } from 'anchor/e2ee-client';
+  import { EncryptedFile } from '#lib/e2ee.svelte.ts';
   import FileAttachment from './file-attachment.svelte';
   import AudioPlayer from './audio-player.svelte';
   import Avatar from './avatar.svelte';
@@ -77,9 +80,10 @@
   // ephemeral answers and "thinking…" only exist on this screen: nothing to reply to, link or delete
   const localOnly = $derived(!!message.ephemeral || !!message.thinking);
   const channelId = $derived(chat.activeChannel ?? '');
-  const unusual = $derived(
-    message.encryption.state === 'failed' ||
-      (message.encryption.state === 'ok' && message.encryption.trust === 'changed')
+  // files from before their message was encrypted, by editing it
+  const plainFiles = $derived(
+    message.encryption.state === 'ok' &&
+      message.attachments.some((attachment) => !(attachment instanceof EncryptedFile))
   );
 
   const dropdownItems: DropdownItems[] = $derived(
@@ -326,7 +330,9 @@
           </ProfileCard>
         {:else}
           <div class="flex w-9 shrink-0 justify-center pt-1">
-            {#if hovered || unusual}<EncryptionBadge encryption={message.encryption} />{/if}
+            {#if hovered || isSuspicious(message.encryption)}<EncryptionBadge
+                encryption={message.encryption}
+              />{/if}
           </div>
         {/if}
 
@@ -355,7 +361,7 @@
               </ProfileCard>
               {#if message.author.isBot}<BotBadge class="self-center" />{/if}
               <span class="text-[11px] text-muted-foreground">{formatTime(message.timestamp)}</span>
-              {#if !localOnly}
+              {#if !message.thinking}
                 <EncryptionBadge encryption={message.encryption} class="self-center" />
               {/if}
             </div>
@@ -585,6 +591,12 @@
                   <FileAttachment {attachment} onview={() => viewAttachment(attachment.id)} />
                 {/each}
               </div>
+            {/if}
+            {#if plainFiles}
+              <p class="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <LockOpen class="size-3 shrink-0" aria-hidden="true" />
+                Files sent before encryption: the server can read and replace them
+              </p>
             {/if}
           {/if}
         </div>

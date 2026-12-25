@@ -16,12 +16,18 @@ crypto.subtle.deriveKey = (kdf, material, _size, extractable, usages) =>
 
 // LiveKit takes the media server's word for who encrypts, and finds tracks by ids that server can pick.
 // So nothing turns encryption off here, and nothing meant for someone else touches a track we send.
+// It also says who we are, and could say we are someone whose key it knows. We tell the worker that
+// ourselves, once, and it sends nothing for anyone else.
 type Message = { kind: string; data: Record<string, unknown> };
 const sentTracks = new Map<unknown, unknown>();
+let ourselves: unknown;
 
 function isAllowed({ kind, data }: Message) {
   if (kind === 'enable') return data.enabled;
-  if (kind === 'encode') sentTracks.set(data.trackId, data.participantIdentity);
+  if (kind === 'encode') {
+    if (!ourselves || data.participantIdentity !== ourselves) return false;
+    sentTracks.set(data.trackId, ourselves);
+  }
   return [data.trackId, data.previousTrackId].every(
     (id) => !sentTracks.has(id) || sentTracks.get(id) === data.participantIdentity
   );
@@ -42,7 +48,10 @@ function guard(message: Message, run: () => void) {
   run();
 }
 
-scope.onmessage = (event) => guard(event.data, () => onmessage(event));
+scope.onmessage = (event) => {
+  if (event.data.kind === 'self') ourselves ??= event.data.data.participantIdentity;
+  else guard(event.data, () => onmessage(event));
+};
 if (onrtctransform) {
   scope.onrtctransform = (event) => {
     const { options } = event.transformer;

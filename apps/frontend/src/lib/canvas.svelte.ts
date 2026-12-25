@@ -23,6 +23,17 @@ export const openCanvases = new Map<string, CanvasSession>();
 // how many updates pile up before a snapshot takes their place
 const maxUpdates = 200;
 
+// false for one that isn't a Yjs update, which must not keep the rest of the canvas from opening
+function apply(doc: Y.Doc, update: Uint8Array, origin?: unknown) {
+  try {
+    Y.applyUpdate(doc, update, origin);
+    return true;
+  } catch (error) {
+    console.error('Broken canvas update', error);
+    return false;
+  }
+}
+
 // One open canvas: a Yjs document and everyone's cursors, kept in sync through the realtime socket.
 // The server only has a list of encrypted updates. A snapshot is an update holding the whole
 // document, which replaces the ones before it: to keep the list short, and to let people read what
@@ -34,6 +45,9 @@ export class CanvasSession {
   writable = $state(false);
   // some of it was encrypted before we joined; whoever can read it sends a snapshot when they see us
   incomplete = $state(false);
+  // What the server could have made up, left out until someone here says to include it: text from
+  // before the canvas was encrypted (from nobody), or by someone who isn't in the channel.
+  held = $state.raw<{ from: string | null; update: Uint8Array }[]>([]);
   private lastId = 0;
   private updates = 0;
   private queue: Promise<unknown> = Promise.resolve();
@@ -76,7 +90,8 @@ export class CanvasSession {
   // both kinds start with a byte: whether an update is a snapshot, or a sender is missing something
   private async open(kind: 'canvas' | 'canvas.awareness', content: string) {
     const opened = await e2ee.client.openTrusted(this.channelId, { kind, nonce: '' }, content);
-    return { ...opened, flag: opened.data[0] === 1, update: opened.data.subarray(1) };
+    const isMember = await e2ee.client.isMember(this.channelId, opened.handle);
+    return { ...opened, isMember, flag: opened.data[0] === 1, update: opened.data.subarray(1) };
   }
 
   // null when we can't use it, which makes the canvas incomplete
@@ -105,27 +120,30 @@ export class CanvasSession {
       const plain = e2ee.client.allowsPlainCanvas(this.channelId, isEncrypted) ? state : null;
       const opened = await Promise.all(updates.map(({ update }) => this.openUpdate(update)));
       const known = opened.filter((update) => update !== null);
-      const stored = Y.mergeUpdates([
-        plain ? fromBase64(plain) : Y.encodeStateAsUpdate(new Y.Doc()),
-        ...known.map(({ update }) => update),
-      ]);
-      Y.applyUpdate(this.doc, stored, this);
+      const stored = new Y.Doc();
+      const broken = known.filter(({ isMember, update }) => isMember && !apply(stored, update));
+      Y.applyUpdate(this.doc, Y.encodeStateAsUpdate(stored), this);
+      this.held = [
+        ...(plain ? [{ from: null, update: fromBase64(plain) }] : []),
+        ...known
+          .filter(({ isMember }) => !isMember)
+          .map(({ handle, update }) => ({ from: handle, update })),
+      ];
       this.lastId = updates.at(-1)?.id ?? 0;
       this.updates = updates.length;
-      this.incomplete = known.length < updates.length;
+      this.incomplete = known.length - broken.length < updates.length;
       this.writable = writable;
       this.synced = true;
 
       const now = this.canSnapshot ? await e2ee.client.readers(this.channelId) : [];
       const outdated =
-        !!plain ||
         updates.length > maxUpdates ||
         known.some(({ readers }) => now.some((reader) => !readers.includes(reader)));
       this.pending = [];
       if (outdated && this.canSnapshot) await this.snapshot();
       else {
         // whatever we typed while offline (or before this sync) and the server doesn't have yet
-        const missing = Y.encodeStateAsUpdate(this.doc, Y.encodeStateVectorFromUpdate(stored));
+        const missing = Y.encodeStateAsUpdate(this.doc, Y.encodeStateVector(stored));
         if (this.writable && missing.length > 2) await this.sendUpdate(missing);
       }
       this.sendAwareness([this.doc.clientID], true);
@@ -135,18 +153,29 @@ export class CanvasSession {
       e2ee.client.allowsPlainCanvas(this.channelId, true);
       this.lastId = event.data.id;
       this.updates += 1;
-      if (!opened) {
+      if (opened && !opened.isMember) {
+        this.held = [...this.held, { from: opened.handle, update: opened.update }];
+        return;
+      }
+      if (!opened || !apply(this.doc, opened.update, this)) {
         this.incomplete = true;
         return;
       }
-      Y.applyUpdate(this.doc, opened.update, this);
-      if (opened.flag) this.incomplete = false;
+      if (opened.flag) {
+        this.incomplete = false;
+        this.held = [];
+      }
       // only whoever wrote the last one, so a full list isn't replaced by everyone at once
       const ours = opened.handle === e2ee.client.identity?.handle;
       if (ours && this.updates > maxUpdates && this.canSnapshot) await this.snapshot();
     }
     if (event.type === 'canvas.awareness') {
-      const { flag: incomplete, update } = await this.open('canvas.awareness', event.data.update);
+      const {
+        flag: incomplete,
+        update,
+        isMember,
+      } = await this.open('canvas.awareness', event.data.update);
+      if (!isMember) return;
       applyAwarenessUpdate(this.awareness, update, 'remote');
       if (!event.data.hello) return;
       // someone just opened the canvas; tell them we're here too
@@ -156,7 +185,7 @@ export class CanvasSession {
   }
 
   private get canSnapshot() {
-    return this.writable && !this.incomplete;
+    return this.writable && !this.incomplete && !this.held.length;
   }
 
   private flush() {
@@ -182,9 +211,21 @@ export class CanvasSession {
     await this.sendUpdate(Y.encodeStateAsUpdate(this.doc), this.lastId);
   }
 
+  /** Adds what was held back as ours from now on, or leaves it out for good. */
+  settleHeld(include: boolean) {
+    this.enqueue(async () => {
+      for (const { update } of include ? this.held : []) {
+        if (!apply(this.doc, update, this)) this.incomplete = true;
+      }
+      this.held = [];
+      if (this.canSnapshot) await this.snapshot();
+    });
+  }
+
   /** Gives up on what nobody here can read, and keeps only what we have. */
   startOver() {
     this.incomplete = false;
+    this.held = [];
     this.enqueue(() => this.snapshot());
   }
 

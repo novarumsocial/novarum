@@ -30,7 +30,7 @@
   import { Progress } from '#lib/components/ui/progress/index.js';
   import CanvasPanel from './canvas-panel.svelte';
   import EncryptionNotice from './encryption-notice.svelte';
-  import { IdentityChangedError } from 'anchor/e2ee-client';
+  import { IdentityChangedError, sameBadge } from 'anchor/e2ee-client';
 
   // an optimistic message: shown right away, dropped once the server has accepted it, kept for a retry if it failed
   type Pending = {
@@ -532,7 +532,8 @@
                     !prev.system &&
                     prev.author.username === msg.author.username &&
                     prev.author.server === msg.author.server &&
-                    msg.timestamp.getTime() - prev.timestamp.getTime() < 5 * 60 * 1000}
+                    sameBadge(prev.encryption, msg.encryption) &&
+                    Math.abs(msg.timestamp.getTime() - prev.timestamp.getTime()) < 5 * 60 * 1000}
                   {@const dayDivider =
                     (i > 0 &&
                       msg.timestamp.toDateString() !== messages[i - 1].timestamp.toDateString()) ||
