@@ -7,6 +7,9 @@ import { ParticipantEvent, RoomEvent, type Room, type Track } from 'livekit-clie
 // media server's word for who encrypts, and finds tracks by ids that server picks. This one encrypts from the
 // start, decrypts everyone, and keeps to the tracks themselves.
 export class CallEncryption extends RNE2EEManager {
+  // Set once we joined. The server can say later that we are someone whose key it knows, so what we
+  // send goes by this instead.
+  self = '';
   private cryptors = new Map<Track, RTCFrameCryptor>();
   private sending = new Set<Track>();
 
@@ -16,8 +19,8 @@ export class CallEncryption extends RNE2EEManager {
 
   private start(track: Track, identity: string, cryptor: RTCFrameCryptor) {
     void cryptor.setKeyIndex(this.keys.getLatestKeyIndex(identity));
-    void cryptor.setEnabled(true);
     this.cryptors.set(track, cryptor);
+    return cryptor.setEnabled(true);
   }
 
   private stop(track?: Track) {
@@ -32,12 +35,11 @@ export class CallEncryption extends RNE2EEManager {
     this['room'] = room;
     room.localParticipant
       .on(ParticipantEvent.LocalSenderCreated, (sender, track) => {
-        const { identity } = room.localParticipant;
         const cryptor = this['createFrameCryptorForSender'](
           sender as unknown as Parameters<RNE2EEManager['createFrameCryptorForSender']>[0],
-          identity
+          this.self
         );
-        this.start(track, identity, cryptor);
+        void this.start(track, this.self, cryptor);
         this.sending.add(track);
       })
       .on(ParticipantEvent.LocalTrackUnpublished, ({ track }) => this.stop(track));
@@ -49,7 +51,9 @@ export class CallEncryption extends RNE2EEManager {
           >[0],
           identity
         );
-        this.start(track, identity, cryptor);
+        void this.start(track, identity, cryptor).then(() => {
+          track.mediaStreamTrack.enabled = !track.isMuted;
+        });
       })
       // not when they stop sending: iOS plays what comes in after that without decrypting it
       .on(RoomEvent.Disconnected, () =>
@@ -59,6 +63,14 @@ export class CallEncryption extends RNE2EEManager {
         const { isE2EEEnabled, identity } = room.localParticipant;
         this.setParticipantCryptorEnabled(isE2EEEnabled, identity);
       });
+  }
+
+  // A phone plays a track as soon as it comes in, encrypted or not. So each one is silent until it is
+  // being decrypted, which never happens to those LiveKit ignores because of who they claim to be from.
+  override setupEngine(engine: Room['engine']) {
+    engine.on('mediaTrackAdded' as Parameters<typeof engine.on>[0], (track: MediaStreamTrack) => {
+      track.enabled = false;
+    });
   }
 
   async useKey(index: number) {

@@ -4,7 +4,7 @@
 // system audio in screen shares and iOS screen share (needs a broadcast extension), and the loopback playback
 // of the mic test (RN has no audio element).
 // Calls use AES-128: it is all the WebRTC this app is built with can do (`RNKeyProvider` takes a `keySize`, but
-// never passes it on). Everyone else in the call switches to it too, see `CallKeys` on the web.
+// never passes it on). Everyone else in the call switches to it too, see `CallKeys` in anchor/call-keys.
 import { registerGlobals, AudioSession, RNKeyProvider } from '@livekit/react-native';
 import * as Haptics from 'expo-haptics';
 import {
@@ -22,7 +22,8 @@ import {
 } from 'livekit-client';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
-import { userHandle } from 'anchor/e2ee';
+import { CallKeys, callKeyTopic, keyringSize } from 'anchor/call-keys';
+import { parseHandle } from 'anchor/e2ee';
 import { IdentityChangedError } from 'anchor/e2ee-client';
 import { anchor } from './anchor';
 import { CallEncryption } from './call-encryption';
@@ -49,59 +50,13 @@ const microphoneCaptureOptions = () => ({
   sampleRate: 48000,
 });
 
-const callKeyTopic = 'novarum:call-key';
-const keyringSize = 16;
-
-class CallKeys extends RNKeyProvider {
-  private index = 0;
-  private current: Uint8Array | null = null;
-  private renewing: Promise<void> = Promise.resolve();
-
-  constructor(private channelId: string) {
-    super({
-      sharedKey: false,
-      keyringSize,
-      ratchetWindowSize: 0,
-      // frames that end with these are played without decrypting them, so nothing may
-      uncryptedMagicBytes: new Uint8Array(),
-    });
-  }
-
-  /** Makes a new key of ours: when we join, and when someone leaves so they can't keep listening. */
-  renew(room: Room, encryption: CallEncryption) {
-    this.renewing = this.renewing
-      .catch(() => undefined)
-      .then(async () => {
-        const key = crypto.getRandomValues(new Uint8Array(16));
-        const index = this.index++ % keyringSize;
-        // the 1 says we are on a phone
-        await this.send(room, Uint8Array.from([1, index, ...key]));
-        await this.setKey(room.localParticipant.identity, key, index);
-        await encryption.useKey(index);
-      });
-    return this.renewing;
-  }
-
-  async send(room: Room, body = this.current, to?: string) {
-    if (!body) return;
-    this.current = body;
-    const context = { kind: 'call', nonce: room.localParticipant.identity };
-    const sealed = await e2ee().client.seal(this.channelId, context, body);
-    const destinationIdentities = to ? [to] : undefined;
-    await room.localParticipant.sendText(sealed, { topic: callKeyTopic, destinationIdentities });
-  }
-
-  async receive(identity: string, handle: string | null, sealed: string) {
-    const context = { kind: 'call', nonce: identity };
-    const opened = await e2ee().client.openTrusted(this.channelId, context, sealed, {
-      now: true,
-    });
-    if (opened.handle !== handle) throw new Error(`${opened.handle} is not ${handle}`);
-    const [, index, ...key] = opened.data;
-    // a 32 byte one is from before they knew about us, and its replacement is on its way
-    if (key.length === 16) await this.setKey(identity, Uint8Array.from(key), index);
-  }
-}
+const keyProviderOptions = {
+  sharedKey: false,
+  keyringSize,
+  ratchetWindowSize: 0,
+  // frames that end with these are played without decrypting them, so nothing may
+  uncryptedMagicBytes: new Uint8Array(),
+};
 
 function showIdentityChange(error: unknown) {
   if (error instanceof IdentityChangedError) toast(error.message, { tone: 'error' });
@@ -188,6 +143,8 @@ const storedSelfAudio = loadStored(selfAudioKey, selfAudioSchema);
 
 type VoiceStore = {
   room: Room | null;
+  // who signed the key we hear each participant with
+  signers: Record<string, string | null>;
   channelId: string | null;
   connectionState: ConnectionState;
   selfMuted: boolean;
@@ -238,6 +195,7 @@ const clampVolume = (volume: number) => Math.max(0, Math.min(3, volume));
 
 export const useVoice = create<VoiceStore>((set, get) => {
   let connectionAttempt = 0;
+  let callKeys: CallKeys | null = null;
   // the leave sound of a channel switch must not end the audio session the next call is starting
   let switchingChannel = false;
   let captureSettingsOperation: Promise<void> = Promise.resolve();
@@ -257,8 +215,10 @@ export const useVoice = create<VoiceStore>((set, get) => {
     set((s) => ({ voiceStates: new Map(s.voiceStates).set(identity, state) }));
 
   const resetRoom = () => {
+    callKeys?.close();
     set({
       room: null,
+      signers: {},
       channelId: null,
       connectionState: ConnectionState.Disconnected,
       selfCamera: false,
@@ -480,22 +440,53 @@ export const useVoice = create<VoiceStore>((set, get) => {
       });
   };
 
-  const exchangeKeys = (room: Room, keys: CallKeys, encryption: CallEncryption) => {
+  const exchangeKeys = (
+    room: Room,
+    channelId: string,
+    keyProvider: RNKeyProvider,
+    encryption: CallEncryption
+  ) => {
     const report = (error: unknown) => {
       showIdentityChange(error);
       console.error('Call key exchange failed', error);
     };
-    room.registerTextStreamHandler(callKeyTopic, async (reader, { identity }) => {
-      const sealed = await reader.readAll();
-      await joined(room, identity);
-      const user = participantHandle(room, identity);
-      await keys.receive(identity, user && userHandle(user), sealed).catch(report);
+    const keys = new CallKeys(e2ee().client, channelId, true, {
+      send: (message, to) =>
+        room.localParticipant.sendText(message, {
+          topic: callKeyTopic,
+          destinationIdentities: to ? [to] : undefined,
+        }),
+      isHere: (identity) => room.remoteParticipants.has(identity),
+      async use(identity, key, index) {
+        await keyProvider.setKey(identity, key, index);
+        if (identity === keys.self) await encryption.useKey(index);
+      },
+      onChange() {
+        if (get().room !== room) return;
+        const identities = [...room.remoteParticipants.keys()];
+        set({ signers: Object.fromEntries(identities.map((id) => [id, keys.signer(id)])) });
+      },
+      onError: report,
     });
+    room.registerTextStreamHandler(callKeyTopic, async (reader, { identity }) => {
+      const message = await reader.readAll();
+      await joined(room, identity);
+      await keys.receive(identity, message).catch(report);
+    });
+    const checkSelf = () => {
+      if (!keys.self || room.localParticipant.identity === keys.self) return;
+      toast('The call ended because the server changed who you are in it.', { tone: 'error' });
+      void get().leave();
+    };
     room
       .on(RoomEvent.ParticipantConnected, ({ identity }) => {
-        void keys.send(room, undefined, identity).catch(report);
+        void keys.hello(identity).catch(report);
       })
-      .on(RoomEvent.ParticipantDisconnected, () => void keys.renew(room, encryption).catch(report));
+      .on(RoomEvent.ParticipantDisconnected, ({ identity }) => void keys.left(identity))
+      .on(RoomEvent.Reconnected, checkSelf)
+      .on(RoomEvent.Moved, checkSelf)
+      .on(RoomEvent.Disconnected, () => keys.close());
+    return keys;
   };
 
   // restart the mic capture so changed echo / gain / noise constraints apply
@@ -529,6 +520,7 @@ export const useVoice = create<VoiceStore>((set, get) => {
 
   return {
     room: null,
+    signers: {},
     channelId: null,
     connectionState: ConnectionState.Disconnected,
     selfMuted: storedSelfAudio?.muted ?? false,
@@ -575,8 +567,8 @@ export const useVoice = create<VoiceStore>((set, get) => {
         throw error;
       }
 
-      const keys = new CallKeys(channelId);
-      const encryption = new CallEncryption(keys);
+      const keyProvider = new RNKeyProvider(keyProviderOptions);
+      const encryption = new CallEncryption(keyProvider);
       const room = new Room({
         // `encryption` would also encrypt data messages, which is how the keys arrive
         e2ee: { e2eeManager: encryption },
@@ -588,7 +580,8 @@ export const useVoice = create<VoiceStore>((set, get) => {
       });
       set({ room });
       bindRoomEvents(room);
-      exchangeKeys(room, keys, encryption);
+      const keys = exchangeKeys(room, channelId, keyProvider, encryption);
+      callKeys = keys;
 
       let timeout: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -606,7 +599,10 @@ export const useVoice = create<VoiceStore>((set, get) => {
           .setE2EEEnabled(true)
           .then(() => room.connect(data.serverUrl, data.token, { autoSubscribe: false }))
           // nothing is published before we have a key to encrypt it with
-          .then(() => keys.renew(room, encryption));
+          .then(() => {
+            encryption.self = room.localParticipant.identity;
+            return keys.join(encryption.self);
+          });
         connectPromise.catch(() => null);
         await Promise.race([
           connectPromise,
@@ -844,8 +840,16 @@ export const selectConnecting = (s: VoiceStore) => s.connectionState === Connect
 export const selectParticipantCount = (s: VoiceStore) => s.voiceStates.size;
 const handleMetadataSchema = z.object({ username: z.string(), homeserver: z.string() });
 
-/** Federated users join with their id on the call's host, so match them by handle instead. */
-export function participantHandle(room: Room | null, identity: string) {
+/**
+ * Whose voice it is: who signed the key we hear it with, and until then who the media server says.
+ * Federated users join with their id on the call's host, so they can only be matched by handle.
+ */
+export function participantHandle(
+  { room, signers }: Pick<VoiceStore, 'room' | 'signers'>,
+  identity: string
+) {
+  const signer = signers[identity];
+  if (signer) return parseHandle(signer);
   try {
     const metadata = room?.getParticipantByIdentity(identity)?.metadata;
     return handleMetadataSchema.parse(JSON.parse(metadata ?? ''));

@@ -4,8 +4,10 @@ import {
   AESEncryptionKey,
   AESKeySize,
   AESSealedData,
+  CryptoDigestAlgorithm,
   aesDecryptAsync,
   aesEncryptAsync,
+  digest,
   randomUUID,
 } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -19,6 +21,8 @@ import { storage } from './storage';
 import type { Attachment } from './types/chat';
 
 type Sealed = {
+  id: string;
+  createdAt?: string | Date;
   channelId: string;
   content: string | null;
   nonce?: string | null;
@@ -27,7 +31,7 @@ type Sealed = {
 };
 type Opened<T> = T & { encryption: Encryption; sealed?: string };
 // what `E2eeClient.openMessage` gives
-type OpenedBody = MessageBody & { encryption: Encryption };
+type OpenedBody = Awaited<ReturnType<E2eeClient['openMessage']>>;
 
 async function unwrap<T>(call: Promise<{ data: T | null; error: { value: unknown } | null }>) {
   const { data, error } = await call;
@@ -74,13 +78,16 @@ let started: Promise<unknown> = Promise.resolve();
 // Checking signatures is slow on a phone, so a message is opened once. Its place is part of the key: the
 // server could send the same content again as someone else's message.
 const openedBodies = new Map<string, OpenedBody>();
-const openedKey = ({ channelId, nonce, author }: Sealed, content: string) =>
-  JSON.stringify([channelId, nonce ?? '', userHandle(author), content]);
+const openedKey = ({ id, channelId, nonce, author, createdAt }: Sealed, content: string) => {
+  const time = createdAt && new Date(createdAt).getTime();
+  return JSON.stringify([id, channelId, nonce ?? '', userHandle(author), time, content]);
+};
 
 /** An attachment as its message's envelope describes it. */
 export const toFile = (attachment: Attachment): MessageBody['files'][number] => ({
   id: attachment.id,
   key: attachment.key ?? null,
+  hash: attachment.hash ?? null,
   name: attachment.filename,
   type: attachment.contentType,
   size: attachment.size,
@@ -147,10 +154,10 @@ export const useE2ee = create<E2eeState>((set, get) => ({
 
     const attachments = files.flatMap((file) => {
       const stored = message.attachments?.find(({ id }) => id === file.id);
-      if (!stored || !file.key) return stored ? [stored] : [];
-      const { id, key, name: filename, type: contentType, size, width, height } = file;
-      const { url } = stored;
-      return [{ id, key, filename, contentType, size, width, height, url, previewUrl: '' }];
+      if (!stored) return [];
+      const { id, key, hash, name: filename, type: contentType, size, width, height } = file;
+      const signed = { id, filename, contentType, size, width, height, url: stored.url };
+      return [key ? { ...signed, key, hash, previewUrl: '' } : { ...stored, ...signed }];
     });
     return { ...showOpened(message, { text, encryption }), attachments, sealed: content };
   },
@@ -161,6 +168,7 @@ export const useE2ee = create<E2eeState>((set, get) => ({
     for (const message of messages) {
       const { content: text, attachments, encryption, sealed } = message;
       if (!sealed || encryption?.state !== 'ok') continue;
+      if (client.isRepeated({ ...message, nonce: message.nonce ?? null })) continue;
       const files = (attachments ?? []).map(toFile);
       openedBodies.set(openedKey(message, sealed), { text, files, encryption });
     }
@@ -195,12 +203,16 @@ const openedFiles = new Map<string, Promise<string>>();
 export async function encryptFile(uri: string) {
   const key = await AESEncryptionKey.generate(AESKeySize.AES256);
   const sealed = await aesEncryptAsync(await new File(uri).bytes(), key);
+  const data = new Uint8Array(await sealed.combined());
   const file = new File(Paths.cache, `${randomUUID()}.encrypted`);
-  file.write(await sealed.combined());
-  return { key: toBase64(await key.bytes()), file };
+  file.write(data);
+  return { key: toBase64(await key.bytes()), hash: await hashOf(data), file };
 }
 
-async function decryptFile({ id, filename, url }: Attachment, key: string) {
+const hashOf = async (data: Uint8Array<ArrayBuffer>) =>
+  toBase64(new Uint8Array(await digest(CryptoDigestAlgorithm.SHA512, data)));
+
+async function decryptFile({ id, filename, url, hash }: Attachment, key: string) {
   decryptedFiles.create({ idempotent: true });
   // whoever sent it picked the name, so it must not lead to another folder
   const name = `${id}-${filename.slice(-80)}`.replace(/[^\w.-]+/g, '_');
@@ -208,8 +220,10 @@ async function decryptFile({ id, filename, url }: Attachment, key: string) {
     idempotent: true,
   });
   try {
+    const bytes = await sealed.bytes();
+    if ((await hashOf(bytes)) !== hash) throw new Error('Not the file that was sent');
     const data = await aesDecryptAsync(
-      AESSealedData.fromCombined(await sealed.bytes()),
+      AESSealedData.fromCombined(bytes),
       await AESEncryptionKey.import(fromBase64(key))
     );
     const file = new File(decryptedFiles, name);
@@ -222,14 +236,15 @@ async function decryptFile({ id, filename, url }: Attachment, key: string) {
 
 /** Where an attachment can be read from: its url, or a decrypted copy on this device. */
 export function openAttachment(attachment: Attachment) {
-  const { id, key, url } = attachment;
+  const { id, key, hash, url } = attachment;
   if (!key) return Promise.resolve(url);
-  const known = openedFiles.get(`${id}:${key}`);
+  const openedAs = `${id}:${key}:${hash}`;
+  const known = openedFiles.get(openedAs);
   if (known) return known;
 
   const opening = decryptFile(attachment, key);
-  openedFiles.set(`${id}:${key}`, opening);
-  opening.catch(() => openedFiles.delete(`${id}:${key}`));
+  openedFiles.set(openedAs, opening);
+  opening.catch(() => openedFiles.delete(openedAs));
   return opening;
 }
 
@@ -248,7 +263,7 @@ export function useOpened(attachment: Attachment): Attachment {
     };
     // the same file keeps its id and key when the message around it changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attachment.id, attachment.key]);
+  }, [attachment.id, attachment.key, attachment.hash]);
 
   if (!attachment.key) return attachment;
   const previewUrl = attachment.contentType.startsWith('image/') ? uri : '';

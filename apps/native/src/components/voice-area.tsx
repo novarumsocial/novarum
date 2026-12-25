@@ -29,6 +29,7 @@ import {
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
+import { userHandle } from 'anchor/e2ee';
 import { Avatar } from '@/components/avatar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VolumeSlider } from '@/components/participant-sheet';
@@ -160,6 +161,7 @@ export function VoiceArea({
       connectionState === ConnectionState.SignalReconnecting);
 
   const room = useVoice((s) => s.room);
+  const signers = useVoice((s) => s.signers);
   const memberById = useMemo(() => new Map(members.map((m) => [m.userId, m])), [members]);
 
   const tiles = useMemo<VoiceTile[]>(() => {
@@ -168,28 +170,28 @@ export function VoiceArea({
       entries
         .filter(([, state]) => (kind === 'screen' ? state.screenShare : true))
         .map(([identity, state]) => {
-          const handle = participantHandle(room, identity);
-          const member =
-            memberById.get(identity) ??
-            members.find(
-              (m) =>
-                handle &&
-                m.username === handle.username &&
-                m.server.toLowerCase() === handle.homeserver.toLowerCase()
-            );
+          const handle = participantHandle({ room, signers }, identity);
+          const member = handle
+            ? members.find(
+                (m) =>
+                  m.username === handle.username &&
+                  m.server.toLowerCase() === handle.homeserver.toLowerCase()
+              )
+            : memberById.get(identity);
           return {
             key: kind === 'screen' ? `screen:${identity}` : identity,
             identity,
             state,
             kind,
             member,
-            name: member?.displayName || member?.username || identity,
+            name:
+              member?.displayName || member?.username || (handle ? userHandle(handle) : identity),
           };
         });
 
     // Screen shares first so they sort ahead of the people sharing them.
     return [...build('screen'), ...build('participant')];
-  }, [voiceStates, memberById, members, room]);
+  }, [voiceStates, memberById, members, room, signers]);
 
   // The tile someone explicitly tapped into the spotlight. Beats screen-share
   // auto-promotion, same as tapping a face over a presentation in a real call.

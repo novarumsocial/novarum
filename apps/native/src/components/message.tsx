@@ -14,6 +14,7 @@ import {
   FileText,
   IdCardLanyard,
   Link,
+  LockOpen,
   Pencil,
   Reply,
   Trash2,
@@ -27,6 +28,7 @@ import Reanimated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { isSuspicious } from 'anchor/e2ee-client';
 import { Avatar } from '@/components/avatar';
 import { AudioPlayer } from '@/components/audio-player';
 import { BotBadge } from '@/components/bot-badge';
@@ -220,7 +222,7 @@ function MessageMenu({
       subtitle={
         (text || `${attachments} attachment${attachments === 1 ? '' : 's'}`) +
         (edited ? `\nEdited ${stamp(edited)}` : '') +
-        (localOnly ? '' : `\n${describeEncryption(message.encryption).label}`)
+        (message.thinking ? '' : `\n${describeEncryption(message.encryption).label}`)
       }
     >
       {/* ephemeral answers and "thinking…" only exist on this screen: nothing to reply to, link or delete */}
@@ -286,9 +288,8 @@ export const Message = memo(function Message({
   const authorName = message.author.displayName || message.author.username;
   const localOnly = !!message.ephemeral || !!message.thinking;
   const channelId = useChat((s) => selectActiveChannel(s)) ?? '';
-  const unusual =
-    message.encryption.state === 'failed' ||
-    (message.encryption.state === 'ok' && message.encryption.trust === 'changed');
+  // files from before their message was encrypted, by editing it
+  const plainFiles = message.encryption.state === 'ok' && message.attachments.some((a) => !a.key);
 
   const inGuild = useChat((s) => s.route.kind === 'guild');
   const selfMentioned = useMemo(() => {
@@ -425,7 +426,9 @@ export const Message = memo(function Message({
           {grouped ? (
             // grouped rows only show it when something is wrong; the long-press sheet always says it
             <View className="w-9 shrink-0 items-center pt-1.5">
-              {unusual && <EncryptionBadge encryption={message.encryption} />}
+              {isSuspicious(message.encryption) && (
+                <EncryptionBadge encryption={message.encryption} />
+              )}
             </View>
           ) : (
             <ProfileCard user={message.author} className="self-start">
@@ -465,7 +468,7 @@ export const Message = memo(function Message({
                 </ProfileCard>
                 {message.author.isBot && <BotBadge className="self-center" />}
                 <Text className="text-xs text-muted-foreground">{stamp(message.timestamp)}</Text>
-                {!localOnly && (
+                {!message.thinking && (
                   <EncryptionBadge encryption={message.encryption} className="self-center" />
                 )}
               </View>
@@ -600,6 +603,14 @@ export const Message = memo(function Message({
                     )}
                   </View>
                 ))}
+              </View>
+            )}
+            {plainFiles && (
+              <View className="mt-1 flex-row items-center gap-1.5">
+                <Icon as={LockOpen} size={12} className="text-muted-foreground" />
+                <Text className="shrink text-xs text-muted-foreground">
+                  Files sent before encryption: the server can read and replace them
+                </Text>
               </View>
             )}
           </View>

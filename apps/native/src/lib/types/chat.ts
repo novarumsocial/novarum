@@ -80,6 +80,8 @@ export interface Attachment {
   height?: number | null;
   // encrypted: `url` needs `useOpened` or `openAttachment` from lib/e2ee.ts
   key?: string;
+  // of the encrypted file
+  hash?: string | null;
 }
 
 export interface VoiceUser {

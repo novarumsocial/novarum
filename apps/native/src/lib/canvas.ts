@@ -13,7 +13,10 @@ export type CanvasMessage =
   | { type: 'canvas.join' | 'canvas.leave'; channelId: string }
   | { type: 'canvas.update'; channelId: string; update: string; replaces?: number }
   | { type: 'canvas.awareness'; channelId: string; update: string; hello?: boolean };
-export type CanvasAccess = { writable: boolean; incomplete: boolean };
+// What the server could have made up, left out until someone here says to include it: text from
+// before the canvas was encrypted (from nobody), or by someone who isn't in the channel.
+type Held = { from: string | null; update: string };
+export type CanvasAccess = { writable: boolean; incomplete: boolean; held: Held[] };
 
 // the canvases open right now, so the realtime socket can route events to them and rejoin after reconnecting
 export const openCanvases = new Map<string, CanvasSession>();
@@ -22,7 +25,7 @@ export const openCanvases = new Map<string, CanvasSession>();
 const maxUpdates = 200;
 
 export class CanvasSession {
-  private access: CanvasAccess = { writable: false, incomplete: false };
+  private access: CanvasAccess = { writable: false, incomplete: false, held: [] };
   private lastId = 0;
   private updates = 0;
   private queue: Promise<unknown> = Promise.resolve();
@@ -58,6 +61,7 @@ export class CanvasSession {
     const opened = await e2ee().client.openTrusted(this.channelId, { kind, nonce: '' }, content);
     return {
       ...opened,
+      isMember: await e2ee().client.isMember(this.channelId, opened.handle),
       flag: opened.data[0] === 1,
       update: toBase64(opened.data.subarray(1)),
     };
@@ -97,13 +101,18 @@ export class CanvasSession {
       const known = opened.filter((update) => update !== null);
       this.lastId = updates.at(-1)?.id ?? 0;
       this.updates = updates.length;
-      const stored = [...(plain ? [plain] : []), ...known.map(({ update }) => update)];
+      const stored = known.filter(({ isMember }) => isMember).map(({ update }) => update);
       this.toEditor({ type: 'sync', updates: stored, writable });
-      this.setAccess({ writable, incomplete: known.length < updates.length });
+      const held = [
+        ...(plain ? [{ from: null, update: plain }] : []),
+        ...known
+          .filter(({ isMember }) => !isMember)
+          .map(({ handle, update }) => ({ from: handle, update })),
+      ];
+      this.setAccess({ writable, incomplete: known.length < updates.length, held });
 
       const now = this.canSnapshot ? await e2ee().client.readers(this.channelId) : [];
       const outdated =
-        !!plain ||
         updates.length > maxUpdates ||
         known.some(({ readers }) => now.some((reader) => !readers.includes(reader)));
       if (outdated) this.snapshot();
@@ -115,34 +124,58 @@ export class CanvasSession {
       this.updates += 1;
       if (!opened) return this.setAccess({ incomplete: true });
 
-      this.toEditor({ type: 'update', update: opened.update });
-      if (opened.flag && this.access.incomplete) this.setAccess({ incomplete: false });
+      const { handle, update, flag: whole } = opened;
+      if (!opened.isMember) {
+        return this.setAccess({ held: [...this.access.held, { from: handle, update }] });
+      }
+      this.toEditor({ type: 'update', update, whole });
+      if (whole) this.setAccess({ incomplete: false, held: [] });
       // only whoever wrote the last one, so a full list isn't replaced by everyone at once
-      const ours = opened.handle === e2ee().client.identity?.handle;
+      const ours = handle === e2ee().client.identity?.handle;
       if (ours && this.updates > maxUpdates) this.snapshot();
     }
     if (event.type === 'canvas.awareness') {
-      const { flag: incomplete, update } = await this.open('canvas.awareness', event.data.update);
+      const {
+        flag: incomplete,
+        update,
+        isMember,
+      } = await this.open('canvas.awareness', event.data.update);
+      if (!isMember) return;
       this.toEditor({ type: 'awareness', update, hello: event.data.hello });
       if (event.data.hello && incomplete) this.snapshot();
     }
   }
 
   private get canSnapshot() {
-    return this.access.writable && !this.access.incomplete;
+    const { writable, incomplete, held } = this.access;
+    return writable && !incomplete && !held.length;
   }
 
   // the editor answers with the whole document, which by then holds everything up to `lastId`
-  private snapshot() {
+  private snapshot(startOver = false) {
     if (!this.canSnapshot) return;
     this.updates = 0;
-    this.toEditor({ type: 'snapshot', replaces: this.lastId });
+    this.toEditor({ type: 'snapshot', replaces: this.lastId, startOver });
+  }
+
+  /** The editor was given something that isn't a Yjs update. */
+  broken() {
+    this.setAccess({ incomplete: true });
+  }
+
+  /** Adds what was held back as ours from now on, or leaves it out for good. */
+  settleHeld(include: boolean) {
+    for (const { update } of include ? this.access.held : []) {
+      this.toEditor({ type: 'update', update });
+    }
+    this.setAccess({ held: [] });
+    this.snapshot();
   }
 
   /** Gives up on what nobody here can read, and keeps only what we have. */
   startOver() {
-    this.setAccess({ incomplete: false });
-    this.snapshot();
+    this.setAccess({ incomplete: false, held: [] });
+    this.snapshot(true);
   }
 
   /** An edit made here. */

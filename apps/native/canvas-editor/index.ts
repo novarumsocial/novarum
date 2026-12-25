@@ -36,15 +36,18 @@ export type CanvasInbound =
   // `writable`: what we type is sent. `editable`: we can type, because nothing is missing either
   | { type: 'sync'; updates: string[]; writable: boolean }
   | { type: 'editable'; editable: boolean }
-  | { type: 'update'; update: string }
+  // `whole`: it holds everything, so whatever was broken before is there again
+  | { type: 'update'; update: string; whole?: boolean }
   | { type: 'merge'; updates: string[] }
-  | { type: 'snapshot'; replaces: number }
+  | { type: 'snapshot'; replaces: number; startOver: boolean }
   | { type: 'awareness'; update: string; hello?: boolean }
   | { type: 'run'; tool: CanvasTool };
 
 // what goes back out to the app
 export type CanvasOutbound =
   | { type: 'ready' }
+  // we were given something that isn't a Yjs update
+  | { type: 'broken' }
   | { type: 'update'; update: string }
   | { type: 'merged'; update: string; count: number }
   | { type: 'snapshot'; update: string; replaces: number }
@@ -88,7 +91,19 @@ let editor: Editor | null = null;
 let synced = false;
 let writable = false;
 let editable = false;
+let broken = false;
 let self: CanvasUser | null = null;
+
+// one broken update must not keep the rest of the canvas from opening
+function apply(target: Y.Doc, update: string) {
+  try {
+    Y.applyUpdate(target, fromBase64(update), 'remote');
+    return true;
+  } catch {
+    broken = true;
+    return false;
+  }
+}
 
 // the app can't ask this view for anything once it is closing, so every message about us carries a ready-made
 // "left" update (our state set to null at the current clock) for the app to send when it closes the canvas
@@ -194,15 +209,15 @@ window.canvasReceive = (message) => {
   }
   if (message.type === 'colors') applyColors(message.colors);
   if (message.type === 'sync') {
-    const stored = Y.mergeUpdates([
-      Y.encodeStateAsUpdate(new Y.Doc()),
-      ...message.updates.map((update) => fromBase64(update)),
-    ]);
-    Y.applyUpdate(doc, stored, 'remote');
+    const stored = new Y.Doc();
+    broken = false;
+    for (const update of message.updates) apply(stored, update);
+    if (broken) post({ type: 'broken' });
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(stored), 'remote');
     writable = message.writable;
     synced = true;
     // whatever we typed while offline (or before this sync) and the server doesn't have yet
-    const missing = Y.encodeStateAsUpdate(doc, Y.encodeStateVectorFromUpdate(stored));
+    const missing = Y.encodeStateAsUpdate(doc, Y.encodeStateVector(stored));
     if (writable && missing.length > 2) post({ type: 'update', update: toBase64(missing) });
     sendAwareness([doc.clientID], true);
     reportState();
@@ -217,10 +232,16 @@ window.canvasReceive = (message) => {
     post({ type: 'merged', update: toBase64(update), count: message.updates.length });
   }
   if (message.type === 'snapshot') {
+    // the app may have asked before it heard that something is broken, and this would delete it
+    if (message.startOver) broken = false;
+    if (broken) return;
     const update = toBase64(Y.encodeStateAsUpdate(doc));
     post({ type: 'snapshot', update, replaces: message.replaces });
   }
-  if (message.type === 'update') Y.applyUpdate(doc, fromBase64(message.update), 'remote');
+  if (message.type === 'update') {
+    if (!apply(doc, message.update)) post({ type: 'broken' });
+    else if (message.whole) broken = false;
+  }
   if (message.type === 'awareness') {
     applyAwarenessUpdate(awareness, fromBase64(message.update), 'remote');
     // someone just opened the canvas; tell them we're here too

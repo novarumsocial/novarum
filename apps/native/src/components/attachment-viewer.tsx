@@ -49,6 +49,7 @@ const attachmentSchema = z.object({
   url: z.string(),
   previewUrl: z.string(),
   key: z.string().optional(),
+  hash: z.string().nullish(),
 });
 
 // what the `viewer` route receives (route params are strings, so the list travels as JSON)

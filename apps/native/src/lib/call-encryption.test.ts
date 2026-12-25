@@ -4,7 +4,8 @@ import { ParticipantEvent, RoomEvent, type Room, type Track } from 'livekit-clie
 
 test('every track is encrypted, and nothing the server announces stops it', async () => {
   class RNE2EEManager {
-    createFrameCryptorForSender = (sender: Cryptor) => sender;
+    createFrameCryptorForSender = (sender: Cryptor, identity: string) =>
+      Object.assign(sender, { identity });
     createFrameCryptorForReceiver = (receiver: Cryptor) => receiver;
     setParticipantCryptorEnabled = () => {};
   }
@@ -30,19 +31,30 @@ test('every track is encrypted, and nothing the server announces stops it', asyn
   const room = Object.assign(new EventEmitter(), { localParticipant });
   const keys = { getLatestKeyIndex: () => 3 };
   const encryption = new CallEncryption(keys as never);
+  const engine = new EventEmitter();
   encryption.setup(room as unknown as Room);
+  encryption.setupEngine(engine as unknown as Room['engine']);
+  encryption.self = 'alice';
+  // after a reconnect, the server says we are someone else
+  localParticipant.identity = 'mallory';
 
   const [mic, sound] = [cryptor(), cryptor()];
   const track = {} as Track;
   localParticipant.emit(ParticipantEvent.LocalSenderCreated, mic, track);
-  expect(mic).toMatchObject({ enabled: true, index: 3 });
+  expect(mic).toMatchObject({ enabled: true, index: 3, identity: 'alice' });
 
   // the same id as ours, and not encrypted according to the server
   const publication = { trackSid: 'TR_mic', isEncrypted: false };
   localParticipant.emit(ParticipantEvent.LocalTrackPublished, { ...publication, track });
-  const theirs = { receiver: sound };
+  // one from nobody we know, which LiveKit never subscribes to, stays silent
+  const [mediaStreamTrack, stray] = [{ enabled: true }, { enabled: true }];
+  for (const incoming of [mediaStreamTrack, stray]) engine.emit('mediaTrackAdded', incoming);
+  const theirs = { receiver: sound, mediaStreamTrack, isMuted: false };
+  expect(mediaStreamTrack.enabled).toBe(false);
   room.emit(RoomEvent.TrackSubscribed, theirs, publication, { identity: 'bob' });
   expect(sound.enabled).toBe(true);
+  await Bun.sleep(0);
+  expect([mediaStreamTrack.enabled, stray.enabled]).toEqual([true, false]);
   room.emit(RoomEvent.TrackUnsubscribed, theirs, publication, { identity: 'bob' });
   expect([mic.enabled, sound.enabled]).toEqual([true, true]);
 

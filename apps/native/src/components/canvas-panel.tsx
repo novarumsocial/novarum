@@ -13,6 +13,7 @@ import {
   ListTodo,
   Lock,
   Quote,
+  ShieldAlert,
   SquareCode,
   Strikethrough,
   type LucideIcon,
@@ -23,6 +24,7 @@ import { BackHandler, Linking, Pressable, ScrollView, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { z } from 'zod';
+import { describeHeld } from 'anchor/e2ee-client';
 import type { CanvasInbound, CanvasTool } from '../../canvas-editor';
 import theme from '../../theme.generated.json';
 import { Avatar } from '@/components/avatar';
@@ -76,6 +78,7 @@ type Peer = z.infer<typeof peerSchema>;
 
 const outboundSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
+  z.object({ type: z.literal('broken') }),
   z.object({ type: z.literal('update'), update: z.string() }),
   z.object({ type: z.literal('merged'), update: z.string(), count: z.number() }),
   z.object({ type: z.literal('snapshot'), update: z.string(), replaces: z.number() }),
@@ -121,7 +124,7 @@ const editorColors = (scheme: 'light' | 'dark') =>
 
 type EditorState = { synced: boolean; editable: boolean; active: CanvasTool[]; peers: Peer[] };
 const initialState: EditorState = { synced: false, editable: false, active: [], peers: [] };
-const noAccess: CanvasAccess = { writable: false, incomplete: false };
+const noAccess: CanvasAccess = { writable: false, incomplete: false, held: [] };
 
 export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose: () => void }) {
   const user = useSession((s) => s.user);
@@ -196,6 +199,7 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
       openCanvases.set(channelId, canvas.current);
       canvas.current.join();
     }
+    if (message.type === 'broken') canvas.current?.broken();
     if (message.type === 'update') canvas.current?.edited(message.update);
     if (message.type === 'merged') canvas.current?.merged(message.update, message.count);
     if (message.type === 'snapshot') canvas.current?.snapshotted(message.update, message.replaces);
@@ -279,13 +283,43 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
         </ScrollView>
       )}
 
+      {access.held.length > 0 && (
+        <View className="flex-row items-start gap-3 border-b border-border bg-muted/30 px-4 py-3">
+          <Icon as={ShieldAlert} size={16} className="mt-0.5 text-amber-500" />
+          <View className="min-w-0 flex-1">
+            <Text className="text-xs text-muted-foreground">
+              Part of this canvas was written {describeHeld(access.held)}. The server could have
+              made it up, so it isn't shown yet.
+            </Text>
+            <View className="mt-2 flex-row gap-5">
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => canvas.current?.settleHeld(true)}
+              >
+                <Text className="text-xs text-link">Show it</Text>
+              </Pressable>
+              {access.writable && (
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => canvas.current?.settleHeld(false)}
+                >
+                  <Text className="text-xs text-link">Delete it</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        </View>
+      )}
+
       {access.incomplete && (
         <View className="flex-row items-start gap-3 border-b border-border bg-muted/30 px-4 py-3">
           <Icon as={Lock} size={16} className="mt-0.5 text-muted-foreground" />
           <View className="min-w-0 flex-1">
             <Text className="text-xs text-muted-foreground">
-              Part of this canvas was encrypted before you could read it. It will appear when
-              someone who can opens the canvas.
+              Part of this canvas can't be read here, often because it was encrypted before you
+              joined. It will appear when someone who can read it opens the canvas.
             </Text>
             {access.writable && (
               <Pressable

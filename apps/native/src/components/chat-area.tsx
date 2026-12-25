@@ -61,7 +61,7 @@ import {
   type PickedFile,
   type TypingInput,
 } from '@/lib/chat-state';
-import { IdentityChangedError } from 'anchor/e2ee-client';
+import { IdentityChangedError, sameBadge } from 'anchor/e2ee-client';
 import { useDms } from '@/lib/dms';
 import { formatDate } from '@/lib/format-date';
 import { useSession } from '@/lib/session';
@@ -348,7 +348,8 @@ export function ChatArea({
         !prev.system &&
         prev.author.username === message.author.username &&
         prev.author.server === message.author.server &&
-        message.timestamp.getTime() - prev.timestamp.getTime() < GROUP_WINDOW;
+        sameBadge(prev.encryption, message.encryption) &&
+        Math.abs(message.timestamp.getTime() - prev.timestamp.getTime()) < GROUP_WINDOW;
 
       if (!prev || message.timestamp.toDateString() !== prev.timestamp.toDateString()) {
         result.push({ kind: 'day', key: `day-${message.id}`, date: message.timestamp });

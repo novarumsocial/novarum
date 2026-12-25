@@ -4,7 +4,13 @@ import { z } from 'zod';
 import { AppState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { publicUserSchema } from 'anchor/public-user';
-import { componentsSchema, embedsSchema, messageInteractionSchema } from 'anchor/bot-schemas';
+import {
+  componentsSchema,
+  embedsSchema,
+  messageInteractionSchema,
+  webUrl,
+} from 'anchor/bot-schemas';
+import { withWarning } from 'anchor/e2ee-client';
 import { systemMessageSchema } from 'anchor/system-message';
 import type { RealtimeEvent } from 'anchor';
 import { anchor } from './anchor';
@@ -32,8 +38,8 @@ const attachmentSchema = z.object({
   filename: z.string(),
   contentType: z.string(),
   size: z.number(),
-  url: z.string().url(),
-  previewUrl: z.string().url(),
+  url: webUrl,
+  previewUrl: webUrl,
   width: z.number().nullish(),
   height: z.number().nullish(),
 });
@@ -429,10 +435,13 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
               isDm ? null : { channel: channel?.name, guild: guild?.name }
             ),
             body: settings().messagePreview
-              ? (message.content ??
-                (message.encryption.state === 'failed'
-                  ? 'Encrypted message'
-                  : 'Sent an attachment'))
+              ? withWarning(
+                  message.content ??
+                    (message.encryption.state === 'failed'
+                      ? 'Encrypted message'
+                      : 'Sent an attachment'),
+                  message.encryption
+                )
               : isDm
                 ? 'Sent you a message'
                 : 'Mentioned you',
@@ -471,6 +480,7 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
                   )?.userId ?? author.userId),
             content: message.content?.replace(/\s+/g, ' ').trim().slice(0, 140) || null,
             nonce: message.nonce,
+            encryption: message.encryption,
             attachmentCount: message.attachments.length,
             system: message.system ?? null,
             author: { username: author.username, displayName: author.displayName },
@@ -485,6 +495,7 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
         message.channelId,
         message.id,
         message.content ?? null,
+        message.encryption,
         message.system ?? null
       );
     }

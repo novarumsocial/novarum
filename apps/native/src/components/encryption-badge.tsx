@@ -21,6 +21,14 @@ export function describeEncryption(encryption: Encryption): Badge {
       warn: true,
     };
   }
+  if (encryption.wrongTime) {
+    return {
+      icon: ShieldAlert,
+      label:
+        'Encrypted, but the server says it was sent at another time. This is the time its author signed.',
+      warn: true,
+    };
+  }
   const proof = encryption.deniable ? 'Encrypted, deniable' : 'Encrypted and signed';
   return encryption.trust === 'verified'
     ? { icon: ShieldCheck, label: `${proof} by a verified identity` }
