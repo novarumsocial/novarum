@@ -39,6 +39,7 @@
   import ProfileCard from './profile-card.svelte';
   import NotificationMenu from './notification-menu.svelte';
   import { notificationSettings } from '#lib/notification-settings.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
 
   let {
     server,
@@ -80,6 +81,7 @@
   let deletingChannel = $state(false);
   let deleteConfirmTimer: ReturnType<typeof setTimeout> | null = null;
   let shiftPressed = $state(false);
+  const sidebarLeft = $derived(settings.value.sidebarDirection === 'left');
 
   let createInviteOpen = $state(false);
   let settingsOpen = $state(false);
@@ -274,12 +276,22 @@
   <DropdownMenu.Root>
     <DropdownMenu.Trigger>
       <div
-        class="mx-2 mt-2 flex h-11 md:mt-0 md:h-9 shrink-0 cursor-pointer items-center justify-between rounded-xl px-3 transition-colors hover:bg-sidebar-accent"
+        class="mx-2 mt-2 flex h-11 shrink-0 cursor-pointer items-center justify-between rounded-xl px-3 transition-colors hover:bg-sidebar-accent {sidebarLeft
+          ? ''
+          : 'md:mt-0 md:h-9'}"
       >
-        <span class="truncate text-lg font-semibold text-sidebar-foreground md:hidden">
+        <span
+          class="truncate text-lg font-semibold text-sidebar-foreground {sidebarLeft
+            ? ''
+            : 'md:hidden'}"
+        >
           {server.name}
         </span>
-        <span class="hidden text-sm font-medium text-muted-foreground md:block">
+        <span
+          class="{sidebarLeft
+            ? 'hidden'
+            : 'hidden md:block'} text-sm font-medium text-muted-foreground"
+        >
           {#if members.length}{members.length} member{members.length === 1 ? '' : 's'}{/if}
         </span>
 
