@@ -5,7 +5,12 @@ import { useSession } from './session.svelte';
 import { goto } from '$app/navigation';
 import { z } from 'zod';
 import { publicUserSchema } from 'anchor/public-user';
-import { componentsSchema, embedsSchema, messageInteractionSchema } from 'anchor/bot-schemas';
+import {
+  componentsSchema,
+  embedsSchema,
+  messageInteractionSchema,
+  webUrl,
+} from 'anchor/bot-schemas';
 import { systemMessageSchema } from 'anchor/system-message';
 import type { RealtimeEvent } from 'anchor';
 import {
@@ -28,8 +33,8 @@ const attachmentSchema = z.object({
   filename: z.string(),
   contentType: z.string(),
   size: z.number(),
-  url: z.string().url(),
-  previewUrl: z.string().url(),
+  url: webUrl,
+  previewUrl: webUrl,
 });
 
 const emojiSchema = z.object({

@@ -13,7 +13,7 @@ import { useSession } from './session.svelte';
 import type { PublicUser } from 'anchor/public-user';
 import { dms, dmDisplay, dmPath } from './dms.svelte';
 import { mentionsEveryone } from './utils';
-import type { ActionRow, Embed, MessageInteraction } from 'anchor/bot-schemas';
+import { webUrl, type ActionRow, type Embed, type MessageInteraction } from 'anchor/bot-schemas';
 import type { SystemMessage } from 'anchor/system-message';
 
 function initialsFor(name: string) {
@@ -123,7 +123,7 @@ function messageFromInput(message: AddMessageInput): Message {
     timestamp: new Date(message.createdAt),
     edited: message.edited ?? false,
     editedTime: message.editedTime ?? undefined,
-    attachments: message.attachments ?? [],
+    attachments: (message.attachments ?? []).filter((file) => webUrl.safeParse(file.url).success),
     replyTo: message.replyTo ?? null,
     pingedHandles: message.pingedHandles ?? [],
     embeds: message.embeds ?? [],

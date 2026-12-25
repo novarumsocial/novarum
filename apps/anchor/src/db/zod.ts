@@ -14,7 +14,12 @@ import {
   users,
 } from './schema';
 import { publicUserSchema } from '../../utils/publicUser';
-import { componentsSchema, embedsSchema, messageInteractionSchema } from '../../utils/botSchemas';
+import {
+  componentsSchema,
+  embedsSchema,
+  messageInteractionSchema,
+  webUrl,
+} from '../../utils/botSchemas';
 import { systemMessageSchema } from '../../utils/systemMessage';
 
 const isoDateSchema = z.iso.datetime();
@@ -83,8 +88,8 @@ export const attachmentResponseSchema = createSelectSchema(attachments, { size: 
   })
   // older homeservers don't send image sizes
   .extend({
-    url: z.url(),
-    previewUrl: z.url(),
+    url: webUrl,
+    previewUrl: webUrl,
     width: z.number().int().nullish(),
     height: z.number().int().nullish(),
   });

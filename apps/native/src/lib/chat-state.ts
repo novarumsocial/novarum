@@ -11,7 +11,7 @@ import { goHome, goto } from './navigation';
 import { session, useSession } from './session';
 import { storage } from './storage';
 import { mentionsEveryone } from './utils';
-import type { ActionRow, Embed, MessageInteraction } from 'anchor/bot-schemas';
+import { webUrl, type ActionRow, type Embed, type MessageInteraction } from 'anchor/bot-schemas';
 import type { SystemMessage } from 'anchor/system-message';
 import type { Author, Channel, ChannelCategory, ChatRoute, Message, Server } from './types/chat';
 
@@ -124,7 +124,7 @@ function messageFromInput(message: AddMessageInput): Message {
     timestamp: new Date(message.createdAt),
     edited: message.edited ?? false,
     editedTime: message.editedTime ?? undefined,
-    attachments: message.attachments ?? [],
+    attachments: (message.attachments ?? []).filter((file) => webUrl.safeParse(file.url).success),
     replyTo: message.replyTo ?? null,
     pingedHandles: message.pingedHandles ?? [],
     embeds: message.embeds ?? [],

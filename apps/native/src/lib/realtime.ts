@@ -4,7 +4,12 @@ import { z } from 'zod';
 import { AppState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { publicUserSchema } from 'anchor/public-user';
-import { componentsSchema, embedsSchema, messageInteractionSchema } from 'anchor/bot-schemas';
+import {
+  componentsSchema,
+  embedsSchema,
+  messageInteractionSchema,
+  webUrl,
+} from 'anchor/bot-schemas';
 import { systemMessageSchema } from 'anchor/system-message';
 import type { RealtimeEvent } from 'anchor';
 import { anchor } from './anchor';
@@ -31,8 +36,8 @@ const attachmentSchema = z.object({
   filename: z.string(),
   contentType: z.string(),
   size: z.number(),
-  url: z.string().url(),
-  previewUrl: z.string().url(),
+  url: webUrl,
+  previewUrl: webUrl,
   width: z.number().nullish(),
   height: z.number().nullish(),
 });

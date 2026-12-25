@@ -119,6 +119,16 @@ describe('realtimeEventSchema', () => {
 });
 
 describe('parseRealtimeEvent drops unknown and malformed events', () => {
+  test('an attachment with a link that is not http(s)', () => {
+    const file = { id: 'a1', filename: 'a.pdf', contentType: 'application/pdf', size: 1 };
+    const withUrl = (url: string) =>
+      parse('message.created', { ...message, attachments: [{ ...file, url, previewUrl: url }] });
+    expect(withUrl('https://files.test/a.pdf')).not.toBeNull();
+    for (const url of ['javascript:alert(1)//', 'data:text/html,<script>alert(1)</script>']) {
+      expect(withUrl(url)).toBeNull();
+    }
+  });
+
   test.each([
     ['not json', 'nope{'],
     ['empty string', ''],
