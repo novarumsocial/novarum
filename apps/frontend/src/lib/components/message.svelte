@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isDirectImage } from 'anchor/bot-schemas';
   import type { Message } from '#lib/types/chat.ts';
   import { chat, maxMessageLength } from '#lib/chat-state.svelte.ts';
   import { isSelf, useSession } from '#lib/session.svelte.ts';
@@ -453,7 +454,25 @@
           {/if}
 
           {#each message.embeds as embed, index (index)}
-            <MessageEmbed {embed} />
+            {#if isDirectImage(embed)}
+              <a
+                href={embed.url}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                class="mt-2 block w-fit max-w-full border border-border bg-muted/30 transition-[filter] hover:border-primary/50 hover:brightness-110"
+              >
+                <img
+                  src={embed.image.url}
+                  alt="Open original"
+                  loading="lazy"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
+                  class="block h-auto max-h-64 w-auto max-w-full min-w-32 object-contain sm:max-w-80"
+                />
+              </a>
+            {:else}
+              <MessageEmbed {embed} />
+            {/if}
           {/each}
           {#if message.components.length}
             <MessageComponents rows={message.components} {channelId} messageId={message.id} />

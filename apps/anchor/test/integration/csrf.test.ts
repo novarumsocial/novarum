@@ -52,7 +52,12 @@ describe('with pinned origins', () => {
   });
 
   test('cross-site logout leaves the session alive', async () => {
-    const res = await post(anchor.url, '/auth/logout', {}, withCookie(victim.cookie, { origin: evil }));
+    const res = await post(
+      anchor.url,
+      '/auth/logout',
+      {},
+      withCookie(victim.cookie, { origin: evil })
+    );
     expect(res.status).toBe(403);
     expect(await meStatus(anchor.url, victim.cookie)).toBe(200);
   });
@@ -94,7 +99,12 @@ describe('with pinned origins', () => {
   });
 
   test('a null origin (sandboxed frame) is refused', async () => {
-    const res = await post(anchor.url, '/auth/logout', {}, withCookie(victim.cookie, { origin: 'null' }));
+    const res = await post(
+      anchor.url,
+      '/auth/logout',
+      {},
+      withCookie(victim.cookie, { origin: 'null' })
+    );
     expect(res.status).toBe(403);
   });
 
@@ -108,7 +118,12 @@ describe('with pinned origins', () => {
       );
       expect(res.status).toBe(200);
     }
-    const native = await post(anchor.url, '/guilds/create', { name: 'native' }, withCookie(victim.cookie));
+    const native = await post(
+      anchor.url,
+      '/guilds/create',
+      { name: 'native' },
+      withCookie(victim.cookie)
+    );
     expect(native.status).toBe(200);
   });
 

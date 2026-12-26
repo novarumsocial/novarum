@@ -297,10 +297,25 @@ export async function persistFederatedInviteSnapshot(
     description: snapshot.guild.description,
     avatarUrl: snapshot.guild.avatarUrl,
   };
-  await db
-    .insert(guilds)
-    .values({ id: guildId, ...guildFields, ownerId: session.userId, extAnchorDown: false })
-    .onConflictDoUpdate({ target: guilds.id, set: guildFields });
+  const channels = snapshot.channels.map((channel) => ({
+    ...channel,
+    id: makeFederatedChannelId(homeserver, channel.id),
+    guildId,
+  }));
+  // in one transaction because the guild upsert locks its row: people joining at the same time take
+  // turns, instead of failing on the unique channel name while inserting the same channels
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(guilds)
+      .values({ id: guildId, ...guildFields, ownerId: session.userId, extAnchorDown: false })
+      .onConflictDoUpdate({ target: guilds.id, set: guildFields });
+    for (const { id, ...channelFields } of channels) {
+      await tx
+        .insert(dbChannels)
+        .values({ id, ...channelFields })
+        .onConflictDoUpdate({ target: dbChannels.id, set: channelFields });
+    }
+  });
 
   const membership = await db.query.guildMembers.findFirst({
     where: { guildId, userId: session.userId },
@@ -319,28 +334,6 @@ export async function persistFederatedInviteSnapshot(
         role: 'MEMBER',
         position: 0,
       });
-    });
-  }
-
-  const channels = [];
-  for (const channel of snapshot.channels) {
-    const channelId = makeFederatedChannelId(homeserver, channel.id);
-    const channelFields = {
-      guildId,
-      name: channel.name,
-      position: channel.position,
-      type: channel.type,
-      ownerOnly: channel.ownerOnly,
-    };
-    await db
-      .insert(dbChannels)
-      .values({ id: channelId, ...channelFields })
-      .onConflictDoUpdate({ target: dbChannels.id, set: channelFields });
-
-    channels.push({
-      ...channel,
-      id: channelId,
-      guildId,
     });
   }
 

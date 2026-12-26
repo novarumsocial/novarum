@@ -1,0 +1,14 @@
+# Fetches link previews for anchor, so the sites people link to never see the homeserver's address
+# (or a reader's, for preview images). Deploy: `wrangler deploy -c wrangler.link-preview.toml`, then
+# `wrangler secret put SIGNING_SECRET -c wrangler.link-preview.toml` with anchor's link_previews.secret.
+name = "novarum-link-preview"
+main = "src/link-preview.ts"
+compatibility_date = "2026-12-22"
+# links to our own zone go through its public front door like everyone else's requests
+compatibility_flags = ["global_fetch_strictly_public"]
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true

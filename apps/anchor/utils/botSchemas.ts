@@ -5,7 +5,9 @@ import { publicUserSchema } from './publicUser';
 // other people's clients (possibly on other homeservers), so links are http(s) only and every
 // string has a length limit.
 
-const httpUrl = z.url({ protocol: /^https?$/ }).max(2048);
+/** For anything that ends up in a link or a frame, where `javascript:` would run. */
+export const webUrl = z.url({ protocol: /^https?$/ });
+const httpUrl = webUrl.max(2048);
 
 export const embedSchema = z.object({
   title: z.string().max(256).optional(),
@@ -59,7 +61,8 @@ export const actionRowSchema = z.object({
   components: z.array(buttonSchema).min(1).max(5),
 });
 
-export const embedsSchema = z.array(embedSchema).max(10);
+export const maxEmbeds = 10;
+export const embedsSchema = z.array(embedSchema).max(maxEmbeds);
 export const componentsSchema = z
   .array(actionRowSchema)
   .max(5)
@@ -81,6 +84,13 @@ export const messageInteractionSchema = z.object({
 });
 
 export type Embed = z.infer<typeof embedSchema>;
+
+/** The preview of a link straight to an image: there is nothing else to show, so clients skip the card. */
+export const isDirectImage = (
+  embed: Embed
+): embed is Embed & Required<Pick<Embed, 'url' | 'image'>> =>
+  !!embed.url && !!embed.image && Object.keys(embed).length === 2;
+
 export type ActionRow = z.infer<typeof actionRowSchema>;
 export type MessageInteraction = z.infer<typeof messageInteractionSchema>;
 

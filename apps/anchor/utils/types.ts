@@ -28,6 +28,16 @@ export type RealtimeEvent =
       data: MessageEventData;
     }
   | {
+      // link previews came in; not an edit
+      type: 'message.embeds.updated';
+      data: {
+        id: string;
+        channelId: string;
+        guildId: string | null;
+        embeds: Embed[];
+      };
+    }
+  | {
       type: 'message.deleted';
       data: {
         id: string;

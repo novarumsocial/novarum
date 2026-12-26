@@ -3,6 +3,7 @@
 // happens in the composer (chat-area), like the reply bar, not inside the scrolling list.
 // Rows stay cheap to mount (a channel opens with ~20 of them at once): the swipe is a JS PanResponder with a
 // core Animated value instead of a native gesture handler and Reanimated hooks per row.
+import { isDirectImage } from 'anchor/bot-schemas';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
@@ -46,7 +47,7 @@ import { Text } from '@/components/ui/text';
 import { VideoPlayer } from '@/components/video-player';
 import { chat, selectActiveChannel, useChat } from '@/lib/chat-state';
 import { formatDate, formatTime } from '@/lib/format-date';
-import { goto } from '@/lib/navigation';
+import { goto, openLink } from '@/lib/navigation';
 import { useSession } from '@/lib/session';
 import { useSettings } from '@/lib/settings';
 import { toast } from '@/lib/toast';
@@ -105,7 +106,7 @@ function ImageTile({
   single,
   onPress,
 }: {
-  attachment: Attachment;
+  attachment: Pick<Attachment, 'id' | 'filename' | 'previewUrl' | 'width' | 'height'>;
   single: boolean;
   onPress: () => void;
 }) {
@@ -570,9 +571,23 @@ export const Message = memo(function Message({
                 <Text className="text-sm text-muted-foreground">{authorName} is thinking…</Text>
               </View>
             )}
-            {message.embeds.map((embed, index) => (
-              <MessageEmbed key={index} embed={embed} />
-            ))}
+            {message.embeds.map((embed, index) =>
+              isDirectImage(embed) ? (
+                <View key={`${index}:${embed.image.url}`} className="mt-2">
+                  <ImageTile
+                    attachment={{
+                      id: embed.image.url,
+                      filename: 'linked image',
+                      previewUrl: embed.image.url,
+                    }}
+                    single
+                    onPress={() => openLink(embed.url)}
+                  />
+                </View>
+              ) : (
+                <MessageEmbed key={index} embed={embed} />
+              )
+            )}
             {message.components.length > 0 && (
               <MessageComponents
                 rows={message.components}

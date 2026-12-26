@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "b7f5001d-4c09-4104-ad54-1ab26d1fd2c7",
+  "id": "9bcb1ff4-677d-4fd7-bb36-30a6d8c45856",
   "prevIds": [
-    "2b4b2fba-83f4-4ac9-ace9-2d3423be6397"
+    "c03bc65a-33ca-49dc-ab2d-9696ffae0c21"
   ],
   "ddl": [
     {
@@ -1778,6 +1778,19 @@
       "generated": null,
       "identity": null,
       "name": "components",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "linkPreviews",
       "entityType": "columns",
       "schema": "public",
       "table": "message"

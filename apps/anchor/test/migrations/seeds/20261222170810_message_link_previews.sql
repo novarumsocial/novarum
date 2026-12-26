@@ -1,4 +1,4 @@
--- seed for the schema after the 26 migration(s) before 20261222170429_message_reactions
+-- seed for the schema after the 26 migration(s) before 20261222170810_message_link_previews
 -- frozen: do not edit once the migration is merged
 INSERT INTO "user" ("id", "avatarUrl", "displayName", "createdAt", "homeserverName", "isBot", "updatedAt", "username", "status", "isHomeserverAdmin", "bannerUrl", "about", "avatarColor", "speakingRingColor") VALUES
   ('u1', NULL, 'ALICE', '2026-07-20 10:00:00+00', 'localhost', false, '2026-07-20 10:00:00+00', 'alice', 'OFFLINE', true, 'https://localhost/banner.png', 'hello', '#112233', '#abcdef'),

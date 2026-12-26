@@ -1,6 +1,7 @@
 import { followRing } from '../modules/dm/ringing';
 import type { Server } from 'elysia/universal';
 import { z } from 'zod';
+import { embedsSchema } from './botSchemas';
 import { assertSafeFederationUrl, discoverRemoteAnchor, signFederationRequest } from './discovery';
 import { getConfig } from './config';
 import { db, channelMembers, channels } from '../src/db';
@@ -98,6 +99,15 @@ export const realtimeEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('message.updated'),
     data: messageEventDataSchema,
+  }),
+  z.object({
+    type: z.literal('message.embeds.updated'),
+    data: z.object({
+      id: z.string(),
+      channelId: z.string(),
+      guildId: z.string().nullable(),
+      embeds: embedsSchema,
+    }),
   }),
   z.object({
     type: z.literal('message.deleted'),
@@ -695,6 +705,15 @@ export function mapFederatedRealtimeEvent(event: RealtimeEvent, homeserver: stri
       };
     case 'message.reaction.added':
     case 'message.reaction.removed':
+      return {
+        ...event,
+        data: {
+          ...event.data,
+          channelId: channel(event.data.channelId),
+          guildId: guildOrNull(event.data.guildId),
+        },
+      };
+    case 'message.embeds.updated':
       return {
         ...event,
         data: {

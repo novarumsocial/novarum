@@ -11,7 +11,7 @@ import { goHome, goto } from './navigation';
 import { session, useSession } from './session';
 import { storage } from './storage';
 import { mentionsEveryone } from './utils';
-import type { ActionRow, Embed, MessageInteraction } from 'anchor/bot-schemas';
+import { webUrl, type ActionRow, type Embed, type MessageInteraction } from 'anchor/bot-schemas';
 import type { SystemMessage } from 'anchor/system-message';
 import type {
   Author,
@@ -145,7 +145,7 @@ function messageFromInput(message: AddMessageInput): Message {
     timestamp: new Date(message.createdAt),
     edited: message.edited ?? false,
     editedTime: message.editedTime ?? undefined,
-    attachments: message.attachments ?? [],
+    attachments: (message.attachments ?? []).filter((file) => webUrl.safeParse(file.url).success),
     replyTo: message.replyTo ?? null,
     pingedHandles: message.pingedHandles ?? [],
     embeds: message.embeds ?? [],
@@ -385,6 +385,7 @@ type ChatState = {
   updateMessage: (channelId: string, message: AddMessageInput) => void;
   applyReaction: (event: ReactionEventInput, added: boolean) => void;
   react: (channelId: string, messageId: string, emoji: string, add: boolean) => Promise<void>;
+  updateEmbeds: (channelId: string, messageId: string, embeds: Embed[]) => void;
   updateMemberStatus: (userId: string, status: 'ONLINE' | 'OFFLINE') => void;
   updateUserProfile: (
     userId: string,
@@ -968,6 +969,16 @@ export const useChat = create<ChatState>((set, get) => {
 
       const reactions = result.data.reactions.map(reactionFromInput);
       updateReactions(channelId, messageId, () => reactions);
+    },
+
+    updateEmbeds(channelId, messageId, embeds) {
+      const messages = get().messagesByChannel[channelId];
+      if (!messages?.some((item) => item.id === messageId)) return;
+
+      setChannelMessages(
+        channelId,
+        messages.map((item) => (item.id === messageId ? { ...item, embeds } : item))
+      );
     },
 
     updateMemberStatus: (userId, status) =>
