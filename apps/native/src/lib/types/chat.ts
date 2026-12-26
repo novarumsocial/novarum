@@ -60,9 +60,19 @@ export interface Message {
   interaction: { id: string; name: string; user: Author } | null;
   // written by the homeserver: "Ana added Leo", a call...
   system: SystemMessage | null;
+  reactions: Reaction[];
   // only on this screen: a bot's answer only you can see, or a bot still thinking about it
   ephemeral?: boolean;
   thinking?: boolean;
+}
+
+export interface Reaction {
+  emoji: string;
+  count: number;
+  // whether you are one of them
+  me: boolean;
+  // the first few people who reacted
+  users: Author[];
 }
 
 export interface Attachment {
