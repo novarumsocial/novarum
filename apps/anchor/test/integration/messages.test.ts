@@ -669,6 +669,26 @@ describe('pins', () => {
     expect((await pins(owner, channel.id)).body.messages).toEqual([]);
   });
 
+  test('pinning keeps reactions; the pins show them as the viewer sees them, events leave them out', async () => {
+    const { owner, member, channel } = await world();
+    const msg = (await send(owner, channel.id, 'liked')).body.message;
+    const react = { channelId: channel.id, messageId: msg.id, emoji: '👍', add: true };
+    expect((await call(member, 'POST', '/message/react', react)).status).toBe(200);
+
+    const ws = await openRealtime(anchor.url, member.cookie);
+    try {
+      await Bun.sleep(200);
+      const pinned = await pin(owner, channel.id, msg.id);
+      expect(pinned.body.message.reactions).toMatchObject([{ emoji: '👍', count: 1, me: false }]);
+      const event = await ws.waitFor('message.pinned', (e) => e.data?.id === msg.id);
+      expect(event.data).not.toHaveProperty('reactions');
+    } finally {
+      ws.close();
+    }
+    const listed = (await pins(member, channel.id)).body.messages;
+    expect(listed[0].reactions).toMatchObject([{ emoji: '👍', count: 1, me: true }]);
+  });
+
   test('editing a pinned message keeps it pinned', async () => {
     const { owner, channel } = await world();
     const msg = (await send(owner, channel.id, 'v1')).body.message;

@@ -14,7 +14,12 @@ import {
   users,
 } from './schema';
 import { publicUserSchema } from '../../utils/publicUser';
-import { componentsSchema, embedsSchema, messageInteractionSchema } from '../../utils/botSchemas';
+import {
+  componentsSchema,
+  embedsSchema,
+  messageInteractionSchema,
+  webUrl,
+} from '../../utils/botSchemas';
 import { systemMessageSchema } from '../../utils/systemMessage';
 
 const isoDateSchema = z.iso.datetime();
@@ -83,11 +88,32 @@ export const attachmentResponseSchema = createSelectSchema(attachments, { size: 
   })
   // older homeservers don't send image sizes
   .extend({
-    url: z.url(),
-    previewUrl: z.url(),
+    url: webUrl,
+    previewUrl: webUrl,
     width: z.number().int().nullish(),
     height: z.number().int().nullish(),
   });
+
+export const maxReactionsPerMessage = 20;
+// a reaction names the first few people who used it; the count says how many there are
+export const maxListedReactors = 10;
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+// one emoji, skin tones, flags and ZWJ sequences included, and nothing else
+export const reactionEmojiSchema = z
+  .string()
+  .max(64)
+  .regex(
+    /^(?=.*(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3))(?:\p{Extended_Pictographic}|\p{Emoji_Component})+$/u
+  )
+  .refine((emoji) => [...graphemes.segment(emoji)].length === 1, 'Must be a single emoji');
+
+export const messageReactionSchema = z.object({
+  emoji: reactionEmojiSchema,
+  count: z.number().int().positive(),
+  me: z.boolean(),
+  users: z.array(publicUserSchema).max(maxListedReactors),
+});
 
 export const messageResponseBaseSchema = createSelectSchema(messages, {
   createdAt: isoDateSchema,
@@ -110,6 +136,8 @@ export const messageResponseBaseSchema = createSelectSchema(messages, {
     system: systemMessageSchema.nullish().catch(null),
     pinned: z.boolean().default(false),
     pinnedAt: isoDateSchema.nullish(),
+    // `me` is about whoever asked, so realtime events leave reactions out
+    reactions: z.array(messageReactionSchema).max(maxReactionsPerMessage).default([]).catch([]),
   });
 
 export const friendRelationshipResponseSchema = createSelectSchema(friendRelationships, {

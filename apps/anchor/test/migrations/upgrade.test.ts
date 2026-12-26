@@ -411,7 +411,49 @@ const specs: Record<string, Spec> = {
       expect(await rows(url, `SELECT 1 FROM guild_ban`)).toHaveLength(0);
     },
   },
-  '20261222170431_pinned_messages': {
+  '20261222170810_message_link_previews': {
+    check: async (url) => {
+      // existing messages keep their content and have no previews until they are edited
+      expect(await rows(url, `SELECT id FROM message WHERE "linkPreviews" IS NOT NULL`)).toEqual(
+        []
+      );
+      expect(
+        await rows(url, `SELECT 1 FROM message WHERE id = 'm1' AND content = 'hello @bob'`)
+      ).toHaveLength(1);
+      await query(
+        url,
+        `UPDATE message SET "linkPreviews" = '[{"title":"A page"}]' WHERE id = 'm1'`
+      );
+      expect(
+        await rows(url, `SELECT 1 FROM message WHERE "linkPreviews"->0->>'title' = 'A page'`)
+      ).toHaveLength(1);
+    },
+  },
+  '20261226123656_message_reactions': {
+    check: async (url) => {
+      // existing messages start without reactions and can get them, once per user and emoji
+      expect(await rows(url, `SELECT 1 FROM message_reaction`)).toHaveLength(0);
+      await query(
+        url,
+        `INSERT INTO "user" (id, username, "homeserverName", "isBot", "createdAt", "updatedAt") VALUES ('u5', 'erin', 'localhost', false, now(), now())`
+      );
+      await query(
+        url,
+        `INSERT INTO message_reaction ("messageId", "userId", emoji) VALUES ('m1', 'u2', '👍'), ('m1', 'u5', '👍'), ('m5', 'u1', '🎉')`
+      );
+      expect(
+        await fails(
+          url,
+          `INSERT INTO message_reaction ("messageId", "userId", emoji) VALUES ('m1', 'u2', '👍')`
+        )
+      ).toBe(true);
+      // reactions go with their message and their user
+      await query(url, `DELETE FROM message WHERE id = 'm5'`);
+      await query(url, `DELETE FROM "user" WHERE id = 'u5'`);
+      expect(await rows(url, `SELECT "userId" FROM message_reaction`)).toEqual([{ userId: 'u2' }]);
+    },
+  },
+  '20261226130812_pinned_messages': {
     check: async (url) => {
       // existing messages start unpinned
       expect(await rows(url, `SELECT id FROM message WHERE "pinnedAt" IS NOT NULL`)).toHaveLength(

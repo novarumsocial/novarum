@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Pin, PinOff } from '@lucide/svelte';
   import { goto } from '$app/navigation';
+  import { toast } from 'svelte-sonner';
   import { chat } from '#lib/chat-state.svelte.ts';
   import { formatDate, formatTime } from '#lib/formatDate.ts';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -87,7 +88,9 @@
                 aria-label="Unpin message"
                 title="Unpin message"
                 onclick={() =>
-                  chat.setPinned(channelId, pin.id, false).catch((e: Error) => (error = e.message))}
+                  chat
+                    .setPinned(channelId, pin.id, false)
+                    .catch((e: Error) => toast.error(e.message))}
               >
                 <PinOff class="size-3.5" />
               </Button>

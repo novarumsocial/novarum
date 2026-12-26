@@ -193,6 +193,10 @@ export type APIRealtimeEvent =
   | { type: 'channel.created' | 'channel.updated'; data: APIChannel }
   | { type: 'guild.channels.reordered'; data: { guildId: string; channelIds: string[] } }
   | { type: 'message.created' | 'message.updated'; data: APIMessage }
+  | {
+      type: 'message.embeds.updated';
+      data: { id: string; channelId: string; guildId: string | null; embeds: APIEmbed[] };
+    }
   | { type: 'message.deleted'; data: { id: string; channelId: string; guildId: string | null } }
   | {
       type: 'member.joined';

@@ -61,9 +61,19 @@ export interface Message {
   system: SystemMessage | null;
   pinned: boolean;
   pinnedAt: Date | null;
+  reactions: Reaction[];
   // only on this screen: a bot's answer only you can see, or a bot still thinking about it
   ephemeral?: boolean;
   thinking?: boolean;
+}
+
+export interface Reaction {
+  emoji: string;
+  count: number;
+  // whether you are one of them
+  me: boolean;
+  // the first few people who reacted
+  users: Author[];
 }
 
 export interface Attachment {

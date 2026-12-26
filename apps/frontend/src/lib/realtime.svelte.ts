@@ -5,7 +5,12 @@ import { useSession } from './session.svelte';
 import { goto } from '$app/navigation';
 import { z } from 'zod';
 import { publicUserSchema } from 'anchor/public-user';
-import { componentsSchema, embedsSchema, messageInteractionSchema } from 'anchor/bot-schemas';
+import {
+  componentsSchema,
+  embedsSchema,
+  messageInteractionSchema,
+  webUrl,
+} from 'anchor/bot-schemas';
 import { systemMessageSchema } from 'anchor/system-message';
 import type { RealtimeEvent } from 'anchor';
 import {
@@ -28,8 +33,8 @@ const attachmentSchema = z.object({
   filename: z.string(),
   contentType: z.string(),
   size: z.number(),
-  url: z.string().url(),
-  previewUrl: z.string().url(),
+  url: webUrl,
+  previewUrl: webUrl,
 });
 
 const emojiSchema = z.object({
@@ -133,6 +138,15 @@ const ephemeralMessageSchema = messageEventDataSchema
     ephemeral: z.literal(true),
   });
 
+const reactionEventDataSchema = z.object({
+  messageId: z.string(),
+  channelId: z.string(),
+  guildId: z.string().nullable(),
+  emoji: z.string(),
+  count: z.number().int().nonnegative(),
+  user: publicUserSchema,
+});
+
 const realtimeEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('guild.created'),
@@ -170,6 +184,15 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
     data: z.object({ id: z.string(), channelId: z.string(), guildId: z.string().nullable() }),
   }),
   z.object({
+    type: z.literal('message.embeds.updated'),
+    data: z.object({
+      id: z.string(),
+      channelId: z.string(),
+      guildId: z.string().nullable(),
+      embeds: embedsSchema,
+    }),
+  }),
+  z.object({
     type: z.literal('message.deleted'),
     data: z.object({
       id: z.string(),
@@ -177,6 +200,8 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
       guildId: z.string().nullable(),
     }),
   }),
+  z.object({ type: z.literal('message.reaction.added'), data: reactionEventDataSchema }),
+  z.object({ type: z.literal('message.reaction.removed'), data: reactionEventDataSchema }),
   z.object({
     type: z.literal('dm.created'),
     data: dmChannelSchema,
@@ -541,6 +566,12 @@ class RealtimeState {
       }
       if (event.type === 'message.unpinned') {
         chat.removePin(event.data.channelId, event.data.id);
+      }
+      if (event.type === 'message.reaction.added' || event.type === 'message.reaction.removed') {
+        chat.applyReaction(event.data, event.type === 'message.reaction.added');
+      }
+      if (event.type === 'message.embeds.updated') {
+        chat.updateEmbeds(event.data.channelId, event.data.id, event.data.embeds);
       }
       if (event.type === 'message.deleted') {
         chat.removeMessage(event.data.channelId, event.data.id);
