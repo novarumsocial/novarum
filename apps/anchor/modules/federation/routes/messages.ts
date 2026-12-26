@@ -12,6 +12,7 @@ import { genericResponseErrorSchema } from '../../../utils/genericResponseError'
 import { publishToChannel } from '../../../utils/publishRealtime';
 import { publicUser } from '../../../utils/publicUser';
 import { dmRecipients, notifyInBackground } from '../../../utils/notify';
+import { previewLinksInBackground } from '../../../utils/linkPreviews';
 import { createMessage, deleteMessage, editMessage, pingedUserIds } from '../../message/store';
 import {
   getPingRecipients,
@@ -201,6 +202,7 @@ export const messageRoutes = new Elysia()
       if (server) {
         await publishToChannel(server, access.channel, { type: 'message.created', data: response });
       }
+      previewLinksInBackground(server, access.channel, created);
       notifyInBackground(
         { ...created, author: access.user },
         access.channel,
@@ -280,6 +282,7 @@ export const messageRoutes = new Elysia()
       if (server) {
         await publishToChannel(server, access.channel, { type: 'message.updated', data: response });
       }
+      previewLinksInBackground(server, access.channel, updated);
       notifyInBackground(
         { ...updated, author: access.user },
         access.channel,

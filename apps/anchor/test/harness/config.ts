@@ -31,6 +31,7 @@ export type ConfigOverrides = {
   federation?: Record<string, Json>;
   files?: Record<string, Json>;
   misc?: Record<string, Json>;
+  link_previews?: Record<string, Json>;
   network?: Record<string, Json>;
   voice?: Record<string, Json>;
   email?: Record<string, Json>;

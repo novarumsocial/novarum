@@ -170,6 +170,15 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
     data: messageEventDataSchema,
   }),
   z.object({
+    type: z.literal('message.embeds.updated'),
+    data: z.object({
+      id: z.string(),
+      channelId: z.string(),
+      guildId: z.string().nullable(),
+      embeds: embedsSchema,
+    }),
+  }),
+  z.object({
     type: z.literal('message.deleted'),
     data: z.object({
       id: z.string(),
@@ -513,6 +522,9 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
         event.data.content ?? null,
         event.data.system ?? null
       );
+    }
+    if (event.type === 'message.embeds.updated') {
+      chat().updateEmbeds(event.data.channelId, event.data.id, event.data.embeds);
     }
     if (event.type === 'message.deleted') {
       chat().removeMessage(event.data.channelId, event.data.id);

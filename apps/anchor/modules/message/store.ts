@@ -111,7 +111,8 @@ export function editMessage(
 
     const [updated] = await tx
       .update(messages)
-      .set({ content, ...extras })
+      // they belong to the old content
+      .set({ content, linkPreviews: null, ...extras })
       .where(eq(messages.id, messageId))
       .returning();
     if (!updated) throw new Error('Failed to edit message');
