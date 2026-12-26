@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css';
+import '../styles/landing.css';
 import Footer from '../components/Footer.astro';
+import Nav from '../components/landing/Nav.astro';
 
 const releases = 'https://github.com/novarumsocial/novarum/releases';
 
@@ -8,7 +10,6 @@ const releases = 'https://github.com/novarumsocial/novarum/releases';
 const icons = {
   download:
     'M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z',
-  back: 'M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z',
   windows:
     'M208,136H128a8,8,0,0,0-8,8v57.45a8,8,0,0,0,6.57,7.88l80,14.54A7.61,7.61,0,0,0,208,224a8,8,0,0,0,8-8V144A8,8,0,0,0,208,136Zm-8,70.41-64-11.63V152h64ZM96,136H32a8,8,0,0,0-8,8v40a8,8,0,0,0,6.57,7.87l64,11.64a8.54,8.54,0,0,0,1.43.13,8,8,0,0,0,8-8V144A8,8,0,0,0,96,136Zm-8,50.05-48-8.73V152H88ZM213.13,33.86a8,8,0,0,0-6.56-1.73l-80,14.55A8,8,0,0,0,120,54.55V112a8,8,0,0,0,8,8h80a8,8,0,0,0,8-8V40A8,8,0,0,0,213.13,33.86ZM200,104H136V61.22l64-11.63ZM101.13,54.22a8,8,0,0,0-6.56-1.73l-64,11.64A8,8,0,0,0,24,72v40a8,8,0,0,0,8,8H96a8,8,0,0,0,8-8V60.36A8,8,0,0,0,101.13,54.22ZM88,104H40V78.68L88,70Z',
   apple:
@@ -64,103 +65,99 @@ const groups = [
   },
 ];
 
-const link = 'text-inherit underline! underline-offset-2 transition-colors duration-500 hover:text-accent-500';
-const version =
-  'text-xs font-normal text-gray-500 tabular-nums dark:text-gray-400 data-loading:animate-pulse data-loading:rounded data-loading:bg-gray-200 data-loading:text-transparent dark:data-loading:bg-[#272727]';
-
-const button =
-  'inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold whitespace-nowrap text-inherit transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-accent-500 hover:text-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 active:scale-[0.98] dark:border-[#313131] dark:bg-[#272727]';
+// the home page ends in the morning, and this page starts there
+const scenes = {
+  top: [
+    {
+      horizon: 0.3,
+      sun: [0.75, 0.31, 0.27],
+      day: 0.9,
+      word: 0,
+      narrow: { horizon: 0.22, sun: [0.5, 0.23, 0.27] },
+    },
+  ],
+  files: [
+    { horizon: 0.08, sun: [0.93, 0.84, 0.1], day: 1, word: 0, narrow: { sun: [1.05, 0.9, 0.1] } },
+    { horizon: 0.08, sun: [0.93, 0.94, 0.1], day: 1, word: 0, narrow: { sun: [1.05, 0.96, 0.1] } },
+  ],
+};
 ---
 
-<html lang="en">
+<html lang="en" data-theme="light" data-day>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
+    <meta name="theme-color" content="#a9d7e4" />
     <meta name="description" content="Download Novarum for Windows, macOS, Linux, Android and iOS." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Download - Novarum</title>
-
-    <script is:inline>
-      const storedTheme = localStorage.getItem('starlight-theme');
-      const systemTheme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-
-      document.documentElement.dataset.theme =
-        storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : systemTheme;
-    </script>
   </head>
-  <body class="m-0 [&_a]:no-underline bg-white dark:bg-gray-950 dark:text-white">
-    <!-- the arbitrary variants beat Starlight's base margins and list indent; spacing below only uses gap -->
-    <main
-      class="mx-auto flex w-full max-w-3xl flex-col gap-16 px-6 py-12 [&_:is(h1,h2,p,ul,li)]:m-0 [&_ul]:list-none [&_ul]:p-0"
-    >
-      <a
-        href="/"
-        class="inline-flex w-max items-center gap-2 rounded-md text-sm text-gray-500 transition-colors duration-500 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-accent-500 dark:text-gray-400 dark:hover:text-white"
-      >
-        <svg viewBox="0 0 256 256" class="size-4" fill="currentColor" aria-hidden="true"><path d={icons.back} /></svg>
-        Home
-      </a>
+  <body class="landing morning">
+    <canvas class="sky" aria-hidden="true"></canvas>
+    <Nav />
 
-      <header class="flex flex-col items-center gap-6 text-center">
-        <div class="flex max-w-[680px] flex-col gap-4">
-          <h1 class="bg-linear-to-r from-black to-[#666666] bg-clip-text text-5xl text-transparent dark:from-white dark:to-[#9b9b9b] font-bold tracking-tight text-balance">Download Novarum</h1>
-          <p class="text-lg text-pretty text-gray-600 dark:text-gray-300">
-            A calm place to talk, on every device you own.
-          </p>
+    <main>
+      <section class="top wrap" data-scene={JSON.stringify(scenes.top)}>
+        <h1>Novarum, on every device you&nbsp;own.</h1>
+        <p class="lead">
+          Get the app for your computer or your phone. If you'd rather not install anything, it runs
+          in your browser too.
+        </p>
+        <div class="actions">
+          <a class="button primary" data-primary href="#platforms">
+            <svg class="arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+              <path d={icons.download} />
+            </svg>
+            <span data-primary-label>See all downloads</span>
+          </a>
+          <a class="button" href="https://app.novarum.me">Open in browser</a>
         </div>
+      </section>
 
-        <a
-          data-primary
-          href="#platforms"
-          class="inline-flex items-center gap-2 rounded-full bg-accent-600 px-6 py-3 text-base font-semibold text-accent-50 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 active:scale-[0.98]"
-        >
-          <svg viewBox="0 0 256 256" class="size-5" fill="currentColor" aria-hidden="true">
-            <path d={icons.download} />
-          </svg>
-          <span data-primary-label>See all downloads</span>
-        </a>
-      </header>
-
-      <div id="platforms" class="flex scroll-mt-12 flex-col gap-12">
+      <section id="platforms" class="files wrap" data-scene={JSON.stringify(scenes.files)}>
         {
           groups.map((group) => (
-            <section class="flex flex-col gap-4" aria-label={group.title}>
-              <div class="flex items-baseline justify-between gap-4 px-2">
-                <h2 class="text-sm font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">
-                  {group.title}
-                </h2>
-                {group.version && <span class={version} data-loading data-version={group.version}>v0.0.0</span>}
+            <div class="group">
+              <div class="group-head">
+                <h2>{group.title}</h2>
+                {group.version && (
+                  <span class="version" data-loading data-version={group.version}>
+                    v0.0.0
+                  </span>
+                )}
               </div>
 
-              <ul class="divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 dark:divide-[#272727] dark:border-[#272727] dark:bg-[#181818]">
+              <ul>
                 {group.rows.map((row) => (
-                  <li class="flex flex-wrap items-center gap-4 p-4 sm:flex-nowrap">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-gray-200 dark:bg-[#272727]">
-                      <svg viewBox="0 0 256 256" class="size-5" fill="currentColor" aria-hidden="true">
-                        <path d={row.icon} />
-                      </svg>
-                    </span>
-
-                    <div class="flex min-w-0 flex-1 flex-col">
-                      <p class="flex items-center gap-2 font-semibold">
+                  <li>
+                    <svg class="platform" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                      <path d={row.icon} />
+                    </svg>
+                    <div class="about">
+                      <h3>
                         {row.name}
-                        {row.badge && (
-                          <span class="rounded-full bg-accent-100 px-2 py-0.5 text-xs font-semibold text-accent-800 dark:bg-accent-950 dark:text-accent-200">
-                            {row.badge}
-                          </span>
-                        )}
-                        {row.version && <span class={version} data-loading data-version={row.version}>v0.0.0</span>}
-                      </p>
-                      <p class="text-sm text-gray-500 dark:text-gray-400">
+                        {row.badge && <span class="preview">{row.badge}</span>}
+                        <span class="yours">Your device</span>
+                      </h3>
+                      <p>
                         {row.detail}
-                        <span data-size={row.files[0].key} />
+                        <span data-size={row.files[0]!.key} />
                       </p>
+                      {row.version && (
+                        <span class="version" data-loading data-version={row.version}>
+                          v0.0.0
+                        </span>
+                      )}
                     </div>
-
-                    <div class="flex gap-2">
+                    <div class="actions">
                       {row.files.map((file) => (
-                        <a class={button} data-file={file.key} href={file.href}>
-                          <svg viewBox="0 0 256 256" class="size-4" fill="currentColor" aria-hidden="true">
+                        <a
+                          class="button"
+                          data-file={file.key}
+                          href={file.href}
+                          aria-label={`Download ${row.name} ${file.label}`}
+                        >
+                          <svg class="arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
                             <path d={icons.download} />
                           </svg>
                           {file.label}
@@ -170,20 +167,20 @@ const button =
                   </li>
                 ))}
               </ul>
-            </section>
+            </div>
           ))
         }
 
-        <p class="px-2 text-sm text-pretty text-gray-500 dark:text-gray-400">
-          Nightly builds come zipped. The APK installs over the current Android app, and the IPA is unsigned, so
-          install it with{' '}<a class={link} href="https://altstore.io">AltStore</a> or{' '}
-          <a class={link} href="https://sidestore.io">SideStore</a>. Older builds are on{' '}
-          <a class={link} href={releases}>GitHub Releases</a>.
+        <p class="note">
+          Nightly builds come zipped. The APK installs over the current Android app, and the IPA is
+          unsigned, so install it with <a href="https://altstore.io">AltStore</a> or{' '}
+          <a href="https://sidestore.io">SideStore</a>. Older builds are on{' '}
+          <a href={releases}>GitHub Releases</a>.
         </p>
-      </div>
+      </section>
     </main>
 
-    <Footer />
+    <div class="landing-footer"><Footer /></div>
 
     <script is:inline>
       const base = 'https://github.com/novarumsocial/novarum/releases/download/';
@@ -208,6 +205,7 @@ const button =
         const file = key && document.querySelector(`[data-file="${key}"]`);
         if (!file) return;
         primary.href = file.href;
+        file.closest('li').classList.add('mine');
         document.querySelector('[data-primary-label]').textContent = label;
       };
       pick();
@@ -254,5 +252,212 @@ const button =
         })
         .catch(() => ['desktop', 'android', 'nightly'].forEach((name) => setVersion(name)));
     </script>
+
+    <script>
+      import { ripple, startSky } from '../lib/sky';
+
+      startSky(document.querySelector<HTMLCanvasElement>('.sky')!);
+
+      // starting a download sends three rings across the water, out from under the sun
+      document.querySelector('[data-primary]')!.addEventListener('click', () => {
+        const x = innerWidth * (innerWidth < 1100 ? 0.5 : 0.75);
+        [0, 350, 700].forEach((delay) => setTimeout(() => ripple(x, innerHeight * 0.84, 1.6), delay));
+      });
+    </script>
   </body>
 </html>
+
+<style>
+  .morning {
+    background: #cfe9ee;
+  }
+
+  :global(.no-gl) .morning {
+    background: linear-gradient(#a9d7e4, #d8edf0 60%, #fbe6da);
+  }
+
+  .top {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1.75rem;
+    min-height: 86vh;
+    min-height: 86svh;
+    padding-block: 6rem 14vh;
+  }
+
+  :global(.landing main) h1 {
+    max-width: 11em;
+    font-size: clamp(2.6rem, 6vw, 5.25rem);
+    line-height: 1;
+  }
+
+  .top > .lead {
+    max-width: 31rem;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .arrow {
+    width: 1.15rem;
+    transition: transform 0.4s var(--ease);
+  }
+
+  .button:hover .arrow {
+    transform: translateY(2px);
+  }
+
+  .files {
+    display: flex;
+    flex-direction: column;
+    gap: 6rem;
+    padding-block: 5rem 14vh;
+  }
+
+  .group {
+    display: grid;
+    grid-template-columns: 1fr 2.4fr;
+    gap: 1.5rem 3rem;
+  }
+
+  .group-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+
+  :global(.landing main) .group li {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding-block: 1.4rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .group li:last-child {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .platform {
+    flex-shrink: 0;
+    width: 2rem;
+  }
+
+  .about {
+    flex: 1;
+    min-width: 0;
+  }
+
+  :global(.landing main) .about h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.75rem;
+    font-size: 1.375rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+
+  .group .button {
+    padding: 0.55rem 1.1rem;
+  }
+
+  .preview {
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--rule);
+    border-radius: 99rem;
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+  }
+
+  .about p {
+    color: var(--ink-soft);
+  }
+
+  .yours {
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  /* the sun, small */
+  .yours::before {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background: oklch(0.74 0.17 42);
+    content: '';
+  }
+
+  .mine .yours {
+    display: inline-flex;
+  }
+
+  .version {
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .version[data-loading] {
+    background: var(--rule);
+    color: transparent;
+    animation: wait 1.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes wait {
+    to {
+      opacity: 0.4;
+    }
+  }
+
+  .note {
+    max-width: 44rem;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  .note a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+
+  .note a:hover {
+    color: var(--ink);
+  }
+
+  @media (max-width: 1100px) {
+    .top {
+      justify-content: flex-start;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding-top: 7rem;
+    }
+  }
+
+  @media (max-width: 800px) {
+    .group {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .group li {
+      flex-wrap: wrap;
+    }
+
+    .group li .actions {
+      width: 100%;
+      padding-left: 3.25rem;
+    }
+  }
+</style>

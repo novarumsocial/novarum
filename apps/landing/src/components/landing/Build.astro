@@ -1,0 +1,272 @@
+---
+import { Code } from 'astro:components';
+
+const containers = ['postgres', 'livekit', 'novarum-garage', 'anchor'];
+
+const bot = `import { Client } from '@novarum/sdk';
+
+const client = new Client({
+  token: process.env.BOT_TOKEN!,
+  baseUrl: 'https://a.novarum.me',
+});
+
+client.on('messageCreate', async (message) => {
+  if (message.author.bot) return;
+  if (message.content === '!ping') await message.reply('Pong!');
+});
+
+await client.login();`;
+
+// Starlight leaves Shiki's named themes out of the build, so this one is spelled out
+const theme = {
+  name: 'twilight-water',
+  type: 'dark' as const,
+  colors: { 'editor.background': '#120e14', 'editor.foreground': '#ece6ee' },
+  tokenColors: [
+    { scope: ['string', 'punctuation.definition.string'], settings: { foreground: '#f3b594' } },
+    { scope: ['keyword', 'storage'], settings: { foreground: '#7cc4d6' } },
+    { scope: ['entity.name.function', 'support.function'], settings: { foreground: '#d9c4ef' } },
+    { scope: ['constant', 'entity.name.type'], settings: { foreground: '#9fdcc4' } },
+  ],
+};
+
+const extras = [
+  ['Group DMs', 'Bring in friends from any homeserver, then call them all at once.'],
+  ['On your devices', 'Apps for Windows, macOS, Linux and Android, with an iOS preview.'],
+  ['Clean audio', 'Noise suppression runs on your device, before anything is sent.'],
+  ['Single sign-on', 'Connect OIDC and OAuth2 providers, or keep signups invite only.'],
+  ['Moderation', 'Kick and ban members, wherever their account lives.'],
+  ['Open API', 'Every homeserver serves its own OpenAPI docs at /openapi.'],
+];
+---
+
+<div class="row">
+  <div class="text">
+    <h2>Drop your own&nbsp;Anchor.</h2>
+    <p class="lead">
+      Anchor runs in Docker, next to Postgres, LiveKit for calls and Garage for files. Bring a Linux
+      server, a domain and a public IP. Virtually any hardware will do.
+    </p>
+    <a class="text-link" href="/guides/deployment">Follow the deployment guide</a>
+  </div>
+
+  <div class="panel terminal" data-play>
+    <p><span class="prompt">$</span> <span class="typed">docker compose up -d</span></p>
+    <ul>
+      {
+        containers.map((name, index) => (
+          <li style={`--i:${index}`}>
+            <span class="tick">✔</span>
+            <span>Container {name}</span>
+            <span class="started">Started</span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</div>
+
+<div class="row bots">
+  <div class="panel code">
+    <Code code={bot} lang="ts" theme={theme} />
+  </div>
+
+  <div class="text">
+    <h2>Teach it new&nbsp;tricks.</h2>
+    <p class="lead">
+      That file is a whole bot. The SDK also does slash commands, embeds, buttons and voice, and
+      your bot can join guilds on other homeservers.
+    </p>
+    <div class="ping">
+      <button type="button" class="button">Send !ping</button>
+      <output></output>
+    </div>
+    <a class="text-link" href="/bots/getting-started">Build your first bot</a>
+  </div>
+</div>
+
+<dl class="extras">
+  {
+    extras.map(([name, detail]) => (
+      <div>
+        <dt>{name}</dt>
+        <dd>{detail}</dd>
+      </div>
+    ))
+  }
+</dl>
+
+<script>
+  const ping = document.querySelector<HTMLElement>('.ping')!;
+  const output = ping.querySelector('output')!;
+  const line = [...document.querySelectorAll<HTMLElement>('.code .line')].find((element) =>
+    element.textContent?.includes('!ping')
+  );
+
+  ping.querySelector('button')!.addEventListener('click', () => {
+    output.textContent = '';
+    line?.animate([{ backgroundColor: 'rgb(255 190 150 / 0.35)' }, {}], {
+      duration: 1400,
+      easing: 'ease-out',
+    });
+    setTimeout(() => (output.textContent = 'Pong!'), 350);
+  });
+</script>
+
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    align-items: center;
+    gap: 3rem 5rem;
+  }
+
+  .bots {
+    grid-template-columns: 1.25fr 1fr;
+    margin-top: 20vh;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.5rem;
+  }
+
+  .panel {
+    min-width: 0;
+    background: var(--panel);
+    color: var(--panel-ink);
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 0.875rem;
+    line-height: 1.75;
+    box-shadow: 0 2.5rem 4rem -2.5rem oklch(0.3 0.06 260 / 0.6);
+  }
+
+  .terminal {
+    padding: 1.75rem;
+  }
+
+  .terminal li {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr auto;
+    column-gap: 0.25rem;
+  }
+
+  .prompt {
+    color: var(--dawn);
+  }
+
+  .tick,
+  .started {
+    color: oklch(0.8 0.13 165);
+  }
+
+  .code :global(pre) {
+    overflow-x: auto;
+    margin: 0;
+    padding: 1.75rem !important;
+    background: none !important;
+    font: inherit;
+  }
+
+  .code :global(.line) {
+    display: inline-block;
+    min-width: 100%;
+  }
+
+  .ping {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 3rem;
+  }
+
+  .ping button {
+    background: none;
+    cursor: pointer;
+  }
+
+  .ping output {
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  :global(.landing main) .extras {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.25rem 3rem;
+    margin-top: 20vh;
+  }
+
+  .extras dt {
+    font-weight: 600;
+  }
+
+  .extras dd {
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .typed {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+      white-space: nowrap;
+    }
+
+    :global(.js .terminal:not(.play)) :is(.typed, li) {
+      opacity: 0;
+    }
+
+    :global(.terminal.play) .typed {
+      animation: command 1.1s 0.2s steps(20) both;
+    }
+
+    :global(.terminal.play) li {
+      animation: appear 0.1s calc(var(--i) * 0.45s + 1.7s) both;
+    }
+
+    @keyframes command {
+      from {
+        max-width: 0;
+      }
+
+      to {
+        max-width: 20ch;
+      }
+    }
+
+    @keyframes appear {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+
+  @media (max-width: 900px) {
+    .row,
+    .bots {
+      grid-template-columns: 1fr;
+    }
+
+    .bots .text {
+      order: -1;
+    }
+
+    :global(.landing main) .extras {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    :global(.landing main) .extras {
+      grid-template-columns: 1fr;
+    }
+
+    .panel {
+      font-size: 0.8125rem;
+    }
+  }
+</style>
