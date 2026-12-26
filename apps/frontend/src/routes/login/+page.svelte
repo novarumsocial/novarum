@@ -20,13 +20,12 @@
     LoaderCircle,
     Mail,
     Smartphone,
-    LogIn,
   } from '@lucide/svelte';
-  import AuthShell from '#lib/components/auth-shell.svelte';
   import { gotoRedirect, safeRedirect } from '#lib/safeRedirect.ts';
   import SsoButtons from '#lib/components/sso-buttons.svelte';
   import { serverAuth } from '#lib/sso.svelte.ts';
   import InputLoadingBar from '#lib/components/input-loading-bar.svelte';
+  import AuthShell from '#lib/components/auth-shell.svelte';
 
   const loginSchema = z.object({
     homeServer: z
@@ -171,27 +170,25 @@
 </svelte:head>
 
 <AuthShell>
-  <Card.Root class="w-full max-w-md">
-    <Card.Header class="space-y-3">
-      <div class="space-y-1 mt-1.5">
-        <Card.Title class="text-2xl text-center">
-          {mfaChallenge ? 'Verify it’s you' : 'Welcome back'}
-        </Card.Title>
-        <Card.Description class="text-center">
-          {mfaChallenge
-            ? mfaMethod === 'EMAIL'
-              ? emailSent
-                ? 'Enter the code sent to the email on your account.'
-                : 'Get a one-time code sent to the email on your account.'
-              : 'Enter the current code from your authenticator app.'
-            : 'Sign in to your home server to continue.'}
-        </Card.Description>
-      </div>
+  <Card.Root class="w-full max-w-[400px] rounded-xl! py-5 shadow-none">
+    <Card.Header class="gap-1.5 px-5 text-center">
+      <Card.Title class="text-xl">
+        {mfaChallenge ? 'Verify it’s you' : 'Welcome back!'}
+      </Card.Title>
+      <Card.Description class="text-sm">
+        {mfaChallenge
+          ? mfaMethod === 'EMAIL'
+            ? emailSent
+              ? 'Enter the code sent to the email on your account.'
+              : 'Get a one-time code sent to the email on your account.'
+            : 'Enter the current code from your authenticator app.'
+          : 'Sign in to your home server to continue'}
+      </Card.Description>
     </Card.Header>
 
-    <Card.Content>
-      {#if mfaChallenge}
-        <form class="space-y-5" onsubmit={verifyMfa}>
+    {#if mfaChallenge}
+      <form onsubmit={verifyMfa}>
+        <Card.Content class="space-y-2 px-5">
           {#if showLoginOptions}
             <div class="space-y-2 rounded-lg border bg-muted/50 p-2">
               <p class="px-2 pt-1 text-xs font-medium text-muted-foreground">
@@ -237,7 +234,12 @@
                 Ready? Click that fancy button below to send a one-time code to the email on your
                 account.
               </p>
-              <Button type="button" class="w-full" disabled={sendingEmail} onclick={sendEmailCode}>
+              <Button
+                type="button"
+                class="h-8 w-full"
+                disabled={sendingEmail}
+                onclick={sendEmailCode}
+              >
                 {#if sendingEmail}
                   <LoaderCircle class="size-4 animate-spin" />
                   Sending…
@@ -275,18 +277,12 @@
               </InputOTP.Root>
             </div>
 
-            <Button
-              type="submit"
-              class="w-full"
-              size="lg"
-              disabled={loading || mfaCode.length !== 6}
-            >
+            <Button type="submit" class="h-8 w-full" disabled={loading || mfaCode.length !== 6}>
               {#if loading}
                 <LoaderCircle class="size-4 animate-spin" />
                 <span>Verifying…</span>
               {:else}
                 <span>Verify and sign in</span>
-                <ArrowRight class="size-4" />
               {/if}
             </Button>
 
@@ -308,7 +304,7 @@
             <Button
               type="button"
               variant="outline"
-              class="w-full"
+              class="h-8 w-full"
               onclick={() => (showLoginOptions = true)}
             >
               Try another way
@@ -318,13 +314,26 @@
           {#if submitError}
             <p class="text-center text-sm text-destructive" aria-live="polite">{submitError}</p>
           {/if}
-        </form>
-      {:else}
-        <form method="POST" class="space-y-4" use:enhance>
+
+          <p class="mt-2.5 text-center text-xs text-muted-foreground">
+            <button
+              type="button"
+              class="inline-flex cursor-pointer items-center gap-1.5 transition-colors hover:text-foreground"
+              onclick={restartLogin}
+            >
+              <ArrowLeft class="size-3.5" />
+              Back to sign in
+            </button>
+          </p>
+        </Card.Content>
+      </form>
+    {:else}
+      <form method="POST" use:enhance>
+        <Card.Content class="space-y-2 px-5">
           <Form.Field {form} name="homeServer" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label>Home server</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs">Home server</Form.Label>
                 <div class="relative">
                   <Server
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -335,7 +344,7 @@
                     bind:value={$formData.homeServer}
                     name="homeServer"
                     placeholder="novarum.me"
-                    class="pl-8"
+                    class="h-8 pl-8"
                     autocomplete="url"
                     spellcheck="false"
                     aria-busy={server.loading}
@@ -350,7 +359,7 @@
           <Form.Field {form} name="username" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label>Username</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs">Username</Form.Label>
                 <div class="relative">
                   <AtSign
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -360,7 +369,7 @@
                     bind:value={$formData.username}
                     name="username"
                     placeholder="alice"
-                    class="pl-8"
+                    class="h-8 pl-8"
                     autocomplete="username"
                     spellcheck="false"
                     autocapitalize="none"
@@ -375,12 +384,12 @@
             <Form.Control>
               {#snippet children({ props })}
                 <div class="flex items-center justify-between">
-                  <Form.Label>Password</Form.Label>
+                  <Form.Label class="text-muted-foreground text-xs">Password</Form.Label>
                   <a
                     href={redirectParam
                       ? `/reset-password?redirect=${encodeURIComponent(safeRedirect(redirectParam))}`
                       : '/reset-password'}
-                    class="text-xs text-muted-foreground transition-colors hover:text-foreground"
+                    class="text-muted-foreground text-xs transition-colors hover:text-foreground"
                     tabindex="-1"
                   >
                     Forgot password?
@@ -394,8 +403,8 @@
                     {...props}
                     type="password"
                     bind:value={$formData.password}
-                    placeholder="••••••••"
-                    class="pl-8"
+                    placeholder="••••••"
+                    class="h-8 pl-8"
                     autocomplete="current-password"
                     name="password"
                   />
@@ -405,49 +414,33 @@
             <Form.FieldErrors class="text-xs" />
           </Form.Field>
 
-          <Form.Button class="w-full" size="lg" disabled={loading}>
+          <Form.Button class="h-8 w-full my-1" disabled={loading}>
             {#if loading}
               <LoaderCircle class="size-4 animate-spin" />
               <span>Signing in…</span>
             {:else}
-              <span>Sign in</span>
-              <LogIn class="size-4" />
+              <span>Login</span>
             {/if}
           </Form.Button>
 
           {#if submitError}
             <p class="text-sm text-destructive">{submitError}</p>
           {/if}
-        </form>
-      {/if}
 
-      {#if !mfaChallenge}
-        <SsoButtons
-          homeServer={$formData.homeServer}
-          providers={server.info?.providers ?? []}
-          redirect={safeRedirect(redirectParam)}
-        />
-      {/if}
-    </Card.Content>
+          <SsoButtons
+            homeServer={$formData.homeServer}
+            providers={server.info?.providers ?? []}
+            redirect={safeRedirect(redirectParam)}
+          />
 
-    <Card.Footer class="justify-center text-xs text-muted-foreground">
-      {#if mfaChallenge}
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-          onclick={restartLogin}
-        >
-          <ArrowLeft class="size-3.5" />
-          Back to sign in
-        </button>
-      {:else}
-        <span>Don't have an account?</span>
-        <a
-          href={`/register?redirect=${safeRedirect(redirectParam)}`}
-          class="ml-1 font-medium text-foreground underline-offset-4 transition-colors hover:underline"
-          >Register</a
-        >
-      {/if}
-    </Card.Footer>
+          <p class="text-muted-foreground mt-2 text-center text-xs">
+            Don't have an account? <a
+              href={`/register?redirect=${safeRedirect(redirectParam)}`}
+              class="cursor-pointer text-primary hover:underline">Sign up!</a
+            >
+          </p>
+        </Card.Content>
+      </form>
+    {/if}
   </Card.Root>
 </AuthShell>

@@ -1,7 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { anchor } from '#lib/anchor.svelte.ts';
-  import AuthShell from '#lib/components/auth-shell.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import * as Card from '#lib/components/ui/card/index.js';
   import * as Form from '#lib/components/ui/form/index.js';
@@ -10,7 +9,6 @@
   import { getErrorMessage } from '#lib/session.svelte.ts';
   import {
     ArrowLeft,
-    ArrowRight,
     CircleCheck,
     Eye,
     EyeOff,
@@ -146,38 +144,32 @@
   <meta name="description" content="Reset your novarum account password" />
 </svelte:head>
 
-<AuthShell>
-  <Card.Root class="w-full max-w-md">
-    <Card.Header class="space-y-3">
+<div class="flex min-h-svh items-center justify-center px-4 py-10">
+  <Card.Root class="w-full max-w-[400px] rounded-xl! py-5 shadow-none">
+    <Card.Header class="gap-1.5 px-5 text-center">
       {#if step === 'request'}
-        <div class="space-y-1 text-center mt-2">
-          <Card.Title class="text-2xl">Reset your password</Card.Title>
-          <Card.Description>
-            Enter your account email and a 6-digit code will be sent to you.
-          </Card.Description>
-        </div>
+        <Card.Title class="text-xl">Reset your password</Card.Title>
+        <Card.Description class="text-sm">
+          Enter your account email and a 6-digit code will be sent to you.
+        </Card.Description>
       {:else if step === 'reset'}
-        <div class="space-y-1">
-          <Card.Title class="text-2xl">Check your inbox</Card.Title>
-          <Card.Description>
-            Enter the code sent to <span class="text-foreground">{email}</span>. It expires in 10
-            minutes.
-          </Card.Description>
-        </div>
+        <Card.Title class="text-xl">Check your inbox</Card.Title>
+        <Card.Description class="text-sm">
+          Enter the code sent to <span class="text-foreground">{email}</span>. It expires in 10
+          minutes.
+        </Card.Description>
       {:else}
-        <div class="space-y-1">
-          <Card.Title class="text-2xl">Password updated!</Card.Title>
-        </div>
+        <Card.Title class="text-xl">Password updated!</Card.Title>
       {/if}
     </Card.Header>
 
-    <Card.Content>
-      {#if step === 'request'}
-        <form method="POST" class="space-y-4" use:enhanceRequest>
+    {#if step === 'request'}
+      <form method="POST" use:enhanceRequest>
+        <Card.Content class="space-y-2 px-5">
           <Form.Field form={requestForm} name="homeServer" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label>Home server</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs">Home server</Form.Label>
                 <div class="relative">
                   <Server
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -187,7 +179,7 @@
                     {...props}
                     bind:value={$requestData.homeServer}
                     placeholder="novarum.me"
-                    class="pl-8"
+                    class="h-8 pl-8"
                     autocomplete="url"
                     spellcheck="false"
                   />
@@ -200,7 +192,7 @@
           <Form.Field form={requestForm} name="email" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label>Email</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs">Email</Form.Label>
                 <div class="relative">
                   <Mail
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -209,8 +201,8 @@
                     {...props}
                     type="email"
                     bind:value={$requestData.email}
-                    placeholder="you@example.com"
-                    class="pl-8"
+                    placeholder="alice@novarum.me"
+                    class="h-8 pl-8"
                     autocomplete="email"
                   />
                 </div>
@@ -219,26 +211,34 @@
             <Form.FieldErrors class="text-xs" />
           </Form.Field>
 
-          <Form.Button class="w-full" size="lg" disabled={requestLoading}>
+          <Form.Button class="h-8 w-full" disabled={requestLoading}>
             {#if requestLoading}
               <LoaderCircle class="size-4 animate-spin" />
               <span>Sending code...</span>
             {:else}
               <span>Send reset code</span>
-              <ArrowRight class="size-4" />
             {/if}
           </Form.Button>
 
           {#if requestError}
             <p class="text-sm text-destructive" role="alert">{requestError}</p>
           {/if}
-        </form>
-      {:else if step === 'reset'}
-        <form method="POST" class="space-y-4" use:enhanceReset>
+
+          <p class="text-muted-foreground mt-2.5 text-center text-xs">
+            Remember your password? <a
+              href={loginHref}
+              class="cursor-pointer text-primary hover:underline">Sign in</a
+            >
+          </p>
+        </Card.Content>
+      </form>
+    {:else if step === 'reset'}
+      <form method="POST" use:enhanceReset>
+        <Card.Content class="space-y-2 px-5">
           <Form.Field form={resetForm} name="verificationCode" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label>Verification code</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs">Verification code</Form.Label>
                 <div class="relative">
                   <KeyRound
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -247,7 +247,7 @@
                     {...props}
                     bind:value={$resetData.verificationCode}
                     placeholder="000000"
-                    class="pl-8 font-mono tracking-[0.3em]"
+                    class="h-8 pl-8 font-mono tracking-[0.3em]"
                     inputmode="numeric"
                     autocomplete="one-time-code"
                     maxlength={6}
@@ -262,7 +262,7 @@
           <Form.Field form={resetForm} name="password" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label>New password</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs">New password</Form.Label>
                 <div class="relative">
                   <Lock
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -272,7 +272,7 @@
                     type={showPassword ? 'text' : 'password'}
                     bind:value={$resetData.password}
                     placeholder="At least 8 characters"
-                    class="px-8"
+                    class="h-8 px-8"
                     autocomplete="new-password"
                   />
                   <button
@@ -280,7 +280,7 @@
                     onclick={() => (showPassword = !showPassword)}
                     class="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    tabindex={-1}
+                    tabindex="-1"
                   >
                     {#if showPassword}
                       <EyeOff class="size-4" />
@@ -297,7 +297,7 @@
           <Form.Field form={resetForm} name="confirmPassword" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label>Confirm new password</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs">Confirm password</Form.Label>
                 <div class="relative">
                   <Lock
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -306,8 +306,8 @@
                     {...props}
                     type={showPassword ? 'text' : 'password'}
                     bind:value={$resetData.confirmPassword}
-                    placeholder="Re-enter your password"
-                    class="pl-8"
+                    placeholder="Confirm password"
+                    class="h-8 pl-8"
                     autocomplete="new-password"
                   />
                 </div>
@@ -319,23 +319,23 @@
           <div class="flex gap-2">
             <Button
               type="button"
-              variant="ghost"
-              size="icon-lg"
+              variant="outline"
+              class="size-8 shrink-0 p-0"
               onclick={() => {
                 step = 'request';
                 resetError = '';
               }}
+              aria-label="Back"
             >
               <ArrowLeft class="size-4" />
             </Button>
 
-            <Form.Button size="lg" class="min-w-0 flex-1" disabled={resetLoading}>
+            <Form.Button class="h-8 min-w-0 flex-1" disabled={resetLoading}>
               {#if resetLoading}
                 <LoaderCircle class="size-4 animate-spin" />
                 <span>Updating password...</span>
               {:else}
                 <span>Update password</span>
-                <ArrowRight class="size-4" />
               {/if}
             </Form.Button>
           </div>
@@ -343,33 +343,26 @@
           {#if resetError}
             <p class="text-sm text-destructive" role="alert">{resetError}</p>
           {/if}
-        </form>
-      {:else}
-        <div class="flex flex-col gap-5">
-          <div
-            class="flex items-start gap-3 rounded-xl bg-success/10 p-3 text-sm text-success"
-            role="status"
-          >
-            <CircleCheck class="mt-0.5 size-4 shrink-0" />
-            <p>You can now sign in with your new password.</p>
-          </div>
-          <Button href={loginHref} class="w-full" size="lg">
-            Return to sign in
-            <ArrowRight class="size-4" />
-          </Button>
-        </div>
-      {/if}
-    </Card.Content>
 
-    {#if step !== 'complete'}
-      <Card.Footer class="justify-center text-xs text-muted-foreground">
-        <span>Remember your password?</span>
-        <a
-          href={loginHref}
-          class="ml-1 font-medium text-foreground underline-offset-4 transition-colors hover:underline"
-          >Sign in</a
+          <p class="text-muted-foreground mt-2.5 text-center text-xs">
+            Remember your password? <a
+              href={loginHref}
+              class="cursor-pointer text-primary hover:underline">Sign in</a
+            >
+          </p>
+        </Card.Content>
+      </form>
+    {:else}
+      <Card.Content class="space-y-2 px-5">
+        <div
+          class="flex items-start gap-3 rounded-xl bg-success/10 p-3 text-sm text-success"
+          role="status"
         >
-      </Card.Footer>
+          <CircleCheck class="mt-0.5 size-4 shrink-0" />
+          <p>You can now sign in with your new password.</p>
+        </div>
+        <Button href={loginHref} class="h-8 w-full">Return to sign in</Button>
+      </Card.Content>
     {/if}
   </Card.Root>
-</AuthShell>
+</div>
