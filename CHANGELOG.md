@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.4.0](https://github.com/novarumsocial/novarum/compare/v0.3.0...v0.4.0) (2026-12-26)
+
+
+### Features
+
+* **anchor:** link previews in messages ([2bacd0e](https://github.com/novarumsocial/novarum/commit/2bacd0e07c63c24d5e312741732510ca1eb71372))
+* **dm:** add the ability to self-dm ([c91a13d](https://github.com/novarumsocial/novarum/commit/c91a13d2ca4e13a6ee9ed5e4511243950da511ac))
+* **frontend:** show link previews as they come in ([55a9a8f](https://github.com/novarumsocial/novarum/commit/55a9a8fa15054008bc546821570cdcfb93c490fc))
+* link embed previews ([#59](https://github.com/novarumsocial/novarum/issues/59)) ([1efa8bd](https://github.com/novarumsocial/novarum/commit/1efa8bd5907e7aad5f29c2907a7f6f0d9bdb78c0))
+* message reactions ([#46](https://github.com/novarumsocial/novarum/issues/46)) ([4cbaeae](https://github.com/novarumsocial/novarum/commit/4cbaeaeeb8e256f554b7b3cdf08419152d2b7f2c))
+* **native:** show link previews as they come in ([2d1888a](https://github.com/novarumsocial/novarum/commit/2d1888a17693793c405276eea8dd8a350835ef44))
+* show links to an image as just the image ([2c72ece](https://github.com/novarumsocial/novarum/commit/2c72eceb37f83044e7bc5ecee87f242c56c73357))
+* **worker:** link preview worker that hides who is asking ([5a3c64a](https://github.com/novarumsocial/novarum/commit/5a3c64aa18533d9ec12661b6d6af10befcba0837))
+
+
+### Bug Fixes
+
+* **anchor:** do not run javascript urls when opening pdfs ([362114c](https://github.com/novarumsocial/novarum/commit/362114cdb4ec36f7759fd479e0f295914b6c33d9))
+* **anchor:** joining a remote guild at the same time as others no longer fails ([66db031](https://github.com/novarumsocial/novarum/commit/66db03116323a3ebf27aa06acf4d814aa4ce1465))
+* **anchor:** pin the bun-types range so frozen installs work ([a6aea3b](https://github.com/novarumsocial/novarum/commit/a6aea3b267b1d239a369f72861ec465c591fc166))
+* **frontend:** last message at errors ([7eb0479](https://github.com/novarumsocial/novarum/commit/7eb047952045cf1794876773254907de8062bbca))
+* leave the angle brackets out of &lt;https://...&gt; links ([8a3696e](https://github.com/novarumsocial/novarum/commit/8a3696e313094d42e0f3c95c23b8acc0447d4377))
+
 ## [0.3.0](https://github.com/novarumsocial/novarum/compare/v0.2.1...v0.3.0) (2026-12-11)
 
 ### Features
