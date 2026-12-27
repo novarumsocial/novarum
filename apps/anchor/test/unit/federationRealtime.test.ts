@@ -56,6 +56,8 @@ const fixtures: Record<string, unknown> = {
     embeds: [{ title: 'A page', url: 'https://example.com/' }],
   },
   'message.deleted': { id: 'm1', channelId: 'c1', guildId: 'g1' },
+  'message.pinned': { ...message, pinned: true, pinnedAt: '2026-01-01T00:00:00.000Z' },
+  'message.unpinned': { id: 'm1', channelId: 'c1', guildId: 'g1' },
   'message.reaction.added': {
     messageId: 'm1',
     channelId: 'c1',
@@ -201,7 +203,7 @@ describe('mapFederatedRealtimeEvent', () => {
     guildOnce(data.guildId, 'g1');
   });
 
-  test.each(['message.created', 'message.updated'])('%s', (type) => {
+  test.each(['message.created', 'message.updated', 'message.pinned'])('%s', (type) => {
     const { data } = map(type);
     channelOnce(data.channelId, 'c1');
     guildOnce(data.guildId, 'g1');
@@ -228,8 +230,8 @@ describe('mapFederatedRealtimeEvent', () => {
     ).toBeNull();
   });
 
-  test('message.deleted', () => {
-    const { data } = map('message.deleted');
+  test.each(['message.deleted', 'message.unpinned'])('%s', (type) => {
+    const { data } = map(type);
     channelOnce(data.channelId, 'c1');
     guildOnce(data.guildId, 'g1');
     expect(data.id).toBe('m1');

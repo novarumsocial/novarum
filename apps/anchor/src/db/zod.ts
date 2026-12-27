@@ -134,6 +134,8 @@ export const messageResponseBaseSchema = createSelectSchema(messages, {
     components: componentsSchema.default([]).catch([]),
     interaction: messageInteractionSchema.nullish().catch(null),
     system: systemMessageSchema.nullish().catch(null),
+    pinned: z.boolean().default(false),
+    pinnedAt: isoDateSchema.nullish(),
     // `me` is about whoever asked, so realtime events leave reactions out
     reactions: z.array(messageReactionSchema).max(maxReactionsPerMessage).default([]).catch([]),
   });

@@ -28,6 +28,14 @@ export type RealtimeEvent =
       data: MessageEventData;
     }
   | {
+      type: 'message.pinned';
+      data: MessageEventData;
+    }
+  | {
+      type: 'message.unpinned';
+      data: { id: string; channelId: string; guildId: string | null };
+    }
+  | {
       // link previews came in; not an edit
       type: 'message.embeds.updated';
       data: {
@@ -212,6 +220,8 @@ export type MessageEventData = {
   components?: ActionRow[];
   interaction?: MessageInteraction | null;
   system?: SystemMessage | null;
+  pinned?: boolean;
+  pinnedAt?: string | null;
 };
 
 export type DmChannel = {

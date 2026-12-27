@@ -131,6 +131,8 @@ const messageEventDataSchema = z.object({
   components: componentsSchema.default([]),
   interaction: messageInteractionSchema.nullish(),
   system: systemMessageSchema.nullish().catch(null),
+  pinned: z.boolean().default(false),
+  pinnedAt: isoDateSchema.nullish(),
 });
 
 const ephemeralMessageSchema = messageEventDataSchema
@@ -177,6 +179,14 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('message.updated'),
     data: messageEventDataSchema,
+  }),
+  z.object({
+    type: z.literal('message.pinned'),
+    data: messageEventDataSchema,
+  }),
+  z.object({
+    type: z.literal('message.unpinned'),
+    data: z.object({ id: z.string(), channelId: z.string(), guildId: z.string().nullable() }),
   }),
   z.object({
     type: z.literal('message.embeds.updated'),
@@ -533,6 +543,12 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
         event.data.content ?? null,
         event.data.system ?? null
       );
+    }
+    if (event.type === 'message.pinned') {
+      chat().addPin(event.data);
+    }
+    if (event.type === 'message.unpinned') {
+      chat().removePin(event.data.channelId, event.data.id);
     }
     if (event.type === 'message.reaction.added' || event.type === 'message.reaction.removed') {
       chat().applyReaction(event.data, event.type === 'message.reaction.added');
