@@ -41,6 +41,7 @@ type Member = {
 type Reader = Member & { fingerprint: string };
 type Moved = { requests: number; dms: number; guilds: number };
 type SharedKey = { id: string; bundle: string; header: string; signature: string };
+type FoundIdentity = { handle: string; bundle: string; ports: Port[] };
 
 /** The homeserver's /keys routes. Every call throws when it fails. */
 export type KeysApi = {
@@ -49,7 +50,7 @@ export type KeysApi = {
   port(bundle: string, port: Port): Promise<{ homeservers: string[] }>;
   sendPort(from: string, homeserver: string): Promise<Moved & { homeservers: string[] }>;
   members(channelId: string): Promise<Member[]>;
-  identities(channelId: string, handles: string[]): Promise<{ handle: string; bundle: string }[]>;
+  identities(channelId: string, handles: string[]): Promise<FoundIdentity[]>;
   share(channelId: string, key: SharedKey & { shares: Record<string, string> }): Promise<unknown>;
   open(channelId: string, ids: string[]): Promise<(SharedKey & { share: string })[]>;
 };
@@ -163,8 +164,11 @@ const knownSchema = z.record(
   z.object({ accepted: z.array(z.string()), verified: z.string().nullable() })
 );
 
-/** Someone whose identity we verified has another one now, so nothing is sent until it is accepted. */
-export class IdentityChangedError extends Error {
+/** Nothing can be sent to someone, and trying again won't help. */
+export class RefusedError extends Error {}
+
+/** Someone has another identity than the one we knew, so nothing is sent until it is accepted. */
+export class IdentityChangedError extends RefusedError {
   constructor(readonly handle: string) {
     super(`${handle} has a new identity. Check it on their profile first.`);
   }
@@ -194,6 +198,12 @@ export class E2eeClient {
   // fingerprints of identities nothing can be encrypted for
   private unusable = new Set<string>();
   private messageIds = new Map<string, string>();
+  // between us and one other person, for calls
+  private pairs = new Map<string, ReturnType<typeof createSession>>();
+  private heard = new Map<string, Session>();
+  // checking an identity is slow, and everyone's is asked for again whenever someone leaves a call
+  private met = new Map<string, PublicIdentity>();
+  private found = new Map<string, { at: number; person: FoundIdentity | undefined }>();
 
   constructor(
     private api: KeysApi,
@@ -202,6 +212,10 @@ export class E2eeClient {
   ) {}
 
   private key = (name: string, handle = userHandle(this.user!)) => `novarum:e2ee:${handle}:${name}`;
+
+  private dropSessions() {
+    for (const sessions of [this.sessions, this.sending, this.pairs, this.heard]) sessions.clear();
+  }
 
   private setStatus(status: E2eeClient['status']) {
     this.status = status;
@@ -214,8 +228,7 @@ export class E2eeClient {
   async start(user: User) {
     this.user = { username: user.username, homeserver: user.homeserver };
     this.identity = null;
-    this.sessions.clear();
-    this.sending.clear();
+    this.dropSessions();
     this.members.clear();
     this.recognizing.clear();
     this.known = this.readKnown(userHandle(this.user));
@@ -240,8 +253,7 @@ export class E2eeClient {
   private use(identity: Identity) {
     this.identity = identity;
     this.pastIdentities = null;
-    this.sessions.clear();
-    this.sending.clear();
+    this.dropSessions();
     this.setStatus('ready');
   }
 
@@ -391,8 +403,7 @@ export class E2eeClient {
     for (const name of ['seed', 'replaced', 'saved']) this.storage.delete(this.key(name));
     this.identity = null;
     this.pastIdentities = null;
-    this.sessions.clear();
-    this.sending.clear();
+    this.dropSessions();
     this.setStatus('locked');
   }
 
@@ -710,6 +721,103 @@ export class E2eeClient {
     return !encrypted && !this.storage.get(key);
   }
 
+  // --- calls
+  // A few people out of everyone in a channel, which can be any number when it isn't encrypted. So
+  // each two people have a key of their own, which goes along with the first thing sent with it.
+
+  /**
+   * The identities people in the channel have, or why nothing should be sent to them. Asks the
+   * homeserver again when it last did more than `maxAgeMs` ago.
+   */
+  async meet(channelId: string, handles: string[], maxAgeMs = 0) {
+    const { identity } = this;
+    if (!identity) throw new Error('This device does not have your encryption key');
+    const keyOf = (handle: string) => `${channelId} ${handle}`;
+    // ours too, to notice when it was replaced
+    const wanted = [...new Set([identity.handle, ...handles])].filter(
+      (handle) => Date.now() - (this.found.get(keyOf(handle))?.at ?? 0) >= maxAgeMs
+    );
+    for (let i = 0; i < wanted.length; i += 100) {
+      const batch = wanted.slice(i, i + 100);
+      const people = await this.api.identities(channelId, batch);
+      for (const handle of batch) {
+        const person = people.find((found) => found.handle === handle);
+        this.found.set(keyOf(handle), { at: Date.now(), person });
+      }
+    }
+    const ours = this.found.get(keyOf(identity.handle))?.person;
+    const { fingerprint } = identity.public;
+    if (ours && this.readMet(identity.handle, ours.bundle).fingerprint !== fingerprint) {
+      this.setStatus('locked');
+      throw new Error('Your identity was replaced on another device');
+    }
+    return new Map(
+      handles.map((handle) => [handle, this.judge(handle, this.found.get(keyOf(handle))?.person)])
+    );
+  }
+
+  private readMet(handle: string, bundle: string) {
+    const key = `${handle} ${bundle}`;
+    const person = this.met.get(key) ?? readIdentity(handle, bundle);
+    this.met.set(key, person);
+    return person;
+  }
+
+  private judge(handle: string, found: FoundIdentity | undefined) {
+    if (!found)
+      return new RefusedError(`${handle} isn't in this channel, or can't encrypt calls yet`);
+    try {
+      const person = this.readMet(handle, found.bundle);
+      if (!this.known[handle]?.accepted.includes(person.fingerprint)) {
+        this.follow(person, found.ports);
+      }
+      const trust = this.trustNow(handle, person.fingerprint);
+      return trust === 'changed' ? new IdentityChangedError(handle) : person;
+    } catch {
+      return new RefusedError(`The identity of ${handle} is broken`);
+    }
+  }
+
+  /** For one person who hears us now. `introduce`: along with the key it takes. */
+  sealFor(
+    channelId: string,
+    person: PublicIdentity,
+    context: { kind: string; nonce: string },
+    body: string,
+    introduce: boolean
+  ) {
+    const cacheKey = `${channelId} ${person.fingerprint}`;
+    const pair =
+      this.pairs.get(cacheKey) ??
+      createSession(this.identity!, this.canonical(channelId), [person]);
+    this.pairs.set(cacheKey, pair);
+    const { shares, ...key } = pair.upload;
+    const share = shares[person.handle]!;
+    return {
+      sealed: seal(this.identity!, pair.session, context, body, { deniable: true }),
+      ...(introduce && { key: { ...key, share } }),
+    };
+  }
+
+  /** Opens what `person` sealed for us. Null when we never got the key it takes. */
+  openFrom(
+    channelId: string,
+    person: PublicIdentity,
+    context: { kind: string; nonce: string },
+    { sealed, key }: { sealed: string; key?: Omit<SharedKey, 'bundle'> & { share: string } }
+  ) {
+    const { identity } = this;
+    if (!identity) throw new Error('This device does not have your encryption key');
+    const cacheKey = `${channelId} ${person.fingerprint} ${readEnvelope(sealed)?.sessionId}`;
+    const session =
+      this.heard.get(cacheKey) ??
+      (key && openSession(identity, person, this.canonical(channelId), key));
+    if (!session) return null;
+    const { data } = open(identity, session, context, sealed);
+    this.heard.set(cacheKey, session);
+    return new TextDecoder().decode(data);
+  }
+
   // --- what goes through a channel
 
   /** `live`: for things sent many times a second, which look up who is in the channel less often. */
@@ -745,20 +853,10 @@ export class E2eeClient {
     };
   }
 
-  /**
-   * As `open`, for what is used right away, without a badge that says who it may not be from. `now`:
-   * it has to be the identity they have today, not one from before.
-   */
-  async openTrusted(
-    channelId: string,
-    context: { kind: string; nonce: string },
-    content: string,
-    { now = false } = {}
-  ) {
+  /** As `open`, for what is used right away, without a badge that says who it may not be from. */
+  async openTrusted(channelId: string, context: { kind: string; nonce: string }, content: string) {
     const opened = await this.open(channelId, context, content);
-    const { handle, fingerprint } = opened;
-    const trust = now ? this.trustNow(handle, fingerprint) : opened.trust;
-    if (trust === 'changed') throw new IdentityChangedError(handle);
+    if (opened.trust === 'changed') throw new IdentityChangedError(opened.handle);
     return opened;
   }
 

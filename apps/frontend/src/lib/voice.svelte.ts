@@ -249,13 +249,13 @@ export class Voice {
   }
 
   /**
-   * Whose voice it is: who signed the key we hear it with, and until then who the media server says.
+   * Whose voice it is and who can hear us, and until we exchanged keys who the media server says.
    * Federated users join with their id on the call's host, so they can only be matched by handle.
    */
   participantHandle(identity: string) {
     void this.callKeysVersion;
-    const signer = this.callKeys?.signer(identity);
-    if (signer) return parseHandle(signer);
+    const handle = this.callKeys?.handleOf(identity);
+    if (handle) return parseHandle(handle);
     const metadata = this.room?.getParticipantByIdentity(identity)?.metadata;
     const parsed = handleMetadataSchema.safeParse(safeJson(metadata));
     return parsed.success ? parsed.data : null;

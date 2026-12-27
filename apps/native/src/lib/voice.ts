@@ -143,8 +143,8 @@ const storedSelfAudio = loadStored(selfAudioKey, selfAudioSchema);
 
 type VoiceStore = {
   room: Room | null;
-  // who signed the key we hear each participant with
-  signers: Record<string, string | null>;
+  // who can hear us as each participant, once we exchanged keys
+  handles: Record<string, string | null>;
   channelId: string | null;
   connectionState: ConnectionState;
   selfMuted: boolean;
@@ -218,7 +218,7 @@ export const useVoice = create<VoiceStore>((set, get) => {
     callKeys?.close();
     set({
       room: null,
-      signers: {},
+      handles: {},
       channelId: null,
       connectionState: ConnectionState.Disconnected,
       selfCamera: false,
@@ -464,7 +464,7 @@ export const useVoice = create<VoiceStore>((set, get) => {
       onChange() {
         if (get().room !== room) return;
         const identities = [...room.remoteParticipants.keys()];
-        set({ signers: Object.fromEntries(identities.map((id) => [id, keys.signer(id)])) });
+        set({ handles: Object.fromEntries(identities.map((id) => [id, keys.handleOf(id)])) });
       },
       onError: report,
     });
@@ -520,7 +520,7 @@ export const useVoice = create<VoiceStore>((set, get) => {
 
   return {
     room: null,
-    signers: {},
+    handles: {},
     channelId: null,
     connectionState: ConnectionState.Disconnected,
     selfMuted: storedSelfAudio?.muted ?? false,
@@ -841,15 +841,15 @@ export const selectParticipantCount = (s: VoiceStore) => s.voiceStates.size;
 const handleMetadataSchema = z.object({ username: z.string(), homeserver: z.string() });
 
 /**
- * Whose voice it is: who signed the key we hear it with, and until then who the media server says.
+ * Whose voice it is and who can hear us, and until we exchanged keys who the media server says.
  * Federated users join with their id on the call's host, so they can only be matched by handle.
  */
 export function participantHandle(
-  { room, signers }: Pick<VoiceStore, 'room' | 'signers'>,
+  { room, handles }: Pick<VoiceStore, 'room' | 'handles'>,
   identity: string
 ) {
-  const signer = signers[identity];
-  if (signer) return parseHandle(signer);
+  const handle = handles[identity];
+  if (handle) return parseHandle(handle);
   try {
     const metadata = room?.getParticipantByIdentity(identity)?.metadata;
     return handleMetadataSchema.parse(JSON.parse(metadata ?? ''));

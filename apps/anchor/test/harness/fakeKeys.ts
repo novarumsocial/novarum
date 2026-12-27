@@ -48,8 +48,12 @@ export function homeserverWith(...usernames: string[]) {
       }),
     identities: async (_channel, handles) =>
       [...bundles]
-        .map(([name, bundle]) => ({ handle: handleOf(name), bundle }))
-        .filter(({ handle }) => handles.includes(handle)),
+        .filter(([name]) => members.has(name) && handles.includes(handleOf(name)))
+        .map(([name, bundle]) => ({
+          handle: handleOf(name),
+          bundle,
+          ports: ports.get(name) ?? [],
+        })),
     share: async (_channel, key) => shared.push(key),
     open: async (_channel, ids) =>
       shared.flatMap((key) => {

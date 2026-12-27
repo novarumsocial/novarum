@@ -161,7 +161,7 @@ export function VoiceArea({
       connectionState === ConnectionState.SignalReconnecting);
 
   const room = useVoice((s) => s.room);
-  const signers = useVoice((s) => s.signers);
+  const handles = useVoice((s) => s.handles);
   const memberById = useMemo(() => new Map(members.map((m) => [m.userId, m])), [members]);
 
   const tiles = useMemo<VoiceTile[]>(() => {
@@ -170,7 +170,7 @@ export function VoiceArea({
       entries
         .filter(([, state]) => (kind === 'screen' ? state.screenShare : true))
         .map(([identity, state]) => {
-          const handle = participantHandle({ room, signers }, identity);
+          const handle = participantHandle({ room, handles }, identity);
           const member = handle
             ? members.find(
                 (m) =>
@@ -191,7 +191,7 @@ export function VoiceArea({
 
     // Screen shares first so they sort ahead of the people sharing them.
     return [...build('screen'), ...build('participant')];
-  }, [voiceStates, memberById, members, room, signers]);
+  }, [voiceStates, memberById, members, room, handles]);
 
   // The tile someone explicitly tapped into the spotlight. Beats screen-share
   // auto-promotion, same as tapping a face over a presentation in a real call.

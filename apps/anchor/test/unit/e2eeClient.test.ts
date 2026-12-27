@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { IdentityChangedError, showOpened } from '../../utils/e2eeClient';
+import { IdentityChangedError, RefusedError, showOpened } from '../../utils/e2eeClient';
 import {
   createSeed,
   createSession,
@@ -404,30 +404,50 @@ describe('a hostile homeserver', () => {
     expect((await alice.client.openMessage(copy)).text).toBe('yes, do it');
   });
 
-  test('cannot be someone else in a call or a canvas', async () => {
-    const { server, alice, others, see } = await people('bob');
+  test('cannot be someone else in a canvas', async () => {
+    const { alice, others, see } = await people('bob');
     const [bob] = others;
-    const context = { kind: 'call', nonce: 'bob' };
-    const open = (content: string, now: boolean) =>
-      alice.client.openTrusted(channel, context, content, { now });
-    const from = (device: typeof bob) => device!.client.seal(channel, context, 'key');
+    const context = { kind: 'canvas', nonce: '' };
+    const open = (content: string) => alice.client.openTrusted(channel, context, content);
 
     await see('bob', true);
-    const old = await from(bob);
-    expect((await open(old, true)).trust).toBe('verified');
+    const old = await bob!.client.seal(channel, context, 'text');
+    expect((await open(old)).trust).toBe('verified');
 
-    // a new identity is refused until it is accepted
+    // a new identity is refused until it is accepted, and the old one is still good for what it wrote
     await bob!.client.reset();
-    const next = await from(bob);
-    for (const now of [true, false]) {
-      await expect(open(next, now)).rejects.toBeInstanceOf(IdentityChangedError);
-    }
+    const next = await bob!.client.seal(channel, context, 'text');
+    await expect(open(next)).rejects.toBeInstanceOf(IdentityChangedError);
     await see('bob', true);
-    expect((await open(next, true)).trust).toBe('verified');
-    // from then on the old one is only good for what it wrote back then
-    await expect(open(old, true)).rejects.toBeInstanceOf(IdentityChangedError);
-    expect((await open(old, false)).trust).toBe('unverified');
-    expect(server.shared.length).toBeGreaterThan(1);
+    expect((await open(next)).trust).toBe('verified');
+    expect((await open(old)).trust).toBe('unverified');
+  });
+
+  test('cannot be someone else in a call, or bring back who they were', async () => {
+    const { server, alice, others, see } = await people('bob');
+    const handle = server.handleOf('bob');
+    const meet = async () => (await alice.client.meet(channel, [handle])).get(handle);
+    const fingerprint = () => others[0]!.client.identity!.public.fingerprint;
+
+    await see('bob', true);
+    expect(await meet()).toMatchObject({ handle, fingerprint: fingerprint() });
+    const before = server.bundles.get('bob')!;
+
+    await others[0]!.client.reset();
+    expect(await meet()).toBeInstanceOf(IdentityChangedError);
+    await see('bob', true);
+    expect(await meet()).toMatchObject({ fingerprint: fingerprint() });
+    server.bundles.set('bob', before);
+    expect(await meet()).toBeInstanceOf(IdentityChangedError);
+
+    // a bundle nobody can use, someone who left, and an identity that isn't ours anymore
+    server.bundles.set('bob', 'broken');
+    expect(await meet()).toBeInstanceOf(RefusedError);
+    server.members.delete('bob');
+    expect(await meet()).toBeInstanceOf(RefusedError);
+    await (await server.device('alice', new Map(alice.storage))).client.reset();
+    await expect(meet()).rejects.toThrow('replaced on another device');
+    expect(alice.client.status).toBe('locked');
   });
 
   test('cannot pass someone who is not in the channel off as a member', async () => {

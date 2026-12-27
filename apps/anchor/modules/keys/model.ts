@@ -9,7 +9,14 @@ import {
   type channels,
 } from '../../src/db';
 import { getConfig } from '../../utils/config';
-import { portedFingerprint, readIdentity, userHandle, type Port } from '../../utils/e2ee';
+import {
+  parseHandle,
+  portSchema,
+  portedFingerprint,
+  readIdentity,
+  userHandle,
+  type Port,
+} from '../../utils/e2ee';
 import { fetchFederatedIdentity } from '../../utils/federationPayload';
 import { parseJson } from '../../utils/parseJson';
 import { rateLimiter } from '../../utils/rateLimit';
@@ -127,17 +134,21 @@ export async function identitiesOf(members: User[]) {
 /** Keeps a copy of a remote user's identity, so they can prove who they are if their homeserver dies. */
 export const rememberIdentity = (user: User) => void identitiesOf([user]).catch(() => null);
 
-async function membersOf(channel: Channel) {
+async function membersOf(channel: Channel, handles?: string[]) {
+  const usernames = handles?.flatMap((handle) => parseHandle(handle)?.username ?? []);
+  const only = usernames && { user: { username: { in: usernames } } };
   const members = channel.guildId
     ? await db.query.guildMembers.findMany({
-        where: { guildId: channel.guildId },
+        where: { guildId: channel.guildId, ...only },
         with: { user: true },
       })
     : await db.query.channelMembers.findMany({
-        where: { channelId: channel.id },
+        where: { channelId: channel.id, ...only },
         with: { user: true },
       });
-  return members.map((member) => member.user);
+  return members
+    .map((member) => member.user)
+    .filter((member) => !handles || handles.includes(userHandle(member)));
 }
 
 // What members can do with the keys of a channel. Our own clients and other homeservers reach
@@ -184,19 +195,33 @@ export const keyActions = {
     }
   ),
 
+  // for calls
   identities: action(
     z.object({ handles: z.array(z.string()).max(100) }),
-    z.object({ identities: z.array(z.object({ handle: z.string(), bundle: z.string() })) }),
+    z.object({
+      identities: z.array(
+        z.object({
+          handle: z.string(),
+          bundle: z.string(),
+          ports: z.array(portSchema).default([]),
+        })
+      ),
+    }),
     async (channel, _, { handles }) => {
-      const members = (await membersOf(channel)).filter((user) =>
-        handles.includes(userHandle(user))
-      );
+      const members = await membersOf(channel, handles);
       const identities = await identitiesOf(members);
+      const found = members.flatMap((user) => {
+        const bundle = identities.get(user.id)?.bundle;
+        return bundle ? [{ user, bundle }] : [];
+      });
       return {
-        identities: members.flatMap((user) => {
-          const bundle = identities.get(user.id)?.bundle;
-          return bundle ? [{ handle: userHandle(user), bundle }] : [];
-        }),
+        identities: await Promise.all(
+          found.map(async ({ user, bundle }) => ({
+            handle: userHandle(user),
+            bundle,
+            ports: await portsOf(user.id),
+          }))
+        ),
       };
     }
   ),
@@ -223,7 +248,7 @@ export const keyActions = {
         return { error: 'Invalid identity' };
       }
 
-      const recipients = (await membersOf(channel)).flatMap((member) => {
+      const recipients = (await membersOf(channel, Object.keys(shares))).flatMap((member) => {
         const share = shares[userHandle(member)];
         return share ? [{ keyId: key.id, userId: member.id, share }] : [];
       });
