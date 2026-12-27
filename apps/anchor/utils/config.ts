@@ -115,6 +115,8 @@ const schema = z.object({
     save_attachment_thumbnails: z.boolean().optional().default(true),
     skip_emoji_download: z.boolean().optional().default(false),
   }),
+  // link previews in messages, fetched through worker/src/link-preview.ts; off without this
+  link_previews: z.object({ worker_url: endpoint, secret: z.string().min(16) }).optional(),
   notifications: z
     .object({
       vapid_subject: z

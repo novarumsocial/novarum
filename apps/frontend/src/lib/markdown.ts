@@ -23,8 +23,9 @@ const spans = [
 ] as const;
 const word = /[\p{L}\p{N}]/u;
 const urlAt = /https?:\/\/[^\s]+/y;
+const bracketedAt = /<(https?:\/\/[^\s<>]+)>/y;
 const linkAt = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/y;
-const plainAt = /[^\\`*_~|[h]+/y;
+const plainAt = /[^\\`*_~|[<h]+/y;
 const codeAt = /(`{1,3})([^`]|[^`][\s\S]*?[^`])\1(?!`)/y;
 const listItem = /^\s*([-*+]|\d{1,9}[.)]) +(.*)$/;
 
@@ -72,14 +73,17 @@ export function parseInline(src: string, depth = 0): Inline[] {
     }
 
     // bare urls stay text (the text renderer links them) so `_` or `*` inside them isn't formatting
-    for (const pattern of [urlAt, linkAt, codeAt]) pattern.lastIndex = i;
+    for (const pattern of [urlAt, bracketedAt, linkAt, codeAt]) pattern.lastIndex = i;
     const match =
       (char === 'h' && urlAt.exec(src)) ||
+      (char === '<' && bracketedAt.exec(src)) ||
       (char === '[' && linkAt.exec(src)) ||
       (char === '`' && !unclosed.has('`') && codeAt.exec(src));
     if (char === '`' && !match) unclosed.add('`');
     if (match) {
       if (char === 'h') text += match[0];
+      // its own text node, so what follows the bracket doesn't become part of the url
+      else if (char === '<') push({ type: 'text', text: match[1] });
       else if (char === '[')
         push({ type: 'link', url: match[2], children: parseInline(match[1], depth + 1) });
       else push({ type: 'code', text: match[2] });

@@ -1,6 +1,7 @@
 import { followRing } from '../modules/dm/ringing';
 import type { Server } from 'elysia/universal';
 import { z } from 'zod';
+import { embedsSchema } from './botSchemas';
 import { assertSafeFederationUrl, discoverRemoteAnchor, signFederationRequest } from './discovery';
 import { getConfig } from './config';
 import { db, channelMembers, channels } from '../src/db';
@@ -21,6 +22,7 @@ import {
   attachmentResponseSchema,
   channelResponseSchema,
   messageResponseBaseSchema,
+  reactionEmojiSchema,
   userStatusSchema,
 } from '../src/db/zod';
 
@@ -51,13 +53,23 @@ function trackBridgedVoicePresence(id: string, event: RealtimeEvent) {
   }
 }
 
-const messageEventDataSchema = messageResponseBaseSchema.extend({
+// reactions are told apart from edits (`me` depends on who is looking), so a message event has none
+const messageEventDataSchema = messageResponseBaseSchema.omit({ reactions: true }).extend({
   guildId: z.string().nullable(),
   replyTo: messageResponseBaseSchema.shape.replyTo.default(null),
   pingedHandles: z.array(z.string()).default([]),
   attachments: z.array(attachmentResponseSchema),
   createdAt: z.string(),
   author: publicUserSchema,
+});
+
+const reactionEventDataSchema = z.object({
+  messageId: z.string(),
+  channelId: z.string(),
+  guildId: z.string().nullable(),
+  emoji: reactionEmojiSchema,
+  count: z.number().int().nonnegative(),
+  user: publicUserSchema,
 });
 
 export const realtimeEventSchema = z.discriminatedUnion('type', [
@@ -89,6 +101,27 @@ export const realtimeEventSchema = z.discriminatedUnion('type', [
     data: messageEventDataSchema,
   }),
   z.object({
+    type: z.literal('message.pinned'),
+    data: messageEventDataSchema,
+  }),
+  z.object({
+    type: z.literal('message.unpinned'),
+    data: z.object({
+      id: z.string(),
+      channelId: z.string(),
+      guildId: z.string().nullable(),
+    }),
+  }),
+  z.object({
+    type: z.literal('message.embeds.updated'),
+    data: z.object({
+      id: z.string(),
+      channelId: z.string(),
+      guildId: z.string().nullable(),
+      embeds: embedsSchema,
+    }),
+  }),
+  z.object({
     type: z.literal('message.deleted'),
     data: z.object({
       id: z.string(),
@@ -96,6 +129,8 @@ export const realtimeEventSchema = z.discriminatedUnion('type', [
       guildId: z.string().nullable(),
     }),
   }),
+  z.object({ type: z.literal('message.reaction.added'), data: reactionEventDataSchema }),
+  z.object({ type: z.literal('message.reaction.removed'), data: reactionEventDataSchema }),
   z.object({
     type: z.literal('user.status.changed'),
     data: z.object({
@@ -405,7 +440,8 @@ export async function vetBridgedEvent(
 
   switch (event.type) {
     case 'message.created':
-    case 'message.updated': {
+    case 'message.updated':
+    case 'message.pinned': {
       const author = await vetLocalIdentity(scope, event.data.author);
       if (!author || !event.data.interaction)
         return author && { ...event, data: { ...event.data, author } };
@@ -413,6 +449,11 @@ export async function vetBridgedEvent(
       const invoker = await vetLocalIdentity(scope, event.data.interaction.user);
       const interaction = invoker ? { ...event.data.interaction, user: invoker } : null;
       return { ...event, data: { ...event.data, author, interaction } };
+    }
+    case 'message.reaction.added':
+    case 'message.reaction.removed': {
+      const user = await vetLocalIdentity(scope, event.data.user);
+      return user && { ...event, data: { ...event.data, user } };
     }
     case 'member.joined': {
       const user = await vetLocalIdentity(scope, event.data.user);
@@ -667,6 +708,26 @@ export function mapFederatedRealtimeEvent(event: RealtimeEvent, homeserver: stri
       };
     case 'message.created':
     case 'message.updated':
+    case 'message.pinned':
+      return {
+        ...event,
+        data: {
+          ...event.data,
+          channelId: channel(event.data.channelId),
+          guildId: guildOrNull(event.data.guildId),
+        },
+      };
+    case 'message.reaction.added':
+    case 'message.reaction.removed':
+      return {
+        ...event,
+        data: {
+          ...event.data,
+          channelId: channel(event.data.channelId),
+          guildId: guildOrNull(event.data.guildId),
+        },
+      };
+    case 'message.embeds.updated':
       return {
         ...event,
         data: {
@@ -676,6 +737,7 @@ export function mapFederatedRealtimeEvent(event: RealtimeEvent, homeserver: stri
         },
       };
     case 'message.deleted':
+    case 'message.unpinned':
       return {
         ...event,
         data: {
