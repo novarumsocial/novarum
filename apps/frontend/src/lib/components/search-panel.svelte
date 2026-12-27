@@ -25,6 +25,8 @@
   let wholeGuild = $state(true);
   let results = $state<Result[]>([]);
   let nextCursor = $state<string | null>(null);
+  let total = $state(0);
+  let took = $state(0);
   let loading = $state(false);
   let error = $state<string | null>(null);
   let searched = $state('');
@@ -37,18 +39,26 @@
     const id = ++request;
     loading = true;
     error = null;
+    const start = performance.now();
     const result = await chat.searchMessages(scope, query, cursor);
     if (id !== request) return;
     loading = false;
     if (result.error || !result.data) {
       const value = result.error?.value as { error?: string } | undefined;
       error = value?.error ?? 'Search failed';
-      if (!cursor) results = [];
+      if (!cursor) {
+        results = [];
+        total = 0;
+      }
       return;
     }
     searched = query;
     results = cursor ? [...results, ...result.data.messages] : result.data.messages;
     nextCursor = result.data.nextCursor;
+    if (result.data.total !== null) {
+      total = result.data.total;
+      took = Math.round(performance.now() - start);
+    }
   }
 
   $effect(() => {
@@ -72,7 +82,10 @@
     <span class="truncate text-sm font-semibold text-foreground">
       {loading && !results.length
         ? 'Searching…'
-        : `${results.length}${nextCursor ? '+' : ''} result${results.length === 1 ? '' : 's'}`}
+        : `${total.toLocaleString()} result${total === 1 ? '' : 's'}`}
+      {#if results.length}
+        <span class="text-xs font-normal text-muted-foreground">in {took} ms</span>
+      {/if}
     </span>
     <div class="flex-1"></div>
     {#if guildId}
@@ -83,7 +96,7 @@
           aria-pressed={wholeGuild}
           onclick={() => (wholeGuild = true)}
         >
-          Server
+          Guild
         </Button>
         <Button
           variant={wholeGuild ? 'ghost' : 'secondary'}

@@ -37,6 +37,8 @@ export function SearchPanel({
   const [wholeGuild, setWholeGuild] = useState(true);
   const [results, setResults] = useState<Result[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [total, setTotal] = useState(0);
+  const [took, setTook] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState('');
@@ -52,6 +54,7 @@ export function SearchPanel({
     const id = ++request.current;
     setLoading(true);
     setError(null);
+    const start = performance.now();
     const result = await chat().searchMessages(scope, query, cursor);
     if (id !== request.current) return;
     setLoading(false);
@@ -65,6 +68,10 @@ export function SearchPanel({
     setSearched(query);
     setResults((previous) => (cursor ? [...previous, ...data.messages] : data.messages));
     setNextCursor(data.nextCursor);
+    if (data.total !== null) {
+      setTotal(data.total);
+      setTook(Math.round(performance.now() - start));
+    }
   }
 
   useEffect(() => {
@@ -91,7 +98,7 @@ export function SearchPanel({
         <SearchField
           value={text}
           onChangeText={setText}
-          placeholder={guildId ? 'Search server' : 'Search'}
+          placeholder={guildId ? 'Search guild' : 'Search'}
           onSubmitEditing={() => setQuery(text.trim())}
           autoFocus
         />
@@ -121,7 +128,7 @@ export function SearchPanel({
               accessibilityState={{ selected: wholeGuild }}
               onPress={() => setWholeGuild(true)}
             >
-              <Text>Server</Text>
+              <Text>Guild</Text>
             </Button>
             <Button
               variant={wholeGuild ? 'ghost' : 'secondary'}
@@ -159,6 +166,11 @@ export function SearchPanel({
           data={results}
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <Text className="px-3 pt-3 pb-1 text-xs text-muted-foreground">
+              {total.toLocaleString()} result{total === 1 ? '' : 's'} in {took} ms
+            </Text>
+          }
           ItemSeparatorComponent={() => <View className="h-px bg-border" />}
           renderItem={({ item }) => {
             const name = item.author.displayName || item.author.username;

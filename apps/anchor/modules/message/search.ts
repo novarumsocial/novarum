@@ -1,6 +1,18 @@
-import { and, eq, gte, ilike, lt, or, sql, type SQLWrapper } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lt,
+  or,
+  sql,
+  type SQLWrapper,
+} from 'drizzle-orm';
 import { z } from 'zod';
-import { attachments, db, searchableText, users } from '../../src/db';
+import { attachments, db, messages, searchableText, users } from '../../src/db';
 import { attachmentResponseSchema, messageResponseBaseSchema } from '../../src/db/zod';
 import { messagePayload } from '../../utils/messagePayload';
 import { publicUserSchema } from '../../utils/publicUser';
@@ -24,6 +36,8 @@ export const searchResultSchema = messageResponseBaseSchema.extend({
 export const searchResponseSchema = z.object({
   messages: z.array(searchResultSchema).max(maxSearchPageSize),
   nextCursor: z.string().nullable(),
+  // every match, not only this page's; only counted for the first page
+  total: z.number().int().min(0).nullable(),
 });
 
 // every word of the text has to start a word of the message. The words are cut up by Postgres
@@ -71,38 +85,53 @@ export async function searchMessages(
   limit: number
 ) {
   const authors = query.from.length ? await authorIds(query.from) : null;
-  if (!channelIds.length || authors?.length === 0) return { messages: [], nextCursor: null };
+  if (!channelIds.length || authors?.length === 0) {
+    return { messages: [], nextCursor: null, total: 0 };
+  }
 
   const has = new Set(query.has);
-  const found = await db.query.messages.findMany({
-    where: {
-      channelId: { in: channelIds },
-      deletedAt: { isNull: true },
+  const matches = (message: typeof messages) =>
+    and(
+      inArray(message.channelId, channelIds),
+      isNull(message.deletedAt),
       // "Ana added Leo" and the like have no text of their own to find
-      system: { isNull: true },
-      ...(authors ? { authorId: { in: authors } } : {}),
-      RAW: (message) =>
-        and(
-          query.text ? matchesText(message.content, query.text) : undefined,
-          has.has('link') ? sql`${message.content} ~* 'https?://'` : undefined,
-          has.has('attachment') || has.has('image')
-            ? sql`exists (select 1 from ${attachments} where ${attachments.messageId} = ${message.id}
-                ${has.has('image') ? sql`and ${attachments.contentType} like 'image/%'` : sql``})`
-            : undefined,
-          query.before ? lt(message.createdAt, query.before) : undefined,
-          query.after ? gte(message.createdAt, query.after) : undefined,
-          cursor
-            ? or(
-                lt(message.createdAt, cursor.createdAt),
-                and(eq(message.createdAt, cursor.createdAt), lt(message.id, cursor.id))
-              )
-            : undefined
-        ) ?? sql`true`,
-    },
-    orderBy: { createdAt: 'desc', id: 'desc' },
-    with: { author: true, attachments: true, channel: true },
-    limit: limit + 1,
-  });
+      isNull(message.system),
+      authors ? inArray(message.authorId, authors) : undefined,
+      query.text ? matchesText(message.content, query.text) : undefined,
+      has.has('link') ? sql`${message.content} ~* 'https?://'` : undefined,
+      has.has('attachment') || has.has('image')
+        ? sql`exists (select 1 from ${attachments} where ${attachments.messageId} = ${message.id}
+            ${has.has('image') ? sql`and ${attachments.contentType} like 'image/%'` : sql``})`
+        : undefined,
+      query.before ? lt(message.createdAt, query.before) : undefined,
+      query.after ? gte(message.createdAt, query.after) : undefined
+    )!;
+
+  const [found, total] = await Promise.all([
+    db.query.messages.findMany({
+      where: {
+        RAW: (message) =>
+          and(
+            matches(message),
+            cursor
+              ? or(
+                  lt(message.createdAt, cursor.createdAt),
+                  and(eq(message.createdAt, cursor.createdAt), lt(message.id, cursor.id))
+                )
+              : undefined
+          )!,
+      },
+      // Postgres can't tell how rare a word is, and would look for it by walking the channel from its
+      // newest message. An order no index has makes it use the text index instead.
+      orderBy: (message) =>
+        query.text.split(' ').some((word) => word && !isSpaceless(word))
+          ? [sql`${message.createdAt} + interval '0' desc`, desc(message.id)]
+          : [desc(message.createdAt), desc(message.id)],
+      with: { author: true, attachments: true, channel: true },
+      limit: limit + 1,
+    }),
+    cursor ? null : db.$count(messages, matches(messages)),
+  ]);
 
   const page = found.slice(0, limit);
   const last = page.at(-1);
@@ -117,6 +146,7 @@ export async function searchMessages(
       channelName: message.channel.name,
     })),
     nextCursor: found.length > limit && last ? encodeMessageCursor(last) : null,
+    total,
   };
 }
 
