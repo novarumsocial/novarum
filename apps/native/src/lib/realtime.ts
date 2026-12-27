@@ -24,7 +24,6 @@ import {
   sendNotification,
   shouldNotify,
 } from './notifications';
-import { e2ee } from './e2ee';
 import { notificationSettings } from './notification-settings';
 import { friends } from './friends';
 import { dms, dmDisplay, dmPath } from './dms';
@@ -162,6 +161,8 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
       ownerId: z.string(),
       avatarUrl: z.string().url().nullable(),
       description: z.string().nullable(),
+      // older homeservers don't send it
+      encrypted: z.boolean().default(false),
       channels: z.array(channelSchema),
     }),
   }),
@@ -429,7 +430,7 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
 
   const handleMessage = async (event: MessageEventData) => {
     if (event.type === 'message.created') {
-      const message = await e2ee().decrypt(event.data);
+      const message = await chat().decrypt(event.data);
       const { user } = session();
       const isDm = message.guildId === null;
       const activeChannel = selectActiveChannel(chat());
@@ -517,7 +518,7 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
       }
     }
     if (event.type === 'message.updated') {
-      const message = await e2ee().decrypt(event.data);
+      const message = await chat().decrypt(event.data);
       chat().updateMessage(message.channelId, { ...message, edited: true });
       dms().handleMessageEdit(
         message.channelId,

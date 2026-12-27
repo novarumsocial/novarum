@@ -1,5 +1,5 @@
 import Elysia from 'elysia';
-import { and, eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, guildMembers } from '../../../src/db';
 import {
@@ -12,7 +12,7 @@ import { upsertFederatedUser } from '../../../utils/federationPayload';
 import { genericResponseErrorSchema } from '../../../utils/genericResponseError';
 import { publicUser } from '../../../utils/publicUser';
 import { publishRealtime } from '../../../utils/publishRealtime';
-import { isBanned } from '../../guilds/membership';
+import { guildFullError, isBanned, joinGuild } from '../../guilds/membership';
 import { guildChannels } from '../../invite/services';
 import { rememberIdentity } from '../../keys/model';
 import { federationAuth } from '../plugin';
@@ -26,12 +26,14 @@ const guildSummary = (guild: {
   name: string;
   description: string | null;
   avatarUrl: string | null;
+  encrypted: boolean;
 }) => ({
   id: guild.id,
   homeserver: getConfig().server.homeserver,
   name: guild.name,
   description: guild.description,
   avatarUrl: guild.avatarUrl,
+  encrypted: guild.encrypted,
 });
 
 /** What the homeserver of a new member needs to show the guild. */
@@ -89,34 +91,16 @@ export const invites = new Elysia()
       if (await isBanned(guild.id, user.id)) {
         return status(403, { error: 'You are banned from this guild' });
       }
-      const membership = await db.query.guildMembers.findFirst({
-        where: { guildId: guild.id, userId: user.id },
-      });
-
-      if (!membership) {
-        await db.transaction(async (tx) => {
-          // every guild moves down one place so the new one can go to the top of their list
-          await tx
-            .update(guildMembers)
-            .set({ position: sql`${guildMembers.position} + 1` })
-            .where(eq(guildMembers.userId, user.id));
-          await tx.insert(guildMembers).values({
+      const joined = await joinGuild(guild, user.id);
+      if (joined === 'full') return status(403, { error: guildFullError });
+      if (joined === 'joined' && server) {
+        publishRealtime(server, `guildEvents:${guild.id}`, {
+          type: 'member.joined',
+          data: {
             guildId: guild.id,
-            userId: user.id,
-            role: 'MEMBER',
-            position: 0,
-          });
+            user: { ...publicUser(user), status: user.status as 'ONLINE' | 'OFFLINE' },
+          },
         });
-
-        if (server) {
-          publishRealtime(server, `guildEvents:${guild.id}`, {
-            type: 'member.joined',
-            data: {
-              guildId: guild.id,
-              user: { ...publicUser(user), status: user.status as 'ONLINE' | 'OFFLINE' },
-            },
-          });
-        }
       }
 
       rememberIdentity(user);

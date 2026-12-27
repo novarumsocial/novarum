@@ -82,7 +82,7 @@ export function dmPreviewText({ lastMessage, participants, type }: DmEntry) {
       : (participants.find((user) => user.userId === lastMessage.authorId) ?? lastMessage.author);
   if (lastMessage.system) return author ? systemText(lastMessage.system, author) : null;
 
-  const { attachmentCount, encryption = { state: 'none' } } = lastMessage;
+  const { attachmentCount, encryption = { state: 'none', missing: true } } = lastMessage;
   const content =
     lastMessage.content ??
     (attachmentCount > 1

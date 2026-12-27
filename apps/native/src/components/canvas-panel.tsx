@@ -34,6 +34,7 @@ import { Text } from '@/components/ui/text';
 import { CanvasSession, openCanvases, type CanvasAccess } from '@/lib/canvas';
 import { DEFAULT_AVATAR_COLOR } from '@/lib/default-colors';
 import { canvasEditorHtml } from '@/lib/canvas-editor.generated';
+import { chat } from '@/lib/chat-state';
 import { realtime } from '@/lib/realtime';
 import { useSession } from '@/lib/session';
 
@@ -192,6 +193,7 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
       canvas.current?.close();
       canvas.current = new CanvasSession(
         channelId,
+        chat().isEncrypted(channelId),
         (outgoing) => realtime().sendCanvas(outgoing),
         (incoming) => latest.current.send(incoming),
         setAccess

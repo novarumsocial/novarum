@@ -10,6 +10,8 @@ import {
   BellRing,
   ChevronDown,
   Hash,
+  Lock,
+  LockOpen,
   Megaphone,
   NotebookPen,
   Pencil,
@@ -253,6 +255,7 @@ export function ChatArea({
   const selfHandle = useSession((s) => s.user?.handle.toLowerCase());
   const typing = useChat((s) => s.typingByChannel[channel.id] ?? noTyping);
   const canSend = useChat(selectCanSendInCurrentChannel);
+  const encrypted = useChat((s) => s.isEncrypted(channel.id));
   const olderLoading = useChat((s) => s.loadingOlderByChannel[channel.id] ?? false);
   const callers = useChat((s) =>
     channel.type === 'DM' ? (s.voiceStates[channel.id] ?? noCallers) : noCallers
@@ -562,13 +565,15 @@ export function ChatArea({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={
+          accessibilityLabel={`${channel.name}, ${encrypted ? 'end-to-end encrypted' : 'not encrypted'}${
             channel.group
-              ? `${channel.name}, show members`
+              ? ', show members'
               : channel.type === 'DM'
-                ? `${channel.name}, open profile`
-                : `${channel.name}${channel.topic ? ', show topic' : ''}`
-          }
+                ? ', open profile'
+                : channel.topic
+                  ? ', show topic'
+                  : ''
+          }`}
           disabled={
             channel.group ? !onOpenMembers : channel.type === 'DM' ? !dmUser : !channel.topic
           }
@@ -592,9 +597,16 @@ export function ChatArea({
             <Icon as={Hash} size={20} className="text-muted-foreground" />
           )}
           <View className="min-w-0 flex-1">
-            <Text className="text-base font-semibold" numberOfLines={1}>
-              {channel.name}
-            </Text>
+            <View className="flex-row items-center gap-1.5">
+              <Text className="shrink text-base font-semibold" numberOfLines={1}>
+                {channel.name}
+              </Text>
+              <Icon
+                as={encrypted ? Lock : LockOpen}
+                size={14}
+                className="text-muted-foreground/50"
+              />
+            </View>
             {channel.topic ? (
               <Text className="text-xs text-muted-foreground" numberOfLines={1}>
                 {channel.topic}
@@ -806,7 +818,7 @@ export function ChatArea({
           )}
         </View>
 
-        <EncryptionNotice channelId={channel.id} />
+        {encrypted && <EncryptionNotice channelId={channel.id} />}
         {canSend ? (
           <MessageInput
             channelId={channel.id}

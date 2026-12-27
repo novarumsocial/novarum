@@ -28,6 +28,7 @@ export class CanvasSession {
   private access: CanvasAccess = { writable: false, incomplete: false, held: [] };
   private lastId = 0;
   private updates = 0;
+  private lastSent: string | null = null;
   private queue: Promise<unknown> = Promise.resolve();
   // Edits the editor made that aren't sent yet. Each one sent is signed, so the editor merges them first.
   private pending: string[] = [];
@@ -38,6 +39,7 @@ export class CanvasSession {
 
   constructor(
     readonly channelId: string,
+    private encrypted: boolean,
     private send: (message: CanvasMessage) => void,
     private toEditor: (message: CanvasInbound) => void,
     private onAccess: (access: CanvasAccess) => void
@@ -58,6 +60,11 @@ export class CanvasSession {
 
   // both kinds start with a byte: whether an update is a snapshot, or a sender is missing something
   private async open(kind: 'canvas' | 'canvas.awareness', content: string) {
+    if (!this.encrypted) {
+      const data = fromBase64(content);
+      const update = toBase64(data.subarray(1));
+      return { handle: null, isMember: true, readers: [] as string[], flag: data[0] === 1, update };
+    }
     const opened = await e2ee().client.openTrusted(this.channelId, { kind, nonce: '' }, content);
     return {
       ...opened,
@@ -75,13 +82,14 @@ export class CanvasSession {
     });
   }
 
-  private seal(
+  private async seal(
     kind: 'canvas' | 'canvas.awareness',
     flag: boolean,
     update: string,
     options?: { deniable: boolean }
   ) {
     const body = Uint8Array.from([flag ? 1 : 0, ...fromBase64(update)]);
+    if (!this.encrypted) return toBase64(body);
     const context = { kind, nonce: '' };
     return e2ee().client.seal(this.channelId, context, body, { live: true, ...options });
   }
@@ -95,13 +103,17 @@ export class CanvasSession {
   private async receive(event: CanvasEvent) {
     if (event.type === 'canvas.sync') {
       const { state, updates, writable } = event.data;
-      const isEncrypted = !state || updates.length > 0;
-      const plain = e2ee().client.allowsPlainCanvas(this.channelId, isEncrypted) ? state : null;
+      const seenEncrypted = !state || updates.length > 0;
+      const plain =
+        this.encrypted && e2ee().client.allowsPlainCanvas(this.channelId, seenEncrypted)
+          ? state
+          : null;
       const opened = await Promise.all(updates.map(({ update }) => this.openUpdate(update)));
       const known = opened.filter((update) => update !== null);
       this.lastId = updates.at(-1)?.id ?? 0;
       this.updates = updates.length;
       const stored = known.filter(({ isMember }) => isMember).map(({ update }) => update);
+      if (!this.encrypted && state) stored.unshift(state);
       this.toEditor({ type: 'sync', updates: stored, writable });
       const held = [
         ...(plain ? [{ from: null, update: plain }] : []),
@@ -109,9 +121,11 @@ export class CanvasSession {
           .filter(({ isMember }) => !isMember)
           .map(({ handle, update }) => ({ from: handle, update })),
       ];
-      this.setAccess({ writable, incomplete: known.length < updates.length, held });
+      const incomplete = this.encrypted && known.length < updates.length;
+      this.setAccess({ writable, incomplete, held });
 
-      const now = this.canSnapshot ? await e2ee().client.readers(this.channelId) : [];
+      const now =
+        this.encrypted && this.canSnapshot ? await e2ee().client.readers(this.channelId) : [];
       const outdated =
         updates.length > maxUpdates ||
         known.some(({ readers }) => now.some((reader) => !readers.includes(reader)));
@@ -119,10 +133,10 @@ export class CanvasSession {
     }
     if (event.type === 'canvas.update') {
       const opened = await this.openUpdate(event.data.update);
-      e2ee().client.allowsPlainCanvas(this.channelId, true);
+      if (this.encrypted) e2ee().client.allowsPlainCanvas(this.channelId, true);
       this.lastId = event.data.id;
       this.updates += 1;
-      if (!opened) return this.setAccess({ incomplete: true });
+      if (!opened) return this.broken();
 
       const { handle, update, flag: whole } = opened;
       if (!opened.isMember) {
@@ -131,7 +145,7 @@ export class CanvasSession {
       this.toEditor({ type: 'update', update, whole });
       if (whole) this.setAccess({ incomplete: false, held: [] });
       // only whoever wrote the last one, so a full list isn't replaced by everyone at once
-      const ours = handle === e2ee().client.identity?.handle;
+      const ours = event.data.update === this.lastSent;
       if (ours && this.updates > maxUpdates) this.snapshot();
     }
     if (event.type === 'canvas.awareness') {
@@ -155,12 +169,14 @@ export class CanvasSession {
   private snapshot(startOver = false) {
     if (!this.canSnapshot) return;
     this.updates = 0;
-    this.toEditor({ type: 'snapshot', replaces: this.lastId, startOver });
+    // without encryption nobody can read what we can't, so there is nothing to wait for
+    const force = startOver || !this.encrypted;
+    this.toEditor({ type: 'snapshot', replaces: this.lastId, startOver: force });
   }
 
-  /** The editor was given something that isn't a Yjs update. */
+  /** We, or the editor, were given something that can't be used. */
   broken() {
-    this.setAccess({ incomplete: true });
+    this.setAccess({ incomplete: this.encrypted });
   }
 
   /** Adds what was held back as ours from now on, or leaves it out for good. */
@@ -209,6 +225,7 @@ export class CanvasSession {
 
   private async sendUpdate(update: string, replaces?: number) {
     const sealed = await this.seal('canvas', replaces !== undefined, update);
+    this.lastSent = sealed;
     this.send({ type: 'canvas.update', channelId: this.channelId, update: sealed, replaces });
   }
 

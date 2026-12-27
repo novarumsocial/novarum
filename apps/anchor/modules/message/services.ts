@@ -8,7 +8,7 @@ import { remoteSupports } from '../../utils/federationFeatures';
 import { attachmentPayload, maxAttachmentCount } from '../../utils/attachments';
 import { storage } from '../../utils/services/storage';
 import { mentionHandles, mentionsEveryone } from '../../utils/mentions';
-import { canAccessChannel, canSendInChannel } from '../../utils/channelAccess';
+import { canAccessChannel, canSendInChannel, contentError } from '../../utils/channelAccess';
 import { dmRecipients, notifyInBackground } from '../../utils/notify';
 import { previewLinksInBackground } from '../../utils/linkPreviews';
 import { db } from '../../src/db';
@@ -242,6 +242,8 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
       if (!(await canSendInChannel(channel, session.userId))) {
         return status(403, { error: 'Only the guild owner can send messages in this channel' });
       }
+      const invalid = await contentError(channel, content);
+      if (invalid) return status(400, { error: invalid });
 
       const priorMsg = await db.query.messages.findFirst({
         where: {
@@ -429,6 +431,8 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
       ) {
         return status(400, { error: 'Message content or an attachment is required' });
       }
+      const invalid = await contentError(channel, content);
+      if (invalid) return status(400, { error: invalid });
 
       const replyTarget = existing.replyTo
         ? await db.query.messages.findFirst({ where: { id: existing.replyTo, channelId } })

@@ -52,8 +52,13 @@ async function guildFixture() {
   const memberBot = await createBot(owner);
   await addBot(owner, guild.id, memberBot.bot);
   const ownerIdentity = await publishIdentity(owner);
+  // only an encrypted guild has channel keys
+  const sealed = await createGuild(owner, 'sealed', true);
+  const sealedCode = await join(owner, sealed.guild.id, member);
   const fx = {
-    ownerKey: (await shareKey(owner, ownerIdentity, channel.id)).body,
+    ownerKey: (await shareKey(owner, ownerIdentity, sealed.channel.id)).body,
+    sealed: sealed.channel,
+    sealedCode,
     ownerPort: signPort(ownerIdentity, '@before:gone.test'),
     memberBot,
     // removed by the owner cell of DELETE /guilds/{id}/bots/{userId}, so re-added before every cell
@@ -280,7 +285,7 @@ const guildRoutes: Route[] = [
   {
     key: 'GET /keys/channel/{id}/members',
     method: 'GET',
-    path: (fx) => `/keys/channel/${fx.channel.id}/members`,
+    path: (fx) => `/keys/channel/${fx.sealed.id}/members`,
     expected: [401, 403, 200, 200],
   },
   {
@@ -293,7 +298,7 @@ const guildRoutes: Route[] = [
   {
     key: 'POST /keys/channel/{id}/open',
     method: 'POST',
-    path: (fx) => `/keys/channel/${fx.channel.id}/open`,
+    path: (fx) => `/keys/channel/${fx.sealed.id}/open`,
     body: (fx) => ({ ids: [fx.ownerKey.id] }),
     expected: [401, 403, 200, 200],
   },
@@ -301,7 +306,7 @@ const guildRoutes: Route[] = [
   {
     key: 'POST /keys/channel/{id}/share',
     method: 'POST',
-    path: (fx) => `/keys/channel/${fx.channel.id}/share`,
+    path: (fx) => `/keys/channel/${fx.sealed.id}/share`,
     body: (fx) => fx.ownerKey,
     expected: [401, 403, 400, 200],
   },
@@ -400,7 +405,9 @@ describe('guild routes: anonymous / non-member / member / owner', () => {
         : who === 'member'
           ? await (async () => {
               const u = await signup(anchor.url);
-              await call(u, 'POST', '/invite/accept', { code: fx.code });
+              for (const code of [fx.code, fx.sealedCode]) {
+                await call(u, 'POST', '/invite/accept', { code });
+              }
               return u;
             })()
           : await signup(anchor.url);
@@ -458,6 +465,10 @@ const botDifferences: Record<string, number> = {
   'POST /guilds/{id}/bots': 401,
   'DELETE /guilds/{id}/bots/{userId}': 401,
   'GET /guilds/{id}/commands': 401,
+  // they can't be in an encrypted guild
+  'GET /keys/channel/{id}/members': 403,
+  'POST /keys/channel/{id}/open': 403,
+  'POST /keys/channel/{id}/share': 403,
 };
 
 describe('guild routes as a MEMBER bot', () => {

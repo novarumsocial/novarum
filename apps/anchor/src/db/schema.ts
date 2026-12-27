@@ -175,6 +175,9 @@ export const guilds = pgTable(
       .notNull()
       .references(() => users.id),
 
+    // end-to-end, chosen when it is made and never changed. The rest have bots, search and history.
+    encrypted: boolean('encrypted').notNull().default(false),
+
     createdAt: date('createdAt').notNull().defaultNow(),
 
     updatedAt: date('updatedAt')
@@ -331,8 +334,8 @@ export const channelCanvases = pgTable('channel_canvas', {
   updatedAt: date('updatedAt').notNull().defaultNow(),
 });
 
-// the encrypted edits of a canvas, oldest first. Anchor can't merge what it can't read, so clients
-// replace the ones they have seen with a snapshot now and then.
+// the edits of a canvas, oldest first, encrypted unless the guild isn't. Anchor doesn't merge them:
+// clients replace the ones they have seen with a snapshot now and then.
 export const channelCanvasUpdates = pgTable(
   'channel_canvas_update',
   {

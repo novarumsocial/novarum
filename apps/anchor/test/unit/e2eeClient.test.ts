@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { IdentityChangedError, RefusedError, showOpened } from '../../utils/e2eeClient';
+import {
+  E2eeClient,
+  IdentityChangedError,
+  RefusedError,
+  sharesPerRequest,
+  showOpened,
+  withWarning,
+} from '../../utils/e2eeClient';
 import {
   createSeed,
   createSession,
@@ -37,13 +44,15 @@ describe('messages', () => {
     }
   });
 
-  test('plain text is shown as not encrypted', async () => {
+  test('plain text is only warned about where the rest is encrypted', async () => {
     const alice = await homeserverWith('alice').device('alice');
     const plain = { id: '1', channelId: channel, content: 'hi', nonce: null, author: alice.user };
     expect(await alice.client.openMessage(plain)).toMatchObject({
       text: 'hi',
       encryption: { state: 'none' },
     });
+    expect(withWarning('hi', { state: 'none', missing: true })).toBe('(Not encrypted) hi');
+    expect(withWarning('hi', { state: 'none' })).toBe('hi');
   });
 });
 
@@ -67,6 +76,23 @@ describe('who can read', () => {
     ]);
     expect((await bob.client.openMessage(after)).text).toBe('after');
   });
+
+  test('a key for more people than fit in a request is shared in parts', async () => {
+    const server = homeserverWith('alice');
+    const [alice, bob] = [await server.device('alice'), await server.device('bob')];
+    for (let i = 0; i < sharesPerRequest; i++) {
+      const name = `user${i}`;
+      const { bundle, fingerprint } = openIdentity(createSeed(), server.handleOf(name)).public;
+      server.members.add(name);
+      server.bundles.set(name, bundle);
+      server.fingerprints.set(name, fingerprint);
+    }
+    server.members.add('bob');
+
+    const message = await alice.write('hello');
+    expect(server.shared.map(({ shares }) => Object.keys(shares).length)).toEqual([150, 2]);
+    expect((await bob.client.openMessage(message)).text).toBe('hello');
+  }, 30_000);
 
   test('bots get no key, and people without an identity are named', async () => {
     const server = homeserverWith('alice', 'bot', 'dave');
@@ -483,6 +509,21 @@ describe('a hostile homeserver', () => {
     const again = await server.device('alice', alice.storage);
     expect(again.client.allowsPlainCanvas('old', false)).toBe(false);
     expect(again.client.allowsPlainCanvas('other', false)).toBe(true);
+  });
+
+  test('cannot turn off the encryption of a guild, also after a restart', async () => {
+    const { server, alice } = await people();
+    expect(alice.client.isEncryptedGuild('guild', false)).toBe(false);
+    expect(alice.client.isEncryptedGuild('guild', true)).toBe(true);
+    // guilds are listed before we know who signed in
+    const again = new E2eeClient({} as never, {
+      get: (key) => alice.storage.get(key) ?? null,
+      set: (key, value) => alice.storage.set(key, value),
+      delete: (key) => alice.storage.delete(key),
+    });
+    expect(again.isEncryptedGuild('guild', false)).toBe(true);
+    expect(again.isEncryptedGuild('other', false)).toBe(false);
+    expect(server.shared).toHaveLength(0);
   });
 });
 

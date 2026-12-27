@@ -20,7 +20,7 @@ import { getErrorMessage, type SessionUser } from './session';
 import { storage } from './storage';
 import type { Attachment } from './types/chat';
 
-type Sealed = {
+export type Sealed = {
   id: string;
   createdAt?: string | Date;
   channelId: string;
@@ -29,7 +29,7 @@ type Sealed = {
   author: { username: string; homeserver: string };
   attachments?: Attachment[];
 };
-type Opened<T> = T & { encryption: Encryption; sealed?: string };
+export type Opened<T> = T & { encryption: Encryption; sealed?: string };
 // what `E2eeClient.openMessage` gives
 type OpenedBody = Awaited<ReturnType<E2eeClient['openMessage']>>;
 
@@ -99,8 +99,7 @@ type E2eeState = ReturnType<typeof snapshot> & {
   client: E2eeClient;
   error: string | null;
   start: (signedIn: Promise<SessionUser | null>) => Promise<unknown>;
-  decrypt: <T extends Sealed>(message: T) => Promise<Opened<T>>;
-  decryptAll: <T extends Sealed>(messages: T[]) => Promise<Opened<T>[]>;
+  decrypt: <T extends Sealed>(message: T, encrypted?: boolean) => Promise<Opened<T>>;
   /** Native-only: messages kept from the last launch are already decrypted. */
   restore: (messages: Opened<Sealed>[]) => void;
   encrypt: (channelId: string, nonce: string, body: MessageBody) => Promise<string>;
@@ -108,7 +107,7 @@ type E2eeState = ReturnType<typeof snapshot> & {
   forget: (userId: string) => void;
 };
 
-export const useE2ee = create<E2eeState>((set, get) => ({
+export const useE2ee = create<E2eeState>((set) => ({
   ...snapshot(),
   client,
   error: null,
@@ -131,10 +130,15 @@ export const useE2ee = create<E2eeState>((set, get) => ({
     return started;
   },
 
-  /** What the server sent, readable, with `encryption` saying how far to trust it. */
-  async decrypt(message) {
+  /**
+   * What the server sent, readable, with `encryption` saying how far to trust it. `encrypted`:
+   * whether it comes from somewhere that is, see `chat().isEncrypted`.
+   */
+  async decrypt(message, encrypted = true) {
     const { content } = message;
-    if (!content || !readEnvelope(content)) return { ...message, encryption: { state: 'none' } };
+    if (!encrypted || !content || !readEnvelope(content)) {
+      return { ...message, encryption: { state: 'none', missing: encrypted } };
+    }
     await started;
 
     const key = openedKey(message, content);
@@ -161,8 +165,6 @@ export const useE2ee = create<E2eeState>((set, get) => ({
     });
     return { ...showOpened(message, { text, encryption }), attachments, sealed: content };
   },
-
-  decryptAll: (messages) => Promise.all(messages.map((message) => get().decrypt(message))),
 
   restore(messages) {
     for (const message of messages) {

@@ -29,7 +29,7 @@ export async function loadCanvas(channelId: string) {
   return { state: canvas ? Buffer.from(canvas.state).toString('base64') : null, updates };
 }
 
-/** Stores an encrypted update and hands its id to `publish`, unless the canvas is full. */
+/** Stores an update, encrypted unless the guild isn't, and hands its id to `publish`, unless the canvas is full. */
 export function addCanvasUpdate(
   channelId: string,
   update: string,

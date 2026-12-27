@@ -129,9 +129,17 @@ class E2eeState {
     return this.#started;
   }
 
-  /** What the server sent, readable, with `encryption` saying how far to trust it. */
-  async decrypt<T extends Sealed>(message: T): Promise<T & { encryption: Encryption }> {
-    if (!readEnvelope(message.content)) return { ...message, encryption: { state: 'none' } };
+  /**
+   * What the server sent, readable, with `encryption` saying how far to trust it. `encrypted`:
+   * whether it comes from somewhere that is, see `chat.isEncrypted`.
+   */
+  async decrypt<T extends Sealed>(
+    message: T,
+    encrypted = true
+  ): Promise<T & { encryption: Encryption }> {
+    if (!encrypted || !readEnvelope(message.content)) {
+      return { ...message, encryption: { state: 'none', missing: encrypted } };
+    }
     await this.#started;
     const { text, files, encryption } = await this.client.openMessage({
       ...message,
@@ -142,10 +150,6 @@ class E2eeState {
       return stored ? [this.#attachment(file, stored)] : [];
     });
     return { ...showOpened(message, { text, encryption }), attachments };
-  }
-
-  decryptAll<T extends Sealed>(messages: T[]) {
-    return Promise.all(messages.map((message) => this.decrypt(message)));
   }
 
   #attachment({ key, ...file }: StoredFile, stored: Attachment) {

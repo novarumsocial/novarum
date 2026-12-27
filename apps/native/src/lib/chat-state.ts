@@ -7,7 +7,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { PublicUser } from 'anchor/public-user';
 import { anchor } from './anchor';
 import { dms, dmDisplay, dmPath, useDms, type DmEntry } from './dms';
-import { e2ee, encryptFile, toFile } from './e2ee';
+import { e2ee, encryptFile, toFile, type Opened, type Sealed } from './e2ee';
 import { goHome, goto } from './navigation';
 import { session, useSession } from './session';
 import { storage } from './storage';
@@ -16,6 +16,7 @@ import type { Encryption } from 'anchor/e2ee-client';
 import type { MessageBody } from 'anchor/e2ee';
 import { webUrl, type ActionRow, type Embed, type MessageInteraction } from 'anchor/bot-schemas';
 import type { SystemMessage } from 'anchor/system-message';
+import { toast } from './toast';
 import type {
   Author,
   Channel,
@@ -145,7 +146,8 @@ async function stripImageMetadata(file: PickedFile): Promise<PickedFile> {
 }
 
 function messageFromInput(message: AddMessageInput): Message {
-  const { encryption = { state: 'none' } } = message;
+  const { encryption = { state: 'none', missing: chat().isEncrypted(message.channelId) } } =
+    message;
   const wrongTime = encryption.state === 'ok' && encryption.wrongTime;
   return {
     id: message.id,
@@ -374,6 +376,9 @@ type ChatState = {
   selectChannel: (id: string) => void | undefined;
   messagePath: (id: string) => string;
   syncActiveChannel: () => void;
+  /** DMs always are, and so is a channel we don't know, so nothing readable gets out by mistake. */
+  isEncrypted: (channelId: string) => boolean;
+  decrypt: <T extends Sealed>(message: T) => Promise<Opened<T>>;
   addGuild: (guild: {
     id: string;
     name: string;
@@ -383,6 +388,7 @@ type ChatState = {
     canManageChannels?: boolean;
     avatarUrl?: string | null;
     description?: string | null;
+    encrypted: boolean;
   }) => void;
   /** we left the guild or were removed from it */
   removeGuild: (guildId: string) => void;
@@ -662,7 +668,7 @@ export const useChat = create<ChatState>((set, get) => {
         return;
       }
 
-      const messages = await e2ee().decryptAll(result.data.messages);
+      const messages = await Promise.all(result.data.messages.map(get().decrypt));
       if (count !== resetCount) return;
       hasMoreByChannel.set(channelId, messages.length === messagesPageSize);
       get().setMessages(channelId, messages);
@@ -793,12 +799,23 @@ export const useChat = create<ChatState>((set, get) => {
       void loadCurrentChannel();
     },
 
+    isEncrypted(channelId) {
+      const { servers, channelsByServer } = get();
+      const server = servers.find(({ id }) =>
+        channelsByServer[id]?.some(({ channels }) => channels.some((c) => c.id === channelId))
+      );
+      return server?.encrypted ?? true;
+    },
+
+    decrypt: (message) => e2ee().decrypt(message, get().isEncrypted(message.channelId)),
+
     addGuild(guild) {
       const down = guild.down ?? false;
       // our copy of a remote guild names whoever joined first as its owner
       const owner =
         guild.owner ?? (!guild.id.startsWith('fed:') && guild.ownerId === session().user?.id);
       const canManageChannels = guild.canManageChannels ?? owner;
+      const encrypted = e2ee().client.isEncryptedGuild(guild.id, guild.encrypted);
 
       if (get().servers.some((server) => server.id === guild.id)) {
         set({
@@ -813,6 +830,7 @@ export const useChat = create<ChatState>((set, get) => {
                   canManageChannels,
                   avatarUrl: guild.avatarUrl ?? null,
                   description: guild.description ?? null,
+                  encrypted,
                 }
               : server
           ),
@@ -832,6 +850,7 @@ export const useChat = create<ChatState>((set, get) => {
             canManageChannels,
             avatarUrl: guild.avatarUrl ?? null,
             description: guild.description ?? null,
+            encrypted,
             ownerId: guild.ownerId,
           },
         ],
@@ -1117,24 +1136,28 @@ export const useChat = create<ChatState>((set, get) => {
     // `onProgress(index, fraction)` fires per attachment; `uploadProgress` holds the same numbers
     async sendMessage(channelId, content, files = [], replyTo = null, onProgress) {
       const nonce = messageNonce();
+      const encrypted = get().isEncrypted(channelId);
       const sent: MessageBody['files'] = [];
 
       for (const [index, file] of files.entries()) {
         const { uri, name, mimeType, size } = await stripImageMetadata(file);
-        const encrypted = await encryptFile(uri);
-        // the server only learns the size
-        const uploadFile = {
-          uri: encrypted.file.uri,
-          name: 'encrypted',
-          mimeType: 'application/octet-stream',
-          size: encrypted.file.size,
-        };
+        const type = mimeType || 'application/octet-stream';
+        const sealed = encrypted ? await encryptFile(uri) : null;
+        const uploadFile = sealed
+          ? // the server only learns the size
+            {
+              uri: sealed.file.uri,
+              name: 'encrypted',
+              mimeType: 'application/octet-stream',
+              size: sealed.file.size,
+            }
+          : { uri, name, mimeType: type, size };
         try {
           const id = await uploadAttachment(channelId, uploadFile, index, onProgress);
-          const type = mimeType || 'application/octet-stream';
-          sent.push({ id, key: encrypted.key, hash: encrypted.hash, name, type, size });
+          const { key = null, hash = null } = sealed ?? {};
+          sent.push({ id, key, hash, name, type, size });
         } finally {
-          encrypted.file.delete();
+          sealed?.file.delete();
           const { [index]: _removed, ...rest } = get().uploadProgress;
           set({ uploadProgress: rest });
         }
@@ -1142,11 +1165,13 @@ export const useChat = create<ChatState>((set, get) => {
 
       const result = await anchor().client.message.send.post({
         channelId,
-        content: await e2ee().encrypt(channelId, nonce, {
-          text: content,
-          sentAt: Date.now(),
-          files: sent,
-        }),
+        content: encrypted
+          ? await e2ee().encrypt(channelId, nonce, {
+              text: content,
+              sentAt: Date.now(),
+              files: sent,
+            })
+          : content,
         nonce,
         attachmentIds: sent.map((file) => file.id),
         ...(replyTo ? { replyTo } : {}),
@@ -1183,11 +1208,9 @@ export const useChat = create<ChatState>((set, get) => {
       const result = await anchor().client.message.edit.post({
         channelId,
         messageId,
-        content: await e2ee().encrypt(channelId, message.nonce ?? '', {
-          text: content,
-          sentAt,
-          files,
-        }),
+        content: get().isEncrypted(channelId)
+          ? await e2ee().encrypt(channelId, message.nonce ?? '', { text: content, sentAt, files })
+          : content,
       });
 
       if (result.error || !result.data || 'error' in result.data) {
@@ -1197,7 +1220,7 @@ export const useChat = create<ChatState>((set, get) => {
         throw new Error('Failed to edit message');
       }
 
-      get().updateMessage(channelId, await e2ee().decrypt(result.data.message));
+      get().updateMessage(channelId, await get().decrypt(result.data.message));
     },
 
     inOrder(channelId, task) {
@@ -1231,7 +1254,9 @@ export const useChat = create<ChatState>((set, get) => {
           return;
         }
 
-        const loaded = (await e2ee().decryptAll(result.data.messages)).map(messageFromInput);
+        const loaded = (await Promise.all(result.data.messages.map(get().decrypt))).map(
+          messageFromInput
+        );
         const existing = get().messagesByChannel[channelId] ?? [];
         const existingIds = new Set(existing.map((message) => message.id));
         const older = loaded.filter((message: Message) => !existingIds.has(message.id));
@@ -1313,8 +1338,14 @@ export const useChat = create<ChatState>((set, get) => {
       set({ members: result.data.users.map(memberFromInput) });
     },
 
-    async createServer(server) {
-      await anchor().client.guilds.create.post({ name: server.name });
+    async createServer({ name, encrypted }) {
+      const { data, error } = await anchor().client.guilds.create.post({ name, encrypted });
+      if (error || !data) throw new Error(`Could not create ${name}`);
+      if (encrypted && !data.guild.encrypted) {
+        toast(`${name} is not encrypted: your homeserver is too old to make encrypted servers`, {
+          tone: 'error',
+        });
+      }
     },
 
     updateGuildAvatar: (guildId, avatarUrl) =>

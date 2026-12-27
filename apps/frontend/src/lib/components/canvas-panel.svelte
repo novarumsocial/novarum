@@ -27,6 +27,7 @@
   import Avatar from './avatar.svelte';
   import { describeHeld } from 'anchor/e2ee-client';
   import { CanvasSession } from '#lib/canvas.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
   import { realtime } from '#lib/realtime.svelte.ts';
   import { session, type SessionUser } from '#lib/session.svelte.ts';
   import { cn } from '#lib/utils.ts';
@@ -56,7 +57,9 @@
 
   onMount(() => {
     const user = session.user as SessionUser | undefined;
-    const current = new CanvasSession(channelId, (message) => realtime.sendCanvas(message));
+    const current = new CanvasSession(channelId, chat.isEncrypted(channelId), (message) =>
+      realtime.sendCanvas(message)
+    );
     canvas = current;
     editor = new Editor({
       element,

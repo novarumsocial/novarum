@@ -169,79 +169,87 @@ export function GuildSettings({ server }: { server: Server }) {
           </SettingsRow>
         </SettingsGroup>
 
-        <SettingsGroup title="Bots">
-          <View className="gap-2 p-4">
-            <Input
-              value={botHandle}
-              onChangeText={(text) => {
-                setBotHandle(text);
-                setBotMessage(null);
-              }}
-              placeholder="@weatherbot:novarum.me"
-              autoCapitalize="none"
-              autoCorrect={false}
-              accessibilityLabel="Bot handle"
-            />
-            <View className="flex-row gap-2">
-              {(['MEMBER', 'ADMIN'] as const).map((role) => (
-                <Button
-                  key={role}
-                  variant={botRole === role ? 'secondary' : 'outline'}
-                  className={cn('flex-1', botRole === role && 'border border-primary/60')}
-                  accessibilityState={{ selected: botRole === role }}
-                  onPress={() => setBotRole(role)}
-                >
-                  <Text>{role === 'ADMIN' ? 'Admin' : 'Member'}</Text>
-                </Button>
-              ))}
-              <Button disabled={botBusy || !botHandle.trim()} onPress={addBot}>
-                <Text>Add</Text>
-              </Button>
-            </View>
-            <Text
-              className={cn(
-                'text-sm',
-                botMessage
-                  ? botMessage.ok
-                    ? 'text-emerald-500'
-                    : 'text-destructive'
-                  : 'text-muted-foreground'
-              )}
-            >
-              {botMessage?.text ??
-                'Bots can read and send messages in every channel. Only the server owner can add admin bots.'}
+        {server.encrypted ? (
+          <SettingsGroup title="Bots">
+            <Text className="p-4 text-sm text-muted-foreground">
+              Bots can't join encrypted servers, because they couldn't read or write anything here.
             </Text>
-            {bots.map((member) => (
-              <View key={member.userId} className="min-h-11 flex-row items-center gap-3">
-                <Avatar
-                  src={member.avatarUrl}
-                  name={member.displayName || member.username}
-                  bgColor={member.avatarColor}
-                  className="size-8"
-                />
-                <View className="flex-1">
-                  <View className="flex-row items-center gap-1.5">
-                    <Text className="shrink text-sm font-medium" numberOfLines={1}>
-                      {member.displayName || member.username}
-                    </Text>
-                    <BotBadge />
-                  </View>
-                  <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-                    @{member.username}:{member.server}
-                  </Text>
-                </View>
-                <Button
-                  variant="ghost"
-                  disabled={botBusy}
-                  accessibilityLabel={`Remove ${member.displayName || member.username}`}
-                  onPress={() => void removeBot(member.userId)}
-                >
-                  <Text className="text-destructive">Remove</Text>
+          </SettingsGroup>
+        ) : (
+          <SettingsGroup title="Bots">
+            <View className="gap-2 p-4">
+              <Input
+                value={botHandle}
+                onChangeText={(text) => {
+                  setBotHandle(text);
+                  setBotMessage(null);
+                }}
+                placeholder="@weatherbot:novarum.me"
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="Bot handle"
+              />
+              <View className="flex-row gap-2">
+                {(['MEMBER', 'ADMIN'] as const).map((role) => (
+                  <Button
+                    key={role}
+                    variant={botRole === role ? 'secondary' : 'outline'}
+                    className={cn('flex-1', botRole === role && 'border border-primary/60')}
+                    accessibilityState={{ selected: botRole === role }}
+                    onPress={() => setBotRole(role)}
+                  >
+                    <Text>{role === 'ADMIN' ? 'Admin' : 'Member'}</Text>
+                  </Button>
+                ))}
+                <Button disabled={botBusy || !botHandle.trim()} onPress={addBot}>
+                  <Text>Add</Text>
                 </Button>
               </View>
-            ))}
-          </View>
-        </SettingsGroup>
+              <Text
+                className={cn(
+                  'text-sm',
+                  botMessage
+                    ? botMessage.ok
+                      ? 'text-emerald-500'
+                      : 'text-destructive'
+                    : 'text-muted-foreground'
+                )}
+              >
+                {botMessage?.text ??
+                  'Bots can read and send messages in every channel. Only the server owner can add admin bots.'}
+              </Text>
+              {bots.map((member) => (
+                <View key={member.userId} className="min-h-11 flex-row items-center gap-3">
+                  <Avatar
+                    src={member.avatarUrl}
+                    name={member.displayName || member.username}
+                    bgColor={member.avatarColor}
+                    className="size-8"
+                  />
+                  <View className="flex-1">
+                    <View className="flex-row items-center gap-1.5">
+                      <Text className="shrink text-sm font-medium" numberOfLines={1}>
+                        {member.displayName || member.username}
+                      </Text>
+                      <BotBadge />
+                    </View>
+                    <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+                      @{member.username}:{member.server}
+                    </Text>
+                  </View>
+                  <Button
+                    variant="ghost"
+                    disabled={botBusy}
+                    accessibilityLabel={`Remove ${member.displayName || member.username}`}
+                    onPress={() => void removeBot(member.userId)}
+                  >
+                    <Text className="text-destructive">Remove</Text>
+                  </Button>
+                </View>
+              ))}
+            </View>
+          </SettingsGroup>
+        )}
 
         <SettingsGroup title="Bans">
           <View className="gap-2 p-4">

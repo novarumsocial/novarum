@@ -23,7 +23,7 @@ import {
 } from '../../message/services';
 import { createPendingAttachment } from '../../upload/services';
 import { getFederatedChannelAccess } from '../access';
-import { canSendInChannel } from '../../../utils/channelAccess';
+import { canSendInChannel, contentError } from '../../../utils/channelAccess';
 import { federationAuth } from '../plugin';
 import { messageExtras } from '../../../utils/messagePayload';
 import {
@@ -148,6 +148,8 @@ export const messageRoutes = new Elysia()
       if (!(await canSendInChannel(access.channel, access.user.id))) {
         return status(403, { error: 'Only the guild owner can send messages in this channel' });
       }
+      const invalid = await contentError(access.channel, content);
+      if (invalid) return status(400, { error: invalid });
       // judged by our own row, which only says bot when the homeserver introduced it as one
       if ((embeds || components) && !access.user.isBot) {
         return status(400, { error: 'Only bots can send embeds or buttons' });
@@ -264,6 +266,8 @@ export const messageRoutes = new Elysia()
       ) {
         return status(400, { error: 'Message content or an attachment is required' });
       }
+      const invalid = await contentError(access.channel, content.data);
+      if (invalid) return status(400, { error: invalid });
 
       const replyTarget = existing.replyTo
         ? await db.query.messages.findFirst({

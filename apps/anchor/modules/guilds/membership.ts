@@ -1,5 +1,5 @@
 import type { Server } from 'elysia/universal';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import {
   channelReadStates,
   db,
@@ -31,6 +31,39 @@ const ours = (homeserver: string) =>
 
 export const isBanned = async (guildId: string, userId: string) =>
   !!(await db.query.guildBans.findFirst({ where: { guildId, userId } }));
+
+// everyone in an encrypted guild gets their own copy of each key, and a new one is made whenever the
+// members change
+export const maxEncryptedMembers = 1024;
+export const guildFullError = `This guild is full: encrypted ones can have up to ${maxEncryptedMembers} members`;
+
+/** Adds someone who used an invite, putting the guild at the top of their list. */
+export function joinGuild(guild: { id: string; encrypted: boolean }, userId: string) {
+  return db.transaction(async (tx) => {
+    if (guild.encrypted) {
+      // one at a time, or two people could both take the last place
+      await tx.select().from(guilds).where(eq(guilds.id, guild.id)).for('update');
+      const [isMember, count] = await Promise.all([
+        tx.query.guildMembers.findFirst({ where: { guildId: guild.id, userId } }),
+        tx.$count(guildMembers, eq(guildMembers.guildId, guild.id)),
+      ]);
+      if (!isMember && count >= maxEncryptedMembers) return 'full';
+    }
+
+    const inserted = await tx
+      .insert(guildMembers)
+      .values({ guildId: guild.id, userId, role: 'MEMBER', position: 0 })
+      .onConflictDoNothing()
+      .returning({ guildId: guildMembers.guildId });
+    if (!inserted.length) return 'already';
+
+    await tx
+      .update(guildMembers)
+      .set({ position: sql`${guildMembers.position} + 1` })
+      .where(and(eq(guildMembers.userId, userId), ne(guildMembers.guildId, guild.id)));
+    return 'joined';
+  });
+}
 
 /**
  * Deletes a membership with what only existed for it (read states, notification settings, voice,

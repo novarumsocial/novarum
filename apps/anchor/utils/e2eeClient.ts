@@ -68,7 +68,8 @@ export type KeysStorage = {
 export type Trust = 'verified' | 'unverified' | 'changed';
 
 export type Encryption =
-  | { state: 'none' }
+  // missing: everything else where it was sent is encrypted, so the homeserver may have made it up
+  | { state: 'none'; missing?: boolean }
   | { state: 'failed'; reason: string }
   | {
       state: 'ok';
@@ -82,8 +83,11 @@ export type Encryption =
 
 const maxClockDifferenceMs = 10 * 60_000;
 
+// homeservers take requests of up to 1 MiB, and in a full guild half of that goes to the header
+export const sharesPerRequest = 150;
+
 const warning = (encryption: Encryption) => {
-  if (encryption.state === 'none') return 'Not encrypted';
+  if (encryption.state === 'none') return encryption.missing ? 'Not encrypted' : null;
   if (encryption.state === 'failed') return null;
   if (encryption.trust === 'changed') return 'Identity changed';
   return encryption.wrongTime ? 'Sent at another time' : null;
@@ -705,10 +709,23 @@ export class E2eeClient {
     recipients: PublicIdentity[]
   ) {
     const { session, upload } = createSession(identity, this.canonical(channelId), recipients);
-    await this.api.share(channelId, { ...upload, bundle: identity.public.bundle });
+    const shares = Object.entries(upload.shares);
+    for (let i = 0; i < shares.length; i += sharesPerRequest) {
+      await this.api.share(channelId, {
+        ...upload,
+        bundle: identity.public.bundle,
+        shares: Object.fromEntries(shares.slice(i, i + sharesPerRequest)),
+      });
+    }
     this.sessions.set(`${channelId} ${session.id}`, Promise.resolve({ session, identity }));
     this.storage.set(this.key(`sending:${channelId}`, identity.handle), session.id);
     return session;
+  }
+
+  // whether something is encrypted, or was when we last saw it: the homeserver can't take that back
+  private wasEncrypted(key: string, encrypted: boolean) {
+    if (encrypted) this.storage.set(key, 'encrypted');
+    return encrypted || !!this.storage.get(key);
   }
 
   /**
@@ -716,9 +733,13 @@ export class E2eeClient {
    * or the homeserver could bring back whatever it likes.
    */
   allowsPlainCanvas(channelId: string, encrypted: boolean) {
-    const key = this.key(`canvas:${channelId}`);
-    if (encrypted) this.storage.set(key, 'encrypted');
-    return !encrypted && !this.storage.get(key);
+    return !this.wasEncrypted(this.key(`canvas:${channelId}`), encrypted);
+  }
+
+  /** Whether to encrypt what goes to a guild, given what the homeserver says now. */
+  isEncryptedGuild(guildId: string, encrypted: boolean) {
+    // for every account on this device, because guilds are listed before we know who signed in
+    return this.wasEncrypted(`novarum:e2ee:guild:${guildId}`, encrypted);
   }
 
   // --- calls

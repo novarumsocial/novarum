@@ -13,13 +13,13 @@ beforeAll(async () => {
 afterAll(() => anchor.destroy());
 
 /** owner, member and non-member around one guild */
-async function world() {
+async function world(encrypted = false) {
   const [owner, member, stranger] = await Promise.all([
     signup(anchor.url),
     signup(anchor.url),
     signup(anchor.url),
   ]);
-  const { guild, channel } = await createGuild(owner);
+  const { guild, channel } = await createGuild(owner, 'guild', encrypted);
   await join(owner, guild.id, member);
   return { owner, member, stranger, guild, channel };
 }
@@ -399,7 +399,7 @@ describe('canvas', () => {
   }
 
   test('everyone in the canvas gets edits live, and a later visitor gets them all in order', async () => {
-    const { owner, member, channel } = await world();
+    const { owner, member, channel } = await world(true);
     const a = await openCanvas(owner, channel.id);
     const b = await openCanvas(member, channel.id);
     try {
@@ -425,7 +425,7 @@ describe('canvas', () => {
   });
 
   test('a snapshot replaces only the updates it names, and what was stored unencrypted', async () => {
-    const { owner, channel, stranger } = await world();
+    const { owner, channel, stranger } = await world(true);
     const { channel: other } = await createGuild(stranger);
     const db = connect(anchor.databaseUrl);
     await db`INSERT INTO channel_canvas ("channelId", state) VALUES (${channel.id}, ${Buffer.from('old')}), (${other.id}, ${Buffer.from('old')})`;
@@ -453,27 +453,26 @@ describe('canvas', () => {
     }
   });
 
-  test('an update that is not encrypted is refused', async () => {
-    const { owner, member, channel } = await world();
-    const a = await openCanvas(owner, channel.id);
-    const b = await openCanvas(member, channel.id);
-    try {
-      for (const type of ['canvas.update', 'canvas.awareness']) {
-        a.ws.send({ type, channelId: channel.id, update: 'AQ==' });
+  test('only what fits the guild is kept: encrypted updates in an encrypted one, plain in others', async () => {
+    for (const [encrypted, good, bad] of [
+      [true, sealed('hello'), 'AQ=='],
+      [false, 'AQ==', sealed('hello')],
+    ] as const) {
+      const { owner, channel } = await world(encrypted);
+      const canvas = await openCanvas(owner, channel.id);
+      for (const update of [bad, good]) {
+        canvas.ws.send({ type: 'canvas.update', channelId: channel.id, update });
       }
-      await Bun.sleep(300);
-      expect(b.ws.events.map((e) => e.type)).not.toContain('canvas.awareness');
+      await canvas.ws.waitFor('canvas.update', (e) => e.data.update === good);
+      canvas.ws.close();
       const later = await openCanvas(owner, channel.id);
       later.ws.close();
-      expect(later.sync.updates).toEqual([]);
-    } finally {
-      a.ws.close();
-      b.ws.close();
+      expect(updatesOf(later.sync)).toEqual([good]);
     }
   });
 
   test('presence is relayed only to the other sockets in the canvas', async () => {
-    const { owner, member, channel } = await world();
+    const { owner, member, channel } = await world(true);
     const a = await openCanvas(owner, channel.id);
     const b = await openCanvas(member, channel.id);
     const outside = await openRealtime(anchor.url, member.cookie);
@@ -496,7 +495,7 @@ describe('canvas', () => {
   });
 
   test('strangers, voice channels and sockets that never joined get nothing in and nothing out', async () => {
-    const { owner, stranger, guild, channel } = await world();
+    const { owner, stranger, guild, channel } = await world(true);
     const voice = await call(owner, 'POST', '/channel/create', {
       guildId: guild.id,
       name: 'talk',

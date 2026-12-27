@@ -9,6 +9,7 @@ import {
   type channels,
 } from '../../src/db';
 import { getConfig } from '../../utils/config';
+import { isEncryptedChannel } from '../../utils/channelAccess';
 import {
   parseHandle,
   portSchema,
@@ -134,6 +135,7 @@ export async function identitiesOf(members: User[]) {
 /** Keeps a copy of a remote user's identity, so they can prove who they are if their homeserver dies. */
 export const rememberIdentity = (user: User) => void identitiesOf([user]).catch(() => null);
 
+// a guild that isn't encrypted can have any number of members, so there we only look for `handles`
 async function membersOf(channel: Channel, handles?: string[]) {
   const usernames = handles?.flatMap((handle) => parseHandle(handle)?.username ?? []);
   const only = usernames && { user: { username: { in: usernames } } };
@@ -150,6 +152,8 @@ async function membersOf(channel: Channel, handles?: string[]) {
     .map((member) => member.user)
     .filter((member) => !handles || handles.includes(userHandle(member)));
 }
+
+const notEncrypted = { error: 'This guild is not encrypted' };
 
 // What members can do with the keys of a channel. Our own clients and other homeservers reach
 // these through different routes, but they take and return the same things.
@@ -179,6 +183,7 @@ export const keyActions = {
       ),
     }),
     async (channel) => {
+      if (!(await isEncryptedChannel(channel))) return notEncrypted;
       const members = await membersOf(channel);
       const identities = await identitiesOf(members);
       const ports = await db.query.identityPorts.findMany({
@@ -195,7 +200,7 @@ export const keyActions = {
     }
   ),
 
-  // for calls
+  // also in guilds that aren't encrypted, for their calls
   identities: action(
     z.object({ handles: z.array(z.string()).max(100) }),
     z.object({
@@ -238,6 +243,7 @@ export const keyActions = {
     }),
     z.object({ success: z.boolean() }),
     async (channel, user, { shares, ...key }) => {
+      if (!(await isEncryptedChannel(channel))) return notEncrypted;
       const header = z
         .object({ id: z.literal(key.id), sender: z.literal(userHandle(user)) })
         .safeParse(parseJson(key.header));
@@ -248,23 +254,25 @@ export const keyActions = {
         return { error: 'Invalid identity' };
       }
 
-      const recipients = (await membersOf(channel, Object.keys(shares))).flatMap((member) => {
+      const members = await membersOf(channel);
+      const recipients = members.flatMap((member) => {
         const share = shares[userHandle(member)];
         return share ? [{ keyId: key.id, userId: member.id, share }] : [];
       });
       if (!recipients.length) return { error: 'The key is not shared with anyone here' };
       // it names each recipient with two hashes, so anything longer is something else to store
-      if (key.header.length > 800 + 600 * recipients.length) return { error: 'Invalid key header' };
+      if (key.header.length > 800 + 600 * members.length) return { error: 'Invalid key header' };
 
-      await db.transaction(async (tx) => {
-        const [created] = await tx
-          .insert(channelKeys)
-          .values({ ...key, channelId: channel.id })
-          .onConflictDoNothing()
-          .returning();
-        // ids are random, so a key that exists already is our client sending it again
-        if (created) await tx.insert(channelKeyShares).values(recipients);
+      await db
+        .insert(channelKeys)
+        .values({ ...key, channelId: channel.id })
+        .onConflictDoNothing();
+      // a big guild's shares come in several requests, each with the same key
+      const stored = await db.query.channelKeys.findFirst({
+        where: { id: key.id, channelId: channel.id, header: key.header },
       });
+      if (!stored) return { error: 'Another key has this id' };
+      await db.insert(channelKeyShares).values(recipients).onConflictDoNothing();
       return { success: true };
     }
   ),

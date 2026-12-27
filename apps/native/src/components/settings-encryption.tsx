@@ -47,7 +47,7 @@ export function SettingsEncryption() {
     <View className="gap-2">
       <SettingsGroup
         title="Encryption"
-        description="Messages, files, canvases and calls are encrypted so only the people in them can read them. Calls with someone on a phone use weaker, 128-bit keys."
+        description="Direct messages, calls and the servers with a lock are encrypted, so only the people in them can read or hear them. Calls with someone on a phone use weaker, 128-bit keys."
       >
         {status === 'locked' && (
           <SettingsRow

@@ -2,8 +2,8 @@ import { treaty } from '@elysia/eden';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { App } from '../../src';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
-import { createBot, addBot } from '../harness/bots';
-import { call, createGuild, join, list, nonce, send } from '../harness/chat';
+import { createBot } from '../harness/bots';
+import { call, createGuild, fillGuild, join, list, nonce, send } from '../harness/chat';
 import { brokenIdentity } from '../harness/brokenIdentity';
 import { connect } from '../harness/db';
 import { port, publishIdentity, shareKey } from '../harness/e2ee';
@@ -12,6 +12,7 @@ import { signup } from '../harness/users';
 import { eventually } from '../harness/wait';
 import {
   createSeed,
+  createSession,
   maxEnvelopeLength,
   openIdentity,
   openSession,
@@ -23,6 +24,7 @@ import {
   signPort,
   userHandle,
 } from '../../utils/e2ee';
+import { sharesPerRequest } from '../../utils/e2eeClient';
 
 let anchor: RunningAnchor;
 beforeAll(async () => {
@@ -30,13 +32,13 @@ beforeAll(async () => {
 });
 afterAll(() => anchor.destroy());
 
-async function world() {
+async function world(encrypted = true) {
   const [owner, member, stranger] = await Promise.all([
     signup(anchor.url),
     signup(anchor.url),
     signup(anchor.url),
   ]);
-  const { guild, channel } = await createGuild(owner);
+  const { guild, channel } = await createGuild(owner, 'guild', encrypted);
   await join(owner, guild.id, member);
   return { owner, member, stranger, guild, channel };
 }
@@ -132,11 +134,18 @@ describe('channel keys', () => {
   });
 
   test('members are listed with their fingerprint, and bots as bots', async () => {
-    const { owner, member, guild, channel } = await world();
+    const [owner, member] = await Promise.all([signup(anchor.url), signup(anchor.url)]);
+    await befriend(owner, member);
     const alice = await publishIdentity(owner);
     const { bot } = await createBot(owner);
-    await addBot(owner, guild.id, bot);
-    const { members } = (await call(member, 'GET', `/keys/channel/${channel.id}/members`)).body;
+    // only group DMs have both keys and bots
+    const group = (await call(owner, 'POST', '/dm/group', { userIds: [member.user.id] })).body.id;
+    const added = await call(owner, 'POST', `/dm/${group}/bots`, {
+      username: bot.username,
+      homeserver: bot.homeserver,
+    });
+    expect(added.status).toBe(200);
+    const { members } = (await call(member, 'GET', `/keys/channel/${group}/members`)).body;
     expect(members).toHaveLength(3);
     expect(members).toContainEqual({
       handle: alice.handle,
@@ -172,7 +181,7 @@ describe('channel keys', () => {
     expect(mine[0].share).not.toBe((await open(owner, channel.id)).body.keys[0].share);
 
     // someone who joins later is told nothing about it
-    const { channel: other } = await createGuild(owner);
+    const { channel: other } = await createGuild(owner, 'other', true);
     expect((await open(owner, other.id)).body.keys).toEqual([]);
     expect((await open(stranger, channel.id)).status).toBe(403);
     await join(owner, guild.id, stranger);
@@ -213,6 +222,46 @@ describe('channel keys', () => {
     ).toBe(400);
   });
 
+  test('the key of a full guild arrives in parts, and only the same key takes more of them', async () => {
+    const { owner, member, channel, guild } = await world();
+    const [alice, bob] = [await publishIdentity(owner), await publishIdentity(member)];
+    const db = connect(anchor.databaseUrl);
+    await fillGuild(db, guild.id, 1022);
+    const people = await db`
+      SELECT u.username, u."homeserverName" AS homeserver FROM "user" u
+      JOIN guild_member m ON m."userId" = u.id WHERE m."guildId" = ${guild.id}`;
+    const handles: string[] = people.map(userHandle);
+    expect(handles).toHaveLength(1024);
+
+    const { upload } = createSession(alice, `${channel.id}@localhost`, [bob.public]);
+    const { fingerprint } = alice.public;
+    const recipients = handles.map((handle) => ({ handle, fingerprint, share: fingerprint }));
+    const key = {
+      ...upload,
+      bundle: alice.public.bundle,
+      header: JSON.stringify({ ...JSON.parse(upload.header), recipients }),
+    };
+    const filler = upload.shares[bob.handle]!;
+    const share = (input: object, channelId = channel.id) =>
+      call(owner, 'POST', `/keys/channel/${channelId}/share`, { ...key, ...input });
+    const stored = async () =>
+      (await db`SELECT count(*)::int AS n FROM channel_key_share WHERE "keyId" = ${key.id}`)[0].n;
+
+    for (let i = 0; i < handles.length; i += sharesPerRequest) {
+      const part = handles.slice(i, i + sharesPerRequest).map((handle) => [handle, filler]);
+      expect((await share({ shares: Object.fromEntries(part) })).status).toBe(200);
+    }
+    expect(await stored()).toBe(1024);
+
+    await db`DELETE FROM channel_key_share WHERE "keyId" = ${key.id} AND "userId" = ${member.user.id}`;
+    const shares = { [bob.handle]: filler };
+    const { channel: other } = await createGuild(owner, 'other', true);
+    expect((await share({ shares, header: upload.header })).status).toBe(400);
+    expect((await share({ shares: { [alice.handle]: filler } }, other.id)).status).toBe(400);
+    expect(await stored()).toBe(1023);
+    await db.close();
+  });
+
   test('how much one person can store is limited', async () => {
     const { owner, member, channel } = await world();
     const alice = await publishIdentity(owner);
@@ -250,6 +299,53 @@ describe('channel keys', () => {
   });
 });
 
+describe('a guild that is not encrypted', () => {
+  test('has no channel keys, but its members find each other for calls', async () => {
+    const { owner, member, stranger, channel } = await world(false);
+    const [alice, bob] = [await publishIdentity(owner), await publishIdentity(member)];
+    const eve = await publishIdentity(stranger);
+    const path = `/keys/channel/${channel.id}`;
+
+    expect((await call(member, 'GET', `${path}/members`)).status).toBe(400);
+    const { upload } = createSession(alice, `${channel.id}@localhost`, [bob.public]);
+    const key = { ...upload, bundle: alice.public.bundle };
+    expect((await call(owner, 'POST', `${path}/share`, key)).status).toBe(400);
+
+    const handles = [bob.handle, eve.handle, '@nobody:localhost', 'not a handle'];
+    const found = await call(owner, 'POST', `${path}/identities`, { handles });
+    expect(found.body).toEqual({
+      identities: [{ handle: bob.handle, bundle: bob.public.bundle, ports: [] }],
+    });
+    // the other way around, for someone who isn't in it
+    expect((await call(stranger, 'POST', `${path}/identities`, { handles })).status).toBe(403);
+  });
+
+  test('takes what everyone in it can read, and an encrypted one only what the server cannot', async () => {
+    const [plain, sealed] = [await world(false), await world(true)];
+    const envelope = `e2ee1:${'k'.repeat(22)}:AAAA`;
+    const right = [plain.owner, plain.channel.id, 'hello', envelope] as const;
+    const other = [sealed.owner, sealed.channel.id, envelope, 'hello'] as const;
+    for (const [owner, channelId, good, bad] of [right, other]) {
+      const { status, body } = await send(owner, channelId, good);
+      expect(status).toBe(200);
+      expect((await send(owner, channelId, bad)).status).toBe(400);
+      const edit = (content: string) =>
+        call(owner, 'POST', '/message/edit', { channelId, messageId: body.message.id, content });
+      expect((await edit(bad)).status).toBe(400);
+      expect((await edit(good)).status).toBe(200);
+      const { messages } = (await list(owner, channelId)).body;
+      expect(messages.map((message: any) => message.content)).toEqual([good]);
+    }
+    // a file on its own has a name and type the server could read
+    const file = { attachmentIds: ['some-file'] };
+    const refused = await send(sealed.owner, sealed.channel.id, null, file);
+    expect(refused).toEqual({
+      status: 400,
+      body: { error: 'Messages in this guild must be encrypted' },
+    });
+  });
+});
+
 describe('message limits', () => {
   const envelope = (length: number) => {
     const prefix = `e2ee1:${'k'.repeat(22)}:`;
@@ -258,9 +354,11 @@ describe('message limits', () => {
 
   test('only an envelope may be longer than a plain message', async () => {
     const { owner, channel } = await world();
-    const status = async (content: string) => (await send(owner, channel.id, content)).status;
-    expect(await status('x'.repeat(4000))).toBe(200);
-    expect(await status('x'.repeat(4001))).toBe(422);
+    const plain = await createGuild(owner);
+    const status = async (content: string, channelId = channel.id) =>
+      (await send(owner, channelId, content)).status;
+    expect(await status('x'.repeat(4000), plain.channel.id)).toBe(200);
+    expect(await status('x'.repeat(4001), plain.channel.id)).toBe(422);
     expect(await status(`e2ee1:${'x'.repeat(4001)}`)).toBe(422);
     expect(await status(envelope(maxEnvelopeLength))).toBe(200);
     expect(await status(envelope(maxEnvelopeLength + 1))).toBe(422);

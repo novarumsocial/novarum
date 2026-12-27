@@ -61,7 +61,7 @@
     ]);
     bot = found;
     notFound = !found;
-    guilds = list.data?.guilds ?? [];
+    guilds = list.data?.guilds.filter((guild) => !guild.encrypted) ?? [];
     guildId = guilds[0]?.id ?? '';
     loading = false;
   }
@@ -163,7 +163,9 @@
           <div class="grid gap-2">
             <Label>Add it to</Label>
             {#if guilds.length === 0}
-              <p class="text-sm text-muted-foreground">You aren't in any guilds yet.</p>
+              <p class="text-sm text-muted-foreground">
+                You aren't in any guilds that bots can join. Encrypted ones don't allow them.
+              </p>
             {:else}
               <RadioGroup.Root bind:value={guildId} class="max-h-60 gap-0 overflow-y-auto border">
                 {#each guilds as item (item.id)}

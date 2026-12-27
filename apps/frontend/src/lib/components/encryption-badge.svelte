@@ -8,6 +8,7 @@
 
   const badge = $derived.by(() => {
     if (encryption.state === 'none') {
+      if (!encryption.missing) return null;
       return { icon: LockOpen, label: 'Not encrypted: the server can read this' };
     }
     if (encryption.state === 'failed') {
@@ -35,12 +36,14 @@
   });
 </script>
 
-<Tooltip.Root>
-  <Tooltip.Trigger
-    aria-label={badge.label}
-    class={cn('text-muted-foreground/50', badge.warn && 'text-amber-500', className)}
-  >
-    <badge.icon class="size-3" />
-  </Tooltip.Trigger>
-  <Tooltip.Content>{badge.label}</Tooltip.Content>
-</Tooltip.Root>
+{#if badge}
+  <Tooltip.Root>
+    <Tooltip.Trigger
+      aria-label={badge.label}
+      class={cn('text-muted-foreground/50', badge.warn && 'text-amber-500', className)}
+    >
+      <badge.icon class="size-3" />
+    </Tooltip.Trigger>
+    <Tooltip.Content>{badge.label}</Tooltip.Content>
+  </Tooltip.Root>
+{/if}

@@ -3,6 +3,8 @@
     BellRing,
     Hash,
     CornerUpLeft,
+    Lock,
+    LockOpen,
     Megaphone,
     Menu,
     NotebookPen,
@@ -27,6 +29,7 @@
   import Avatar from './avatar.svelte';
   import { formatDate } from '#lib/formatDate.ts';
   import { session } from '#lib/session.svelte.ts';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import { Progress } from '#lib/components/ui/progress/index.js';
   import CanvasPanel from './canvas-panel.svelte';
   import EncryptionNotice from './encryption-notice.svelte';
@@ -79,6 +82,7 @@
 
   let callHeight = $state(320);
   let canvasOpen = $state(false);
+  const encrypted = $derived(chat.isEncrypted(channel.id));
   // canvases live on our own text and DM channels; federated ones would need their homeserver to host them
   const canvasSupported = $derived(channel.type !== 'VOICE' && !channel.id.startsWith('fed:'));
   const callers = $derived(channel.type === 'DM' ? (chat.voiceStates[channel.id] ?? []) : []);
@@ -372,6 +376,19 @@
       <Hash class="size-5 text-muted-foreground" />
     {/if}
     <span class="text-sm font-semibold text-foreground">{channel.name}</span>
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        aria-label={encrypted ? 'End-to-end encrypted' : 'Not encrypted'}
+        class="text-muted-foreground/50"
+      >
+        {#if encrypted}<Lock class="size-3.5" />{:else}<LockOpen class="size-3.5" />{/if}
+      </Tooltip.Trigger>
+      <Tooltip.Content>
+        {encrypted
+          ? 'End-to-end encrypted: only the people in here can read it'
+          : 'Not encrypted: whoever runs the homeserver can read it. Calls are always encrypted.'}
+      </Tooltip.Content>
+    </Tooltip.Root>
     {#if channel.topic}
       <span class="mx-1.5 text-muted-foreground/30">|</span>
       <span class="truncate text-xs text-muted-foreground/70">{channel.topic}</span>
@@ -600,7 +617,7 @@
         </div>
       {/if}
 
-      <EncryptionNotice channelId={channel.id} />
+      {#if encrypted}<EncryptionNotice channelId={channel.id} />{/if}
       {#if chat.canSendInCurrentChannel}
         <MessageInput
           placeholder={channel.group

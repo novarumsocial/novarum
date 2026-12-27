@@ -2,6 +2,8 @@
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
+  import { Label } from '#lib/components/ui/label/index.js';
+  import { Switch } from '#lib/components/ui/switch/index.js';
   import { Hash, LoaderCircle, Plus, Users } from '@lucide/svelte';
   import type { Server } from '#lib/types/chat.ts';
   import { settings } from '#lib/settings.svelte.ts';
@@ -16,6 +18,7 @@
 
   let name = $state('');
   let description = $state('');
+  let encrypted = $state(false);
   let loading = $state(false);
   let error = $state('');
 
@@ -44,6 +47,7 @@
       initials: initials(trimmed),
       down: false,
       canManageChannels: true,
+      encrypted,
     };
 
     onCreate?.(server);
@@ -51,12 +55,14 @@
     loading = false;
     name = '';
     description = '';
+    encrypted = false;
   }
 
   function handleOpenChange() {
     if (!open) {
       name = '';
       description = '';
+      encrypted = false;
       error = '';
     }
   }
@@ -95,6 +101,27 @@
             />
           </div>
         </div>
+      </div>
+
+      <div class="grid gap-1.5 border-t border-border pt-3">
+        <div class="flex items-center justify-between gap-3">
+          <Label for="server-encrypted">End-to-end encryption</Label>
+          <Switch
+            id="server-encrypted"
+            bind:checked={encrypted}
+            aria-describedby="server-encrypted-help"
+          />
+        </div>
+        <p id="server-encrypted-help" class="text-xs text-muted-foreground">
+          {#if encrypted}
+            Only members can read messages, files and canvases. There are no bots or link previews,
+            new members can’t read what was written before they joined, and up to 1,024 people fit.
+          {:else}
+            Whoever runs the homeserver can read messages, files and canvases. Bots and link
+            previews work, new members can read everything, and any number of people can join.
+          {/if}
+          You can’t change this later.
+        </p>
       </div>
 
       {#if error}

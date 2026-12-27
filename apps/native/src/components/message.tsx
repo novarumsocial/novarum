@@ -273,6 +273,7 @@ function MessageMenu({
   const attachments = message.attachments.length;
   const edited = message.edited && message.editedTime ? new Date(message.editedTime) : null;
 
+  const encryption = describeEncryption(message.encryption);
   return (
     <Sheet
       open={open}
@@ -282,7 +283,7 @@ function MessageMenu({
       subtitle={
         (text || `${attachments} attachment${attachments === 1 ? '' : 's'}`) +
         (edited ? `\nEdited ${stamp(edited)}` : '') +
-        (message.thinking ? '' : `\n${describeEncryption(message.encryption).label}`)
+        (encryption && !message.thinking ? `\n${encryption.label}` : '')
       }
     >
       {/* ephemeral answers and "thinking…" only exist on this screen: nothing to reply to, link or delete */}

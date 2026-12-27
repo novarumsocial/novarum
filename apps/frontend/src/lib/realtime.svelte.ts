@@ -21,7 +21,6 @@ import {
   sendNotification,
   shouldNotify,
 } from './notifications';
-import { e2ee } from './e2ee.svelte';
 import { notificationSettings } from './notification-settings.svelte';
 import { friends } from './friends.svelte';
 import { dms, dmDisplay, dmPath } from './dms.svelte';
@@ -157,6 +156,8 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
       ownerId: z.string(),
       avatarUrl: z.string().url().nullable(),
       description: z.string().nullable(),
+      // older homeservers don't send it
+      encrypted: z.boolean().default(false),
       channels: z.array(channelSchema),
     }),
   }),
@@ -621,7 +622,7 @@ class RealtimeState {
 
   private async handleMessage(event: MessageEventData) {
     if (event.type === 'message.created') {
-      const message = await e2ee.decrypt(event.data);
+      const message = await chat.decrypt(event.data);
       const user = useSession().user;
       const isDm = message.guildId === null;
       const isActive = chat.activeChannel === message.channelId;
@@ -682,7 +683,7 @@ class RealtimeState {
       }
     }
     if (event.type === 'message.updated') {
-      const message = await e2ee.decrypt(event.data);
+      const message = await chat.decrypt(event.data);
       chat.updateMessage(message.channelId, { ...message, edited: true });
       dms.handleMessageEdit(message);
     }

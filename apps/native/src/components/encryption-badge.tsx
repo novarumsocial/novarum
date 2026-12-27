@@ -7,8 +7,9 @@ import { Icon } from '@/components/ui/icon';
 
 type Badge = { icon: LucideIcon; label: string; warn?: boolean };
 
-export function describeEncryption(encryption: Encryption): Badge {
+export function describeEncryption(encryption: Encryption): Badge | null {
   if (encryption.state === 'none') {
+    if (!encryption.missing) return null;
     return { icon: LockOpen, label: 'Not encrypted: the server can read this' };
   }
   if (encryption.state === 'failed') {
@@ -42,7 +43,9 @@ export function EncryptionBadge({
   encryption: Encryption;
   className?: string;
 }) {
-  const { icon, label, warn } = describeEncryption(encryption);
+  const badge = describeEncryption(encryption);
+  if (!badge) return null;
+  const { icon, label, warn } = badge;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} className={className}>
       <Icon as={icon} size={12} className={warn ? 'text-amber-500' : 'text-muted-foreground/50'} />

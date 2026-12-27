@@ -43,7 +43,8 @@ export const guildResponseSchema = createSelectSchema(guilds, {
 
 export const federatedGuildResponseSchema = guildResponseSchema
   .pick({ id: true, name: true, description: true, avatarUrl: true })
-  .extend({ homeserver: z.string() });
+  // older homeservers don't send `encrypted`
+  .extend({ homeserver: z.string(), encrypted: z.boolean().default(false) });
 
 export const guildInviteResponseSchema = createSelectSchema(guildInvites, {
   createdAt: isoDateSchema,
@@ -165,7 +166,7 @@ export const mfaMethodSchema = createSelectSchema(mfaMethod);
 
 export const guildCreateSchema = createInsertSchema(guilds, {
   name: (schema) => schema.min(1).max(100),
-}).pick({ name: true });
+}).pick({ name: true, encrypted: true });
 
 export const channelCreateSchema = createInsertSchema(channels, {
   name: (schema) => schema.min(1).max(100),

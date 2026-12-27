@@ -23,7 +23,7 @@ import {
 import { publishRealtime, publishToChannel } from '../../utils/publishRealtime';
 import { bridgedVoicePresenceFor } from '../../utils/federationRealtime';
 import { clearOnlineUsers, getOnlineUsers } from '../../utils/clearOnlineUsers';
-import { canAccessChannel } from '../../utils/channelAccess';
+import { canAccessChannel, isEncryptedChannel } from '../../utils/channelAccess';
 import { addCanvasUpdate, canvasTopic, findCanvasChannel, loadCanvas } from '../../utils/canvas';
 import { maxEnvelopeLength, readEnvelope } from '../../utils/e2ee';
 import { db, users } from '../../src/db';
@@ -443,11 +443,12 @@ export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).
     // only sockets that joined the canvas can talk to it
     if (message.type === 'canvas.awareness' || message.type === 'canvas.update') {
       const topic = canvasTopic(message.channelId);
-      if (!ws.isSubscribed(topic) || !readEnvelope(message.update)) return;
+      if (!ws.isSubscribed(topic)) return;
 
       if (message.type === 'canvas.update') {
         const channel = await findCanvasChannel(message.channelId);
         if (!channel || !(await canAccessChannel(channel, session.userId, true))) return;
+        if ((await isEncryptedChannel(channel)) !== !!readEnvelope(message.update)) return;
         await addCanvasUpdate(channel.id, message.update, message.replaces, (id) => {
           const event = JSON.stringify({
             type: 'canvas.update',

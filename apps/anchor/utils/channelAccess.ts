@@ -1,5 +1,6 @@
 import { db } from '../src/db';
 import { findFriendship } from '../modules/friends/model';
+import { readEnvelope } from './e2ee';
 import { canManageGuild } from './guildRoles';
 
 type AccessibleChannel = { id: string; guildId: string | null; type: string };
@@ -35,4 +36,23 @@ export async function canSendInChannel(
   if (!channel.guildId || !channel.ownerOnly) return true;
   const guild = await db.query.guilds.findFirst({ where: { id: channel.guildId } });
   return !!guild && (await canManageGuild(guild, userId));
+}
+
+/** DMs are always encrypted, and so are the guilds that were made that way. */
+export async function isEncryptedChannel(channel: { guildId: string | null }) {
+  if (!channel.guildId) return true;
+  const guild = await db.query.guilds.findFirst({ where: { id: channel.guildId } });
+  return !!guild?.encrypted;
+}
+
+/**
+ * Why a guild channel can't take this content, or null. Nothing readable gets into an encrypted
+ * guild, and nothing its bots and new members couldn't read into the others.
+ */
+export async function contentError(channel: { guildId: string | null }, content: string | null) {
+  // bots write in DMs too, and they have no keys
+  if (!channel.guildId) return null;
+  const encrypted = await isEncryptedChannel(channel);
+  if (encrypted === !!readEnvelope(content)) return null;
+  return encrypted ? 'Messages in this guild must be encrypted' : 'This guild is not encrypted';
 }

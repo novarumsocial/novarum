@@ -1,0 +1,1 @@
+ALTER TABLE "guild" ADD COLUMN "encrypted" boolean DEFAULT false NOT NULL;
