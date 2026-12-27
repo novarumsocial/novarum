@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "69f11c77-ddfe-4e28-a4ba-2dd4483b39da",
+  "id": "484b5d7c-08a8-45b0-91c2-c999e58d3b0a",
   "prevIds": [
-    "4dbbb1a7-a768-4d0a-aa1e-e009bf0356be"
+    "9bcb1ff4-677d-4fd7-bb36-30a6d8c45856"
   ],
   "ddl": [
     {
@@ -132,6 +132,12 @@
     },
     {
       "isRlsEnabled": false,
+      "name": "guild_move",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
       "name": "guild",
       "entityType": "tables",
       "schema": "public"
@@ -163,6 +169,12 @@
     {
       "isRlsEnabled": false,
       "name": "message_ping",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "message_reaction",
       "entityType": "tables",
       "schema": "public"
     },
@@ -1476,6 +1488,45 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "name": "guildId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "guild_move"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "fromId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "guild_move"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "toId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "guild_move"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
       "name": "id",
       "entityType": "columns",
       "schema": "public",
@@ -1866,6 +1917,58 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "name": "messageId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "emoji",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
       "name": "id",
       "entityType": "columns",
       "schema": "public",
@@ -1997,6 +2100,19 @@
       "generated": null,
       "identity": null,
       "name": "components",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "linkPreviews",
       "entityType": "columns",
       "schema": "public",
       "table": "message"
@@ -3150,6 +3266,27 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "userId",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "message_reaction_userId_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "channelId",
           "isExpression": false,
           "asc": true,
@@ -3748,6 +3885,57 @@
     {
       "nameExplicit": false,
       "columns": [
+        "guildId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "guild",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "guild_move_guildId_guild_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "guild_move"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "fromId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "guild_move_fromId_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "guild_move"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "toId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "guild_move_toId_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "guild_move"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "ownerId"
       ],
       "schemaTo": "public",
@@ -3846,6 +4034,40 @@
       "entityType": "fks",
       "schema": "public",
       "table": "message_ping"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "messageId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "message",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "message_reaction_messageId_message_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "userId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "message_reaction_userId_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "message_reaction"
     },
     {
       "nameExplicit": false,
@@ -4085,6 +4307,18 @@
     },
     {
       "columns": [
+        "guildId",
+        "fromId",
+        "toId"
+      ],
+      "nameExplicit": true,
+      "name": "guild_move_pkey",
+      "entityType": "pks",
+      "schema": "public",
+      "table": "guild_move"
+    },
+    {
+      "columns": [
         "userId",
         "from"
       ],
@@ -4104,6 +4338,18 @@
       "entityType": "pks",
       "schema": "public",
       "table": "message_ping"
+    },
+    {
+      "columns": [
+        "messageId",
+        "emoji",
+        "userId"
+      ],
+      "nameExplicit": true,
+      "name": "message_reaction_pkey",
+      "entityType": "pks",
+      "schema": "public",
+      "table": "message_reaction"
     },
     {
       "columns": [

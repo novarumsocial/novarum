@@ -144,6 +144,15 @@ const ephemeralMessageSchema = messageEventDataSchema
     ephemeral: z.literal(true),
   });
 
+const reactionEventDataSchema = z.object({
+  messageId: z.string(),
+  channelId: z.string(),
+  guildId: z.string().nullable(),
+  emoji: z.string(),
+  count: z.number().int().nonnegative(),
+  user: publicUserSchema,
+});
+
 const realtimeEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('guild.created'),
@@ -173,6 +182,15 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
     data: messageEventDataSchema,
   }),
   z.object({
+    type: z.literal('message.embeds.updated'),
+    data: z.object({
+      id: z.string(),
+      channelId: z.string(),
+      guildId: z.string().nullable(),
+      embeds: embedsSchema,
+    }),
+  }),
+  z.object({
     type: z.literal('message.deleted'),
     data: z.object({
       id: z.string(),
@@ -180,6 +198,8 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
       guildId: z.string().nullable(),
     }),
   }),
+  z.object({ type: z.literal('message.reaction.added'), data: reactionEventDataSchema }),
+  z.object({ type: z.literal('message.reaction.removed'), data: reactionEventDataSchema }),
   z.object({
     type: z.literal('message.ephemeral'),
     data: ephemeralMessageSchema,
@@ -304,7 +324,15 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
 
 type MessageEventData = Extract<
   z.infer<typeof realtimeEventSchema>,
-  { type: 'message.created' | 'message.updated' | 'message.deleted' }
+  {
+    type:
+      | 'message.created'
+      | 'message.updated'
+      | 'message.deleted'
+      | 'message.reaction.added'
+      | 'message.reaction.removed'
+      | 'message.embeds.updated';
+  }
 >;
 
 // eden revives JSON frames into the payload itself; a raw socket frame can still arrive as a string or as `{ data }`
@@ -499,6 +527,12 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
         message.system ?? null
       );
     }
+    if (event.type === 'message.reaction.added' || event.type === 'message.reaction.removed') {
+      chat().applyReaction(event.data, event.type === 'message.reaction.added');
+    }
+    if (event.type === 'message.embeds.updated') {
+      chat().updateEmbeds(event.data.channelId, event.data.id, event.data.embeds);
+    }
     if (event.type === 'message.deleted') {
       chat().removeMessage(event.data.channelId, event.data.id);
       dms().handleMessageDelete(event.data.channelId, event.data.id);
@@ -548,7 +582,10 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
     if (
       event.type === 'message.created' ||
       event.type === 'message.updated' ||
-      event.type === 'message.deleted'
+      event.type === 'message.deleted' ||
+      event.type === 'message.reaction.added' ||
+      event.type === 'message.reaction.removed' ||
+      event.type === 'message.embeds.updated'
     ) {
       void chat()
         .inOrder(event.data.channelId, () => handleMessage(event))

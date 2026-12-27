@@ -139,6 +139,15 @@ const ephemeralMessageSchema = messageEventDataSchema
     ephemeral: z.literal(true),
   });
 
+const reactionEventDataSchema = z.object({
+  messageId: z.string(),
+  channelId: z.string(),
+  guildId: z.string().nullable(),
+  emoji: z.string(),
+  count: z.number().int().nonnegative(),
+  user: publicUserSchema,
+});
+
 const realtimeEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('guild.created'),
@@ -168,6 +177,15 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
     data: messageEventDataSchema,
   }),
   z.object({
+    type: z.literal('message.embeds.updated'),
+    data: z.object({
+      id: z.string(),
+      channelId: z.string(),
+      guildId: z.string().nullable(),
+      embeds: embedsSchema,
+    }),
+  }),
+  z.object({
     type: z.literal('message.deleted'),
     data: z.object({
       id: z.string(),
@@ -175,6 +193,8 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
       guildId: z.string().nullable(),
     }),
   }),
+  z.object({ type: z.literal('message.reaction.added'), data: reactionEventDataSchema }),
+  z.object({ type: z.literal('message.reaction.removed'), data: reactionEventDataSchema }),
   z.object({
     type: z.literal('dm.created'),
     data: dmChannelSchema,
@@ -299,7 +319,15 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
 
 type MessageEventData = Extract<
   z.infer<typeof realtimeEventSchema>,
-  { type: 'message.created' | 'message.updated' | 'message.deleted' }
+  {
+    type:
+      | 'message.created'
+      | 'message.updated'
+      | 'message.deleted'
+      | 'message.reaction.added'
+      | 'message.reaction.removed'
+      | 'message.embeds.updated';
+  }
 >;
 
 function parseRealtimeData(data: unknown) {
@@ -486,7 +514,10 @@ class RealtimeState {
       if (
         event.type === 'message.created' ||
         event.type === 'message.updated' ||
-        event.type === 'message.deleted'
+        event.type === 'message.deleted' ||
+        event.type === 'message.reaction.added' ||
+        event.type === 'message.reaction.removed' ||
+        event.type === 'message.embeds.updated'
       ) {
         void chat
           .inOrder(event.data.channelId, () => this.handleMessage(event))
@@ -654,6 +685,12 @@ class RealtimeState {
       const message = await e2ee.decrypt(event.data);
       chat.updateMessage(message.channelId, { ...message, edited: true });
       dms.handleMessageEdit(message);
+    }
+    if (event.type === 'message.reaction.added' || event.type === 'message.reaction.removed') {
+      chat.applyReaction(event.data, event.type === 'message.reaction.added');
+    }
+    if (event.type === 'message.embeds.updated') {
+      chat.updateEmbeds(event.data.channelId, event.data.id, event.data.embeds);
     }
     if (event.type === 'message.deleted') {
       chat.removeMessage(event.data.channelId, event.data.id);

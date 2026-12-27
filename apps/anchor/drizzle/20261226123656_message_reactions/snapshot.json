@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "4dbbb1a7-a768-4d0a-aa1e-e009bf0356be",
+  "id": "9bcb1ff4-677d-4fd7-bb36-30a6d8c45856",
   "prevIds": [
-    "2b4b2fba-83f4-4ac9-ace9-2d3423be6397"
+    "c03bc65a-33ca-49dc-ab2d-9696ffae0c21"
   ],
   "ddl": [
     {
@@ -48,25 +48,7 @@
     },
     {
       "isRlsEnabled": false,
-      "name": "channel_canvas_update",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
       "name": "channel_canvas",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "channel_key_share",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "channel_key",
       "entityType": "tables",
       "schema": "public"
     },
@@ -144,12 +126,6 @@
     },
     {
       "isRlsEnabled": false,
-      "name": "identity_key",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
       "name": "local_credential",
       "entityType": "tables",
       "schema": "public"
@@ -157,6 +133,12 @@
     {
       "isRlsEnabled": false,
       "name": "message_ping",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "message_reaction",
       "entityType": "tables",
       "schema": "public"
     },
@@ -436,45 +418,6 @@
       "table": "bot"
     },
     {
-      "type": "bigserial",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_canvas_update"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "channelId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_canvas_update"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "update",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_canvas_update"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -525,123 +468,6 @@
       "entityType": "columns",
       "schema": "public",
       "table": "channel_canvas"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "keyId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "userId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "share",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "channelId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "bundle",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "header",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "signature",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
     },
     {
       "type": "text",
@@ -1668,45 +1494,6 @@
       "name": "userId",
       "entityType": "columns",
       "schema": "public",
-      "table": "identity_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "bundle",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "identity_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "fingerprint",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "identity_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "userId",
-      "entityType": "columns",
-      "schema": "public",
       "table": "local_credential"
     },
     {
@@ -1799,6 +1586,58 @@
       "entityType": "columns",
       "schema": "public",
       "table": "message_ping"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "messageId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "emoji",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
     },
     {
       "type": "text",
@@ -1939,6 +1778,19 @@
       "generated": null,
       "identity": null,
       "name": "components",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "linkPreviews",
       "entityType": "columns",
       "schema": "public",
       "table": "message"
@@ -2805,76 +2657,6 @@
       "nameExplicit": true,
       "columns": [
         {
-          "value": "channelId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "channel_canvas_update_channelId_id_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "channel_canvas_update"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "userId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "channel_key_share_userId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "channelId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "channel_key_channelId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
           "value": "userId",
           "isExpression": false,
           "asc": true,
@@ -3066,6 +2848,27 @@
       "entityType": "indexes",
       "schema": "public",
       "table": "message_ping"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "userId",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "message_reaction_userId_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "message_reaction"
     },
     {
       "nameExplicit": true,
@@ -3304,23 +3107,6 @@
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "channel_canvas_update_channelId_channel_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "channel_canvas_update"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "channelId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "channel",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
       "name": "channel_canvas_channelId_channel_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -3342,57 +3128,6 @@
       "entityType": "fks",
       "schema": "public",
       "table": "channel_canvas"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "keyId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "channel_key",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "channel_key_share_keyId_channel_key_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "userId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "channel_key_share_userId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "channelId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "channel",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "channel_key_channelId_channel_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "channel_key"
     },
     {
       "nameExplicit": false,
@@ -3695,23 +3430,6 @@
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "identity_key_userId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "identity_key"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "userId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
       "name": "local_credential_userId_user_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -3750,6 +3468,40 @@
       "entityType": "fks",
       "schema": "public",
       "table": "message_ping"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "messageId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "message",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "message_reaction_messageId_message_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "userId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "message_reaction_userId_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "message_reaction"
     },
     {
       "nameExplicit": false,
@@ -3923,17 +3675,6 @@
     },
     {
       "columns": [
-        "keyId",
-        "userId"
-      ],
-      "nameExplicit": true,
-      "name": "channel_key_share_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "columns": [
         "channelId",
         "userId"
       ],
@@ -4000,6 +3741,18 @@
     },
     {
       "columns": [
+        "messageId",
+        "emoji",
+        "userId"
+      ],
+      "nameExplicit": true,
+      "name": "message_reaction_pkey",
+      "entityType": "pks",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "columns": [
         "userId",
         "targetId"
       ],
@@ -4042,32 +3795,12 @@
     },
     {
       "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
-      "name": "channel_canvas_update_pkey",
-      "schema": "public",
-      "table": "channel_canvas_update",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
         "channelId"
       ],
       "nameExplicit": false,
       "name": "channel_canvas_pkey",
       "schema": "public",
       "table": "channel_canvas",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
-      "name": "channel_key_pkey",
-      "schema": "public",
-      "table": "channel_key",
       "entityType": "pks"
     },
     {
@@ -4138,16 +3871,6 @@
       "name": "homeserver_keys_pkey",
       "schema": "public",
       "table": "homeserver_keys",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
-        "userId"
-      ],
-      "nameExplicit": false,
-      "name": "identity_key_pkey",
-      "schema": "public",
-      "table": "identity_key",
       "entityType": "pks"
     },
     {

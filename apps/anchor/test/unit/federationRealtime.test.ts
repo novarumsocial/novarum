@@ -49,7 +49,29 @@ const fixtures: Record<string, unknown> = {
   'channel.updated': { ...channel, ownerOnly: true },
   'message.created': message,
   'message.updated': { ...message, edited: true },
+  'message.embeds.updated': {
+    id: 'm1',
+    channelId: 'c1',
+    guildId: 'g1',
+    embeds: [{ title: 'A page', url: 'https://example.com/' }],
+  },
   'message.deleted': { id: 'm1', channelId: 'c1', guildId: 'g1' },
+  'message.reaction.added': {
+    messageId: 'm1',
+    channelId: 'c1',
+    guildId: 'g1',
+    emoji: '👍',
+    count: 1,
+    user,
+  },
+  'message.reaction.removed': {
+    messageId: 'm1',
+    channelId: 'c1',
+    guildId: null,
+    emoji: '👍',
+    count: 0,
+    user,
+  },
   'user.status.changed': { userId: 'u1', status: 'ONLINE' },
   'member.joined': { guildId: 'g1', user: { ...user, status: 'ONLINE' } },
   'member.left': { guildId: 'g1', userId: 'u1' },
@@ -119,7 +141,7 @@ describe('realtimeEventSchema', () => {
 });
 
 describe('parseRealtimeEvent drops unknown and malformed events', () => {
-  test('an attachment that links to a script', () => {
+  test('an attachment with a link that is not http(s)', () => {
     const file = { id: 'a1', filename: 'a.pdf', contentType: 'application/pdf', size: 1 };
     const withUrl = (url: string) =>
       parse('message.created', { ...message, attachments: [{ ...file, url, previewUrl: url }] });
@@ -195,11 +217,39 @@ describe('mapFederatedRealtimeEvent', () => {
     channelOnce(event.data.channelId, 'c1');
   });
 
+  test('message.embeds.updated', () => {
+    const { data } = map('message.embeds.updated');
+    expect(parseFederatedChannelId(data.channelId)).toEqual({ homeserver: HS, id: 'c1' });
+    expect(parseFederatedGuildId(data.guildId)).toEqual({ homeserver: HS, id: 'g1' });
+    expect(data.embeds).toEqual([{ title: 'A page', url: 'https://example.com/' }]);
+    // a remote can't hand us links our clients shouldn't open
+    expect(
+      parse('message.embeds.updated', { ...data, embeds: [{ url: 'javascript:alert(1)' }] })
+    ).toBeNull();
+  });
+
   test('message.deleted', () => {
     const { data } = map('message.deleted');
     channelOnce(data.channelId, 'c1');
     guildOnce(data.guildId, 'g1');
     expect(data.id).toBe('m1');
+  });
+
+  test.each(['message.reaction.added', 'message.reaction.removed'])('%s', (type) => {
+    const { data } = map(type);
+    channelOnce(data.channelId, 'c1');
+    expect(data.messageId).toBe('m1');
+    expect(data.emoji).toBe('👍');
+  });
+
+  test('a reaction event naming a broken emoji is dropped', () => {
+    for (const emoji of ['', 'hi', '👍👍']) {
+      const raw = JSON.stringify({
+        type: 'message.reaction.added',
+        data: { ...(fixtures['message.reaction.added'] as object), emoji },
+      });
+      expect(parseRealtimeEvent(raw)).toBeNull();
+    }
   });
 
   test('member.joined', () => {

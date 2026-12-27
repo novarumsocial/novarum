@@ -1,4 +1,4 @@
--- seed for the schema after the 27 migration(s) before 20261224213412_identity_port
+-- seed for the schema after the 28 migration(s) before 20261227091226_e2ee
 -- frozen: do not edit once the migration is merged
 INSERT INTO "user" ("id", "avatarUrl", "displayName", "createdAt", "homeserverName", "isBot", "updatedAt", "username", "status", "isHomeserverAdmin", "bannerUrl", "about", "avatarColor", "speakingRingColor") VALUES
   ('u1', NULL, 'ALICE', '2026-07-20 10:00:00+00', 'localhost', false, '2026-07-20 10:00:00+00', 'alice', 'OFFLINE', true, 'https://localhost/banner.png', 'hello', '#112233', '#abcdef'),
@@ -100,11 +100,5 @@ INSERT INTO "signup_invite" ("code", "maxUses", "uses") VALUES
 INSERT INTO "guild_ban" ("guildId", "userId", "reason", "bannedById") VALUES
   ('g2', 'u3', 'spam', 'u2');
 
-INSERT INTO "identity_key" ("userId", "bundle", "fingerprint") VALUES
-  ('u1', 'bundle-1', 'fingerprint-1');
-
-INSERT INTO "channel_key" ("id", "channelId", "bundle", "header", "signature") VALUES
-  ('k1', 'c1', 'bundle-1', '{}', 'signature');
-
-INSERT INTO "channel_key_share" ("keyId", "userId", "share") VALUES
-  ('k1', 'u1', 'share');
+INSERT INTO "message_reaction" ("messageId", "userId", "emoji") VALUES
+  ('m1', 'u2', '👍');

@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "b60bf692-7359-438c-bd9a-40a89efcaea0",
+  "id": "c03bc65a-33ca-49dc-ab2d-9696ffae0c21",
   "prevIds": [
-    "69f11c77-ddfe-4e28-a4ba-2dd4483b39da"
+    "2b4b2fba-83f4-4ac9-ace9-2d3423be6397"
   ],
   "ddl": [
     {
@@ -48,25 +48,7 @@
     },
     {
       "isRlsEnabled": false,
-      "name": "channel_canvas_update",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
       "name": "channel_canvas",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "channel_key_share",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "channel_key",
       "entityType": "tables",
       "schema": "public"
     },
@@ -132,12 +114,6 @@
     },
     {
       "isRlsEnabled": false,
-      "name": "guild_move",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
       "name": "guild",
       "entityType": "tables",
       "schema": "public"
@@ -145,18 +121,6 @@
     {
       "isRlsEnabled": false,
       "name": "homeserver_keys",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "identity_key",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "identity_port",
       "entityType": "tables",
       "schema": "public"
     },
@@ -448,45 +412,6 @@
       "table": "bot"
     },
     {
-      "type": "bigserial",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_canvas_update"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "channelId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_canvas_update"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "update",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_canvas_update"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -537,123 +462,6 @@
       "entityType": "columns",
       "schema": "public",
       "table": "channel_canvas"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "keyId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "userId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "share",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "channelId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "bundle",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "header",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "signature",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_key"
     },
     {
       "type": "text",
@@ -1482,45 +1290,6 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "guildId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_move"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "fromId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_move"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "toId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_move"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
       "name": "id",
       "entityType": "columns",
       "schema": "public",
@@ -1707,97 +1476,6 @@
       "entityType": "columns",
       "schema": "public",
       "table": "homeserver_keys"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "userId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "identity_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "bundle",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "identity_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "fingerprint",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "identity_key"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "userId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "identity_port"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "from",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "identity_port"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "signature",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "identity_port"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "identity_port"
     },
     {
       "type": "text",
@@ -2042,6 +1720,19 @@
       "generated": null,
       "identity": null,
       "name": "components",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "linkPreviews",
       "entityType": "columns",
       "schema": "public",
       "table": "message"
@@ -2908,76 +2599,6 @@
       "nameExplicit": true,
       "columns": [
         {
-          "value": "channelId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "channel_canvas_update_channelId_id_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "channel_canvas_update"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "userId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "channel_key_share_userId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "channelId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "channel_key_channelId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "channel_key"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
           "value": "userId",
           "isExpression": false,
           "asc": true,
@@ -3148,27 +2769,6 @@
       "entityType": "indexes",
       "schema": "public",
       "table": "guild"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "from",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "identity_port_from_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "identity_port"
     },
     {
       "nameExplicit": true,
@@ -3428,23 +3028,6 @@
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "channel_canvas_update_channelId_channel_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "channel_canvas_update"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "channelId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "channel",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
       "name": "channel_canvas_channelId_channel_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -3466,57 +3049,6 @@
       "entityType": "fks",
       "schema": "public",
       "table": "channel_canvas"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "keyId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "channel_key",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "channel_key_share_keyId_channel_key_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "userId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "channel_key_share_userId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "channelId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "channel",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "channel_key_channelId_channel_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "channel_key"
     },
     {
       "nameExplicit": false,
@@ -3793,57 +3325,6 @@
     {
       "nameExplicit": false,
       "columns": [
-        "guildId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "guild",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "guild_move_guildId_guild_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "guild_move"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "fromId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "guild_move_fromId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "guild_move"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "toId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "guild_move_toId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "guild_move"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
         "ownerId"
       ],
       "schemaTo": "public",
@@ -3857,40 +3338,6 @@
       "entityType": "fks",
       "schema": "public",
       "table": "guild"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "userId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "identity_key_userId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "identity_key"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "userId"
-      ],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "identity_port_userId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "identity_port"
     },
     {
       "nameExplicit": false,
@@ -4115,17 +3562,6 @@
     },
     {
       "columns": [
-        "keyId",
-        "userId"
-      ],
-      "nameExplicit": true,
-      "name": "channel_key_share_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "channel_key_share"
-    },
-    {
-      "columns": [
         "channelId",
         "userId"
       ],
@@ -4178,29 +3614,6 @@
       "entityType": "pks",
       "schema": "public",
       "table": "guild_member"
-    },
-    {
-      "columns": [
-        "guildId",
-        "fromId",
-        "toId"
-      ],
-      "nameExplicit": true,
-      "name": "guild_move_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "guild_move"
-    },
-    {
-      "columns": [
-        "userId",
-        "from"
-      ],
-      "nameExplicit": true,
-      "name": "identity_port_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "identity_port"
     },
     {
       "columns": [
@@ -4257,32 +3670,12 @@
     },
     {
       "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
-      "name": "channel_canvas_update_pkey",
-      "schema": "public",
-      "table": "channel_canvas_update",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
         "channelId"
       ],
       "nameExplicit": false,
       "name": "channel_canvas_pkey",
       "schema": "public",
       "table": "channel_canvas",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
-      "name": "channel_key_pkey",
-      "schema": "public",
-      "table": "channel_key",
       "entityType": "pks"
     },
     {
@@ -4353,16 +3746,6 @@
       "name": "homeserver_keys_pkey",
       "schema": "public",
       "table": "homeserver_keys",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
-        "userId"
-      ],
-      "nameExplicit": false,
-      "name": "identity_key_pkey",
-      "schema": "public",
-      "table": "identity_key",
       "entityType": "pks"
     },
     {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isDirectImage } from 'anchor/bot-schemas';
   import type { Message } from '#lib/types/chat.ts';
   import { chat, maxMessageLength } from '#lib/chat-state.svelte.ts';
   import { isSelf, useSession } from '#lib/session.svelte.ts';
@@ -15,7 +16,11 @@
     SquareSlash,
     EyeOff,
     LockOpen,
+    SmilePlus,
   } from '@lucide/svelte';
+  import ReactionPicker from './reaction-picker.svelte';
+  import EmojiText from './emoji-text.svelte';
+  import type { Reaction } from '#lib/types/chat.ts';
   import BotBadge from './bot-badge.svelte';
   import MessageEmbed from './message-embed.svelte';
   import MessageComponents from './message-components.svelte';
@@ -70,6 +75,8 @@
   let editContent = $state('');
   let editMsgTextarea = $state<HTMLTextAreaElement | null>(null);
   let savingEdit = $state(false);
+  let pickerOpen = $state(false);
+  let chipPickerOpen = $state(false);
 
   $effect(() => {
     if (!chat.editingMessage || chat.editingMessageId !== message.id) return;
@@ -105,6 +112,14 @@
             variant: 'default',
             onclick: onReply,
             hideFromShift: true,
+          },
+          {
+            label: () => 'Add Reaction',
+            icon: SmilePlus,
+            variant: 'default',
+            hideFromShift: true,
+            // after the menu has closed, or closing it would close the picker too
+            onclick: () => void setTimeout(() => (pickerOpen = true)),
           },
           ...(isSelf(message.author)
             ? [
@@ -255,6 +270,16 @@
     } finally {
       deleting = false;
     }
+  }
+
+  function react(emoji: string, add: boolean) {
+    chat.react(channelId, message.id, emoji, add).catch(() => {});
+  }
+
+  function reactors(reaction: Reaction) {
+    const names = reaction.users.map((user) => user.displayName || user.username);
+    const others = reaction.count - names.length;
+    return others > 0 ? `${names.join(', ')} and ${others} more` : names.join(', ');
   }
 
   async function saveEdit() {
@@ -459,7 +484,25 @@
           {/if}
 
           {#each message.embeds as embed, index (index)}
-            <MessageEmbed {embed} />
+            {#if isDirectImage(embed)}
+              <a
+                href={embed.url}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                class="mt-2 block w-fit max-w-full border border-border bg-muted/30 transition-[filter] hover:border-primary/50 hover:brightness-110"
+              >
+                <img
+                  src={embed.image.url}
+                  alt="Open original"
+                  loading="lazy"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
+                  class="block h-auto max-h-64 w-auto max-w-full min-w-32 object-contain sm:max-w-80"
+                />
+              </a>
+            {:else}
+              <MessageEmbed {embed} />
+            {/if}
           {/each}
           {#if message.components.length}
             <MessageComponents rows={message.components} {channelId} messageId={message.id} />
@@ -477,9 +520,16 @@
             </p>
           {/if}
 
-          {#if (hovered || dropdownOpen || contextMenuOpen) && !localOnly}
+          {#if (hovered || dropdownOpen || contextMenuOpen || pickerOpen) && !localOnly}
             <div class="absolute top-0 right-0">
               <ButtonGroup.Root>
+                <ReactionPicker bind:open={pickerOpen} onPick={(emoji) => react(emoji, true)}>
+                  {#snippet trigger({ props })}
+                    <Button {...props} variant="ghost" size="icon-xs" aria-label="Add reaction"
+                      ><SmilePlus class="size-3" /></Button
+                    >
+                  {/snippet}
+                </ReactionPicker>
                 <Button variant="ghost" size="icon-xs" aria-label="Reply" onclick={onReply}
                   ><Reply class="size-3" /></Button
                 >
@@ -598,6 +648,51 @@
                 Files sent before encryption: the server can read and replace them
               </p>
             {/if}
+          {/if}
+
+          {#if message.reactions.length && !localOnly}
+            <div class="mt-1 flex flex-wrap items-center gap-1">
+              {#each message.reactions as reaction (reaction.emoji)}
+                <Tooltip.Root>
+                  <Tooltip.Trigger>
+                    {#snippet child({ props })}
+                      <Button
+                        {...props}
+                        variant="outline"
+                        size="xs"
+                        aria-pressed={reaction.me}
+                        aria-label={`${reaction.emoji} ${reaction.count}`}
+                        class={cn(
+                          'h-6 gap-1 px-1.5 text-xs',
+                          reaction.me &&
+                            'border-primary bg-primary/25 hover:bg-primary/35 dark:border-primary dark:bg-primary/25 dark:hover:bg-primary/35'
+                        )}
+                        onclick={() => react(reaction.emoji, !reaction.me)}
+                      >
+                        <span class="text-sm leading-none"
+                          ><EmojiText content={reaction.emoji} /></span
+                        >
+                        <span class="tabular-nums">{reaction.count}</span>
+                      </Button>
+                    {/snippet}
+                  </Tooltip.Trigger>
+                  <Tooltip.Content>
+                    <p>{reactors(reaction)}</p>
+                  </Tooltip.Content>
+                </Tooltip.Root>
+              {/each}
+              <ReactionPicker bind:open={chipPickerOpen} onPick={(emoji) => react(emoji, true)}>
+                {#snippet trigger({ props })}
+                  <Button
+                    {...props}
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Add reaction"
+                    class="text-muted-foreground"><SmilePlus class="size-3.5" /></Button
+                  >
+                {/snippet}
+              </ReactionPicker>
+            </div>
           {/if}
         </div>
       </div>

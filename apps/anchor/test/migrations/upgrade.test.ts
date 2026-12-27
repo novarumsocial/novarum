@@ -411,57 +411,85 @@ const specs: Record<string, Spec> = {
       expect(await rows(url, `SELECT 1 FROM guild_ban`)).toHaveLength(0);
     },
   },
-  '20261224180317_e2ee': {
+  '20261222170810_message_link_previews': {
     check: async (url) => {
-      // plain messages and canvases stay readable until a client replaces them
+      // existing messages keep their content and have no previews until they are edited
+      expect(await rows(url, `SELECT id FROM message WHERE "linkPreviews" IS NOT NULL`)).toEqual(
+        []
+      );
       expect(
         await rows(url, `SELECT 1 FROM message WHERE id = 'm1' AND content = 'hello @bob'`)
       ).toHaveLength(1);
+      await query(
+        url,
+        `UPDATE message SET "linkPreviews" = '[{"title":"A page"}]' WHERE id = 'm1'`
+      );
+      expect(
+        await rows(url, `SELECT 1 FROM message WHERE "linkPreviews"->0->>'title' = 'A page'`)
+      ).toHaveLength(1);
+    },
+  },
+  '20261226123656_message_reactions': {
+    check: async (url) => {
+      // existing messages start without reactions and can get them, once per user and emoji
+      expect(await rows(url, `SELECT 1 FROM message_reaction`)).toHaveLength(0);
+      await query(
+        url,
+        `INSERT INTO "user" (id, username, "homeserverName", "isBot", "createdAt", "updatedAt") VALUES ('u5', 'erin', 'localhost', false, now(), now())`
+      );
+      await query(
+        url,
+        `INSERT INTO message_reaction ("messageId", "userId", emoji) VALUES ('m1', 'u2', '👍'), ('m1', 'u5', '👍'), ('m5', 'u1', '🎉')`
+      );
+      expect(
+        await fails(
+          url,
+          `INSERT INTO message_reaction ("messageId", "userId", emoji) VALUES ('m1', 'u2', '👍')`
+        )
+      ).toBe(true);
+      // reactions go with their message and their user
+      await query(url, `DELETE FROM message WHERE id = 'm5'`);
+      await query(url, `DELETE FROM "user" WHERE id = 'u5'`);
+      expect(await rows(url, `SELECT "userId" FROM message_reaction`)).toEqual([{ userId: 'u2' }]);
+    },
+  },
+  '20261227091226_e2ee': {
+    check: async (url) => {
+      // plain messages, their reactions and canvases stay readable until a client replaces them
+      expect(
+        await rows(url, `SELECT 1 FROM message WHERE id = 'm1' AND content = 'hello @bob'`)
+      ).toHaveLength(1);
+      expect(await rows(url, `SELECT 1 FROM message_reaction`)).toHaveLength(1);
       expect(
         await rows(
           url,
           `SELECT 1 FROM channel_canvas WHERE "channelId" = 'c1' AND state = '\\x0001'`
         )
       ).toHaveLength(1);
-      for (const table of ['identity_key', 'channel_key', 'channel_key_share']) {
+      const tables = ['identity_key', 'channel_key', 'channel_key_share', 'identity_port'];
+      for (const table of [...tables, 'guild_move', 'channel_canvas_update']) {
         expect(await rows(url, `SELECT 1 FROM ${table}`)).toHaveLength(0);
       }
 
-      // keys, their shares and encrypted edits go away with the channel
+      const port = `INSERT INTO identity_port ("userId", "from", signature, "createdAt")
+        VALUES ('u1', '@old:gone.test', 's', now())`;
+      await query(url, port);
+      await expect(query(url, port)).rejects.toThrow();
+
+      // keys, their shares and encrypted edits go away with the channel, and moves with the guild
       await query(
         url,
         `INSERT INTO identity_key ("userId", bundle, fingerprint) VALUES ('u1', 'b', 'f');
          INSERT INTO channel_key (id, "channelId", bundle, header, signature) VALUES ('k1', 'c1', 'b', 'h', 's');
          INSERT INTO channel_key_share ("keyId", "userId", share) VALUES ('k1', 'u1', 'x'), ('k1', 'u2', 'y');
-         INSERT INTO channel_canvas_update ("channelId", "update") VALUES ('c1', 'e2ee1:x')`
+         INSERT INTO channel_canvas_update ("channelId", "update") VALUES ('c1', 'e2ee1:x');
+         INSERT INTO guild_move ("guildId", "fromId", "toId") VALUES ('g1', 'u1', 'u4'), ('g2', 'u2', 'u4')`
       );
       await query(url, `DELETE FROM channel WHERE id = 'c1'`);
       for (const table of ['channel_key', 'channel_key_share', 'channel_canvas_update']) {
         expect(await rows(url, `SELECT 1 FROM ${table}`)).toHaveLength(0);
       }
       expect(await rows(url, `SELECT 1 FROM identity_key`)).toHaveLength(1);
-    },
-  },
-  '20261224213412_identity_port': {
-    check: async (url) => {
-      expect(
-        await rows(url, `SELECT 1 FROM identity_key WHERE fingerprint = 'fingerprint-1'`)
-      ).toHaveLength(1);
-      expect(await rows(url, `SELECT 1 FROM identity_port`)).toHaveLength(0);
-      const port = `INSERT INTO identity_port ("userId", "from", signature, "createdAt")
-        VALUES ('u1', '@old:gone.test', 's', now())`;
-      await query(url, port);
-      await expect(query(url, port)).rejects.toThrow();
-    },
-  },
-  '20261224225614_guild_move': {
-    check: async (url) => {
-      expect(await rows(url, `SELECT 1 FROM identity_port WHERE "userId" = 'u1'`)).toHaveLength(1);
-      expect(await rows(url, `SELECT 1 FROM guild_move`)).toHaveLength(0);
-      await query(
-        url,
-        `INSERT INTO guild_move ("guildId", "fromId", "toId") VALUES ('g1', 'u1', 'u4'), ('g2', 'u2', 'u4')`
-      );
       await query(url, `DELETE FROM guild WHERE id = 'g1'`);
       expect(await rows(url, `SELECT 1 FROM guild_move`)).toHaveLength(1);
     },

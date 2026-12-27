@@ -384,6 +384,8 @@ export const messages = pgTable(
     // only bots can send these
     embeds: jsonb('embeds').$type<Embed[]>(),
     components: jsonb('components').$type<ActionRow[]>(),
+    // made by us from the links in the content; clients get them after the embeds
+    linkPreviews: jsonb('linkPreviews').$type<Embed[]>(),
     // set when a bot sent this in answer to a slash command
     interaction: jsonb('interaction').$type<MessageInteraction>(),
     // written by the homeserver itself, like "Ana added Leo" or a call
@@ -422,6 +424,35 @@ export const messagePings = pgTable(
     }),
 
     index('message_ping_userId_idx').on(table.userId),
+  ]
+);
+
+export const messageReactions = pgTable(
+  'message_reaction',
+  {
+    messageId: text('messageId')
+      .notNull()
+      .references(() => messages.id, {
+        onDelete: 'cascade',
+      }),
+
+    userId: text('userId')
+      .notNull()
+      .references(() => users.id, {
+        onDelete: 'cascade',
+      }),
+
+    emoji: text('emoji').notNull(),
+
+    createdAt: date('createdAt').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      name: 'message_reaction_pkey',
+      columns: [table.messageId, table.emoji, table.userId],
+    }),
+
+    index('message_reaction_userId_idx').on(table.userId),
   ]
 );
 
