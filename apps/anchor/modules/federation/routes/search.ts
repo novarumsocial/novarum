@@ -51,7 +51,13 @@ export const search = new Elysia()
       if (!access.ok) return status(access.status, { error: access.error });
       if (!allowSearch(access.user.id)) return status(429, { error: 'Too many searches' });
 
-      return searchMessages([access.channel.id], body.query, body.cursor, body.limit);
+      return searchMessages(
+        access.user.id,
+        [access.channel.id],
+        body.query,
+        body.cursor,
+        body.limit
+      );
     },
     { federatedUser: true, response }
   )
@@ -66,6 +72,7 @@ export const search = new Elysia()
 
       const channels = await db.query.channels.findMany({ where: { guildId: access.guild.id } });
       return searchMessages(
+        access.user.id,
         channels.map((channel) => channel.id),
         body.query,
         body.cursor,

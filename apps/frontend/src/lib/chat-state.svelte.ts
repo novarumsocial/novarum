@@ -7,14 +7,16 @@ import type {
   ChannelCategory,
   ChatRoute,
   Message,
+  Reaction,
   Server,
 } from '#lib/types/chat.ts';
-import { useSession } from './session.svelte';
+import { isSelf, useSession } from './session.svelte';
 import type { PublicUser } from 'anchor/public-user';
 import { dms, dmDisplay, dmPath } from './dms.svelte';
 import { mentionsEveryone } from './utils';
-import type { ActionRow, Embed, MessageInteraction } from 'anchor/bot-schemas';
+import { webUrl, type ActionRow, type Embed, type MessageInteraction } from 'anchor/bot-schemas';
 import type { SystemMessage } from 'anchor/system-message';
+import { z } from 'zod';
 
 function initialsFor(name: string) {
   const initials = name
@@ -63,8 +65,21 @@ type AddMessageInput = {
   components?: ActionRow[];
   system?: SystemMessage | null;
   interaction?: MessageInteraction | null;
+  pinned?: boolean;
+  pinnedAt?: string | Date | null;
+  reactions?: ReactionInput[];
   ephemeral?: boolean;
   thinking?: boolean;
+};
+
+type ReactionInput = Omit<Reaction, 'users'> & { users: PublicUser[] };
+
+type ReactionEventInput = {
+  messageId: string;
+  channelId: string;
+  emoji: string;
+  count: number;
+  user: PublicUser;
 };
 
 type ChannelMemberInput = PublicUser & {
@@ -85,10 +100,13 @@ type TypingInput = {
   expiresAt: number;
 };
 
+const apiErrorSchema = z.object({ error: z.string() });
 const typingRequestIntervalMs = 5_000;
 const typingExpiryMs = 6_000;
 const messagesPageSize = 50;
 const searchPageSize = 25;
+// the server names this many people per reaction
+const maxListedReactors = 10;
 export const maxMessageLength = 4000;
 const reencodedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
@@ -124,7 +142,7 @@ function messageFromInput(message: AddMessageInput): Message {
     timestamp: new Date(message.createdAt),
     edited: message.edited ?? false,
     editedTime: message.editedTime ?? undefined,
-    attachments: message.attachments ?? [],
+    attachments: (message.attachments ?? []).filter((file) => webUrl.safeParse(file.url).success),
     replyTo: message.replyTo ?? null,
     pingedHandles: message.pingedHandles ?? [],
     embeds: message.embeds ?? [],
@@ -133,6 +151,9 @@ function messageFromInput(message: AddMessageInput): Message {
       ? { ...message.interaction, user: authorFromInput(message.interaction.user) }
       : null,
     system: message.system ?? null,
+    pinned: message.pinned ?? false,
+    pinnedAt: message.pinnedAt ? new Date(message.pinnedAt) : null,
+    reactions: (message.reactions ?? []).map(reactionFromInput),
     ephemeral: message.ephemeral,
     thinking: message.thinking,
   };
@@ -141,6 +162,10 @@ function messageFromInput(message: AddMessageInput): Message {
 function memberFromInput(member: ChannelMemberInput): Author {
   const { status, ...user } = member;
   return { ...authorFromInput(user), status };
+}
+
+function reactionFromInput(reaction: ReactionInput): Reaction {
+  return { ...reaction, users: reaction.users.map(authorFromInput) };
 }
 
 function authorFromInput({ homeserver, ...user }: PublicUser): Author {
@@ -223,6 +248,8 @@ class ChatState {
   voiceStates = $state<Record<string, VoicePresenceInput[]>>({});
   typingByChannel = $state<Record<string, TypingInput[]>>({});
   loadingOlderByChannel = $state<Record<string, boolean>>({});
+  // newest pin first; only channels whose pins were opened
+  pinsByChannel = $state<Record<string, Message[]>>({});
   private loadedChannel: string | null = null;
   private lastTypingByChannel = new Map<string, number>();
   private nextCursorByChannel = new Map<string, number>();
@@ -287,6 +314,11 @@ class ChatState {
   // owner-only channels only take messages from the guild owner, the one who can manage channels
   get canSendInCurrentChannel() {
     return !this.currentChannel?.ownerOnly || !!this.currentServer?.canManageChannels;
+  }
+
+  // guild owners and admins pin (the same people who manage channels); in DMs everyone does
+  get canPinInCurrentChannel() {
+    return this.route.kind === 'dms' || !!this.currentServer?.canManageChannels;
   }
 
   get currentMessages() {
@@ -505,6 +537,7 @@ class ChatState {
   }
 
   removeMessage(channelId: string, messageId: string) {
+    this.removePin(channelId, messageId);
     const messages = this.messagesByChannel[channelId];
     if (!messages?.some((message) => message.id === messageId)) return;
 
@@ -514,14 +547,133 @@ class ChatState {
     );
   }
 
+  // an edit never changes reactions, and message.updated events don't carry them
   updateMessage(channelId: string, message: AddMessageInput) {
     const messages = this.messagesByChannel[channelId];
     if (!messages?.some((item) => item.id === message.id)) return;
 
     this.setChannelMessages(
       channelId,
-      messages.map((item) => (item.id === message.id ? messageFromInput(message) : item))
+      messages.map((item) =>
+        item.id === message.id ? { ...messageFromInput(message), reactions: item.reactions } : item
+      )
     );
+  }
+
+  private updateReactions(
+    channelId: string,
+    messageId: string,
+    update: (reactions: Reaction[]) => Reaction[]
+  ) {
+    const messages = this.messagesByChannel[channelId];
+    if (!messages?.some((item) => item.id === messageId)) return;
+
+    this.setChannelMessages(
+      channelId,
+      messages.map((item) =>
+        item.id === messageId ? { ...item, reactions: update(item.reactions) } : item
+      )
+    );
+  }
+
+  /** someone's reaction came or went; the event's count is the truth, whatever we had */
+  applyReaction(event: ReactionEventInput, added: boolean) {
+    const user = authorFromInput(event.user);
+    const same = (other: Author) => other.userId === user.userId && other.server === user.server;
+    this.updateReactions(event.channelId, event.messageId, (reactions) => {
+      const existing = reactions.find((reaction) => reaction.emoji === event.emoji);
+      if (!event.count) return reactions.filter((reaction) => reaction !== existing);
+
+      const others = existing?.users.filter((other) => !same(other)) ?? [];
+      const next = {
+        emoji: event.emoji,
+        count: event.count,
+        me: isSelf(user) ? added : (existing?.me ?? false),
+        users: added ? [...others, user].slice(0, maxListedReactors) : others,
+      };
+      return existing
+        ? reactions.map((reaction) => (reaction === existing ? next : reaction))
+        : [...reactions, next];
+    });
+  }
+
+  async react(channelId: string, messageId: string, emoji: string, add: boolean) {
+    const result = await anchor.client.message.react.post({ channelId, messageId, emoji, add });
+
+    if (result.error || !result.data || 'error' in result.data) {
+      if (sendToGuildsIfFederatedServerDown(result.error)) return;
+
+      console.error('Failed to react', result.error ?? result.data);
+      throw new Error('Failed to react');
+    }
+
+    const reactions = result.data.reactions.map(reactionFromInput);
+    this.updateReactions(channelId, messageId, () => reactions);
+  }
+
+  updateEmbeds(channelId: string, messageId: string, embeds: Embed[]) {
+    const messages = this.messagesByChannel[channelId];
+    if (!messages?.some((item) => item.id === messageId)) return;
+
+    this.setChannelMessages(
+      channelId,
+      messages.map((item) => (item.id === messageId ? { ...item, embeds } : item))
+    );
+  }
+
+  /** a message was pinned: mark it and put it on top of the pins */
+  addPin(message: AddMessageInput) {
+    this.updateMessage(message.channelId, message);
+    const pins = this.pinsByChannel[message.channelId];
+    if (!pins) return;
+    this.pinsByChannel = {
+      ...this.pinsByChannel,
+      [message.channelId]: [messageFromInput(message), ...pins.filter((p) => p.id !== message.id)],
+    };
+  }
+
+  removePin(channelId: string, messageId: string) {
+    const messages = this.messagesByChannel[channelId];
+    if (messages?.some((item) => item.id === messageId && item.pinned)) {
+      this.setChannelMessages(
+        channelId,
+        messages.map((item) =>
+          item.id === messageId ? { ...item, pinned: false, pinnedAt: null } : item
+        )
+      );
+    }
+    const pins = this.pinsByChannel[channelId];
+    if (!pins?.some((item) => item.id === messageId)) return;
+    this.pinsByChannel = {
+      ...this.pinsByChannel,
+      [channelId]: pins.filter((item) => item.id !== messageId),
+    };
+  }
+
+  async loadPins(channelId: string) {
+    const result = await anchor.client.message.pins.get({ query: { channelId } });
+    if (result.error || !result.data || 'error' in result.data) {
+      if (sendToGuildsIfFederatedServerDown(result.error)) return;
+      console.error('Failed to load pinned messages', result.error ?? result.data);
+      throw new Error('Failed to load pinned messages');
+    }
+    this.pinsByChannel = {
+      ...this.pinsByChannel,
+      [channelId]: result.data.messages.map(messageFromInput),
+    };
+  }
+
+  async setPinned(channelId: string, messageId: string, pinned: boolean) {
+    const result = await anchor.client.message.pin.post({ channelId, messageId, pinned });
+    if (result.error || !result.data || 'error' in result.data) {
+      if (sendToGuildsIfFederatedServerDown(result.error)) return;
+      throw new Error(
+        apiErrorSchema.safeParse(result.error?.value).data?.error ??
+          `Failed to ${pinned ? 'pin' : 'unpin'} message`
+      );
+    }
+    if (pinned) this.addPin(result.data.message);
+    else this.removePin(channelId, messageId);
   }
 
   updateMemberStatus(userId: string, status: 'ONLINE' | 'OFFLINE') {

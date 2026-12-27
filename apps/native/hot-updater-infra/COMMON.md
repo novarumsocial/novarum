@@ -102,7 +102,7 @@ command or generated files alone do not prove that a remote step is complete.
   target state. Reuse IDs and keys; apply only missing changes. Preserve resources,
   data, migration history, endpoints and custom settings. Never delete/recreate
   them to clear an error. Names alone do not establish ownership.
-- Fill every _*HOT_UPDATER**__ and %%BUCKET_NAME%% placeholder in deployment
+- Fill every _\*HOT_UPDATER**__ and %%BUCKET_NAME%% placeholder in deployment
   inputs, generated code and SQL with verified values, preserving string/SQL
   escaping. Run `hot-updater doctor --scope scaffold --infra-dir <scaffold-path> --json`
   against the configured deployment inputs. Repair each fail/blocked result and

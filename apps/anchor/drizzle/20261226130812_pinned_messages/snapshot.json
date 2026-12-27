@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "a10b93c0-3a93-43aa-80b7-9bc6753ae141",
+  "id": "784ce3dc-63e5-4735-b1d4-0711c4605688",
   "prevIds": [
-    "2b4b2fba-83f4-4ac9-ace9-2d3423be6397"
+    "9bcb1ff4-677d-4fd7-bb36-30a6d8c45856"
   ],
   "ddl": [
     {
@@ -133,6 +133,12 @@
     {
       "isRlsEnabled": false,
       "name": "message_ping",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "message_reaction",
       "entityType": "tables",
       "schema": "public"
     },
@@ -1589,6 +1595,58 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "name": "messageId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "emoji",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
       "name": "id",
       "entityType": "columns",
       "schema": "public",
@@ -1732,6 +1790,19 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "name": "linkPreviews",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
       "name": "interaction",
       "entityType": "columns",
       "schema": "public",
@@ -1746,6 +1817,19 @@
       "generated": null,
       "identity": null,
       "name": "system",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "message"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "pinnedAt",
       "entityType": "columns",
       "schema": "public",
       "table": "message"
@@ -2782,6 +2866,55 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "userId",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "message_reaction_userId_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "channelId",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "pinnedAt",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "message_channelId_pinnedAt_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "message"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "channelId",
           "isExpression": false,
           "asc": true,
@@ -2830,27 +2963,6 @@
       "method": "btree",
       "concurrently": false,
       "name": "message_replyTo_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "to_tsvector('simple', coalesce(\"content\", ''))",
-          "isExpression": true,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "gin",
-      "concurrently": false,
-      "name": "message_content_search_idx",
       "entityType": "indexes",
       "schema": "public",
       "table": "message"
@@ -3401,6 +3513,40 @@
     {
       "nameExplicit": false,
       "columns": [
+        "messageId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "message",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "message_reaction_messageId_message_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "userId"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "message_reaction_userId_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "message_reaction"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "channelId"
       ],
       "schemaTo": "public",
@@ -3633,6 +3779,18 @@
       "entityType": "pks",
       "schema": "public",
       "table": "message_ping"
+    },
+    {
+      "columns": [
+        "messageId",
+        "emoji",
+        "userId"
+      ],
+      "nameExplicit": true,
+      "name": "message_reaction_pkey",
+      "entityType": "pks",
+      "schema": "public",
+      "table": "message_reaction"
     },
     {
       "columns": [

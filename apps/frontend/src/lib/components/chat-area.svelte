@@ -32,6 +32,7 @@
   import SearchPanel from './search-panel.svelte';
   import SearchBox from './search-box.svelte';
   import { messageSearch } from '#lib/search.svelte.ts';
+  import PinsPopover from './pins-popover.svelte';
 
   // an optimistic message: shown right away, dropped once the server has accepted it, kept for a retry if it failed
   type Pending = {
@@ -387,6 +388,7 @@
           chat.route.kind === 'guild' && settings.value.showMemberList && 'lg:hidden'
         )}
       />
+      <PinsPopover channelId={channel.id} />
     {/if}
     {#if canvasSupported}
       <Button

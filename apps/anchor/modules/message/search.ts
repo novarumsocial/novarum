@@ -4,6 +4,7 @@ import { attachments, db, users } from '../../src/db';
 import { attachmentResponseSchema, messageResponseBaseSchema } from '../../src/db/zod';
 import { messagePayload } from '../../utils/messagePayload';
 import { publicUserSchema } from '../../utils/publicUser';
+import { reactionsFor } from './reactions';
 import { encodeMessageCursor } from '../../utils/messageCursor';
 import { rateLimiter } from '../../utils/rateLimit';
 import type { SearchQuery } from '../../utils/messageSearch';
@@ -50,8 +51,9 @@ async function authorIds(from: SearchQuery['from']) {
   return found.map((user) => user.id);
 }
 
-/** One page of the messages in `channelIds` matching `query`, newest first. */
+/** One page of the messages in `channelIds` matching `query`, newest first, as `viewerId` sees them. */
 export async function searchMessages(
+  viewerId: string,
   channelIds: string[],
   query: SearchQuery,
   cursor: { createdAt: Date; id: string } | null | undefined,
@@ -93,9 +95,14 @@ export async function searchMessages(
 
   const page = found.slice(0, limit);
   const last = page.at(-1);
+  const reactions = await reactionsFor(
+    page.map((message) => message.id),
+    viewerId
+  );
   return {
     messages: page.map((message) => ({
       ...messagePayload(message, message.channel, message.author),
+      reactions: reactions.get(message.id) ?? [],
       channelName: message.channel.name,
     })),
     nextCursor: found.length > limit && last ? encodeMessageCursor(last) : null,

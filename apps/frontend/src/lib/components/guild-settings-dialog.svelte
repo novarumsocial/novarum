@@ -13,7 +13,13 @@
   import type { Server } from '#lib/types/chat.ts';
   import Avatar from './avatar.svelte';
   import AvatarCropDialog from './avatar-crop-dialog.svelte';
-  import { canModerate, listBans, moderation, unban, type GuildBan } from '#lib/moderation.svelte.ts';
+  import {
+    canModerate,
+    listBans,
+    moderation,
+    unban,
+    type GuildBan,
+  } from '#lib/moderation.svelte.ts';
 
   let {
     open = $bindable(false),

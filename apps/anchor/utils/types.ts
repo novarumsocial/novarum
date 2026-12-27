@@ -28,11 +28,41 @@ export type RealtimeEvent =
       data: MessageEventData;
     }
   | {
+      type: 'message.pinned';
+      data: MessageEventData;
+    }
+  | {
+      type: 'message.unpinned';
+      data: { id: string; channelId: string; guildId: string | null };
+    }
+  | {
+      // link previews came in; not an edit
+      type: 'message.embeds.updated';
+      data: {
+        id: string;
+        channelId: string;
+        guildId: string | null;
+        embeds: Embed[];
+      };
+    }
+  | {
       type: 'message.deleted';
       data: {
         id: string;
         channelId: string;
         guildId: string | null;
+      };
+    }
+  | {
+      // `count` is how many people now have this reaction; the event only says who changed it
+      type: 'message.reaction.added' | 'message.reaction.removed';
+      data: {
+        messageId: string;
+        channelId: string;
+        guildId: string | null;
+        emoji: string;
+        count: number;
+        user: PublicUser;
       };
     }
   | {
@@ -190,6 +220,8 @@ export type MessageEventData = {
   components?: ActionRow[];
   interaction?: MessageInteraction | null;
   system?: SystemMessage | null;
+  pinned?: boolean;
+  pinnedAt?: string | null;
 };
 
 export type DmChannel = {

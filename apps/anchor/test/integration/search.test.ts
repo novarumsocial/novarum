@@ -61,6 +61,20 @@ describe('matching', () => {
     expect(contents(await search(owner, { channelId: channel.id, q: 'nothing' }))).toEqual([]);
   });
 
+  test('results carry reactions as the searcher sees them', async () => {
+    const { owner, member, channel } = await world();
+    const { id } = (await send(owner, channel.id, 'liked')).body.message;
+    const react = { channelId: channel.id, messageId: id, emoji: '👍', add: true };
+    expect((await call(member, 'POST', '/message/react', react)).status).toBe(200);
+    for (const [user, me] of [
+      [member, true],
+      [owner, false],
+    ] as const) {
+      const res = await search(user, { channelId: channel.id, q: 'liked' });
+      expect(res.body.messages[0].reactions).toMatchObject([{ emoji: '👍', count: 1, me }]);
+    }
+  });
+
   test('results carry the full message plus the channel name', async () => {
     const { owner, guild, channel } = await world();
     const sent = (await send(owner, channel.id, 'find me')).body.message;
