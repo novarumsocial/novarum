@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "4dc289bd-18c3-4fb3-b209-5a2bff368118",
+  "id": "2a104ec5-e28a-4201-acef-982a6c0164e4",
   "prevIds": [
     "784ce3dc-63e5-4735-b1d4-0711c4605688"
   ],
@@ -2971,7 +2971,7 @@
       "nameExplicit": true,
       "columns": [
         {
-          "value": "to_tsvector('simple', coalesce(\"content\", ''))",
+          "value": "to_tsvector('simple', translate(normalize(regexp_replace(normalize(coalesce(\"content\", ''), NFD), '[\\u0300-\\u036f]', '', 'g'), NFC), 'øØłŁđĐ', 'oOlLdD'))",
           "isExpression": true,
           "asc": true,
           "nullsFirst": false,

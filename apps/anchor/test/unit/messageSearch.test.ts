@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   applySearchSuggestion,
+  foldAccents,
   highlightMatches,
   parseSearchQuery,
   searchSuggestions,
@@ -67,6 +68,20 @@ test('highlightMatches marks word starts only, case-insensitively, and treats wo
     { text: 'c)', match: false },
   ]);
   expect(highlightMatches('plain', [])).toEqual([{ text: 'plain', match: false }]);
+});
+
+test('accents are ignored when highlighting, but kept in the text', () => {
+  for (const text of ['un Café', 'un Café'.normalize('NFD')])
+    for (const word of ['cafe', 'café'])
+      expect(highlightMatches(text, [word])).toEqual([
+        { text: 'un ', match: false },
+        { text: 'Café', match: true },
+      ]);
+  expect(highlightMatches('Łódź', ['lodz'])).toEqual([{ text: 'Łódź', match: true }]);
+  // the same letters in every script that isn't accented Latin
+  expect(foldAccents('が 한국어 👍🏽 niño')).toBe('が 한국어 👍🏽 nino');
+  // a letter that normalising would split in two must not shift what follows
+  expect(highlightMatches('\u0958 cafe', ['cafe']).at(-1)).toEqual({ text: 'cafe', match: true });
 });
 
 test('scripts without spaces are kept whole and highlighted anywhere', () => {

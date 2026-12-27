@@ -330,6 +330,11 @@ export const channelCanvases = pgTable('channel_canvas', {
   updatedAt: date('updatedAt').notNull().defaultNow(),
 });
 
+// how search sees a text: "Café" is "Cafe". Only the index stores this; foldAccents in
+// utils/messageSearch.ts does the same for the clients
+export const searchableText = (text: unknown) =>
+  sql`translate(normalize(regexp_replace(normalize(coalesce(${text}, ''), NFD), '[\\u0300-\\u036f]', '', 'g'), NFC), 'øØłŁđĐ', 'oOlLdD')`;
+
 export const messages = pgTable(
   'message',
   {
@@ -390,7 +395,7 @@ export const messages = pgTable(
     // message search; queries have to repeat this exact expression to use it
     index('message_content_search_idx').using(
       'gin',
-      sql`to_tsvector('simple', coalesce(${table.content}, ''))`
+      sql`to_tsvector('simple', ${searchableText(table.content)})`
     ),
   ]
 );

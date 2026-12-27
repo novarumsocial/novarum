@@ -1,0 +1,1 @@
+CREATE INDEX "message_content_search_idx" ON "message" USING gin (to_tsvector('simple', translate(normalize(regexp_replace(normalize(coalesce("content", ''), NFD), '[\u0300-\u036f]', '', 'g'), NFC), 'øØłŁđĐ', 'oOlLdD')));

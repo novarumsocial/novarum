@@ -61,6 +61,20 @@ describe('matching', () => {
     expect(contents(await search(owner, { channelId: channel.id, q: 'nothing' }))).toEqual([]);
   });
 
+  test('accents are ignored, in the message and in the search', async () => {
+    const { owner, channel } = await world();
+    for (const text of ['un café', 'cafeteria', 'Đà Nẵng', 'Łódź', '한국어 메시지'])
+      await send(owner, channel.id, text);
+    const find = async (q: string) => contents(await search(owner, { channelId: channel.id, q }));
+
+    expect(await find('cafe')).toEqual(['cafeteria', 'un café']);
+    expect(await find('CAFÉ')).toEqual(['cafeteria', 'un café']);
+    expect(await find('café'.normalize('NFD'))).toEqual(['cafeteria', 'un café']);
+    expect(await find('da nang')).toEqual(['Đà Nẵng']);
+    expect(await find('lodz')).toEqual(['Łódź']);
+    expect(await find('한국')).toEqual(['한국어 메시지']);
+  });
+
   test('scripts without spaces match anywhere, next to normal words and taken literally', async () => {
     const { owner, channel } = await world();
     for (const text of ['今日はいい天気ですね', '天気 report', 'วันนี้อากาศดี', 'report'])

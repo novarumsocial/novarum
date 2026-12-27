@@ -1,6 +1,6 @@
 import { and, eq, gte, ilike, lt, or, sql, type SQLWrapper } from 'drizzle-orm';
 import { z } from 'zod';
-import { attachments, db, users } from '../../src/db';
+import { attachments, db, searchableText, users } from '../../src/db';
 import { attachmentResponseSchema, messageResponseBaseSchema } from '../../src/db/zod';
 import { messagePayload } from '../../utils/messagePayload';
 import { publicUserSchema } from '../../utils/publicUser';
@@ -29,9 +29,9 @@ export const searchResponseSchema = z.object({
 // every word of the text has to start a word of the message. The words are cut up by Postgres
 // itself and quoted into the tsquery, so nothing the user types is read as tsquery syntax.
 const matchesWords = (content: SQLWrapper, text: string) =>
-  sql`to_tsvector('simple', coalesce(${content}, '')) @@ (
+  sql`to_tsvector('simple', ${searchableText(content)}) @@ (
     select to_tsquery('simple', string_agg('''' || replace(replace(word, '\\', '\\\\'), '''', '''''') || ''':*', ' & '))
-    from unnest(tsvector_to_array(to_tsvector('simple', ${text}))) word
+    from unnest(tsvector_to_array(to_tsvector('simple', ${searchableText(text)}))) word
   )`;
 
 function matchesText(content: SQLWrapper, text: string) {

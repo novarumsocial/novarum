@@ -14,6 +14,17 @@ const spacelessPattern =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 export const isSpaceless = (word: string) => spacelessPattern.test(word);
 
+const plainLetters: Record<string, string> = { ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', đ: 'd', Đ: 'D' };
+/** "Café" as "Cafe", like searchableText in the database. Never changes the length of NFC text. */
+export const foldAccents = (text: string) =>
+  text.replace(/[^\0-\x7f]/gu, (letter) => {
+    const base = letter
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .normalize('NFC');
+    return plainLetters[base] ?? (base.length === letter.length ? base : letter);
+  });
+
 export type SearchQuery = {
   text: string;
   from: { username: string; homeserver: string | null }[];
@@ -138,19 +149,20 @@ export const searchWords = (raw: string) =>
     .filter(Boolean);
 
 /** `text` cut into pieces, with `match` set on the starts of words that one of `words` begins (anywhere for spaceless scripts). */
-export function highlightMatches(text: string, words: string[]) {
+export function highlightMatches(raw: string, words: string[]) {
+  const text = raw.normalize('NFC');
   const pieces: { text: string; match: boolean }[] = [];
   const escaped = words.map((word) => {
-    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const literal = foldAccents(word.normalize('NFC')).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return isSpaceless(word) ? literal : `(?<![\\p{L}\\p{N}])${literal}`;
   });
   if (!escaped.length) return [{ text, match: false }];
   const pattern = new RegExp(escaped.join('|'), 'giu');
   let last = 0;
-  for (const found of text.matchAll(pattern)) {
+  for (const found of foldAccents(text).matchAll(pattern)) {
     if (found.index > last) pieces.push({ text: text.slice(last, found.index), match: false });
-    pieces.push({ text: found[0], match: true });
     last = found.index + found[0].length;
+    pieces.push({ text: text.slice(found.index, last), match: true });
   }
   if (last < text.length) pieces.push({ text: text.slice(last), match: false });
   return pieces;
