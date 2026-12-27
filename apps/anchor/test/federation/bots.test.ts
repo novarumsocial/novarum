@@ -20,10 +20,11 @@ import type { TestUser } from '../harness/users';
 beforeAll(async () => {
   await stackIsUp();
   // an earlier suite may have rotated a homeserver key that the others still have cached
-  // A first (its restart also restarts its canary, which this waits for), so B and C come up
-  // to a reachable A instead of caching it as down
+  // one at a time, A first (its restart also restarts its canary, which this waits for): each
+  // connects to the hosts of its DMs when it boots, and would cache one that isn't up yet as down
   await freshAnchor('a');
-  await Promise.all([restart('b'), restart('c')]);
+  await restart('b');
+  await restart('c');
 }, 120_000);
 afterAll(closePg);
 
