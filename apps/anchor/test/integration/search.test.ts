@@ -61,6 +61,19 @@ describe('matching', () => {
     expect(contents(await search(owner, { channelId: channel.id, q: 'nothing' }))).toEqual([]);
   });
 
+  test('scripts without spaces match anywhere, next to normal words and taken literally', async () => {
+    const { owner, channel } = await world();
+    for (const text of ['今日はいい天気ですね', '天気 report', 'วันนี้อากาศดี', 'report'])
+      await send(owner, channel.id, text);
+    const find = async (q: string) => contents(await search(owner, { channelId: channel.id, q }));
+
+    expect(await find('天気')).toEqual(['天気 report', '今日はいい天気ですね']);
+    expect(await find('rep 天気')).toEqual(['天気 report']);
+    expect(await find('อากาศ')).toEqual(['วันนี้อากาศดี']);
+    expect(await find('雨')).toEqual([]);
+    for (const wildcard of ['天%', '天_', '天\\']) expect(await find(wildcard)).toEqual([]);
+  });
+
   test('results carry reactions as the searcher sees them', async () => {
     const { owner, member, channel } = await world();
     const { id } = (await send(owner, channel.id, 'liked')).body.message;

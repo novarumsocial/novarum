@@ -69,6 +69,15 @@ test('highlightMatches marks word starts only, case-insensitively, and treats wo
   expect(highlightMatches('plain', [])).toEqual([{ text: 'plain', match: false }]);
 });
 
+test('scripts without spaces are kept whole and highlighted anywhere', () => {
+  expect(searchWords('天気 วันนี้ hello-you')).toEqual(['天気', 'วันนี้', 'hello', 'you']);
+  expect(highlightMatches('いい天気 shell', ['天気', 'hel'])).toEqual([
+    { text: 'いい', match: false },
+    { text: '天気', match: true },
+    { text: ' shell', match: false },
+  ]);
+});
+
 describe('searchSuggestions', () => {
   const members = [
     { username: 'alice', server: 'a.test', displayName: 'Alice' },

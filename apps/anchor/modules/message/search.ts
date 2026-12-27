@@ -1,4 +1,4 @@
-import { and, eq, gte, lt, or, sql } from 'drizzle-orm';
+import { and, eq, gte, ilike, lt, or, sql, type SQLWrapper } from 'drizzle-orm';
 import { z } from 'zod';
 import { attachments, db, users } from '../../src/db';
 import { attachmentResponseSchema, messageResponseBaseSchema } from '../../src/db/zod';
@@ -7,7 +7,7 @@ import { publicUserSchema } from '../../utils/publicUser';
 import { reactionsFor } from './reactions';
 import { encodeMessageCursor } from '../../utils/messageCursor';
 import { rateLimiter } from '../../utils/rateLimit';
-import type { SearchQuery } from '../../utils/messageSearch';
+import { isSpaceless, type SearchQuery } from '../../utils/messageSearch';
 
 export const maxSearchPageSize = 50;
 export const defaultSearchPageSize = 25;
@@ -28,11 +28,22 @@ export const searchResponseSchema = z.object({
 
 // every word of the text has to start a word of the message. The words are cut up by Postgres
 // itself and quoted into the tsquery, so nothing the user types is read as tsquery syntax.
-const matchesText = (content: unknown, text: string) =>
+const matchesWords = (content: SQLWrapper, text: string) =>
   sql`to_tsvector('simple', coalesce(${content}, '')) @@ (
     select to_tsquery('simple', string_agg('''' || replace(replace(word, '\\', '\\\\'), '''', '''''') || ''':*', ' & '))
     from unnest(tsvector_to_array(to_tsvector('simple', ${text}))) word
   )`;
+
+function matchesText(content: SQLWrapper, text: string) {
+  const words = text.split(' ');
+  const indexed = words.filter((word) => !isSpaceless(word)).join(' ');
+  return and(
+    indexed ? matchesWords(content, indexed) : undefined,
+    ...words
+      .filter(isSpaceless)
+      .map((word) => ilike(content, `%${word.replace(/[\\%_]/g, '\\$&')}%`))
+  );
+}
 
 async function authorIds(from: SearchQuery['from']) {
   const found = await db

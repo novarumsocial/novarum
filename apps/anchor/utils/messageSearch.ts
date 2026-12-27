@@ -9,6 +9,11 @@ const hasValues = ['attachment', 'image', 'link'] as const;
 const filterPattern = /^(from|has|before|after):(.+)$/i;
 const dateSchema = z.iso.date();
 
+// scripts written without spaces: Postgres sees a whole sentence as one word, so these match anywhere
+const spacelessPattern =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+export const isSpaceless = (word: string) => spacelessPattern.test(word);
+
 export type SearchQuery = {
   text: string;
   from: { username: string; homeserver: string | null }[];
@@ -127,15 +132,20 @@ export const searchWords = (raw: string) =>
   raw
     .split(/\s+/)
     .filter((token) => token && !filterPattern.test(token))
-    .flatMap((token) => token.toLowerCase().split(/[^\p{L}\p{N}]+/u))
+    .flatMap((token) =>
+      isSpaceless(token) ? token.toLowerCase() : token.toLowerCase().split(/[^\p{L}\p{N}]+/u)
+    )
     .filter(Boolean);
 
-/** `text` cut into pieces, with `match` set on the starts of words that one of `words` begins. */
+/** `text` cut into pieces, with `match` set on the starts of words that one of `words` begins (anywhere for spaceless scripts). */
 export function highlightMatches(text: string, words: string[]) {
   const pieces: { text: string; match: boolean }[] = [];
-  const escaped = words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const escaped = words.map((word) => {
+    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return isSpaceless(word) ? literal : `(?<![\\p{L}\\p{N}])${literal}`;
+  });
   if (!escaped.length) return [{ text, match: false }];
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(?:${escaped.join('|')})`, 'giu');
+  const pattern = new RegExp(escaped.join('|'), 'giu');
   let last = 0;
   for (const found of text.matchAll(pattern)) {
     if (found.index > last) pieces.push({ text: text.slice(last, found.index), match: false });
