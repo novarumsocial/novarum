@@ -126,7 +126,8 @@
     const lastReadIndex = messages.findIndex(
       (message) => message.id === boundary.lastReadMessageId
     );
-    if (lastReadIndex < 0) return 0;
+    // not loaded: it is above everything here, unless this is an older part of the history
+    if (lastReadIndex < 0) return chat.hasNewerMessages(channel.id) ? -1 : 0;
 
     return lastReadIndex < messages.length - 1 ? lastReadIndex + 1 : -1;
   });
@@ -196,11 +197,12 @@
     return () => observer.disconnect();
   });
 
-  // opening a channel lands at the bottom; a linked message (search, reply, notification) is centred
+  // loading a channel lands at the bottom; a linked message (search, reply, notification) is centred
   let settledChannel: string | null = null;
   $effect(() => {
     const channelId = channel.id;
     const messageId = chat.activeMessage;
+    if (loading) settledChannel = null;
     if (loading || !scrollContainer) return;
     const channelChanged = channelId !== settledChannel;
     // the message id leaving the url (after jumping to a reply) must not move the view
@@ -232,6 +234,7 @@
   async function send(item: Pending) {
     pending = pending.map((p) => (p.id === item.id ? { ...p, failed: false } : p));
     try {
+      await chat.showLatest(item.channelId);
       await onSend?.(item.content, item.files, item.replyTo);
       pending = pending.filter((p) => p.id !== item.id);
     } catch {
@@ -263,11 +266,13 @@
     const top = container.scrollTop;
     const fromBottom = container.scrollHeight - container.clientHeight - top;
     // only a real move up unsticks, so content growing under a stuck view never does
-    if (fromBottom < 48) stuck = true;
+    const detached = chat.hasNewerMessages(channel.id);
+    if (fromBottom < 48) stuck = !detached;
     else if (top < lastScrollTop - 1) stuck = false;
     lastScrollTop = top;
     captureAnchor();
 
+    if (detached && fromBottom < 400) void chat.loadNewerMessages(channel.id);
     if (loading || olderLoading || top > 100 || !chat.hasMoreMessages(channel.id)) return;
     void loadOlder();
   }
@@ -382,7 +387,7 @@
     {#if channel.type !== 'VOICE'}
       <!-- with the member list open on a wide screen, the box sits above it instead -->
       <SearchBox
-        placeholder={chat.activeServer ? 'Search server' : 'Search'}
+        placeholder={chat.activeServer ? 'Search guild' : 'Search'}
         class={cn(
           'w-32 transition-[width] focus-within:w-56 sm:w-44 sm:focus-within:w-64',
           chat.route.kind === 'guild' && settings.value.showMemberList && 'lg:hidden'
@@ -596,6 +601,22 @@
           </div>
         </div>
       </div>
+
+      {#if chat.hasNewerMessages(channel.id) && !loading}
+        <div
+          class="flex h-9 shrink-0 items-center gap-2 border-t border-border bg-muted/40 px-3 text-xs text-muted-foreground sm:px-4"
+        >
+          You're viewing older messages
+          <Button
+            variant="secondary"
+            size="xs"
+            class="ml-auto"
+            onclick={() => chat.showLatest(channel.id)}
+          >
+            Jump to latest
+          </Button>
+        </div>
+      {/if}
 
       {#if typingText}
         <div

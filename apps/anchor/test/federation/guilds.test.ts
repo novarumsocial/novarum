@@ -312,25 +312,35 @@ describe('talking in a remote guild through the user API', () => {
     expect(await page(150)).toEqual([]);
   });
 
-  test('jumping to an old message of a remote channel loads the history back to it', async () => {
+  test('jumping to an old message of a remote channel loads around it, then pages back down', async () => {
     const { owner, channel, code } = await hostedGuild();
     const joiner = await signup('b');
     await acceptRemote(joiner, code);
-    const old = await send(owner, channel.id, 'm0');
-    for (let i = 1; i < 130; i++) await send(owner, channel.id, `m${i}`);
-    const list = async (until: string) =>
-      (
-        await call(
-          joiner,
-          'GET',
-          `/message/list?channelId=${encodeURIComponent(fedChannelId(hostA, channel.id))}&cursor=0&amount=50&until=${until}`
-        )
-      ).body.messages.map((m: any) => m.content);
+    const ids: string[] = [];
+    for (let i = 0; i < 130; i++) {
+      ids.push((await send(owner, channel.id, `m${i}`)).body.message.id);
+    }
+    const list = (params: string) =>
+      call(
+        joiner,
+        'GET',
+        `/message/list?channelId=${encodeURIComponent(fedChannelId(hostA, channel.id))}&cursor=0&amount=50&${params}`
+      );
+    const names = (res: any) => res.body.messages.map((m: any) => m.content);
+    const range = (from: number, to: number) =>
+      Array.from({ length: to - from }, (_, i) => `m${from + i}`);
 
-    const all = Array.from({ length: 130 }, (_, i) => `m${i}`);
-    expect(await list(old.body.message.id)).toEqual(all);
-    // an unknown message just loads history, it doesn't fail
-    expect(await list('nope')).toEqual(all);
+    const around = await list(`around=${ids[30]}`);
+    expect(names(around)).toEqual(range(6, 56));
+    expect(around.body.offset).toBe(74);
+    const newer = await list(`after=${around.body.newerCursor}`);
+    expect(names(newer)).toEqual(range(56, 106));
+    const newest = await list(`after=${newer.body.newerCursor}`);
+    expect(names(newest)).toEqual(range(106, 130));
+    expect(newest.body.newerCursor).toBeNull();
+    // an unknown message just loads the newest ones, it doesn't fail
+    expect(names(await list('around=nope'))).toEqual(range(80, 130));
+    expect((await list('after=nope')).status).toBe(400);
   });
 
   test("presign goes to A, the upload lands in A's storage, and the attachment is claimed on send", async () => {

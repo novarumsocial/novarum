@@ -362,6 +362,8 @@ type ChatState = {
   // newest pin first; only channels whose pins were opened
   pinsByChannel: Record<string, Message[]>;
   loadedChannel: string | null;
+  // set while a channel shows an older part of its history (after a jump): where the newer messages continue
+  newerCursorByChannel: Record<string, string | null>;
   // the web derives this from the URL; the focused screen sets it: a channel screen its channel, the hub `home`
   route: ChatRoute;
   // the server picked in the hub's guild rail (null is Home: the DMs)
@@ -426,9 +428,12 @@ type ChatState = {
   editMessage: (channelId: string, messageId: string, content: string | null) => Promise<void>;
   loadMessages: (
     channelId: string,
-    until?: string | null
+    around?: string | null
   ) => Promise<{ id: string; createdAt: string | Date } | undefined>;
   loadOlderMessages: (channelId: string) => Promise<void>;
+  loadNewerMessages: (channelId: string) => Promise<void>;
+  showLatest: (channelId: string) => Promise<void>;
+  hasNewerMessages: (channelId: string) => boolean;
   hasMoreMessages: (channelId: string) => boolean;
   searchMessages: (
     scope: { guildId: string } | { channelId: string },
@@ -472,6 +477,11 @@ type ChatState = {
 const lastTypingByChannel = new Map<string, number>();
 const nextCursorByChannel = new Map<string, number>();
 const hasMoreByChannel = new Map<string, boolean>();
+// counts full loads, so a page asked for before one isn't added to what it loaded
+const loadsByChannel = new Map<string, number>();
+let loadingNewer = false;
+// messages that arrived while the last newer page was loading
+let arrivedMeanwhile: AddMessageInput[] = [];
 let resetCount = 0;
 
 // Native-only: where you were, kept across launches like a phone chat app does: the hub's server, the last text
@@ -494,6 +504,7 @@ const initialData = () => ({
   voiceStates: {},
   typingByChannel: {},
   loadingOlderByChannel: {},
+  newerCursorByChannel: {},
   pinsByChannel: {} as Record<string, Message[]>,
   loadedChannel: null,
   route: { kind: 'home' } as ChatRoute,
@@ -657,6 +668,8 @@ export const useChat = create<ChatState>((set, get) => {
       get().loadMessages(channelId, selectActiveMessage(get())),
       isDm ? Promise.resolve() : get().loadMembers(channelId),
     ]);
+    // an older part of the history: what is below it hasn't been read
+    if (get().hasNewerMessages(channelId)) return;
     if (!lastMessage) {
       if (isDm) dms().markRead(channelId);
       else setChannelUnread(channelId, false, undefined, 0);
@@ -894,11 +907,18 @@ export const useChat = create<ChatState>((set, get) => {
       );
       if (channelMessages.some((item) => item.id === message.id)) return;
 
-      setChannelMessages(message.channelId, [...channelMessages, messageFromInput(message)]);
+      const local = message.ephemeral || message.thinking;
+      // the messages between an older part of the history and this one aren't loaded, so it can't go below
+      const detached = get().hasNewerMessages(message.channelId);
+      if (local || !detached) {
+        setChannelMessages(message.channelId, [...channelMessages, messageFromInput(message)]);
+      } else {
+        arrivedMeanwhile.push(message);
+      }
       // these only live on this screen, the server has never heard of their ids
-      if (message.ephemeral || message.thinking) return;
+      if (local) return;
 
-      if (selectActiveChannel(get()) !== message.channelId) {
+      if (selectActiveChannel(get()) !== message.channelId || detached) {
         const handle = session().user?.handle.toLowerCase();
         const pinged =
           (!!message.guildId && mentionsEveryone(message.content)) ||
@@ -1205,22 +1225,22 @@ export const useChat = create<ChatState>((set, get) => {
       get().updateMessage(channelId, result.data.message);
     },
 
-    // `until` is a message to jump to: the page reaches back far enough to hold it
-    async loadMessages(channelId, until) {
+    // the newest messages, or the ones around a message
+    async loadMessages(channelId, around) {
+      const load = (loadsByChannel.get(channelId) ?? 0) + 1;
+      loadsByChannel.set(channelId, load);
       // show the last session's messages right away while the fresh page loads
       if (!get().messagesByChannel[channelId]?.length) {
         const cached = z.string().safeParse(storage.getString(messagesKey(channelId)));
         if (cached.success) get().setMessages(channelId, JSON.parse(cached.data));
       }
       setFlag('messagesLoadingByChannel', channelId, true);
-      nextCursorByChannel.set(channelId, 0);
-
       try {
         const count = resetCount;
         const result = await anchor().client.message.list.get({
-          query: { channelId, cursor: 0, amount: messagesPageSize, ...(until ? { until } : {}) },
+          query: { channelId, cursor: 0, amount: messagesPageSize, ...(around ? { around } : {}) },
         });
-        if (count !== resetCount) return;
+        if (count !== resetCount || loadsByChannel.get(channelId) !== load) return;
 
         if (result.error || !result.data || 'error' in result.data) {
           if (sendToGuildsIfFederatedServerDown(result.error)) return;
@@ -1229,15 +1249,77 @@ export const useChat = create<ChatState>((set, get) => {
           return;
         }
 
-        hasMoreByChannel.set(channelId, result.data.messages.length >= messagesPageSize);
-        nextCursorByChannel.set(channelId, result.data.messages.length);
-        get().setMessages(channelId, result.data.messages);
-        storage.set(messagesKey(channelId), JSON.stringify(result.data.messages));
-        return result.data.messages.at(-1);
+        const { messages, offset = 0, newerCursor } = result.data;
+        hasMoreByChannel.set(channelId, messages.length >= messagesPageSize);
+        nextCursorByChannel.set(channelId, offset + messages.length);
+        set({
+          messagesByChannel: {
+            ...get().messagesByChannel,
+            [channelId]: messages.map(messageFromInput),
+          },
+          newerCursorByChannel: { ...get().newerCursorByChannel, [channelId]: newerCursor },
+        });
+        if (!newerCursor) storage.set(messagesKey(channelId), JSON.stringify(messages));
+        return messages.at(-1);
       } finally {
-        setFlag('messagesLoadingByChannel', channelId, false);
+        if (loadsByChannel.get(channelId) === load) {
+          setFlag('messagesLoadingByChannel', channelId, false);
+        }
       }
     },
+
+    // the page below, while an older part of the history is shown
+    async loadNewerMessages(channelId) {
+      const after = get().newerCursorByChannel[channelId];
+      if (!after || loadingNewer || get().messagesLoadingByChannel[channelId]) return;
+
+      loadingNewer = true;
+      arrivedMeanwhile = [];
+      const load = loadsByChannel.get(channelId);
+      try {
+        const result = await anchor().client.message.list.get({
+          query: { channelId, cursor: 0, amount: messagesPageSize, after },
+        });
+        if (loadsByChannel.get(channelId) !== load) return;
+
+        if (result.error || !result.data || 'error' in result.data) {
+          if (sendToGuildsIfFederatedServerDown(result.error)) return;
+
+          console.error('Failed to load newer messages', result.error ?? result.data);
+          return;
+        }
+
+        const { messages, newerCursor } = result.data;
+        const existing = get().messagesByChannel[channelId] ?? [];
+        const existingIds = new Set(existing.map((message) => message.id));
+        const newer = messages.filter((message) => !existingIds.has(message.id));
+        set({
+          messagesByChannel: {
+            ...get().messagesByChannel,
+            [channelId]: [...existing, ...newer.map(messageFromInput)],
+          },
+          newerCursorByChannel: { ...get().newerCursorByChannel, [channelId]: newerCursor },
+        });
+        if (newerCursor) return;
+
+        for (const message of arrivedMeanwhile) {
+          if (message.channelId === channelId) get().addMessage(message);
+        }
+        const last = get().messagesByChannel[channelId]?.at(-1);
+        if (last && selectActiveChannel(get()) === channelId) {
+          await markRead(channelId, last.id, last.timestamp);
+        }
+      } finally {
+        loadingNewer = false;
+      }
+    },
+
+    // after a jump far back the newest messages aren't below, so they have to be loaded again
+    async showLatest(channelId) {
+      if (get().hasNewerMessages(channelId)) await get().loadMessages(channelId);
+    },
+
+    hasNewerMessages: (channelId) => !!get().newerCursorByChannel[channelId],
 
     async loadOlderMessages(channelId) {
       if (get().messagesLoadingByChannel[channelId] || get().loadingOlderByChannel[channelId])
@@ -1248,9 +1330,11 @@ export const useChat = create<ChatState>((set, get) => {
 
       try {
         const cursor = nextCursorByChannel.get(channelId) ?? 0;
+        const load = loadsByChannel.get(channelId);
         const result = await anchor().client.message.list.get({
           query: { channelId, cursor, amount: messagesPageSize },
         });
+        if (loadsByChannel.get(channelId) !== load) return;
 
         if (result.error || !result.data || 'error' in result.data) {
           if (sendToGuildsIfFederatedServerDown(result.error)) return;
@@ -1281,11 +1365,11 @@ export const useChat = create<ChatState>((set, get) => {
         query: { ...scope, q, limit: searchPageSize, ...(cursor ? { cursor } : {}) },
       }),
 
-    // opens a message from anywhere (a search result): loads the history back to it if it isn't loaded yet
+    // opens a message from anywhere (a search result): loads the history around it if it isn't loaded yet
     async jumpToMessage(channelId, messageId) {
       const loaded = get().messagesByChannel[channelId]?.some((m) => m.id === messageId);
       if (!loaded && channelId === get().loadedChannel)
-        await get().loadMessages(channelId, messageId);
+        void get().loadMessages(channelId, messageId);
       goto(channelPath(channelId, messageId));
     },
 

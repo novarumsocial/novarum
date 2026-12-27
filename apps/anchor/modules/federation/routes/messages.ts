@@ -37,7 +37,8 @@ import {
 } from '../../../utils/botSchemas';
 import { federatedMessageSchema, federationErrors, successResponseSchema } from '../schemas';
 import { uploadQuotaExceeded } from '../../../utils/uploadQuota';
-import { encodeMessageCursor, messageCursorSchema } from '../../../utils/messageCursor';
+import { messageCursorSchema } from '../../../utils/messageCursor';
+import { latestMessages, messagesAfter, offsetAround } from '../../message/pages';
 import { reactionsFor, setReaction } from '../../message/reactions';
 import { messageReactionSchema, reactionEmojiSchema } from '../../../src/db/zod';
 
@@ -420,6 +421,8 @@ export const messageRoutes = new Elysia()
       if (!cursor.success) return status(400, { error: 'Invalid message cursor' });
       const offset = z.number().int().min(0).optional().safeParse(payload.offset);
       if (!offset.success) return status(400, { error: 'Invalid message offset' });
+      const around = z.string().optional().safeParse(payload.around);
+      if (!around.success) return status(400, { error: 'Invalid message' });
 
       const withReactions = async (
         page: (MessageForResponse & { author: Parameters<typeof publicUser>[0] })[]
@@ -434,41 +437,17 @@ export const messageRoutes = new Elysia()
         }));
       };
 
-      // newest first, skipping `offset`, like the local /message/list
+      // newest first, skipping `offset` or with `around` in the middle, like the local /message/list
       if (offset.data !== undefined) {
-        const latest = await db.query.messages.findMany({
-          where: { channelId: params.id },
-          with: { author: true, attachments: true },
-          orderBy: { createdAt: 'desc', id: 'desc' },
-          limit: limit.data,
-          offset: offset.data,
-        });
-        return { messages: await withReactions(latest.reverse()), nextCursor: null };
+        const skip = around.data
+          ? await offsetAround(params.id, around.data, limit.data)
+          : offset.data;
+        const latest = await latestMessages(params.id, limit.data, skip);
+        return { ...latest, messages: await withReactions(latest.messages), offset: skip };
       }
 
-      // one more than asked for tells us whether there is a next page
-      const found = await db.query.messages.findMany({
-        where: cursor.data
-          ? {
-              channelId: params.id,
-              OR: [
-                { createdAt: { gt: cursor.data.createdAt } },
-                { createdAt: { eq: cursor.data.createdAt }, id: { gt: cursor.data.id } },
-              ],
-            }
-          : { channelId: params.id },
-        with: { author: true, attachments: true },
-        orderBy: { createdAt: 'asc', id: 'asc' },
-        limit: limit.data + 1,
-      });
-      const page = found.slice(0, limit.data);
-      const lastMessage = page.at(-1);
-
-      return {
-        messages: await withReactions(page),
-        nextCursor:
-          found.length > limit.data && lastMessage ? encodeMessageCursor(lastMessage) : null,
-      };
+      const page = await messagesAfter(params.id, limit.data, cursor.data);
+      return { ...page, messages: await withReactions(page.messages) };
     },
     {
       federatedUser: true,
@@ -476,6 +455,7 @@ export const messageRoutes = new Elysia()
         200: z.object({
           messages: z.array(federatedMessageSchema),
           nextCursor: z.string().nullable(),
+          offset: z.number().int().min(0).optional(),
         }),
         ...federationErrors,
         403: genericResponseErrorSchema,

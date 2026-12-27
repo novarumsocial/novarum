@@ -255,6 +255,8 @@ describe('pagination', () => {
         ...(cursor ? { cursor } : {}),
       });
       seen.push(...res.body.messages.map((m: any) => m.id));
+      // counted once, for the first page
+      expect(res.body.total).toBe(cursor ? null : 12);
       cursor = res.body.nextCursor;
       pages++;
     } while (cursor);
@@ -379,27 +381,71 @@ test('searching is rate limited per user', async () => {
   expect(statuses.at(-1)).toBe(429);
 });
 
-describe('list until', () => {
-  test('loads everything from the newest message down to an older one, plus some', async () => {
+test('the total counts every match and nothing else, whatever the filters', async () => {
+  const { owner, guild, channel } = await world();
+  const total = async (q: string) =>
+    (await search(owner, { guildId: guild.id, q, limit: 1 })).body.total;
+  await send(owner, channel.id, 'apple one');
+  await send(owner, channel.id, 'apple https://example.com');
+  await send(owner, channel.id, '天気 apple');
+  await send(owner, channel.id, 'pear');
+  expect(await total('apple')).toBe(3);
+  expect(await total('天')).toBe(1);
+  expect(await total('has:link')).toBe(1);
+  expect(await total('has:image')).toBe(0);
+  expect(await total(`from:${owner.user.username} apple`)).toBe(3);
+  expect(await total('from:nobodyhere apple')).toBe(0);
+});
+
+describe('list around a message', () => {
+  test('loads a page with it in the middle, then pages both ways without gaps', async () => {
     const { owner, channel } = await world();
-    const ids: string[] = [];
-    for (let i = 0; i < 120; i++)
-      ids.push((await send(owner, channel.id, `m${i}`)).body.message.id);
-    const res = await call(
+    // far more than any page, all in a few instants so the paging has to break ties
+    await sql`INSERT INTO message (id, "channelId", "authorId", content, nonce, "createdAt", "updatedAt")
+      SELECT ${channel.id} || lpad(i::text, 5, '0'), ${channel.id}, ${owner.user.id}, 'm' || i, ${channel.id} || i,
+        '2026-01-01'::timestamptz + (i / 7) * interval '1 second', '2026-01-01'::timestamptz + (i / 7) * interval '1 second'
+      FROM generate_series(0, 2999) i`;
+    const page = async (params: string) =>
+      (await call(owner, 'GET', `/message/list?channelId=${channel.id}&amount=50&${params}`)).body;
+    const names = (body: any) => body.messages.map((m: any) => m.content);
+    const range = (from: number, to: number) =>
+      Array.from({ length: to - from }, (_, i) => `m${from + i}`);
+
+    const around = await page(`cursor=0&around=${channel.id}00100`);
+    expect(names(around)).toEqual(range(76, 126));
+    expect(around.offset).toBe(2874);
+    const newer = await page(`cursor=0&after=${around.newerCursor}`);
+    expect(names(newer)).toEqual(range(126, 176));
+    expect(names(await page(`cursor=${around.offset + 50}`))).toEqual(range(26, 76));
+
+    // a message near the end gets the newest page, which has nothing after it
+    const recent = await page(`cursor=0&around=${channel.id}02990`);
+    expect(names(recent)).toEqual(range(2950, 3000));
+    expect(recent).toMatchObject({ offset: 0, newerCursor: null });
+    const nearEnd = await page(`cursor=0&around=${channel.id}02940`);
+    const end = await page(`cursor=0&after=${nearEnd.newerCursor}`);
+    expect(names(end)).toEqual(range(2966, 3000));
+    expect(end.newerCursor).toBeNull();
+  });
+
+  test('an unknown message or one of another channel gives the newest page; a bad cursor is 400', async () => {
+    const { owner, channel, other } = await world();
+    const secret = (await send(owner, other.id, 'secret')).body.message.id;
+    await send(owner, channel.id, 'here');
+    for (const id of ['missing', secret]) {
+      const res = await call(
+        owner,
+        'GET',
+        `/message/list?channelId=${channel.id}&cursor=0&amount=50&around=${id}`
+      );
+      expect(res.body.messages.map((m: any) => m.content)).toEqual(['here']);
+      expect(res.body.newerCursor).toBeNull();
+    }
+    const bad = await call(
       owner,
       'GET',
-      `/message/list?channelId=${channel.id}&cursor=0&amount=50&until=${ids[10]}`
+      `/message/list?channelId=${channel.id}&cursor=0&amount=50&after=nope`
     );
-    const got = res.body.messages.map((m: any) => m.id);
-    expect(got).toContain(ids[10]);
-    expect(got.at(-1)).toBe(ids[119]);
-    expect(got).toHaveLength(120);
-    // an id from another channel is ignored
-    const other = await call(
-      owner,
-      'GET',
-      `/message/list?channelId=${channel.id}&cursor=0&amount=50&until=missing`
-    );
-    expect(other.body.messages).toHaveLength(50);
+    expect(bad.status).toBe(400);
   });
 });

@@ -15,7 +15,7 @@ import { mentionHandles, mentionsEveryone } from '../../utils/mentions';
 import { canAccessChannel, canPinInChannel, canSendInChannel } from '../../utils/channelAccess';
 import { dmRecipients, notifyInBackground } from '../../utils/notify';
 import { previewLinksInBackground } from '../../utils/linkPreviews';
-import { db, messages as messagesTable } from '../../src/db';
+import { db } from '../../src/db';
 import {
   createMessage,
   deleteMessage,
@@ -36,12 +36,12 @@ import {
   messageResponseBaseSchema,
   reactionEmojiSchema,
 } from '../../src/db/zod';
+import { latestMessages, messagesAfter, offsetAround } from './pages';
 import { reactionsFor, setReaction } from './reactions';
 import { messageExtras, messagePayload } from '../../utils/messagePayload';
 import { componentsSchema, embedsSchema } from '../../utils/botSchemas';
 import { messageCursorSchema } from '../../utils/messageCursor';
 import { maxSearchQueryLength, parseSearchQuery } from '../../utils/messageSearch';
-import { and, count, eq, gte } from 'drizzle-orm';
 import {
   allowSearch,
   defaultSearchPageSize,
@@ -56,8 +56,6 @@ export const maxMessageLength = 4000;
 // a remote channel is walked page by page on every list, so a host that never stops paging is cut off here
 const maxRemoteMessagePages = 100;
 const remotePageSize = 100;
-// how far back jumping to a message (`until`) loads a channel in one go
-const maxJumpMessages = 1000;
 
 const messageSchema = messageResponseBaseSchema.extend({
   guildId: z.string().nullable(),
@@ -65,10 +63,17 @@ const messageSchema = messageResponseBaseSchema.extend({
   attachments: z.array(attachmentResponseSchema),
   author: publicUserSchema,
 });
-const messageListResponseSchema = z.object({ messages: z.array(messageSchema) });
+const messageListResponseSchema = z.object({
+  messages: z.array(messageSchema),
+  // how many newer messages the page skipped; not known for an `after` page
+  offset: z.number().int().min(0).optional(),
+  // give it back as `after` for the messages after this page; null when it ends at the newest one
+  newerCursor: z.string().nullable(),
+});
 const federatedMessageListResponseSchema = z.object({
   messages: z.array(messageSchema).max(remotePageSize),
   nextCursor: z.string().nullable(),
+  offset: z.number().int().min(0).optional(),
 });
 const messageResponseSchema = z.object({ message: messageSchema });
 const pinListResponseSchema = z.object({ messages: z.array(messageSchema) });
@@ -86,7 +91,9 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
   .get(
     '/list',
     async ({ query, session, status }) => {
-      const { channelId, amount, cursor, until } = query;
+      const { channelId, amount, cursor, around } = query;
+      const after = messageCursorSchema.safeParse(query.after);
+      if (!after.success) return status(400, { error: 'Invalid message cursor' });
 
       const channel = await db.query.channels.findFirst({
         where: { id: channelId },
@@ -106,26 +113,18 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
         const toLocal = (messages: z.infer<typeof messageSchema>[]) =>
           messages.map((message) => mapFederatedMessage(message, channel.id, channel.guildId));
 
-        if (remoteSupports(remote, 'message-offset-pages')) {
-          const jumpTo = cursor === 0 ? until : undefined;
-          const limit = jumpTo ? remotePageSize : amount;
-          const found: z.infer<typeof messageSchema>[] = [];
-          let page;
-          // a jump keeps asking for older pages until one holds the message
-          do {
-            page = await fetchRemoteMessagePage(federatedChannel, session, {
-              limit,
-              offset: cursor + found.length,
-            });
-            if (!page.ok) return status(page.status, page.error);
-            found.unshift(...page.data.messages);
-          } while (
-            jumpTo &&
-            page.data.messages.length === limit &&
-            found.length < maxJumpMessages &&
-            !found.some((message) => message.id === jumpTo)
-          );
-          return { messages: toLocal(found) };
+        if (query.after || remoteSupports(remote, 'message-offset-pages')) {
+          const page = await fetchRemoteMessagePage(federatedChannel, session, {
+            limit: amount,
+            // a host that doesn't know `around` ignores it and sends the page at `offset`
+            ...(query.after ? { cursor: query.after } : { offset: cursor, around }),
+          });
+          if (!page.ok) return status(page.status, page.error);
+          return {
+            messages: toLocal(page.data.messages),
+            offset: query.after ? undefined : (page.data.offset ?? cursor),
+            newerCursor: page.data.nextCursor,
+          };
         }
 
         // older hosts only page oldest first, so we walk everything and cut out the page asked for
@@ -155,49 +154,25 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
         } while (remoteCursor);
 
         const end = remoteMessages.length - cursor;
-        const target =
-          until && cursor === 0 ? remoteMessages.findIndex((message) => message.id === until) : -1;
-        const start = target < 0 ? end - amount : Math.min(end - amount, target - 20);
         return {
-          messages: toLocal(remoteMessages.slice(Math.max(0, start), Math.max(0, end))),
+          messages: toLocal(remoteMessages.slice(Math.max(0, end - amount), Math.max(0, end))),
+          offset: cursor,
+          newerCursor: null,
         };
       }
 
-      // jumping to an older message loads everything from the newest one down to it, plus a bit
-      const target =
-        until && cursor === 0
-          ? await db.query.messages.findFirst({ where: { id: until, channelId } })
-          : null;
-      const [newer] = target
-        ? await db
-            .select({ count: count() })
-            .from(messagesTable)
-            .where(
-              and(
-                eq(messagesTable.channelId, channelId),
-                gte(messagesTable.createdAt, target.createdAt)
-              )
-            )
-        : [];
-      const limit = newer ? Math.min(Math.max(amount, newer.count + 20), maxJumpMessages) : amount;
-
-      const messages = await db.query.messages.findMany({
-        where: { channelId },
-        orderBy: { createdAt: 'desc' },
-        with: {
-          author: true,
-          attachments: true,
-        },
-        limit,
-        offset: cursor,
-      });
-      messages.reverse();
+      const offset = around ? await offsetAround(channelId, around, amount) : cursor;
+      const { messages, nextCursor } = after.data
+        ? await messagesAfter(channelId, amount, after.data)
+        : await latestMessages(channelId, amount, offset);
       const reactions = await reactionsFor(
         messages.map((message) => message.id),
         session.userId
       );
 
       return {
+        offset: after.data ? undefined : offset,
+        newerCursor: nextCursor,
         messages: messages.map((message) => {
           const edit = messageEdited(message);
           return {
@@ -228,10 +203,14 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
         channelId: t.String(),
         cursor: t.Integer({ minimum: 0 }),
         amount: t.Integer({ minimum: 20, maximum: 100, default: 50 }),
-        until: t.Optional(t.String()),
+        // a page with this message in its middle, instead of `cursor`
+        around: t.Optional(t.String()),
+        // the page after an earlier one, from its `newerCursor`
+        after: t.Optional(t.String({ maxLength: 512 })),
       }),
       response: {
         200: messageListResponseSchema,
+        400: genericResponseErrorSchema,
         401: genericResponseErrorSchema,
         403: genericResponseErrorSchema,
         404: genericResponseErrorSchema,
@@ -985,7 +964,7 @@ export async function changePin(
 function fetchRemoteMessagePage(
   channel: { homeserver: string; id: string },
   session: Parameters<typeof callRemote>[2],
-  page: { limit: number; cursor?: string; offset?: number }
+  page: { limit: number; cursor?: string; offset?: number; around?: string }
 ) {
   return callRemote(channel.homeserver, federationChannelPath(channel, 'messages'), session, page, {
     response: federatedMessageListResponseSchema,
