@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, expect, setSystemTime, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, expect, mock, setSystemTime, test } from 'bun:test';
 import { mockDb, restoreDb } from '../harness/mockDb';
 
 // test/config.toml has a localhost base_url, so *.localhost homeservers are discovered over http
@@ -14,17 +14,18 @@ const info = (keyId: string) => ({
 
 let discoverRemoteAnchor: typeof import('../../utils/discovery').discoverRemoteAnchor;
 let answer: () => Promise<Response>;
-const fetchSpy = spyOn(await import('../../utils/safePost'), 'federationFetch').mockImplementation(
-  () => answer()
-);
+// mock.module also reaches discovery.ts when an earlier test file has already loaded it
+const safePost = { ...(await import('../../utils/safePost')) };
+const fetchSpy = mock(() => answer());
 
 beforeAll(async () => {
+  mock.module('../../utils/safePost', () => ({ ...safePost, federationFetch: fetchSpy }));
   mockDb({ update: () => ({ set: () => ({ where: async () => undefined }) }) });
   ({ discoverRemoteAnchor } = await import('../../utils/discovery'));
 });
 afterEach(() => setSystemTime());
 afterAll(() => {
-  fetchSpy.mockRestore();
+  mock.module('../../utils/safePost', () => safePost);
   restoreDb();
 });
 
