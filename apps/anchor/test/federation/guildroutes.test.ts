@@ -112,7 +112,9 @@ describe('messages', () => {
     for (let i = 0; i < 5; i++) ids.push((await send(owner, channel.id, `m${i}`)).body.message.id);
     const page = async (offset: number) => {
       const res = await ch('messages', { limit: 2, offset });
-      expect(res.json.nextCursor).toBeNull();
+      // leads back to the newer messages the offset skipped
+      const last = res.json.messages.at(-1);
+      expect(res.json.nextCursor).toBe(offset && last ? cursorOf(last) : null);
       return res.json.messages.map((m: any) => m.id);
     };
 
