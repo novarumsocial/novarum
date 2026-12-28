@@ -166,7 +166,7 @@
                   >
                     {#each highlightMatches(result.content, words) as piece}
                       {#if piece.match}
-                        <mark class="bg-amber-300 text-black">{piece.text}</mark>
+                        <mark class="bg-amber-400/35 text-foreground">{piece.text}</mark>
                       {:else}
                         {piece.text}
                       {/if}
