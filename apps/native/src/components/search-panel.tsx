@@ -206,7 +206,7 @@ export function SearchPanel({
                     <Text className="text-sm" numberOfLines={3}>
                       {highlightMatches(item.content, words).map((piece, i) =>
                         piece.match ? (
-                          <Text key={i} className="bg-primary/25 text-sm">
+                          <Text key={i} className="bg-amber-300 text-sm text-black">
                             {piece.text}
                           </Text>
                         ) : (
