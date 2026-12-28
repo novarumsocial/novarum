@@ -75,7 +75,7 @@
   </InputGroup.Root>
   {#if suggestions.length}
     <div
-      class="absolute top-full right-0 z-50 mt-1 w-64 border border-border bg-popover p-1 text-popover-foreground shadow-md"
+      class="absolute inset-x-0 top-full z-50 mt-1 border border-border bg-popover p-1 text-popover-foreground shadow-md"
       role="listbox"
       aria-label="Search filters"
     >
@@ -96,7 +96,7 @@
           onmousedown={(event) => event.preventDefault()}
           onclick={() => pick(index)}
         >
-          <span class="font-medium">{suggestion.label}</span>
+          <span class="max-w-2/3 shrink-0 truncate font-medium">{suggestion.label}</span>
           <span class="truncate text-xs text-muted-foreground">{suggestion.detail}</span>
         </button>
       {/each}
