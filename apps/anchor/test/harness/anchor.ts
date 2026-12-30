@@ -19,6 +19,12 @@ export type SpawnOptions = {
   env?: Record<string, string>;
 };
 
+// set ANCHOR_TEST_COMMAND to run the tests and benchmarks against a built server instead of the source
+const serverCommand = process.env.ANCHOR_TEST_COMMAND?.split(' ') ?? [
+  'bun',
+  path.join(anchorRoot, 'src/index.ts'),
+];
+
 export type RunningAnchor = Awaited<ReturnType<typeof spawnAnchor>>;
 
 export const freePort = () => {
@@ -55,7 +61,7 @@ export async function spawnAnchor(options: SpawnOptions = {}) {
   let proc: Bun.Subprocess | null = null;
 
   const run = (args: string[]) =>
-    Bun.spawn(['bun', path.join(anchorRoot, 'src/index.ts'), ...args], {
+    Bun.spawn([...serverCommand, ...args], {
       cwd: anchorRoot,
       env: { ...process.env, ANCHOR_CONFIG: configPath, ...options.env },
       stdout: 'pipe',
@@ -107,6 +113,7 @@ export async function spawnAnchor(options: SpawnOptions = {}) {
     databaseUrl,
     configPath,
     keyDir: path.join(tmp, 'keys'),
+    pid: () => proc!.pid,
     logs: () => logs.join(''),
     stop,
     async restart() {
