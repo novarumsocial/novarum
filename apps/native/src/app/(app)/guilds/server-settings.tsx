@@ -15,7 +15,7 @@ export default function ServerSettings() {
   return (
     <View className="flex-1 bg-background">
       <ScreenHeader>
-        <Text role="heading" numberOfLines={1} className="text-base font-semibold">
+        <Text role="heading" numberOfLines={1} className="text-lg font-semibold">
           {server
             ? t('guild.settings.nameSettings', { name: server.name })
             : t('guild.sidebar.serverSettings')}

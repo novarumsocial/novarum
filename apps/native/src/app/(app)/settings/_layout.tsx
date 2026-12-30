@@ -14,7 +14,7 @@ export default function SettingsLayout() {
       screenOptions={{
         header: ({ options }) => (
           <ScreenHeader>
-            <Text role="heading" numberOfLines={1} className="text-base font-semibold">
+            <Text role="heading" numberOfLines={1} className="text-lg font-semibold">
               {options.title}
             </Text>
           </ScreenHeader>

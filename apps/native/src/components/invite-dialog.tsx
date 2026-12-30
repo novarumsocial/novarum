@@ -73,7 +73,7 @@ export function InviteDialog({
       title={t('guild.sheet.invitePeople')}
       subtitle={t('guild.invite.descriptionNative')}
     >
-      <View className="gap-4 px-4 pt-3 pb-2">
+      <View className="gap-4 px-5 pt-1 pb-2">
         <View className="gap-1.5">
           <Text className="text-xs font-medium">{t('guild.invite.link')}</Text>
           <View className="flex-row gap-2">

@@ -29,6 +29,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
+import { CookieBadge } from '@/components/cookie-badge';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VolumeSlider } from '@/components/participant-sheet';
 import { ScreenHeader } from '@/components/screen-header';
@@ -41,7 +42,6 @@ import { Text } from '@/components/ui/text';
 import { VoiceStage } from '@/components/voice-stage';
 import { useChat } from '@/lib/chat-state';
 import { useT } from '@/lib/i18n';
-import { useSettings } from '@/lib/settings';
 import type { Author, Channel } from '@/lib/types/chat';
 import { cn } from '@/lib/utils';
 import { fallbackAvatarBg, type VoiceTile } from '@/lib/voice-layout';
@@ -79,7 +79,6 @@ function ControlButton({
   selected?: boolean;
   large?: boolean;
 }) {
-  const circleIcons = useSettings((s) => s.circleIcons);
   return (
     <Pressable
       accessibilityRole="button"
@@ -88,16 +87,15 @@ function ControlButton({
       onPress={onPress}
       hitSlop={4}
       className={cn(
-        'items-center justify-center active:opacity-70',
+        'items-center justify-center rounded-full active:opacity-70',
         large ? 'size-14' : 'size-12',
         tone === 'danger'
-          ? 'bg-rose-600'
+          ? 'bg-destructive'
           : tone === 'off'
-            ? 'bg-foreground'
+            ? 'bg-destructive/20'
             : tone === 'on'
               ? 'bg-primary'
-              : 'bg-secondary',
-        circleIcons && 'rounded-full'
+              : 'bg-secondary'
       )}
     >
       <Icon
@@ -105,9 +103,9 @@ function ControlButton({
         size={large ? 24 : 20}
         className={
           tone === 'danger'
-            ? 'text-white'
+            ? 'text-destructive-foreground'
             : tone === 'off'
-              ? 'text-background'
+              ? 'text-destructive'
               : tone === 'on'
                 ? 'text-primary-foreground'
                 : 'text-secondary-foreground'
@@ -135,7 +133,6 @@ export function VoiceArea({
   onToggleExpand?: () => void;
 }) {
   const t = useT();
-  const circleIcons = useSettings((s) => s.circleIcons);
   // the controls sit above the home indicator when the call reaches the bottom of the screen
   const insets = useSafeAreaInsets();
   const bottomInset = !embedded || expanded ? insets.bottom : 0;
@@ -317,7 +314,7 @@ export function VoiceArea({
           }
         >
           <Icon as={Volume2} size={20} className="text-muted-foreground" />
-          <Text numberOfLines={1} className="shrink text-base font-semibold">
+          <Text numberOfLines={1} className="shrink text-lg font-semibold">
             {channel.name}
           </Text>
           {active && !connecting && (
@@ -338,18 +335,21 @@ export function VoiceArea({
       >
         {reconnecting && (
           <View
-            className="shrink-0 flex-row items-center gap-2 border-b border-border bg-amber-500/10 px-3 py-2"
+            className="shrink-0 flex-row items-center gap-2 border-b border-border bg-warning/10 px-3 py-2"
             accessibilityRole="alert"
           >
             <Spinner />
-            <Text className="text-sm text-amber-400">{t('voice.area.reconnecting')}</Text>
+            <Text className="text-sm text-warning">{t('voice.area.reconnecting')}</Text>
           </View>
         )}
 
         {!active ? (
           <View className="min-h-0 flex-1 items-center justify-center gap-5 p-6">
+            <CookieBadge icon={Volume2} />
             <View className="items-center">
-              <Text className="text-lg font-semibold">{channel.name}</Text>
+              <Text role="heading" className="text-center text-2xl font-semibold">
+                {channel.name}
+              </Text>
               <Text className="mt-1 text-sm text-muted-foreground">
                 {lobby.length === 0
                   ? t('voice.area.noOneHere')
@@ -366,8 +366,12 @@ export function VoiceArea({
                       <Avatar
                         src={member?.avatarUrl}
                         name={name}
-                        bgColor={member?.avatarColor ?? fallbackAvatarBg(state.userId)}
-                        className="size-12"
+                        bgColor={member?.avatarColor}
+                        className={cn(
+                          'size-12',
+                          !member?.avatarColor && fallbackAvatarBg(state.userId)
+                        )}
+                        textClassName="text-white"
                       />
                       <Text numberOfLines={1} className="text-xs text-muted-foreground">
                         {name}
@@ -425,10 +429,7 @@ export function VoiceArea({
             >
               <View
                 accessibilityLabel={t('voice.area.callControls')}
-                className={cn(
-                  'flex-row items-center gap-3 border border-border bg-sidebar/90 px-3 py-2',
-                  circleIcons && 'rounded-full'
-                )}
+                className="flex-row items-center gap-3 rounded-full border border-border bg-popover/90 p-2 shadow-xl"
               >
                 <ControlButton
                   large
@@ -459,7 +460,7 @@ export function VoiceArea({
                   icon={MoreHorizontal}
                   onPress={() => setMoreOpen(true)}
                 />
-                <View className="w-3" />
+                <View className="w-1" />
                 <ControlButton
                   large
                   label={t('voice.controls.leaveCall')}
@@ -475,8 +476,7 @@ export function VoiceArea({
                 variant="ghost"
                 size="icon"
                 className={cn(
-                  'absolute top-3 right-3 z-10 bg-sidebar/80 transition-opacity duration-300',
-                  circleIcons && 'rounded-full',
+                  'absolute top-3 right-3 z-10 rounded-full bg-popover/90 transition-opacity duration-300',
                   !showControls && 'opacity-0'
                 )}
                 pointerEvents={showControls ? 'auto' : 'none'}

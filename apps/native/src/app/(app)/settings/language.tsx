@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { SettingsGroup, SettingsPage } from '@/components/settings-group';
 import { Text } from '@/components/ui/text';
 import { languageOptions, useT } from '@/lib/i18n';
+import { openLink } from '@/lib/navigation';
 import { useSettings, type TimeFormat } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 
@@ -61,6 +62,13 @@ export default function Language() {
             onPress={() => update({ language: option.value })}
           />
         ))}
+        <Text
+          accessibilityRole="link"
+          className="self-start px-4 py-3 text-xs text-link"
+          onPress={() => openLink('https://hosted.weblate.org/engage/novarum/')}
+        >
+          {t('settings.languageTime.helpTranslate')}
+        </Text>
       </SettingsGroup>
 
       <SettingsGroup title={t('settings.languageTime.timeFormat')}>

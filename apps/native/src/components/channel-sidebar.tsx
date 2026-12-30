@@ -29,7 +29,7 @@ import {
 import { memo, useEffect, useState } from 'react';
 import { Alert, FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Avatar } from '@/components/avatar';
+import { Avatar, useIconRadius } from '@/components/avatar';
 import { CreateChannelDialog } from '@/components/create-channel-dialog';
 import { EditChannelDialog } from '@/components/edit-channel-dialog';
 import { InviteDialog } from '@/components/invite-dialog';
@@ -82,7 +82,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const circleIcons = useSettings((s) => s.circleIcons);
+  const iconRadius = useIconRadius();
   const developerMode = useSettings((s) => s.developerMode);
   const voiceChannelId = useVoice((s) => s.channelId);
   const voiceUserStates = useVoice((s) => s.voiceStates);
@@ -204,29 +204,23 @@ export const ChannelSidebar = memo(function ChannelSidebar({
             });
           }}
           className={cn(
-            'mx-2 min-h-11 flex-row items-center gap-2.5 px-2.5 active:bg-accent',
-            current && 'bg-accent'
+            'mx-2 min-h-11 flex-row items-center gap-2.5 rounded-full px-3.5',
+            current ? 'bg-background dark:bg-primary/40' : 'active:bg-sidebar-accent'
           )}
         >
-          {highlighted && !current && (
-            <View
-              pointerEvents="none"
-              className="absolute top-1/2 -left-2 -mt-1 h-2 w-1 rounded-r-full bg-foreground"
-            />
-          )}
           <Icon
             as={ch.type === 'VOICE' ? Volume2 : Hash}
             size={20}
             className={
-              current || highlighted ? 'text-sidebar-foreground' : 'text-muted-foreground/70'
+              current ? 'text-link' : highlighted ? 'text-foreground' : 'text-muted-foreground'
             }
           />
           <Text
             numberOfLines={1}
             className={cn(
               'flex-1 text-[15px]',
-              current || highlighted ? 'text-sidebar-foreground' : 'text-muted-foreground',
-              (highlighted || current) && 'font-semibold'
+              highlighted ? 'font-semibold' : 'font-medium',
+              current || highlighted ? 'text-sidebar-foreground' : 'text-muted-foreground'
             )}
           >
             {ch.label || ch.name}
@@ -240,18 +234,13 @@ export const ChannelSidebar = memo(function ChannelSidebar({
             />
           )}
           {showMention ? (
-            <View
-              className={cn(
-                'h-5 min-w-5 items-center justify-center bg-sidebar-primary px-1',
-                circleIcons && 'rounded-full'
-              )}
-            >
-              <Text className="text-xs font-bold text-sidebar-primary-foreground">
+            <View className="h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1">
+              <Text className="text-[11px] leading-none font-bold text-destructive-foreground">
                 {ch.mention > 99 ? '99+' : ch.mention}
               </Text>
             </View>
           ) : showUnread ? (
-            <View className={cn('size-2 bg-foreground/80', circleIcons && 'rounded-full')} />
+            <View className="mr-1.5 size-2 rounded-full bg-primary" />
           ) : null}
         </Pressable>
 
@@ -267,13 +256,14 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                   src={user?.avatarUrl}
                   name={name}
                   fallback={initialsFor(state.userId)}
-                  bgColor={user?.avatarColor ?? fallbackAvatarBg(state.userId)}
-                  className="size-6"
+                  bgColor={user?.avatarColor}
+                  className={cn('size-6', !user?.avatarColor && fallbackAvatarBg(state.userId))}
+                  textClassName="text-[10px] text-white"
                 />
                 {voiceState?.speaking && (
                   <View
                     pointerEvents="none"
-                    className={cn('absolute inset-0 border-2', circleIcons && 'rounded-full')}
+                    className={cn('absolute inset-0 border-2', iconRadius)}
                     style={{ borderColor: user?.speakingRingColor ?? '#00d492' }}
                   />
                 )}
@@ -285,7 +275,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                 <Icon
                   as={MicOff}
                   size={14}
-                  className="text-rose-400"
+                  className="text-destructive"
                   accessibilityLabel={t('channel.sidebar.muted')}
                 />
               )}
@@ -293,7 +283,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                 <Icon
                   as={HeadphoneOff}
                   size={14}
-                  className="text-rose-400"
+                  className="text-destructive"
                   accessibilityLabel={t('channel.sidebar.deafened')}
                 />
               )}
@@ -307,10 +297,10 @@ export const ChannelSidebar = memo(function ChannelSidebar({
               )}
               {voiceState?.screenShare && (
                 <View
-                  className={cn('bg-rose-600 px-1 py-px', circleIcons && 'rounded-full')}
+                  className="rounded-full bg-destructive px-1.5 py-px"
                   accessibilityLabel={t('channel.sidebar.sharingScreen')}
                 >
-                  <Text className="text-[10px] font-bold text-white">
+                  <Text className="text-[10px] font-bold text-destructive-foreground">
                     {t('channel.sidebar.live')}
                   </Text>
                 </View>
@@ -331,10 +321,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
 
   return (
     <View className="flex-1 bg-sidebar">
-      <View
-        className="shrink-0 flex-row items-center border-b border-border pr-1"
-        style={{ paddingTop: insets.top }}
-      >
+      <View className="shrink-0 flex-row items-center pr-1" style={{ paddingTop: insets.top }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('guild.sidebar.serverOptions', { name: server.name })}
@@ -343,7 +330,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
         >
           <Text
             numberOfLines={1}
-            className="shrink text-lg font-bold tracking-tight text-sidebar-foreground"
+            className="shrink text-lg font-semibold tracking-tight text-sidebar-foreground"
           >
             {server.name}
           </Text>
@@ -354,7 +341,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
             accessibilityRole="button"
             accessibilityLabel={t('guild.sheet.invitePeople')}
             onPress={() => open('invite')}
-            className="size-12 items-center justify-center active:bg-accent"
+            className="size-12 items-center justify-center rounded-full active:bg-sidebar-accent"
           >
             <Icon as={UserRoundPlus} size={20} className="text-muted-foreground" />
           </Pressable>
@@ -371,7 +358,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
           voiceStates,
           members,
           levels,
-          circleIcons,
+          iconRadius,
         ]}
         keyExtractor={(row) => (row.kind === 'category' ? `c:${row.category.id}` : row.channel.id)}
         contentContainerStyle={{ paddingBottom: 16 }}
@@ -379,7 +366,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
           item.kind === 'channel' ? (
             renderChannel(item)
           ) : (
-            <View className="mt-3 min-h-11 flex-row items-center pr-1 pl-3">
+            <View className="mt-3 min-h-11 flex-row items-center pr-1 pl-4">
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={item.category.label}
@@ -392,7 +379,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                   size={12}
                   className="text-muted-foreground"
                 />
-                <Text className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                <Text className="text-[13px] font-semibold text-muted-foreground">
                   {item.category.label}
                 </Text>
               </Pressable>
@@ -403,7 +390,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                     name: item.category.label,
                   })}
                   onPress={() => open('create', { category: item.category })}
-                  className="size-12 items-center justify-center active:bg-accent"
+                  className="size-12 items-center justify-center rounded-full active:bg-sidebar-accent"
                 >
                   <Icon as={Plus} size={18} className="text-muted-foreground" />
                 </Pressable>

@@ -9,7 +9,6 @@
   import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import Avatar from './avatar.svelte';
-  import { settings } from '#lib/settings.svelte.ts';
   import { cn } from '#lib/utils.ts';
   import { t } from '#lib/i18n.svelte.ts';
 
@@ -73,21 +72,20 @@
   ]);
 </script>
 
-{#snippet person(entry: FriendEntry, subtitle: string, avatarClass = 'size-8')}
+{#snippet person(entry: FriendEntry, subtitle: string, avatarClass = 'size-10')}
   {@const name = nameFor(entry)}
   <div class="relative shrink-0">
     <Avatar
       src={entry.user.avatarUrl}
       {name}
-      class={cn(avatarClass, 'text-xs')}
+      class={cn(avatarClass, 'text-sm')}
       bgColor={entry.user.avatarColor}
     />
     <span
       class={cn(
-        'absolute -right-1 -bottom-1 size-3.5 border-[3px] border-background group-hover:border-card',
-        entry.status === 'ONLINE' ? 'bg-emerald-500' : 'bg-neutral-500'
+        'absolute -right-1 -bottom-1 size-3.5 rounded-full border-[3px] border-background group-hover:border-card',
+        entry.status === 'ONLINE' ? 'bg-success' : 'bg-neutral-500'
       )}
-      class:rounded-full={settings.value.circleIcons}
     ></span>
   </div>
   <div class="min-w-0 flex-1 leading-tight select-none">
@@ -105,7 +103,7 @@
   <Button
     variant="ghost"
     size="icon"
-    class={cn('size-9 bg-card text-muted-foreground group-hover:bg-background', tone)}
+    class={cn('size-9 bg-background text-muted-foreground', tone)}
     aria-label={label}
     title={label}
     {disabled}
@@ -123,15 +121,19 @@
 
 {#snippet empty(title: string, body: string)}
   <div class="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-    <Users class="size-10 text-muted-foreground/50" />
-    <p class="mt-4 text-sm font-medium">{title}</p>
-    <p class="mt-1 max-w-xs text-xs leading-5 text-muted-foreground">{body}</p>
+    <span
+      class="shape-cookie flex size-24 items-center justify-center bg-primary text-primary-foreground"
+    >
+      <Users class="size-9" />
+    </span>
+    <h2 class="mt-5 text-xl font-semibold">{title}</h2>
+    <p class="mt-1 max-w-xs text-sm leading-6 text-muted-foreground">{body}</p>
   </div>
 {/snippet}
 
 <main class="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
   <Tabs.Root bind:value={tab} class="flex min-h-0 flex-1 flex-col gap-0">
-    <header class="flex h-12 shrink-0 items-center gap-4 border-b px-4">
+    <header class="flex h-14 shrink-0 items-center gap-4 border-b px-4">
       <Button
         variant="ghost"
         size="icon-sm"
@@ -141,7 +143,7 @@
       >
         <Menu class="size-5" />
       </Button>
-      <div class="flex shrink-0 items-center gap-2 text-sm font-semibold">
+      <div class="flex shrink-0 items-center gap-2 font-heading text-lg font-semibold">
         <Users class="size-5 text-muted-foreground" />
         <span class="hidden sm:inline">{t('friends.title')}</span>
       </div>
@@ -152,13 +154,12 @@
         {#each [{ value: 'online', label: t('friends.tabs.online') }, { value: 'all', label: t('friends.tabs.all') }, { value: 'pending', label: t('friends.tabs.pending') }] as item (item.value)}
           <Tabs.Trigger
             value={item.value}
-            class="h-7 flex-none gap-1.5 border-transparent! px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground data-active:bg-muted! data-active:text-foreground"
+            class="h-8 flex-none gap-1.5 border-transparent! px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground data-active:bg-muted! data-active:text-foreground"
           >
             {item.label}
             {#if item.value === 'pending' && friends.incoming.length > 0}
               <span
-                class="min-w-4 bg-destructive px-1 text-[11px] leading-4 font-bold text-white"
-                class:rounded-full={settings.value.circleIcons}
+                class="min-w-4 rounded-full bg-destructive px-1 text-[11px] leading-4 font-bold text-destructive-foreground"
               >
                 {friends.incoming.length > 99 ? '99+' : friends.incoming.length}
               </span>
@@ -167,7 +168,7 @@
         {/each}
         <Tabs.Trigger
           value="add"
-          class="h-7 flex-none border-transparent! bg-primary! px-2.5 text-sm font-medium text-primary-foreground! hover:bg-primary/85! data-active:bg-transparent! data-active:text-sidebar-primary!"
+          class="h-8 flex-none border-transparent! bg-primary! px-2.5 text-sm font-medium text-primary-foreground! hover:bg-primary/85! data-active:bg-primary/15! data-active:text-link!"
         >
           {t('friends.addFriend')}
         </Tabs.Trigger>
@@ -190,7 +191,7 @@
             <div class="relative">
               <Input
                 placeholder={t('common.search')}
-                class="h-9 border-0 bg-sidebar pr-9"
+                class="border-transparent bg-card pr-9 dark:bg-card"
                 bind:value={query}
               />
               <Search
@@ -204,11 +205,11 @@
               })
             )}
 
-            <div>
+            <div class="grid gap-0.5">
               {#each list as entry (entry.user.userId)}
                 {@const name = nameFor(entry)}
                 <div
-                  class="group relative flex items-center gap-3 border-t px-3 py-2.5 hover:border-transparent hover:bg-card has-[button:focus-visible]:bg-card [&:hover+div]:border-transparent"
+                  class="group relative flex items-center gap-3 rounded-md bg-card/60 first:rounded-t-2xl last:rounded-b-2xl px-3 py-2.5 transition-colors hover:bg-card has-[button:focus-visible]:bg-card"
                 >
                   <!-- the whole row opens the DM; the action buttons sit above it -->
                   <button
@@ -238,7 +239,7 @@
                             {...props}
                             variant="ghost"
                             size="icon"
-                            class="size-9 bg-card text-muted-foreground group-hover:bg-background"
+                            class="size-9 bg-background text-muted-foreground"
                             aria-label={t('friends.moreOptions', { name })}
                             title={t('friends.more')}
                           >
@@ -270,11 +271,11 @@
             {@render empty(t('friends.empty.noPendingTitle'), t('friends.empty.noPendingBody'))}
           {:else}
             {@render sectionLabel(t('friends.pendingCount', { count: pending.length }))}
-            <div>
+            <div class="grid gap-0.5">
               {#each pending as { entry, incoming } (entry.user.userId)}
                 {@const name = nameFor(entry)}
                 <div
-                  class="group flex items-center gap-3 border-t px-3 py-2.5 hover:border-transparent hover:bg-card [&:hover+div]:border-transparent"
+                  class="group flex items-center gap-3 rounded-md bg-card/60 first:rounded-t-2xl last:rounded-b-2xl px-3 py-2.5 transition-colors hover:bg-card"
                 >
                   {@render person(
                     entry,
@@ -286,7 +287,7 @@
                         t('friends.accept', { name }),
                         () => friends.accept(entry.user.userId),
                         Check,
-                        'hover:text-emerald-500',
+                        'hover:text-success',
                         busy(entry.user.userId)
                       )}
                       {@render action(
@@ -312,14 +313,14 @@
           {/if}
         {:else}
           <section class="border-b pb-6">
-            <h2 class="text-base font-semibold">{t('friends.addFriend')}</h2>
+            <h2 class="text-2xl font-semibold">{t('friends.addFriend')}</h2>
             <p class="mt-1 text-sm text-muted-foreground">
               {t('friends.addDescription')}
             </p>
             <form
               class={cn(
-                'mt-4 flex items-center gap-2 border bg-sidebar p-1.5 pl-3 focus-within:border-ring',
-                addResult && (addResult.ok ? 'border-emerald-500' : 'border-destructive')
+                'mt-4 flex items-center gap-2 rounded-xl border bg-card p-1.5 pl-4 focus-within:border-ring',
+                addResult && (addResult.ok ? 'border-success' : 'border-destructive')
               )}
               onsubmit={sendRequest}
             >
@@ -340,7 +341,7 @@
             </form>
             {#if addResult}
               <p
-                class={cn('mt-2 text-xs', addResult.ok ? 'text-emerald-500' : 'text-destructive')}
+                class={cn('mt-2 text-xs', addResult.ok ? 'text-success' : 'text-destructive')}
                 aria-live="polite"
               >
                 {addResult.message}
@@ -371,7 +372,7 @@
             {#each online as entry (entry.user.userId)}
               <button
                 type="button"
-                class="group flex w-full cursor-pointer items-center gap-3 border bg-sidebar p-3 text-left hover:bg-card"
+                class="group flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-card p-3 text-left transition-colors hover:bg-muted"
                 onclick={() => dms.open(entry.user.userId)}
               >
                 {@render person(entry, t('friends.status.online'), 'size-10')}

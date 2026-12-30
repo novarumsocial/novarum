@@ -17,7 +17,6 @@
   import { tick, type Snippet } from 'svelte';
   import { chat } from '#lib/chat-state.svelte.ts';
   import { dms } from '#lib/dms.svelte.ts';
-  import { settings } from '#lib/settings.svelte.ts';
   import { cn } from '#lib/utils.ts';
   import type { Channel, Message } from '#lib/types/chat.ts';
   import MessageComponent from './message.svelte';
@@ -33,6 +32,7 @@
   import SearchPanel from './search-panel.svelte';
   import SearchBox from './search-box.svelte';
   import { messageSearch } from '#lib/search.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
   import PinsPopover from './pins-popover.svelte';
 
   // an optimistic message: shown right away, dropped once the server has accepted it, kept for a retry if it failed
@@ -285,9 +285,22 @@
     if (!scrollContainer || loading || olderLoading) return;
     captureAnchor();
     olderLoading = true;
+    const count = messages.length;
     await chat.loadOlderMessages(channel.id);
     olderLoading = false;
+    if (messages.length > count) void fillView();
   }
+
+  // a tall window can fit a whole page, which leaves nothing to scroll to load the next one
+  async function fillView() {
+    await tick();
+    if (!scrollContainer || scrollContainer.scrollHeight > scrollContainer.clientHeight) return;
+    if (chat.hasMoreMessages(channel.id)) void loadOlder();
+  }
+
+  $effect(() => {
+    if (!loading && channel.id) void fillView();
+  });
 </script>
 
 <svelte:window onkeydown={(event) => event.key === 'Escape' && (unreadBoundary = null)} />
@@ -298,11 +311,11 @@
       <div class="mt-0.5 size-9 shrink-0 animate-pulse bg-muted"></div>
       <div class="min-w-0 flex-1 space-y-2">
         <div class="flex items-center gap-2">
-          <div class="h-3 w-24 animate-pulse bg-muted"></div>
-          <div class="h-2 w-10 animate-pulse bg-muted/70"></div>
+          <div class="h-3 w-24 animate-pulse rounded-full bg-muted"></div>
+          <div class="h-2 w-10 animate-pulse rounded-full bg-muted/70"></div>
         </div>
-        <div class="h-3 w-3/4 animate-pulse bg-muted"></div>
-        <div class="h-3 w-1/2 animate-pulse bg-muted/70"></div>
+        <div class="h-3 w-3/4 animate-pulse rounded-full bg-muted"></div>
+        <div class="h-3 w-1/2 animate-pulse rounded-full bg-muted/70"></div>
       </div>
     </div>
   {/each}
@@ -310,18 +323,20 @@
 
 {#snippet pendingMessage(item: Pending)}
   {@const name = session.user?.displayName || session.user?.username || t('chat.chatArea.you')}
-  <div class="mt-4 flex gap-3 py-0.5">
+  <div class="mt-4 flex gap-3.5 py-0.5">
     <Avatar
       src={session.user?.avatarUrl}
       {name}
-      class="mt-0.5 size-9 text-xs"
+      class="mt-0.5 size-9 text-sm"
       bgColor={session.user?.avatarColor}
     />
     <div class="min-w-0 flex-1">
       <span class="text-sm font-semibold text-foreground">{name}</span>
       <div class:opacity-60={!item.failed}>
         {#if item.content}
-          <div class="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/90">
+          <div
+            class="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90"
+          >
             {item.content}
           </div>
         {/if}
@@ -359,7 +374,7 @@
 {/snippet}
 
 <div class="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-  <div class="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2 sm:px-4">
+  <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 sm:pr-3 sm:pl-4">
     <Button
       variant="ghost"
       size="icon-lg"
@@ -379,9 +394,9 @@
         bgColor={channel.avatarColor}
       />
     {:else}
-      <Hash class="size-5 text-muted-foreground" />
+      <Hash class="-ml-0.5 size-5 text-muted-foreground" />
     {/if}
-    <span class="text-sm font-semibold text-foreground">{channel.name}</span>
+    <span class="truncate font-heading text-lg font-semibold text-foreground">{channel.name}</span>
     {#if channel.topic}
       <span class="mx-1.5 text-muted-foreground/30">|</span>
       <span class="truncate text-xs text-muted-foreground/70">{channel.topic}</span>
@@ -460,16 +475,16 @@
 
   {#if !call && callers.length}
     <div class="flex shrink-0 items-center gap-2 border-b border-border bg-primary/5 px-4 py-2">
-      <Phone class="size-4 shrink-0 animate-pulse text-green-500" />
+      <Phone class="size-4 shrink-0 animate-pulse text-success" />
       <span class="flex-1 truncate text-sm text-foreground">
         {t('chat.chatArea.inCall', {
           count: callers.length,
           names: callers.map((state) => state.name ?? t('chat.chatArea.someone')).join(', '),
         })}
       </span>
-      <Button size="sm" class="bg-green-600 text-white hover:bg-green-700" onclick={onCall}>
-        {t('common.join')}
-      </Button>
+      <Button size="sm" class="bg-success text-background hover:bg-success/85" onclick={onCall}
+        >{t('common.join')}</Button
+      >
     </div>
   {/if}
 
@@ -484,10 +499,7 @@
       {#if ringing}
         <div class="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-4">
           <div
-            class={cn(
-              'flex min-w-0 items-center gap-2 border border-border bg-sidebar/80 py-1.5 pr-3 pl-1.5 text-sm text-foreground shadow-lg backdrop-blur',
-              settings.value.circleIcons && 'rounded-full'
-            )}
+            class="rounded-full flex min-w-0 items-center gap-2 border border-border bg-sidebar/80 py-1.5 pr-3 pl-1.5 text-sm text-foreground shadow-lg backdrop-blur"
           >
             <Avatar
               src={channel.avatarUrl}
@@ -520,99 +532,117 @@
       >
         <div bind:this={scrollContent} class="flex min-h-full flex-col">
           {#if olderLoading}
-            <div class="space-y-5 px-3 pt-4 sm:px-4">
+            <div class="space-y-5 px-4 pt-4 sm:px-6">
               {@render skeletonRows(2)}
             </div>
           {/if}
-          <div class="flex flex-1 flex-col justify-end px-3 py-4 sm:px-4">
+          <div class="flex flex-1 flex-col justify-end px-4 py-4 sm:px-6">
             {#if loading}
               <div class="space-y-5">
                 {@render skeletonRows(5)}
               </div>
-            {:else if messages.length === 0 && channelPending.length === 0}
-              <div class="mb-4 flex max-w-md flex-col items-start gap-3 select-none">
-                {#if channel.type === 'DM'}
-                  <Avatar
-                    src={channel.avatarUrl}
-                    name={channel.name}
-                    class="size-14 text-lg"
-                    bgColor={channel.avatarColor}
-                  />
-                {/if}
-                <div class="border border-dashed border-border p-4">
-                  <p class="text-sm font-medium text-foreground">
-                    {channel.group
-                      ? t('chat.chatArea.groupStart', { name: channel.name })
-                      : channel.type === 'DM'
-                        ? t('chat.chatArea.dmStart', { name: channel.name })
-                        : t('chat.chatArea.noMessages')}
-                  </p>
-                  {#if channel.type !== 'DM'}
-                    <p class="mt-1 text-sm text-muted-foreground">
-                      {t('chat.chatArea.startConversation', { name: channel.name })}
-                    </p>
-                  {/if}
-                </div>
-              </div>
             {:else}
-              <div>
-                {#each messages as msg, i (msg.id)}
-                  {@const prev = messages[i - 1]}
-                  {@const firstUnread = i === firstUnreadIndex}
-                  {@const repliedMessage = (msg.replyTo && messagesById.get(msg.replyTo)) || null}
-                  {@const grouped =
-                    !firstUnread &&
-                    prev !== undefined &&
-                    !msg.interaction &&
-                    !msg.ephemeral &&
-                    !msg.system &&
-                    !prev.system &&
-                    prev.author.username === msg.author.username &&
-                    prev.author.server === msg.author.server &&
-                    msg.timestamp.getTime() - prev.timestamp.getTime() < 5 * 60 * 1000}
-                  {@const dayDivider =
-                    (i > 0 &&
-                      msg.timestamp.toDateString() !== messages[i - 1].timestamp.toDateString()) ||
-                    i === 0}
-                  {#if dayDivider}
-                    <div
-                      class="my-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/20"
-                      role="separator"
-                      aria-label={msg.timestamp.toLocaleDateString()}
-                    >
-                      <span class="h-px flex-1 bg-muted-foreground/20"></span>
-                      <span>{formatDate(msg.timestamp)}</span>
-                    </div>
-                  {/if}
-                  {#if firstUnread}
-                    <div
-                      id={`unread-${channel.id}`}
-                      class="my-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-destructive"
-                      role="separator"
-                      aria-label={t('chat.chatArea.newMessages')}
-                    >
-                      <span class="h-px flex-1 bg-destructive"></span>
-                      <span>{t('chat.chatArea.new')}</span>
-                    </div>
-                  {/if}
-                  {#if msg.system}
-                    <SystemMessage message={{ ...msg, system: msg.system }} />
-                  {:else}
-                    <MessageComponent
-                      message={msg}
-                      {repliedMessage}
-                      {grouped}
-                      {onDelete}
-                      {onEdit}
-                      onReply={() => (replyingTo = msg)}
-                      {onProfileCall}
+              {#if chat.reachedStart(channel.id)}
+                <div class="mb-4 flex max-w-md flex-col items-start gap-3 select-none">
+                  {#if channel.type === 'DM'}
+                    <Avatar
+                      src={channel.avatarUrl}
+                      name={channel.name}
+                      class="size-20 text-3xl"
+                      bgColor={channel.avatarColor}
                     />
+                  {:else}
+                    <span
+                      class="shape-cookie flex size-24 items-center justify-center bg-primary text-primary-foreground"
+                    >
+                      <Hash class="size-9" />
+                    </span>
                   {/if}
-                {/each}
-                {#each channelPending as item (item.id)}
-                  {@render pendingMessage(item)}
-                {/each}
-              </div>
+                  <div>
+                    <h2 class="text-2xl font-semibold text-foreground">
+                      {channel.group
+                        ? t('chat.chatArea.welcomeGroup', { name: channel.name })
+                        : channel.type === 'DM'
+                          ? channel.name
+                          : t('chat.chatArea.welcomeChannel', { name: channel.name })}
+                    </h2>
+                    <p class="mt-1 text-sm text-muted-foreground">
+                      {t(
+                        channel.group
+                          ? 'chat.chatArea.groupStart'
+                          : channel.type === 'DM'
+                            ? 'chat.chatArea.dmStart'
+                            : 'chat.chatArea.channelStart',
+                        { name: channel.name }
+                      )}
+                    </p>
+                  </div>
+                </div>
+              {/if}
+              {#if messages.length > 0 || channelPending.length > 0}
+                <div>
+                  {#each messages as msg, i (msg.id)}
+                    {@const prev = messages[i - 1]}
+                    {@const firstUnread = i === firstUnreadIndex}
+                    {@const repliedMessage = (msg.replyTo && messagesById.get(msg.replyTo)) || null}
+                    {@const grouped =
+                      !firstUnread &&
+                      prev !== undefined &&
+                      !msg.interaction &&
+                      !msg.ephemeral &&
+                      !msg.system &&
+                      !prev.system &&
+                      prev.author.username === msg.author.username &&
+                      prev.author.server === msg.author.server &&
+                      msg.timestamp.getTime() - prev.timestamp.getTime() < 5 * 60 * 1000}
+                    {@const dayDivider =
+                      (i > 0 &&
+                        msg.timestamp.toDateString() !==
+                          messages[i - 1].timestamp.toDateString()) ||
+                      i === 0}
+                    {#if dayDivider}
+                      <div
+                        class="my-4 flex items-center gap-3 text-xs font-medium text-muted-foreground"
+                        role="separator"
+                        aria-label={msg.timestamp.toLocaleDateString()}
+                      >
+                        <span class="h-px flex-1 bg-border"></span>
+                        <span>{formatDate(msg.timestamp)}</span>
+                        <span class="h-px flex-1 bg-border"></span>
+                      </div>
+                    {/if}
+                    {#if firstUnread}
+                      <div
+                        id={`unread-${channel.id}`}
+                        class="my-3 flex items-center gap-2 text-xs font-semibold text-link"
+                        role="separator"
+                        aria-label={t('chat.chatArea.newMessages')}
+                      >
+                        <span class="h-px flex-1 bg-primary/50"></span>
+                        <span class="rounded-full bg-primary px-2 py-0.5 text-primary-foreground"
+                          >{t('chat.chatArea.new')}</span
+                        >
+                      </div>
+                    {/if}
+                    {#if msg.system}
+                      <SystemMessage message={{ ...msg, system: msg.system }} />
+                    {:else}
+                      <MessageComponent
+                        message={msg}
+                        {repliedMessage}
+                        {grouped}
+                        {onDelete}
+                        {onEdit}
+                        onReply={() => (replyingTo = msg)}
+                        {onProfileCall}
+                      />
+                    {/if}
+                  {/each}
+                  {#each channelPending as item (item.id)}
+                    {@render pendingMessage(item)}
+                  {/each}
+                </div>
+              {/if}
             {/if}
           </div>
         </div>
@@ -665,7 +695,7 @@
         />
         {#snippet replyContext()}
           <div class="flex items-center gap-2 py-1.5 pr-1.5 pl-3 text-xs">
-            <CornerUpLeft class="size-3.5 shrink-0 text-primary" />
+            <CornerUpLeft class="size-3.5 shrink-0 text-link" />
             <div class="min-w-0 flex-1 border-l-2 border-primary/50 pl-2">
               <p class="truncate text-muted-foreground">
                 {t('chat.chatArea.replyingTo')}

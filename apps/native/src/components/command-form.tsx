@@ -124,7 +124,7 @@ export function CommandForm({
           accessibilityLabel={t('chat.commands.close')}
           hitSlop={10}
           onPress={onClose}
-          className="ml-auto size-7 items-center justify-center"
+          className="ml-auto size-8 items-center justify-center rounded-lg active:bg-accent"
         >
           <Icon as={X} size={14} className="text-muted-foreground" />
         </Pressable>
@@ -148,7 +148,7 @@ export function CommandForm({
             <Pressable
               accessibilityRole="button"
               onPress={() => setPicking(option)}
-              className="min-h-11 flex-row items-center justify-between border border-input bg-background px-3 active:bg-accent"
+              className="min-h-11 flex-row items-center justify-between rounded-lg border border-input px-3 active:bg-accent dark:bg-input/30"
             >
               <Text className="text-[15px]">{label(option)}</Text>
               <Icon as={ChevronDown} size={16} className="text-muted-foreground" />
@@ -174,7 +174,7 @@ export function CommandForm({
           {suggestions.option === option.name && suggestions.choices.length > 0 && (
             <ScrollView
               keyboardShouldPersistTaps="always"
-              className="max-h-40 border border-border bg-popover"
+              className="max-h-40 rounded-xl border border-border bg-popover"
             >
               {suggestions.choices.map((choice) => (
                 <Pressable

@@ -30,7 +30,7 @@
 </script>
 
 {#if signOnSupported && providers.length}
-  <div class="my-5 flex items-center gap-3">
+  <div class="my-3 flex items-center gap-3">
     <Separator class="flex-1" />
     <span class="text-xs text-muted-foreground">{t('auth.ssoButtons.or')}</span>
     <Separator class="flex-1" />
@@ -41,8 +41,7 @@
       <Button
         type="button"
         variant="outline"
-        class="w-full"
-        size="lg"
+        class="h-8 w-full"
         disabled={pending !== null}
         onclick={() => signOn(provider.id)}
       >

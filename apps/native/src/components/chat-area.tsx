@@ -3,17 +3,20 @@
 // first frame, older pages append at its end without moving what you're reading, and new messages show up
 // in place while you're at the bottom. Native additions: editing a message happens in the composer (with an
 // "Editing" bar, like the reply bar), the jump-to-latest button counts what arrived while you were scrolled up,
-// the channel topic and a DM's person open from the header, and a one-time tip points out swipe to reply.
+// the channel topic and a DM's person open from the header, pins, notes and "start a group" sit in its "more" menu so
+// the name has room, and a one-time tip points out swipe to reply.
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import {
   BellRing,
   ChevronDown,
+  EllipsisVertical,
   Hash,
   Megaphone,
   NotebookPen,
   Pencil,
   Phone,
+  Pin,
   Reply,
   RotateCw,
   Search,
@@ -41,13 +44,15 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { Avatar } from '@/components/avatar';
+import { Avatar, useIconRadius } from '@/components/avatar';
 import { CanvasPanel } from '@/components/canvas-panel';
+import { CookieBadge } from '@/components/cookie-badge';
 import { SearchPanel } from '@/components/search-panel';
 import { Message } from '@/components/message';
-import { PinsButton } from '@/components/pins-sheet';
+import { PinsSheet } from '@/components/pins-sheet';
 import { ProfileSheet } from '@/components/profile-card';
 import { Sheet } from '@/components/ui/sheet';
+import { SheetItem } from '@/components/ui/sheet-item';
 import { MessageInput } from '@/components/message-input';
 import { NewDmDialog } from '@/components/new-dm-dialog';
 import { SystemMessage } from '@/components/system-message';
@@ -64,10 +69,10 @@ import {
   type TypingInput,
 } from '@/lib/chat-state';
 import { useDms } from '@/lib/dms';
+import { useDraftVersions } from '@/lib/drafts';
 import { formatDate } from '@/lib/format-date';
 import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
-import { useSettings } from '@/lib/settings';
 import { storage } from '@/lib/storage';
 import { toast } from '@/lib/toast';
 import type { Channel, Message as ChatMessage } from '@/lib/types/chat';
@@ -100,18 +105,19 @@ const noTyping: TypingInput[] = [];
 const GROUP_WINDOW = 5 * 60 * 1000;
 
 function Skeletons({ count }: { count: number }) {
+  const iconRadius = useIconRadius();
   return (
     <View className="gap-5 px-3 pt-4">
       {Array.from({ length: count }, (_, i) => (
         <View key={i} className={cn('flex-row gap-3', i > 2 && 'opacity-60')}>
-          <View className="mt-0.5 size-9 animate-pulse bg-muted" />
+          <View className={cn('mt-0.5 size-9 animate-pulse bg-muted', iconRadius)} />
           <View className="min-w-0 flex-1 gap-2">
             <View className="flex-row items-center gap-2">
-              <View className="h-3 w-24 animate-pulse bg-muted" />
-              <View className="h-2 w-10 animate-pulse bg-muted/70" />
+              <View className="h-3 w-24 animate-pulse rounded-full bg-muted" />
+              <View className="h-2 w-10 animate-pulse rounded-full bg-muted/70" />
             </View>
-            <View className="h-3 w-3/4 animate-pulse bg-muted" />
-            <View className="h-3 w-1/2 animate-pulse bg-muted/70" />
+            <View className="h-3 w-3/4 animate-pulse rounded-full bg-muted" />
+            <View className="h-3 w-1/2 animate-pulse rounded-full bg-muted/70" />
           </View>
         </View>
       ))}
@@ -185,7 +191,7 @@ function PendingMessage({
               accessibilityRole="button"
               accessibilityLabel={t('chat.chatArea.discard')}
               onPress={() => onDiscard(pending)}
-              className="size-11 items-center justify-center active:bg-accent"
+              className="size-11 items-center justify-center rounded-full active:bg-accent"
             >
               <Icon as={X} size={16} className="text-muted-foreground" />
             </Pressable>
@@ -196,22 +202,69 @@ function PendingMessage({
   );
 }
 
-function Divider({
-  label,
-  className,
-  labelClassName = 'text-muted-foreground',
-}: {
-  label: string;
-  className: string;
-  labelClassName?: string;
-}) {
+const DayDivider = ({ date }: { date: Date }) => (
+  <View accessibilityRole="header" className="my-4 flex-row items-center gap-3 px-3">
+    <View className="h-px flex-1 bg-border" />
+    <Text className="text-xs font-medium text-muted-foreground">{formatDate(date)}</Text>
+    <View className="h-px flex-1 bg-border" />
+  </View>
+);
+
+function NewDivider() {
+  const t = useT();
   return (
-    <View accessibilityRole="header" className="my-3 flex-row items-center gap-2 px-3">
-      <View className={cn('h-px flex-1', className)} />
-      <Text className={cn('text-xs font-bold tracking-wider uppercase', labelClassName)}>
-        {label}
-      </Text>
-      <View className={cn('h-px flex-1', className)} />
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={t('chat.chatArea.newMessages')}
+      className="my-3 flex-row items-center gap-2 px-3"
+    >
+      <View className="h-px flex-1 bg-primary/50" />
+      <View className="rounded-full bg-primary px-2 py-0.5">
+        <Text className="text-xs font-semibold text-primary-foreground">
+          {t('chat.chatArea.new')}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+// the start of the history
+function Welcome({ channel }: { channel: Channel }) {
+  const t = useT();
+  const { name } = channel;
+  return (
+    <View className="mb-2 items-start gap-3 px-4 pt-6">
+      {channel.type === 'DM' ? (
+        <Avatar
+          src={channel.avatarUrl}
+          name={name}
+          className="size-20"
+          textClassName="text-3xl"
+          bgColor={channel.avatarColor}
+        />
+      ) : (
+        <CookieBadge icon={Hash} />
+      )}
+      <View>
+        <Text role="heading" className="text-2xl font-semibold">
+          {channel.group
+            ? t('chat.chatArea.welcomeGroup', { name })
+            : channel.type === 'DM'
+              ? name
+              : t('chat.chatArea.welcomeChannel', { name })}
+        </Text>
+        <Text className="mt-1 text-sm text-muted-foreground">
+          {t(
+            channel.group
+              ? 'chat.chatArea.groupStart'
+              : channel.type === 'DM'
+                ? 'chat.chatArea.dmStart'
+                : 'chat.chatArea.channelStart',
+            { name }
+          )}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -252,14 +305,15 @@ export function ChatArea({
 }) {
   const t = useT();
   const { height } = useWindowDimensions();
-  const circleIcons = useSettings((s) => s.circleIcons);
   const selfHandle = useSession((s) => s.user?.handle.toLowerCase());
   const typing = useChat((s) => s.typingByChannel[channel.id] ?? noTyping);
   const canSend = useChat(selectCanSendInCurrentChannel);
+  const draftVersion = useDraftVersions((s) => s[channel.id] ?? 0);
   // after a jump far back, the newest messages aren't below: they have to be loaded
   const hasNewer = useChat((s) => s.hasNewerMessages(channel.id));
   const wasDetached = useRef(false);
   const firstMessageId = useRef<string | null>(null);
+  const hasOlder = useChat((s) => s.hasMoreMessages(channel.id));
   const olderLoading = useChat((s) => s.loadingOlderByChannel[channel.id] ?? false);
   const callers = useChat((s) =>
     channel.type === 'DM' ? (s.voiceStates[channel.id] ?? noCallers) : noCallers
@@ -268,7 +322,9 @@ export function ChatArea({
   const dmEntry = useDms((s) => (channel.type === 'DM' ? s.get(channel.id) : null));
   const selfId = useSession((s) => s.user?.id);
   const selfDm = dmEntry?.type === 'DM' && dmEntry.participants[0]?.userId === selfId;
-  const [addPeopleOpen, setAddPeopleOpen] = useState(false);
+  const [menu, setMenu] = useState<'more' | 'pins' | 'addPeople' | null>(null);
+  const closeIf = (name: typeof menu) => () =>
+    setMenu((current) => (current === name ? null : current));
 
   const list = useRef<FlatList<Row>>(null);
   const lastMessageId = useRef<string | null>(null);
@@ -484,16 +540,10 @@ export function ChatArea({
   const renderItem = useCallback(
     ({ item }: { item: Row }) => {
       if (item.kind === 'day') {
-        return <Divider label={formatDate(item.date)} className="bg-border" />;
+        return <DayDivider date={item.date} />;
       }
       if (item.kind === 'new') {
-        return (
-          <Divider
-            label={t('chat.chatArea.newMessages')}
-            className="bg-sidebar-primary"
-            labelClassName="text-sidebar-primary"
-          />
-        );
+        return <NewDivider />;
       }
       if (item.kind === 'pending') {
         return <PendingMessage pending={item.pending} onRetry={send} onDiscard={discard} />;
@@ -515,7 +565,7 @@ export function ChatArea({
         />
       );
     },
-    [activeMessage, deleteMessage, flashEnd, send, discard, t]
+    [activeMessage, deleteMessage, flashEnd, send, discard]
   );
 
   const callerNames = callers.map((state) => state.name ?? t('chat.chatArea.someone')).join(', ');
@@ -539,29 +589,14 @@ export function ChatArea({
                 <Icon as={Search} size={20} />
               </Button>
             )}
-            {channel.type !== 'VOICE' && <PinsButton channelId={channel.id} />}
-            {canvasSupported && (
+            {canvasOpen && (
               <Button
-                variant={canvasOpen ? 'secondary' : 'ghost'}
+                variant="secondary"
                 size="icon"
-                accessibilityLabel={canvasOpen ? t('canvas.closeNotes') : t('canvas.openNotes')}
-                accessibilityState={{ selected: canvasOpen }}
-                onPress={() => {
-                  setCanvasOpen((open) => !open);
-                  setSearchOpen(false);
-                }}
+                accessibilityLabel={t('canvas.closeNotes')}
+                onPress={closeCanvas}
               >
                 <Icon as={NotebookPen} size={20} />
-              </Button>
-            )}
-            {dmEntry && !channel.group && !selfDm && (
-              <Button
-                variant="ghost"
-                size="icon"
-                accessibilityLabel={t('chat.chatArea.startGroup')}
-                onPress={() => setAddPeopleOpen(true)}
-              >
-                <Icon as={UserPlus} size={20} />
               </Button>
             )}
             {channel.type === 'DM' &&
@@ -593,6 +628,16 @@ export function ChatArea({
                 onPress={onOpenMembers}
               >
                 <Icon as={Users} size={20} />
+              </Button>
+            )}
+            {channel.type !== 'VOICE' && (
+              <Button
+                variant="ghost"
+                size="icon"
+                accessibilityLabel={t('friends.moreOptions', { name: channel.name })}
+                onPress={() => setMenu('more')}
+              >
+                <Icon as={EllipsisVertical} size={20} />
               </Button>
             )}
           </>
@@ -632,7 +677,7 @@ export function ChatArea({
             <Icon as={Hash} size={20} className="text-muted-foreground" />
           )}
           <View className="min-w-0 flex-1">
-            <Text className="text-base font-semibold" numberOfLines={1}>
+            <Text className="text-lg leading-6 font-semibold" numberOfLines={1}>
               {channel.name}
             </Text>
             {channel.topic ? (
@@ -644,9 +689,32 @@ export function ChatArea({
         </Pressable>
       </ScreenHeader>
 
+      <Sheet open={menu === 'more'} onClose={closeIf('more')} title={channel.name}>
+        <SheetItem icon={Pin} label={t('chat.pins.title')} onPress={() => setMenu('pins')} />
+        {canvasSupported && !canvasOpen && (
+          <SheetItem
+            icon={NotebookPen}
+            label={t('canvas.openNotes')}
+            onPress={() => {
+              setMenu(null);
+              setSearchOpen(false);
+              setCanvasOpen(true);
+            }}
+          />
+        )}
+        {dmEntry && !channel.group && !selfDm && (
+          <SheetItem
+            icon={UserPlus}
+            label={t('chat.chatArea.startGroup')}
+            onPress={() => setMenu('addPeople')}
+          />
+        )}
+      </Sheet>
+      <PinsSheet channelId={channel.id} open={menu === 'pins'} onClose={closeIf('pins')} />
+
       {channel.topic ? (
         <Sheet open={topicOpen} onClose={() => setTopicOpen(false)} title={`#${channel.name}`}>
-          <Text selectable className="px-4 pt-3 pb-2 text-base leading-6">
+          <Text selectable className="px-5 pb-2 text-base leading-6">
             {channel.topic}
           </Text>
         </Sheet>
@@ -661,12 +729,12 @@ export function ChatArea({
 
       {!call && callers.length > 0 && (
         <View className="flex-row items-center gap-2 border-b border-border bg-primary/5 px-4 py-2">
-          <Icon as={Phone} size={16} className="text-green-500" />
+          <Icon as={Phone} size={16} className="text-success" />
           <Text className="min-w-0 flex-1 text-sm" numberOfLines={1}>
             {t('chat.chatArea.inCall', { count: callers.length, names: callerNames })}
           </Text>
-          <Button className="bg-green-600" onPress={onCall}>
-            <Text className="text-white">{t('common.join')}</Text>
+          <Button size="sm" className="rounded-full bg-success" onPress={onCall}>
+            <Text className="text-background">{t('common.join')}</Text>
           </Button>
         </View>
       )}
@@ -679,12 +747,7 @@ export function ChatArea({
           {call}
           {ringing && (
             <View pointerEvents="none" className="absolute inset-x-0 top-3 z-10 items-center px-4">
-              <View
-                className={cn(
-                  'flex-row items-center gap-2 border border-border bg-sidebar/80 py-1.5 pr-3 pl-1.5',
-                  circleIcons && 'rounded-full'
-                )}
-              >
+              <View className="flex-row items-center gap-2 rounded-full border border-border bg-sidebar/90 py-1.5 pr-3 pl-1.5">
                 <Avatar
                   src={channel.avatarUrl}
                   name={channel.name}
@@ -732,31 +795,6 @@ export function ChatArea({
             <View className="flex-1 justify-end pb-4">
               <Skeletons count={5} />
             </View>
-          ) : messages.length === 0 && rows.length === 0 ? (
-            <View className="flex-1 items-start justify-end gap-3 p-4">
-              {channel.type === 'DM' && (
-                <Avatar
-                  src={channel.avatarUrl}
-                  name={channel.name}
-                  className="size-14"
-                  bgColor={channel.avatarColor}
-                />
-              )}
-              <View className="border border-dashed border-border p-4">
-                <Text className="text-sm font-medium">
-                  {channel.group
-                    ? t('chat.chatArea.groupStart', { name: channel.name })
-                    : channel.type === 'DM'
-                      ? t('chat.chatArea.dmStart', { name: channel.name })
-                      : t('chat.chatArea.noMessages')}
-                </Text>
-                {channel.type !== 'DM' && (
-                  <Text className="mt-1 text-sm text-muted-foreground">
-                    {t('chat.chatArea.startConversation', { name: channel.name })}
-                  </Text>
-                )}
-              </View>
-            </View>
           ) : (
             <FlatList
               key={channel.id}
@@ -799,7 +837,9 @@ export function ChatArea({
                   <View className="items-center py-3">
                     <Spinner />
                   </View>
-                ) : null
+                ) : hasOlder ? null : (
+                  <Welcome channel={channel} />
+                )
               }
             />
           )}
@@ -818,20 +858,19 @@ export function ChatArea({
                 else scrollToLatest();
               }}
               className={cn(
-                'absolute right-3 bottom-8 min-h-12 min-w-12 flex-row items-center justify-center gap-1.5 border px-3 active:opacity-80',
-                missed ? 'border-sidebar-primary bg-sidebar-primary' : 'border-border bg-card',
-                circleIcons && 'rounded-full'
+                'absolute right-3 bottom-8 min-h-12 min-w-12 flex-row items-center justify-center gap-1.5 rounded-full border px-3 shadow-md active:opacity-80',
+                missed ? 'border-primary bg-primary' : 'border-border bg-popover'
               )}
             >
               {missed ? (
-                <Text className="text-sm font-semibold text-sidebar-primary-foreground">
+                <Text className="text-sm font-semibold text-primary-foreground">
                   {t('chat.chatArea.newCount', { count: missed > 99 ? '99+' : missed })}
                 </Text>
               ) : null}
               <Icon
                 as={ChevronDown}
                 size={20}
-                className={missed ? 'text-sidebar-primary-foreground' : 'text-foreground'}
+                className={missed ? 'text-primary-foreground' : 'text-foreground'}
               />
             </Pressable>
           )}
@@ -856,6 +895,7 @@ export function ChatArea({
 
         {canSend ? (
           <MessageInput
+            key={draftVersion}
             channelId={channel.id}
             editing={editing ? { id: editing.id, content: editing.content ?? '' } : null}
             onSaveEdit={async (content) => {
@@ -876,7 +916,7 @@ export function ChatArea({
               editing ? (
                 <View className="flex-row items-center gap-2 pl-3">
                   <Icon as={Pencil} size={16} className="text-link" />
-                  <View className="min-w-0 flex-1 border-l-2 border-link/50 py-1.5 pl-2">
+                  <View className="min-w-0 flex-1 border-l-2 border-primary/50 py-1.5 pl-2">
                     <Text className="text-sm font-semibold">
                       {t('chat.chatArea.editingMessage')}
                     </Text>
@@ -896,7 +936,7 @@ export function ChatArea({
               ) : replyingTo ? (
                 <View className="flex-row items-center gap-2 pl-3">
                   <Icon as={Reply} size={16} className="text-link" />
-                  <View className="min-w-0 flex-1 border-l-2 border-link/50 py-1.5 pl-2">
+                  <View className="min-w-0 flex-1 border-l-2 border-primary/50 py-1.5 pl-2">
                     <Text className="text-sm text-muted-foreground" numberOfLines={1}>
                       {t('chat.chatArea.replyingTo')}{' '}
                       <Text className="text-sm font-semibold text-foreground">
@@ -928,7 +968,7 @@ export function ChatArea({
         )}
       </KeyboardAvoidingView>
       {dmEntry && (
-        <NewDmDialog open={addPeopleOpen} onClose={() => setAddPeopleOpen(false)} addTo={dmEntry} />
+        <NewDmDialog open={menu === 'addPeople'} onClose={closeIf('addPeople')} addTo={dmEntry} />
       )}
     </View>
   );

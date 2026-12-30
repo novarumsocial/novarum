@@ -27,7 +27,6 @@
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
   import type { Author, Channel, ChannelCategory, Server } from '#lib/types/chat.ts';
   import type { Voice } from '#lib/voice.svelte.ts';
-  import { settings } from '#lib/settings.svelte.ts';
   import CreateChannelDialog from './create-channel-dialog.svelte';
   import EditChannelDialog from './edit-channel-dialog.svelte';
   import InviteDialog from './invite-dialog.svelte';
@@ -40,6 +39,7 @@
   import ProfileCard from './profile-card.svelte';
   import NotificationMenu from './notification-menu.svelte';
   import { notificationSettings } from '#lib/notification-settings.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
   import { t } from '#lib/i18n.svelte.ts';
 
   let {
@@ -55,6 +55,7 @@
     voice,
     members = [],
     voiceStates = {},
+    reserveCard = false,
   }: {
     server: Server;
     categories: ChannelCategory[];
@@ -68,6 +69,7 @@
     voice?: Voice | null;
     members?: Author[];
     voiceStates?: Record<string, { userId: string; name: string | null }[]>;
+    reserveCard?: boolean;
   } = $props();
 
   let collapsed = $state<Record<string, boolean>>({});
@@ -80,6 +82,7 @@
   let deletingChannel = $state(false);
   let deleteConfirmTimer: ReturnType<typeof setTimeout> | null = null;
   let shiftPressed = $state(false);
+  const sidebarLeft = $derived(settings.value.sidebarDirection === 'left');
 
   let createInviteOpen = $state(false);
   let settingsOpen = $state(false);
@@ -204,7 +207,7 @@
 
   function avatarBg(id: string) {
     const colors = [
-      'bg-rose-600',
+      'bg-destructive',
       'bg-sky-600',
       'bg-emerald-600',
       'bg-amber-600',
@@ -269,13 +272,28 @@
   }
 </script>
 
-<aside class="flex w-60 flex-col bg-sidebar">
+<aside class="flex w-full flex-col bg-sidebar">
   <!-- Server header -->
   <DropdownMenu.Root>
     <DropdownMenu.Trigger>
-      <div class="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
-        <span class="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">
+      <div
+        class="mx-2 mt-2 flex h-11 shrink-0 cursor-pointer items-center justify-between rounded-xl px-3 transition-colors hover:bg-sidebar-accent {sidebarLeft
+          ? ''
+          : 'md:mt-0 md:h-9'}"
+      >
+        <span
+          class="truncate text-lg font-semibold text-sidebar-foreground {sidebarLeft
+            ? ''
+            : 'md:hidden'}"
+        >
           {server.name}
+        </span>
+        <span
+          class="{sidebarLeft
+            ? 'hidden'
+            : 'hidden md:block'} text-sm font-medium text-muted-foreground"
+        >
+          {#if members.length}{members.length} member{members.length === 1 ? '' : 's'}{/if}
         </span>
 
         <button
@@ -294,7 +312,7 @@
             {t('guild.sidebar.invite')}
 
             <DropdownMenu.Shortcut>
-              <UserRoundPlus class="size-3" />
+              <UserRoundPlus class="size-4" />
             </DropdownMenu.Shortcut>
           </DropdownMenu.Item>
         {/if}
@@ -304,7 +322,7 @@
             {t('guild.sidebar.settings')}
 
             <DropdownMenu.Shortcut>
-              <Settings class="size-3" />
+              <Settings class="size-4" />
             </DropdownMenu.Shortcut>
           </DropdownMenu.Item>
         {/if}
@@ -314,7 +332,7 @@
       <DropdownMenu.Item>
         {t('guild.sidebar.notificationSettings')}
         <DropdownMenu.Shortcut>
-          <Bell class="size-3" />
+          <Bell class="size-4" />
         </DropdownMenu.Shortcut>
       </DropdownMenu.Item>
       {#if !server.owner}
@@ -325,7 +343,7 @@
         >
           {t('guild.sidebar.leaveServerMenu')}
           <DropdownMenu.Shortcut>
-            <LogOut class="size-3" style="color: var(--destructive);" />
+            <LogOut class="size-4" style="color: var(--destructive);" />
           </DropdownMenu.Shortcut>
         </DropdownMenu.Item>
       {/if}
@@ -333,23 +351,27 @@
       <DropdownMenu.Item>
         {t('guild.sidebar.copyGuildId')}
         <DropdownMenu.Shortcut>
-          <IdCardLanyard class="size-3" />
+          <IdCardLanyard class="size-4" />
         </DropdownMenu.Shortcut>
       </DropdownMenu.Item>
     </DropdownMenu.Content>
   </DropdownMenu.Root>
 
   <!-- Channel list -->
-  <div class="flex-1 space-y-0.5 overflow-y-auto px-2 py-2">
+  <div
+    class="flex-1 space-y-0.5 overflow-y-auto px-2 pt-2 {reserveCard
+      ? 'pb-(--floating-cards-space)'
+      : 'pb-2'}"
+  >
     {#each categories as cat (cat.id)}
-      <div class="flex w-full items-center gap-1 px-1 py-1">
+      <div class="flex w-full items-center gap-1 px-1.5 pt-2 pb-1">
         <button
           onclick={() => openCreateChannel(cat)}
           aria-label={t('channel.sidebar.addChannel')}
           class="peer order-2 cursor-pointer text-muted-foreground opacity-70 transition-opacity hover:text-sidebar-foreground hover:opacity-100"
         >
           {#if server.canManageChannels}
-            <Plus class="size-3 shrink-0" />
+            <Plus class="size-4 shrink-0" />
           {/if}
         </button>
 
@@ -358,7 +380,7 @@
             collapsed[cat.id] = !collapsed[cat.id];
             collapsed = { ...collapsed };
           }}
-          class="order-1 flex flex-1 items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-sidebar-foreground peer-hover:text-sidebar-foreground"
+          class="order-1 flex flex-1 items-center gap-1 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-sidebar-foreground peer-hover:text-sidebar-foreground"
         >
           {#if collapsed[cat.id]}
             <ChevronRight class="size-3 shrink-0" />
@@ -399,10 +421,11 @@
                   <button
                     onclick={() => selectChannel(ch)}
                     class={cn(
-                      'flex w-full items-center gap-1.5 rounded-none px-2 py-1 text-left text-sm transition-colors cursor-pointer',
-                      activeChannel === ch.id && 'bg-primary/10 text-sidebar-foreground',
+                      'flex w-full items-center gap-2 rounded-full px-3 py-1.5 text-left text-sm font-medium transition-colors cursor-pointer',
+                      activeChannel === ch.id &&
+                        'bg-background text-sidebar-foreground shadow-xs dark:bg-primary/40 [&>svg]:text-link',
                       activeChannel !== ch.id &&
-                        'text-muted-foreground hover:text-sidebar-foreground',
+                        'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground',
                       reorderLoading && 'opacity-70'
                     )}
                   >
@@ -410,19 +433,26 @@
                       <Volume2 class="size-4 shrink-0" />
                     {:else}
                       <Hash
-                        class={cn('size-4 shrink-0', (showUnread || showMention) && 'text-white')}
+                        class={cn(
+                          'size-4 shrink-0',
+                          (showUnread || showMention) && 'text-foreground'
+                        )}
                       />
                     {/if}
 
-                    <span class="flex-1 truncate" class:text-white={showUnread || showMention}>
+                    <span
+                      class={[
+                        'flex-1 truncate',
+                        (showUnread || showMention) && 'font-semibold text-foreground',
+                      ]}
+                    >
                       {ch.label || ch.name}
                     </span>
 
                     {#if showMention}
                       <span class="flex size-5 shrink-0 items-center justify-center">
                         <span
-                          class="flex size-5 items-center justify-center bg-destructive text-[11px] font-bold text-destructive-foreground"
-                          class:rounded-full={settings.value.circleIcons}
+                          class="flex size-5 items-center justify-center rounded-full bg-destructive text-[11px] font-bold text-destructive-foreground"
                         >
                           {ch.mention > 99 ? '99+' : ch.mention}
                         </span>
@@ -431,10 +461,7 @@
 
                     {#if showUnread && !showMention}
                       <span class="flex size-5 shrink-0 items-center justify-center">
-                        <span
-                          class="size-2 bg-foreground/80"
-                          class:rounded-full={settings.value.circleIcons}
-                        ></span>
+                        <span class="size-2 rounded-full bg-primary"></span>
                       </span>
                     {/if}
                   </button>
@@ -499,7 +526,7 @@
                   <ContextMenu.Separator />
 
                   <ContextMenu.Item onclick={() => navigator.clipboard.writeText(ch.id)}>
-                    <IdCardLanyard class="size-3" />
+                    <IdCardLanyard class="size-4" />
                     {t('channel.sidebar.copyChannelId')}
                   </ContextMenu.Item>
                 </ContextMenu.Content>
@@ -516,7 +543,7 @@
                     <ProfileCard {user} class="group flex w-full cursor-auto">
                       <ParticipantContextMenu {voice} identity={state.userId} {name}>
                         <div
-                          class="flex w-full items-center gap-1.5 rounded-none px-2 py-0.5 text-left text-sm text-muted-foreground transition-colors"
+                          class="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-sm text-muted-foreground transition-colors"
                         >
                           <div class="relative shrink-0">
                             <Avatar
@@ -530,11 +557,10 @@
                             />
                             {#if live?.speaking}
                               <div
-                                class="pointer-events-none absolute inset-0"
+                                class="pointer-events-none absolute inset-0 rounded-icon"
                                 style:box-shadow="inset 0 0 0 1.5px {userFor(state.userId)
                                   ?.speakingRingColor ?? '#00d492'}, inset 0 0 0 2.5px
                                 var(--color-sidebar)"
-                                class:rounded-full={settings.value.circleIcons}
                               ></div>
                             {/if}
                           </div>
@@ -545,16 +571,16 @@
 
                           {#if live?.selfDeafened}
                             <MicOff
-                              class="size-3.5 shrink-0 text-rose-400"
+                              class="size-3.5 shrink-0 text-destructive"
                               aria-label={t('channel.sidebar.muted')}
                             />
                             <HeadphoneOff
-                              class="size-3.5 shrink-0 text-rose-400"
+                              class="size-3.5 shrink-0 text-destructive"
                               aria-label={t('channel.sidebar.deafened')}
                             />
                           {:else if live?.selfMuted}
                             <MicOff
-                              class="size-3.5 shrink-0 text-rose-400"
+                              class="size-3.5 shrink-0 text-destructive"
                               aria-label={t('channel.sidebar.muted')}
                             />
                           {/if}
@@ -566,8 +592,7 @@
                           {/if}
                           {#if live?.screenShare}
                             <span
-                              class="shrink-0 bg-rose-600 px-1 py-px text-[10px] leading-none font-bold text-white"
-                              class:rounded-full={settings.value.circleIcons}
+                              class="shrink-0 rounded-full bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-bold text-destructive-foreground"
                               title={t('channel.sidebar.sharingScreen')}
                             >
                               {t('channel.sidebar.live')}

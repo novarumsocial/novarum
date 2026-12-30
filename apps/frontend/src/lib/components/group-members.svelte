@@ -38,8 +38,8 @@
   }
 </script>
 
-<aside class="flex size-full w-56 flex-col bg-sidebar">
-  <div class="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2">
+<aside class="flex size-full flex-col bg-background">
+  <div class="flex h-12 shrink-0 items-center gap-1 px-2 pt-2">
     <Button
       variant="ghost"
       size="icon"
@@ -69,8 +69,8 @@
       <LogOut class="size-4" />
     </Button>
   </div>
-  <div class="flex-1 space-y-2 overflow-y-auto px-3 py-3">
-    <div class="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+  <div class="flex-1 space-y-2 overflow-y-auto px-2 py-3">
+    <div class="flex items-center gap-1 px-2 text-[13px] font-semibold text-muted-foreground">
       <Users class="size-3.5" />
       {t('group.members.count', { count: members.length })}
     </div>
@@ -85,18 +85,21 @@
             <ProfileCard
               user={member}
               {onCall}
-              class={cn('group flex w-full items-center gap-2 px-1 py-1', offline && 'opacity-50')}
+              class={cn(
+                'group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60',
+                offline && 'opacity-50'
+              )}
             >
               <div class="relative">
                 <Avatar
                   src={member.avatarUrl}
                   {name}
-                  class="size-7 text-xs"
+                  class="size-8 text-xs"
                   bgColor={member.avatarColor}
                 />
                 {#if self || friends.isOnline(member.userId)}
                   <span
-                    class="absolute -right-px -bottom-px size-2.5 border-2 border-sidebar bg-emerald-500"
+                    class="rounded-full absolute -right-px -bottom-px size-3 border-2 border-background bg-success"
                   ></span>
                 {/if}
               </div>
@@ -105,7 +108,7 @@
                 {#if member.isBot}<BotBadge class="ml-1.5 shrink-0" />{/if}
                 {#if member.userId === group.ownerId}
                   <Crown
-                    class="ml-1.5 size-3.5 shrink-0 text-amber-500"
+                    class="ml-1.5 size-3.5 shrink-0 text-warning"
                     aria-label={t('group.members.owner')}
                   />
                 {/if}

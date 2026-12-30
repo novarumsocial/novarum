@@ -1,17 +1,17 @@
 // Port of apps/frontend/src/lib/components/group-settings-dialog.svelte
 // Only the group's owner opens this; the server checks it again anyway.
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, Trash2 } from 'lucide-react-native';
+import { Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { AvatarCrop } from '@/components/avatar-crop';
+import { CameraBadge } from '@/components/camera-badge';
 import { BotBadge } from '@/components/bot-badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
-import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { parseBotHandle } from '@/lib/bots';
 import { dmDisplay, dms, type DmEntry } from '@/lib/dms';
@@ -82,7 +82,7 @@ export function GroupSettingsDialog({
   return (
     <>
       <Sheet open={open} onClose={onClose}>
-        <View className="gap-5 px-4 pb-2">
+        <View className="gap-5 px-5 pb-2">
           <View>
             <Text className="text-lg font-semibold">{t('dm.sidebar.groupSettings')}</Text>
             <Text className="text-sm text-muted-foreground">{t('group.settings.description')}</Text>
@@ -94,16 +94,10 @@ export function GroupSettingsDialog({
               accessibilityLabel={t('group.settings.changeIcon')}
               disabled={busy}
               onPress={selectPicture}
-              className="size-16 items-center justify-center overflow-hidden rounded-full"
+              className="size-16 items-center justify-center"
             >
-              <Avatar
-                src={group.iconUrl}
-                name={dmDisplay(group).name}
-                className="size-16 rounded-full"
-              />
-              <View className="absolute inset-0 items-center justify-center bg-black/40">
-                {busy ? <Spinner /> : <Icon as={Camera} size={18} className="text-white" />}
-              </View>
+              <Avatar src={group.iconUrl} name={dmDisplay(group).name} className="size-16" />
+              <CameraBadge busy={busy} className="border-popover" />
             </Pressable>
             <View className="flex-1 gap-1.5">
               <Text className="text-xs font-medium">{t('group.settings.nameLabel')}</Text>

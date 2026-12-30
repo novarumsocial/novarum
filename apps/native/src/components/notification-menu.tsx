@@ -53,7 +53,7 @@ export function NotificationMenu({
 
   return (
     <Sheet open={open} onClose={onClose} title={t('guild.sheet.notificationSettings')}>
-      <Text className="px-4 pt-3 pb-1 text-sm text-muted-foreground">
+      <Text className="px-5 pb-1 text-sm text-muted-foreground">
         {t(`notifications.sheet.${muted ? 'muted' : 'mute'}${noun}`)}
       </Text>
       {muted && (
@@ -74,7 +74,7 @@ export function NotificationMenu({
       <View className="py-1">
         <Separator />
       </View>
-      <Text className="px-4 pt-2 pb-1 text-sm text-muted-foreground">
+      <Text className="px-5 pt-2 pb-1 text-sm text-muted-foreground">
         {t('notifications.menu.notify')}
       </Text>
       {levels.map(([label, value, icon]) => (

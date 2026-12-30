@@ -39,9 +39,9 @@
   aria-label={t(pdf ? 'chat.attachments.viewFile' : 'chat.attachments.downloadFile', {
     name: attachment.filename,
   })}
-  class="group flex min-w-0 cursor-pointer items-center gap-3 border border-border bg-card/60 p-2.5 pr-3 text-left transition-colors hover:border-primary/50 hover:bg-card"
+  class="group flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-border bg-card/60 p-2.5 pr-3 text-left transition-colors hover:border-primary/50 hover:bg-card"
 >
-  <div class="flex size-9 shrink-0 items-center justify-center bg-primary/10 text-primary">
+  <div class="flex size-9 shrink-0 items-center justify-center bg-primary/10 text-link">
     <Icon class="size-[18px]" />
   </div>
   <div class="min-w-0 flex-1">
@@ -51,10 +51,10 @@
     </p>
   </div>
   {#if pdf}
-    <Eye class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
+    <Eye class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-link" />
   {:else}
     <Download
-      class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+      class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-link"
     />
   {/if}
 </svelte:element>

@@ -96,7 +96,7 @@ export function NewDmDialog({
       title={addTo ? t('dm.new.addPeopleNative') : t('dm.new.titleNative')}
       subtitle={addTo ? t('dm.new.addDescription', { room }) : t('dm.new.description', { limit })}
     >
-      <View className="px-4 pt-3 pb-3">
+      <View className="px-5 pt-1 pb-3">
         <View>
           <Input
             sheet
@@ -133,7 +133,7 @@ export function NewDmDialog({
               disabled={disabled}
               onPress={() => toggle(entry.user.userId)}
               className={cn(
-                'min-h-14 flex-row items-center gap-3 px-4 py-2 active:bg-accent',
+                'mx-2 min-h-14 flex-row items-center gap-3 rounded-xl px-3 py-2 active:bg-accent',
                 disabled && 'opacity-50'
               )}
             >
@@ -153,18 +153,18 @@ export function NewDmDialog({
               </View>
               <View
                 className={cn(
-                  'size-5 items-center justify-center border border-border',
+                  'size-6 items-center justify-center rounded-md border border-input',
                   checked && 'border-primary bg-primary'
                 )}
               >
-                {checked && <Icon as={Check} size={14} className="text-primary-foreground" />}
+                {checked && <Icon as={Check} size={16} className="text-primary-foreground" />}
               </View>
             </Pressable>
           );
         })
       )}
 
-      <View className="gap-2 px-4 pt-3 pb-2">
+      <View className="gap-2 px-5 pt-3 pb-2">
         {error && <Text className="text-xs text-destructive">{error}</Text>}
         <Button disabled={busy || !selected.length} onPress={() => void submit()}>
           <Text>

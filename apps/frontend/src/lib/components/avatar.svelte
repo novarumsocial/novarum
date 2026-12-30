@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { settings } from '#lib/settings.svelte.ts';
   import AnimatedImage from './animated-image.svelte';
 
   let {
@@ -29,8 +28,9 @@
 </script>
 
 <div
-  class="flex shrink-0 items-center justify-center overflow-hidden font-bold text-white bg-primary/20 select-none {className}"
-  class:rounded-full={settings.value.circleIcons}
+  class="flex shrink-0 items-center justify-center overflow-hidden rounded-icon font-semibold select-none {bgColor
+    ? 'text-white'
+    : 'bg-primary/20 text-foreground'} {className}"
   style:background-color={bgColor || undefined}
   role="img"
   aria-label={name}

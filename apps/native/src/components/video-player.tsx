@@ -42,7 +42,10 @@ export function VideoPlayer({
 
   return (
     <View
-      className={cn('aspect-video w-full overflow-hidden border border-border bg-black', className)}
+      className={cn(
+        'aspect-video w-full overflow-hidden rounded-xl border border-border bg-black',
+        className
+      )}
     >
       {active ? (
         <Playing attachment={attachment} />
@@ -58,7 +61,7 @@ export function VideoPlayer({
             contentFit="cover"
             style={{ position: 'absolute', width: '100%', height: '100%' }}
           />
-          <View className="size-14 items-center justify-center bg-black/60">
+          <View className="size-14 items-center justify-center rounded-full bg-black/60">
             <Icon as={Play} size={28} className="text-white" />
           </View>
         </Pressable>

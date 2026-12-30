@@ -25,6 +25,7 @@
     Monitor,
     RefreshCw,
     Download,
+    Heart,
     RotateCw,
   } from '@lucide/svelte';
   import { anchor } from '#lib/anchor.svelte.ts';
@@ -37,6 +38,7 @@
     noiseModelLabels,
     settings,
     type NoiseSuppressionModel,
+    type SidebarDirection,
     type TimeFormat,
   } from '#lib/settings.svelte.ts';
   import { VENMIC_DEVICE_LABEL, type Voice } from '#lib/voice.svelte.ts';
@@ -64,6 +66,7 @@
   import ScreenShareQuality from './screen-share-quality.svelte';
   import SettingsDevices from './settings-devices.svelte';
   import MicTest from './mic-test.svelte';
+  import AccentPicker from './accent-picker.svelte';
 
   let { open = $bindable(false), voice }: { open: boolean; voice: Voice } = $props();
 
@@ -717,20 +720,20 @@
 
 {#snippet head(title: string, description: string)}
   <header class="mb-8">
-    <h2 class="text-2xl font-semibold tracking-tight">{title}</h2>
+    <h2 class="text-3xl font-semibold">{title}</h2>
     <p class="mt-1 text-sm text-muted-foreground">{description}</p>
   </header>
 {/snippet}
 
 {#snippet colorButton(label: string, color: string)}
   <span class="sr-only">{label}</span>
-  <span class="size-4 border border-black/15" style:background-color={color}></span>
+  <span class="size-4 rounded-full border border-black/15" style:background-color={color}></span>
   <span class="font-mono text-xs">{color.toUpperCase()}</span>
 {/snippet}
 
 <Dialog.Root bind:open>
   <Dialog.Content
-    class="top-0 left-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 grid-cols-1 gap-0 overflow-hidden bg-background p-0 sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[calc(100dvh-1rem)] sm:max-w-4xl sm:-translate-x-1/2 sm:-translate-y-1/2"
+    class="top-0 left-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 grid-cols-1 gap-0 overflow-hidden rounded-none bg-background p-0 sm:top-1/2 sm:rounded-3xl sm:left-1/2 sm:h-auto sm:max-h-[calc(100dvh-1rem)] sm:max-w-4xl sm:-translate-x-1/2 sm:-translate-y-1/2"
   >
     <Dialog.Header class="sr-only">
       <Dialog.Title>{t('settings.nav.title')}</Dialog.Title>
@@ -739,7 +742,6 @@
 
     <Tabs.Root
       bind:value={activeTab}
-      style="--you: {savedAvatarColor}"
       orientation="vertical"
       class="flex h-dvh min-w-0 flex-col gap-0 sm:h-[min(680px,88vh)] sm:flex-row"
     >
@@ -748,8 +750,7 @@
       >
         <div class="hidden items-center gap-3 px-2 py-2 sm:flex">
           <div
-            class="size-10 shrink-0 overflow-hidden"
-            class:rounded-full={settings.value.circleIcons}
+            class="size-10 shrink-0 overflow-hidden rounded-icon"
             style:background-color={savedAvatarColor}
           >
             <Avatar
@@ -781,7 +782,7 @@
                   <Tabs.Trigger
                     value={page.id}
                     data-page={page.id}
-                    class="min-h-9 shrink-0 justify-start gap-2.5 border-0 px-2.5 py-1.5 text-muted-foreground hover:text-foreground data-active:bg-sidebar-accent! data-active:text-foreground data-active:shadow-[inset_0_-2px_0_var(--you)] sm:w-full sm:data-active:shadow-[inset_2px_0_0_var(--you)]"
+                    class="min-h-9 shrink-0 justify-start gap-2.5 rounded-full border-0 px-3 py-1.5 text-muted-foreground hover:text-foreground data-active:bg-background! dark:data-active:bg-primary/40! data-active:text-foreground data-active:[&>svg]:text-link focus-visible:ring-0 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:w-full"
                   >
                     <page.icon class="size-4" />
                     {page.title}
@@ -792,7 +793,37 @@
           {/each}
         </div>
 
-        <div class="hidden flex-col gap-0.5 px-2 text-[11px] text-muted-foreground sm:flex">
+        <a
+          href="https://novarum.me/donate"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group hidden items-center gap-3 rounded-xl bg-primary/15 p-2.5 transition-all duration-300 ease-standard outline-none hover:rounded-4xl hover:bg-primary/25 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.97] sm:flex dark:bg-primary/30 dark:hover:bg-primary/45"
+        >
+          <span class="grid size-10 shrink-0 place-items-center *:col-start-1 *:row-start-1">
+            <span
+              class="shape-cookie size-full bg-primary transition-transform duration-500 ease-standard group-hover:rotate-180 motion-reduce:transition-none"
+            ></span>
+            <Heart
+              class="z-10 size-4 fill-current text-primary-foreground transition-transform duration-300 ease-standard group-hover:scale-125"
+            />
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold">{t('settings.nav.donate')}</span>
+            <span class="block text-xs text-muted-foreground">{t('settings.nav.donateHint')}</span>
+          </span>
+        </a>
+        <Button
+          variant="destructive"
+          class="hidden w-full sm:inline-flex"
+          disabled={logoutLoading}
+          onclick={requestLogout}
+        >
+          <LogOut class="size-4" />
+          {confirmLogout ? t('settings.nav.logOutConfirm') : t('settings.nav.logOut')}
+        </Button>
+        <div
+          class="hidden flex-wrap items-baseline justify-between gap-x-2 px-1 text-[10px] text-muted-foreground sm:flex"
+        >
           <p>
             {t('settings.nav.versions', {
               version: frontendVersion,
@@ -807,15 +838,6 @@
             class="w-fit font-mono underline">{gitCommit}</a
           >
         </div>
-        <Button
-          variant="destructive"
-          class="hidden w-full sm:inline-flex"
-          disabled={logoutLoading}
-          onclick={requestLogout}
-        >
-          <LogOut class="size-4" />
-          {confirmLogout ? t('settings.nav.logOutConfirm') : t('settings.nav.logOut')}
-        </Button>
       </nav>
 
       <div class="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-8">
@@ -823,7 +845,7 @@
           <Tabs.Content value="account" class="space-y-6 outline-none">
             {@render head(t('settings.nav.account'), t('settings.account.description'))}
 
-            <section class="overflow-hidden bg-card">
+            <section class="overflow-hidden rounded-2xl bg-card">
               <div
                 class="group relative h-28 overflow-hidden sm:h-32"
                 style:background={`linear-gradient(125deg, ${selectedAvatarColor}, color-mix(in srgb, ${selectedAvatarColor} 35%, var(--background)))`}
@@ -872,8 +894,7 @@
                   onchange={(event) => selectMedia(event, 'avatar')}
                 />
                 <div
-                  class="group relative -mt-10 size-20 shrink-0 overflow-hidden border-4 border-card"
-                  class:rounded-full={settings.value.circleIcons}
+                  class="group relative -mt-10 size-20 shrink-0 overflow-hidden rounded-icon border-4 border-card"
                   style:background-color={selectedAvatarColor}
                 >
                   <Avatar
@@ -1079,7 +1100,7 @@
                       class={cn(
                         'flex size-8 shrink-0 items-center justify-center',
                         mfaOptions.includes('EMAIL')
-                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                          ? 'bg-success/15 text-success'
                           : 'bg-muted text-muted-foreground'
                       )}
                     >
@@ -1117,7 +1138,7 @@
                         class={cn(
                           'flex size-8 shrink-0 items-center justify-center',
                           mfaOptions.includes('TOTP')
-                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                            ? 'bg-success/15 text-success'
                             : 'bg-muted text-muted-foreground'
                         )}
                       >
@@ -1179,7 +1200,9 @@
                             {t('settings.security.cantScanHint')}
                           </p>
                         </div>
-                        <div class="flex items-stretch border bg-muted/40">
+                        <div
+                          class="flex items-stretch overflow-hidden rounded-lg border bg-muted/40"
+                        >
                           <code
                             class="min-w-0 flex-1 break-all px-2.5 py-2 font-mono text-[11px] not-hover:blur-xs transition blur-none"
                           >
@@ -1268,8 +1291,15 @@
                 <Switch id="dark-mode" bind:checked={settings.value.darkMode} />
               </SettingsRow>
               <SettingsRow
+                title={t('settings.appearance.accentColor')}
+                description={t('settings.appearance.accentColorDescription')}
+                stacked
+              >
+                <AccentPicker />
+              </SettingsRow>
+              <SettingsRow
                 title={t('settings.appearance.roundIcons')}
-                description={t('settings.appearance.roundIconsDescription')}
+                description={t('settings.appearance.fullCirclesDescription')}
                 id="circle-icons"
               >
                 <Switch id="circle-icons" bind:checked={settings.value.circleIcons} />
@@ -1283,6 +1313,27 @@
                 id="member-list"
               >
                 <Switch id="member-list" bind:checked={settings.value.showMemberList} />
+              </SettingsRow>
+              <SettingsRow
+                title={t('settings.appearance.sidebarDirection')}
+                description={t('settings.appearance.sidebarDirectionDescription')}
+                stacked
+                id="sidebar-direction"
+              >
+                <Select.Root
+                  type="single"
+                  value={settings.value.sidebarDirection}
+                  onValueChange={(value) =>
+                    (settings.value.sidebarDirection = value as SidebarDirection)}
+                >
+                  <Select.Trigger id="sidebar-direction" class="w-full">
+                    {t(`settings.appearance.sidebar.${settings.value.sidebarDirection}`)}
+                  </Select.Trigger>
+                  <Select.Content>
+                    <Select.Item value="top">{t('settings.appearance.sidebar.top')}</Select.Item>
+                    <Select.Item value="left">{t('settings.appearance.sidebar.left')}</Select.Item>
+                  </Select.Content>
+                </Select.Root>
               </SettingsRow>
               <SettingsRow
                 title={t('settings.appearance.compactMode')}
@@ -1333,7 +1384,7 @@
                 />
               </SettingsRow>
               {#if pushWarning}
-                <p class="px-4 py-2 text-xs text-amber-500" aria-live="polite">{pushWarning}</p>
+                <p class="px-4 py-2 text-xs text-warning" aria-live="polite">{pushWarning}</p>
               {/if}
               {#if pushError}
                 <p class="px-4 py-2 text-xs text-destructive" aria-live="polite">{pushError}</p>
@@ -1604,6 +1655,13 @@
                     {/each}
                   </Select.Content>
                 </Select.Root>
+                <a
+                  href="https://hosted.weblate.org/engage/novarum/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-2.5 block w-fit text-xs text-link hover:underline"
+                  >{t('settings.languageTime.helpTranslate')}</a
+                >
               </SettingsRow>
             </SettingsGroup>
 

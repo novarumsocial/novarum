@@ -7,7 +7,7 @@ import { Ban, UserRoundX, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Avatar } from '@/components/avatar';
+import { Avatar, useIconRadius } from '@/components/avatar';
 import { ProfileCard } from '@/components/profile-card';
 import { SearchField } from '@/components/search-field';
 import { Icon } from '@/components/ui/icon';
@@ -18,7 +18,6 @@ import { BotBadge } from '@/components/bot-badge';
 import { selectCurrentServer, useChat } from '@/lib/chat-state';
 import { useT } from '@/lib/i18n';
 import { canModerate, moderation } from '@/lib/moderation';
-import { useSettings } from '@/lib/settings';
 import type { Author } from '@/lib/types/chat';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +28,7 @@ const handle = (member: Author) => `@${member.username}:${member.server}`;
 // the members screen on phones, the right column next to the chat on tablets
 export function MemberSidebar({ members }: { members: Author[] }) {
   const t = useT();
-  const circleIcons = useSettings((s) => s.circleIcons);
+  const iconRadius = useIconRadius();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const server = useChat(selectCurrentServer);
@@ -62,8 +61,25 @@ export function MemberSidebar({ members }: { members: Author[] }) {
       : []),
   ];
 
+  // you are always one of them, so none at all means they haven't arrived yet
+  if (members.length === 0) {
+    return (
+      <View
+        accessibilityLabel={t('members.loading')}
+        className="flex-1 gap-6 bg-background px-5 pt-14"
+      >
+        {['w-32', 'w-24', 'w-40', 'w-28'].map((width) => (
+          <View key={width} className="flex-row items-center gap-3">
+            <View className={cn('size-9 animate-pulse bg-muted', iconRadius)} />
+            <View className={cn('h-3.5 animate-pulse rounded-full bg-muted', width)} />
+          </View>
+        ))}
+      </View>
+    );
+  }
+
   return (
-    <View className="flex-1 bg-sidebar">
+    <View className="flex-1 bg-background">
       <FlashList
         data={rows}
         getItemType={(row) => row.kind}
@@ -84,9 +100,13 @@ export function MemberSidebar({ members }: { members: Author[] }) {
         renderItem={({ item }) => {
           if (item.kind === 'title') {
             return (
-              <View className={cn('min-h-9 flex-row items-center gap-1', !item.online && 'mt-3')}>
+              <View
+                className={cn('min-h-9 flex-row items-center gap-1.5 px-2', !item.online && 'mt-3')}
+              >
                 {item.online && <Icon as={Users} size={14} className="text-muted-foreground" />}
-                <Text className="text-xs font-semibold text-muted-foreground">{item.label}</Text>
+                <Text className="text-[13px] font-semibold text-muted-foreground">
+                  {item.label}
+                </Text>
               </View>
             );
           }
@@ -96,6 +116,7 @@ export function MemberSidebar({ members }: { members: Author[] }) {
           return (
             <ProfileCard
               user={member}
+              className="rounded-xl active:bg-muted/60"
               onLongPress={
                 server && canModerate(server, member)
                   ? () => {
@@ -105,7 +126,7 @@ export function MemberSidebar({ members }: { members: Author[] }) {
                   : undefined
               }
             >
-              <View className="min-h-14 flex-row items-center gap-3 px-1">
+              <View className="min-h-14 flex-row items-center gap-3 px-2">
                 <View className={cn(offline && 'opacity-60')}>
                   <Avatar
                     src={member.avatarUrl}
@@ -114,19 +135,14 @@ export function MemberSidebar({ members }: { members: Author[] }) {
                     className="size-9"
                   />
                   {!offline && (
-                    <View
-                      className={cn(
-                        'absolute -right-0.5 -bottom-0.5 size-3.5 border-2 border-sidebar bg-emerald-500',
-                        circleIcons && 'rounded-full'
-                      )}
-                    />
+                    <View className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 border-background bg-success" />
                   )}
                 </View>
                 <View className="min-w-0 flex-1">
                   <View className="flex-row items-center gap-1.5">
                     <Text
                       numberOfLines={1}
-                      className={cn('shrink text-sm', offline && 'text-muted-foreground')}
+                      className={cn('shrink text-base', offline && 'text-muted-foreground')}
                     >
                       {name}
                     </Text>

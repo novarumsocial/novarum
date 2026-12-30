@@ -505,8 +505,8 @@ export function AttachmentViewer({
                     list.current?.scrollToIndex({ index: i, animated: true });
                   }}
                   className={cn(
-                    'size-11 items-center justify-center overflow-hidden bg-muted opacity-40',
-                    i === index && 'border-2 border-primary opacity-100'
+                    'size-11 items-center justify-center overflow-hidden rounded-lg bg-muted opacity-40',
+                    i === index && 'border-2 border-white opacity-100'
                   )}
                 >
                   {item.contentType.startsWith('image/') ? (

@@ -3,7 +3,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router, type Href } from 'expo-router';
 import {
   ArrowLeft,
-  ArrowRight,
   CircleCheck,
   Eye,
   EyeOff,
@@ -162,11 +161,10 @@ export default function ResetPassword() {
     <AuthCard
       title={title}
       description={description}
-      centered={step === 'request'}
       footer={
         step !== 'complete' && (
           <>
-            <Text className="text-xs text-muted-foreground">
+            <Text className="text-sm text-muted-foreground">
               {t('auth.resetPassword.remember')}
             </Text>
             <TextLink onPress={() => router.replace(loginHref)}>
@@ -267,7 +265,7 @@ export default function ResetPassword() {
 
           <View className="flex-row gap-2">
             <Button
-              variant="ghost"
+              variant="outline"
               size="lg"
               className="w-12 px-0"
               accessibilityLabel={t('common.back')}
@@ -301,17 +299,14 @@ export default function ResetPassword() {
       ) : (
         <View className="gap-5">
           <View
-            className="flex-row items-start gap-3 border border-emerald-400/20 bg-emerald-400/5 p-3"
+            className="flex-row items-start gap-3 rounded-xl bg-success/10 p-3"
             accessibilityRole="alert"
           >
-            <Icon as={CircleCheck} size={16} className="mt-0.5 text-emerald-300" />
-            <Text className="flex-1 text-sm text-emerald-300">
-              {t('auth.resetPassword.canSignIn')}
-            </Text>
+            <Icon as={CircleCheck} size={16} className="mt-0.5 text-success" />
+            <Text className="flex-1 text-sm text-success">{t('auth.resetPassword.canSignIn')}</Text>
           </View>
           <Button size="lg" className="w-full" onPress={() => router.replace(loginHref)}>
             <Text>{t('auth.resetPassword.returnToSignIn')}</Text>
-            <Icon as={ArrowRight} size={16} className="text-primary-foreground" />
           </Button>
         </View>
       )}

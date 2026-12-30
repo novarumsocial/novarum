@@ -15,11 +15,11 @@ import {
 } from 'lucide-react-native';
 import { memo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/avatar';
 import { CreateServerDialog } from '@/components/create-server-dialog';
 import { JoinServerDialog } from '@/components/join-server-dialog';
+import { Logo } from '@/components/logo';
 import { NotificationMenu } from '@/components/notification-menu';
 import { Icon } from '@/components/ui/icon';
 import { Sheet } from '@/components/ui/sheet';
@@ -29,47 +29,28 @@ import { chat, useChat } from '@/lib/chat-state';
 import { useT } from '@/lib/i18n';
 import { moderation } from '@/lib/moderation';
 import type { DmEntry } from '@/lib/dms';
-import { useSettings } from '@/lib/settings';
-import { useThemeColors } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 import type { Server } from '@/lib/types/chat';
 import { cn } from '@/lib/utils';
-import { fallbackAvatarBg } from '@/lib/voice-layout';
 
-// the Novarum logo, for Home (your DMs)
-const homePath =
-  'M23,16a1,1,0,0,1-1,1H2a1,1,0,0,1,0-2H22A1,1,0,0,1,23,16Zm-5,5a1,1,0,0,0,0-2H6a1,1,0,0,0,0,2ZM7,12a1,1,0,0,0,2,0,3,3,0,0,1,6,0,1,1,0,0,0,2,0A5,5,0,0,0,7,12Zm4-7a1,1,0,0,0,2,0V4a1,1,0,0,0-2,0Zm7,7a1,1,0,0,0,1,1h1a1,1,0,0,0,0-2H19A1,1,0,0,0,18,12ZM4,11a1,1,0,0,0,0,2H5a1,1,0,0,0,0-2ZM5.636,5.636a1,1,0,0,0,0,1.414l.707.707A1,1,0,0,0,7.757,6.343L7.05,5.636A1,1,0,0,0,5.636,5.636Zm11.314,0-.707.707a1,1,0,1,0,1.414,1.414l.707-.707A1,1,0,1,0,16.95,5.636Z';
+// the short bar at the rail's edge: something unread (the open server has its own tile instead)
+const UnreadBar = () => (
+  <View
+    pointerEvents="none"
+    className="absolute top-1/2 left-0 -mt-1.5 h-3 w-1 rounded-r-full bg-foreground"
+  />
+);
 
-// the bar at the rail's edge: tall for the open server, a short one for unread
-function Pill({ active, unread }: { active: boolean; unread: boolean }) {
-  if (!active && !unread) return null;
-  return (
-    <View
-      pointerEvents="none"
-      className={cn(
-        'absolute top-1/2 left-0 w-1.5 rounded-r-full bg-foreground',
-        active ? '-mt-5 h-10' : '-mt-2 h-4'
-      )}
-    />
-  );
-}
-
-function Badge({ count }: { count: number }) {
-  const circleIcons = useSettings((s) => s.circleIcons);
-  return (
-    <View
-      pointerEvents="none"
-      className={cn(
-        'absolute right-1 -bottom-1 h-6 min-w-6 items-center justify-center border-[3px] border-background bg-sidebar-primary px-1',
-        circleIcons && 'rounded-full'
-      )}
-    >
-      <Text className="text-xs leading-none font-bold text-sidebar-primary-foreground">
-        {count > 99 ? '99+' : count}
-      </Text>
-    </View>
-  );
-}
+const Badge = ({ count }: { count: number }) => (
+  <View
+    pointerEvents="none"
+    className="absolute right-1.5 -bottom-1 h-6 min-w-6 items-center justify-center rounded-full border-[3px] border-sidebar bg-destructive px-1"
+  >
+    <Text className="text-[11px] leading-none font-bold text-destructive-foreground">
+      {count > 99 ? '99+' : count}
+    </Text>
+  </View>
+);
 
 // memo: the hub stays drawn under a chat (for the swipe back), so it shouldn't redo the rail on every store change
 export const GuildSidebar = memo(function GuildSidebar({
@@ -88,8 +69,6 @@ export const GuildSidebar = memo(function GuildSidebar({
   onSelect: (id?: string) => void;
 }) {
   const t = useT();
-  const circleIcons = useSettings((s) => s.circleIcons);
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const [menuServer, setMenuServer] = useState<Server | null>(null);
   const [menu, setMenu] = useState<
@@ -113,11 +92,11 @@ export const GuildSidebar = memo(function GuildSidebar({
 
   return (
     <View
-      className="w-[72px] items-center gap-2 bg-background pb-3"
+      className="w-[72px] items-center gap-2 bg-sidebar pb-3"
       style={{ paddingTop: insets.top + 8 }}
     >
       <View className="w-full items-center">
-        <Pill active={homeActive} unread={unreadDms.length > 0} />
+        {!homeActive && unreadDms.length > 0 && <UnreadBar />}
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ selected: homeActive }}
@@ -128,24 +107,16 @@ export const GuildSidebar = memo(function GuildSidebar({
               : t('guild.sidebar.directMessages')
           }
           className={cn(
-            'size-12 items-center justify-center active:opacity-80',
-            homeActive ? 'bg-primary' : 'bg-card',
-            circleIcons && 'rounded-full'
+            'size-12 items-center justify-center rounded-2xl active:bg-sidebar-accent',
+            homeActive && 'bg-sidebar-accent'
           )}
         >
-          <Svg
-            width={26}
-            height={26}
-            viewBox="0 0 24 24"
-            fill={homeActive ? colors['primary-foreground'] : colors['muted-foreground']}
-          >
-            <Path d={homePath} />
-          </Svg>
+          <Logo size={30} />
         </Pressable>
         {unreadDms.length > 0 && <Badge count={unreadDms.length} />}
       </View>
 
-      <View className="h-0.5 w-8 bg-border" />
+      <View className="h-px w-8 bg-border" />
 
       <ScrollView
         className="w-full flex-1"
@@ -157,7 +128,7 @@ export const GuildSidebar = memo(function GuildSidebar({
           const mention = mentions[server.id] ?? 0;
           return (
             <View key={server.id} className="w-full items-center">
-              <Pill active={active} unread={!!unread[server.id]} />
+              {!active && unread[server.id] && <UnreadBar />}
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
@@ -183,16 +154,23 @@ export const GuildSidebar = memo(function GuildSidebar({
                   .filter(Boolean)
                   .join(', ')}
                 className={cn(
-                  'size-12 items-center justify-center overflow-hidden active:opacity-80',
-                  circleIcons && 'rounded-full'
+                  'size-12 items-center justify-center rounded-2xl border active:bg-sidebar-accent',
+                  active ? 'border-border bg-background' : 'border-transparent'
                 )}
               >
                 <Avatar
                   src={server.avatarUrl}
                   name={server.name}
                   fallback={server.initials}
-                  bgColor={server.avatarUrl ? undefined : fallbackAvatarBg(server.id)}
-                  className={cn('size-full', server.down && 'opacity-40')}
+                  className={cn(
+                    'size-10',
+                    active ? 'bg-primary' : 'bg-sidebar-accent',
+                    server.down && 'opacity-40'
+                  )}
+                  textClassName={cn(
+                    'text-sm',
+                    active ? 'text-primary-foreground' : 'text-sidebar-foreground'
+                  )}
                   focused={active}
                 />
                 {server.down && (
@@ -210,12 +188,9 @@ export const GuildSidebar = memo(function GuildSidebar({
           accessibilityRole="button"
           accessibilityLabel={t('guild.sidebar.addServerSheet')}
           onPress={() => setMenu('add')}
-          className={cn(
-            'size-12 items-center justify-center self-center bg-card active:opacity-80',
-            circleIcons && 'rounded-full'
-          )}
+          className="size-12 items-center justify-center self-center rounded-2xl active:bg-sidebar-accent"
         >
-          <Icon as={Plus} size={22} className="text-emerald-500" />
+          <Icon as={Plus} size={22} className="text-muted-foreground" />
         </Pressable>
       </ScrollView>
 
@@ -283,8 +258,8 @@ export const GuildSidebar = memo(function GuildSidebar({
               src={server.avatarUrl}
               name={server.name}
               fallback={server.initials}
-              bgColor={server.avatarUrl ? undefined : fallbackAvatarBg(server.id)}
-              className="size-9"
+              className="size-9 bg-sidebar-accent"
+              textClassName="text-sm"
             />
             <Text numberOfLines={1} className="flex-1 text-base">
               {server.name}
@@ -295,7 +270,7 @@ export const GuildSidebar = memo(function GuildSidebar({
               disabled={index === 0}
               onPress={() => move(index, -1)}
               className={cn(
-                'size-12 items-center justify-center active:bg-accent',
+                'size-12 items-center justify-center rounded-full active:bg-accent',
                 index === 0 && 'opacity-30'
               )}
             >
@@ -307,7 +282,7 @@ export const GuildSidebar = memo(function GuildSidebar({
               disabled={index === ordered.length - 1}
               onPress={() => move(index, 1)}
               className={cn(
-                'size-12 items-center justify-center active:bg-accent',
+                'size-12 items-center justify-center rounded-full active:bg-accent',
                 index === ordered.length - 1 && 'opacity-30'
               )}
             >

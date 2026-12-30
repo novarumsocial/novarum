@@ -18,7 +18,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IncomingCall } from '../../modules/incoming-call';
-import { Avatar } from '@/components/avatar';
+import { Avatar, useIconRadius } from '@/components/avatar';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { setCallLink, useCallLink } from '@/lib/call-link';
@@ -27,7 +27,6 @@ import { dmDisplay, RING_TIMEOUT, useDms } from '@/lib/dms';
 import { useT } from '@/lib/i18n';
 import { notificationSound } from '@/lib/notifications';
 import { realtime, useRealtime } from '@/lib/realtime';
-import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 import { voice, useVoice } from '@/lib/voice';
 
@@ -52,7 +51,8 @@ function useRinging(key: string | null, onTimeout: () => void, vibrate = false) 
 }
 
 // one ring of the ripple around the avatar, `delay` ms behind the first
-function Ripple({ delay, round }: { delay: number; round: boolean }) {
+function Ripple({ delay }: { delay: number }) {
+  const iconRadius = useIconRadius();
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.value = withDelay(
@@ -67,7 +67,7 @@ function Ripple({ delay, round }: { delay: number; round: boolean }) {
   return (
     <Animated.View
       pointerEvents="none"
-      className={cn('absolute inset-0 border-2 border-primary', round && 'rounded-full')}
+      className={cn('absolute inset-0 border-2 border-primary', iconRadius)}
       style={style}
     />
   );
@@ -78,14 +78,12 @@ function CallAction({
   icon,
   className,
   iconClassName,
-  round,
   onPress,
 }: {
   label: string;
   icon: LucideIcon;
   className: string;
   iconClassName: string;
-  round: boolean;
   onPress: () => void;
 }) {
   return (
@@ -95,8 +93,7 @@ function CallAction({
         accessibilityLabel={label}
         onPress={onPress}
         className={cn(
-          'size-[72px] items-center justify-center active:opacity-80',
-          round && 'rounded-full',
+          'size-[72px] items-center justify-center rounded-full active:opacity-80',
           className
         )}
       >
@@ -110,7 +107,6 @@ function CallAction({
 export function CallRinging({ onAccept }: { onAccept: (channelId: string) => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const circleIcons = useSettings((s) => s.circleIcons);
   const call = useDms((s) => s.incomingCall);
   const outgoing = useDms((s) => s.outgoingCall);
   const { setIncomingCall, setOutgoingCall } = useDms.getState();
@@ -219,14 +215,9 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
       style={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 40 }}
     >
       <View className="items-center">
-        <View
-          className={cn(
-            'flex-row items-center gap-2 border border-border/15 bg-sidebar px-3 py-1.5',
-            circleIcons && 'rounded-full'
-          )}
-        >
-          <View className="size-1.5 rounded-full bg-emerald-500" />
-          <Text className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
+        <View className="flex-row items-center gap-2 rounded-full border border-border bg-popover px-3.5 py-1.5">
+          <View className="size-2 rounded-full bg-success" />
+          <Text className="text-[13px] font-semibold text-muted-foreground">
             {group ? t('voice.ringing.groupCall') : t('voice.ringing.incomingTitle')}
           </Text>
         </View>
@@ -234,9 +225,9 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
 
       <View className="flex-1 items-center justify-center gap-14 px-8">
         <View className="size-36 items-center justify-center">
-          <Ripple delay={0} round={circleIcons} />
-          <Ripple delay={800} round={circleIcons} />
-          <Ripple delay={1600} round={circleIcons} />
+          <Ripple delay={0} />
+          <Ripple delay={800} />
+          <Ripple delay={1600} />
           <Avatar
             src={caller?.avatarUrl ?? display?.avatarUrl}
             name={name}
@@ -285,7 +276,6 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
         <CallAction
           label={t('voice.ringing.decline')}
           icon={PhoneOff}
-          round={circleIcons}
           className="bg-destructive"
           iconClassName="text-destructive-foreground"
           onPress={decline}
@@ -293,9 +283,8 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
         <CallAction
           label={t('voice.ringing.accept')}
           icon={Phone}
-          round={circleIcons}
-          className="bg-emerald-500"
-          iconClassName="text-white"
+          className="bg-success"
+          iconClassName="text-background"
           onPress={accept}
         />
       </View>

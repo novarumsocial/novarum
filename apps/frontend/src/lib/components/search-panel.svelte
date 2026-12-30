@@ -78,7 +78,7 @@
   class="absolute inset-0 z-20 flex min-h-0 flex-col bg-background md:static md:w-md md:shrink-0 md:border-l md:border-border"
   aria-label={t('chat.search.results')}
 >
-  <div class="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
+  <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
     <Search class="size-4 text-muted-foreground" />
     <span class="truncate text-sm font-semibold text-foreground">
       {loading && !results.length
@@ -123,8 +123,8 @@
       <div class="space-y-4 p-3">
         {#each Array.from({ length: 4 }) as _}
           <div class="space-y-2">
-            <div class="h-3 w-24 animate-pulse bg-muted"></div>
-            <div class="h-3 w-3/4 animate-pulse bg-muted"></div>
+            <div class="h-3 w-24 animate-pulse rounded-full bg-muted"></div>
+            <div class="h-3 w-3/4 animate-pulse rounded-full bg-muted"></div>
           </div>
         {/each}
       </div>

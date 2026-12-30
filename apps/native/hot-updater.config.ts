@@ -34,6 +34,7 @@ export default defineConfig({
         'modules/*/expo-module.config.json',
         'modules/*/android/build.gradle',
         'modules/*/android/src/**/*',
+        'plugins/*.ts',
       ],
     },
   },

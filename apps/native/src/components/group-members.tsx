@@ -19,14 +19,12 @@ import { friends, useFriends } from '@/lib/friends';
 import { useT } from '@/lib/i18n';
 import { goHome } from '@/lib/navigation';
 import { useSession } from '@/lib/session';
-import { useSettings } from '@/lib/settings';
 import type { Author } from '@/lib/types/chat';
 import { cn } from '@/lib/utils';
 
 export function GroupMembers({ group }: { group: DmEntry }) {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const circleIcons = useSettings((s) => s.circleIcons);
   const me = useSession((s) => s.user);
   useFriends((s) => s.accepted); // re-render when someone goes online or offline
   const isOwner = !!me && group.ownerId === me.id;
@@ -52,8 +50,8 @@ export function GroupMembers({ group }: { group: DmEntry }) {
   }
 
   return (
-    <View className="flex-1 bg-sidebar">
-      <View className="min-h-12 flex-row items-center gap-1 border-b border-border px-2">
+    <View className="flex-1 bg-background">
+      <View className="min-h-12 flex-row items-center gap-1 px-2 pt-1">
         <Button
           variant="ghost"
           size="icon"
@@ -84,9 +82,9 @@ export function GroupMembers({ group }: { group: DmEntry }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 12 }}>
-        <View className="min-h-9 flex-row items-center gap-1">
+        <View className="min-h-9 flex-row items-center gap-1.5 px-2">
           <Icon as={Users} size={14} className="text-muted-foreground" />
-          <Text className="text-xs font-semibold text-muted-foreground">
+          <Text className="text-[13px] font-semibold text-muted-foreground">
             {t('group.members.count', { count: members.length })}
           </Text>
         </View>
@@ -97,10 +95,10 @@ export function GroupMembers({ group }: { group: DmEntry }) {
           const offline = !self && !friends().isOnline(member.userId);
           return (
             <View key={member.userId} className="flex-row items-center">
-              <ProfileCard user={member} className="flex-1">
+              <ProfileCard user={member} className="flex-1 rounded-xl active:bg-muted/60">
                 <View
                   className={cn(
-                    'min-h-11 flex-row items-center gap-2 px-1',
+                    'min-h-14 flex-row items-center gap-3 px-2',
                     offline && 'opacity-60'
                   )}
                 >
@@ -109,18 +107,13 @@ export function GroupMembers({ group }: { group: DmEntry }) {
                       src={member.avatarUrl}
                       name={name}
                       bgColor={member.avatarColor}
-                      className="size-8"
+                      className="size-9"
                     />
                     {(self || friends().isOnline(member.userId)) && (
-                      <View
-                        className={cn(
-                          'absolute -right-px -bottom-px size-3 border-2 border-sidebar bg-emerald-500',
-                          circleIcons && 'rounded-full'
-                        )}
-                      />
+                      <View className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 border-background bg-success" />
                     )}
                   </View>
-                  <Text numberOfLines={1} className="shrink text-sm">
+                  <Text numberOfLines={1} className="shrink text-base">
                     {name}
                   </Text>
                   {member.isBot && <BotBadge />}
@@ -128,7 +121,7 @@ export function GroupMembers({ group }: { group: DmEntry }) {
                     <Icon
                       as={Crown}
                       size={14}
-                      className="text-amber-500"
+                      className="text-warning"
                       accessibilityLabel={t('group.members.owner')}
                     />
                   )}

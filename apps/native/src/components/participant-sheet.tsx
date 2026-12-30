@@ -34,7 +34,7 @@ export function VolumeSlider({
     .onUpdate((e) => set(e.x));
 
   return (
-    <View className="gap-2 px-4 py-3">
+    <View className="gap-2 px-5 py-3">
       <View className="flex-row justify-between gap-3">
         <Text className="flex-1 text-base" numberOfLines={1}>
           {label}
@@ -51,11 +51,14 @@ export function VolumeSlider({
           className="h-8 justify-center"
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         >
-          <View className="h-1.5 bg-muted">
-            <View className="h-1.5 bg-primary" style={{ width: `${(percent / MAX) * 100}%` }} />
+          <View className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <View
+              className="h-1.5 rounded-full bg-primary"
+              style={{ width: `${(percent / MAX) * 100}%` }}
+            />
           </View>
           <View
-            className="absolute size-4 bg-primary"
+            className="absolute size-4 rounded-full bg-primary"
             style={{ left: Math.max(0, (percent / MAX) * width - 8) }}
           />
         </View>

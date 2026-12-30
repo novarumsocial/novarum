@@ -40,13 +40,13 @@ export function SystemMessage({
   const missed = system.type === 'call' && system.missed;
   return (
     <View accessibilityRole="text" className="flex-row items-center gap-3 px-3 py-1.5">
-      <View className="w-10 items-center">
+      <View className="w-9 items-center">
         <Icon
           as={missed ? PhoneMissed : icons[system.type]}
           size={16}
           className={cn(
             'text-muted-foreground',
-            missed ? 'text-destructive' : system.type === 'call' && 'text-green-500'
+            missed ? 'text-destructive' : system.type === 'call' && 'text-success'
           )}
         />
       </View>

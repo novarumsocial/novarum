@@ -10,7 +10,6 @@ import * as ImagePicker from 'expo-image-picker';
 import {
   Camera,
   Check,
-  FileText,
   Files,
   ImageIcon,
   Paperclip,
@@ -26,13 +25,13 @@ import { z } from 'zod';
 import { Avatar } from '@/components/avatar';
 import { CommandForm } from '@/components/command-form';
 import { EmojiPicker } from '@/components/emoji-picker';
+import { FileTile } from '@/components/file-tile';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Textarea } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
-import { useAnchor } from '@/lib/anchor';
 import {
   maxMessageLength,
   selectActiveChannel,
@@ -42,14 +41,12 @@ import {
 } from '@/lib/chat-state';
 import { interactions, useGuildCommands, type GuildBotCommands } from '@/lib/bots';
 import type { Command } from 'anchor/bot-schemas';
-import { drafts } from '@/lib/drafts';
+import { drafts, maxFiles, withNewFiles } from '@/lib/drafts';
 import { useT } from '@/lib/i18n';
 import { realtime, useRealtime } from '@/lib/realtime';
 import { toast } from '@/lib/toast';
 import type { Author } from '@/lib/types/chat';
-import { cn, formatBytes } from '@/lib/utils';
-
-const maxFiles = 5;
+import { cn } from '@/lib/utils';
 
 // both pickers return slightly different shapes; this turns either into a PickedFile
 const pickedSchema = z
@@ -153,7 +150,6 @@ export function MessageInput({
   const input = useRef<TextInput>(null);
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardState((s) => s.isVisible);
-  const maxFileSize = useAnchor((s) => s.maxFileSize) * 1024 * 1024;
   const members = useChat((s) => s.members);
   const inGuild = useChat((s) => s.route.kind === 'guild');
   const uploadProgress = useChat((s) => s.uploadProgress);
@@ -276,29 +272,9 @@ export function MessageInput({
     }
   }
 
-  // adds the files that fit and says which ones didn't, instead of dropping the whole pick
   function addFiles(next: PickedFile[]) {
     setSendError('');
-    const existing = new Set(files.map((file) => `${file.name}:${file.size}`));
-    const unique = next.filter((file) => !existing.has(`${file.name}:${file.size}`));
-    const oversized = unique.filter((file) => file.size > maxFileSize);
-    const fitting = unique.filter((file) => file.size <= maxFileSize);
-    const room = Math.max(0, maxFiles - files.length);
-    const added = fitting.slice(0, room);
-
-    const problems = [
-      oversized.length &&
-        t('chat.input.overLimit', {
-          count: oversized.length,
-          name: oversized[0]!.name,
-          max: useAnchor.getState().maxFileSize,
-        }),
-      fitting.length > room && t('chat.input.onlyFit', { max: maxFiles }),
-    ].filter(Boolean);
-    if (problems.length)
-      toast(t('chat.input.notAdded', { problems: problems.join('; ') }), { tone: 'error' });
-
-    if (added.length) setFiles([...files, ...added]);
+    setFiles(withNewFiles(files, next));
   }
 
   async function pick(source: 'camera' | 'library' | 'files') {
@@ -377,14 +353,15 @@ export function MessageInput({
       {commandResults.length > 0 && (
         <ScrollView
           keyboardShouldPersistTaps="always"
-          className="mb-2 max-h-64 border border-border bg-popover"
+          className="mb-2 max-h-64 rounded-2xl border border-border bg-popover"
+          contentContainerClassName="p-1.5"
         >
           {commandResults.map((result) => (
             <Pressable
               accessibilityRole="button"
               key={`${result.entry.bot.userId}:${result.command.name}`}
               onPress={() => void pickCommand(result)}
-              className="min-h-12 flex-row items-center gap-2.5 px-3 active:bg-accent"
+              className="min-h-12 flex-row items-center gap-2.5 rounded-xl px-2 active:bg-accent"
             >
               <Avatar
                 src={result.entry.bot.avatarUrl}
@@ -409,14 +386,15 @@ export function MessageInput({
       {(mentionResults.length > 0 || emojiMatches.length > 0) && (
         <ScrollView
           keyboardShouldPersistTaps="always"
-          className="mb-2 max-h-56 border border-border bg-popover"
+          className="mb-2 max-h-56 rounded-2xl border border-border bg-popover"
+          contentContainerClassName="p-1.5"
         >
           {mentionResults.map((result) => (
             <Pressable
               accessibilityRole="button"
               key={result.id}
               onPress={() => insertMention(result.handle)}
-              className="min-h-12 flex-row items-center gap-2.5 px-3 active:bg-accent"
+              className="min-h-12 flex-row items-center gap-2.5 rounded-xl px-2 active:bg-accent"
             >
               {result.member && (
                 <Avatar
@@ -439,7 +417,7 @@ export function MessageInput({
               accessibilityRole="button"
               key={emoji.unicode}
               onPress={() => insertEmoji(emoji)}
-              className="min-h-12 flex-row items-center gap-2.5 px-3 active:bg-accent"
+              className="min-h-12 flex-row items-center gap-2.5 rounded-xl px-2 active:bg-accent"
             >
               <Image
                 source={{ uri: emoji.url }}
@@ -452,7 +430,12 @@ export function MessageInput({
         </ScrollView>
       )}
 
-      <View className={cn('border bg-card', focused ? 'border-primary/60' : 'border-border')}>
+      <View
+        className={cn(
+          'overflow-hidden rounded-2xl border bg-card',
+          focused ? 'border-primary' : 'border-border'
+        )}
+      >
         {context ? <View className="border-b border-border/60">{context}</View> : null}
         {files.length > 0 && (
           <ScrollView
@@ -465,33 +448,7 @@ export function MessageInput({
               {files.map((file, index) => {
                 const progress = uploadProgress[index];
                 return (
-                  <View
-                    key={file.uri}
-                    className="size-20 overflow-hidden border border-border bg-background"
-                  >
-                    {file.mimeType.startsWith('image/') ? (
-                      <Image
-                        source={{ uri: file.uri }}
-                        contentFit="cover"
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          opacity: progress === undefined ? 1 : 0.6,
-                        }}
-                      />
-                    ) : (
-                      <View className="flex-1 items-center justify-center gap-1.5 px-2 pb-4">
-                        <Icon as={FileText} size={20} className="text-primary" />
-                        <Text className="w-full text-center text-xs font-medium" numberOfLines={1}>
-                          {file.name}
-                        </Text>
-                      </View>
-                    )}
-                    <View className="absolute bottom-1 left-1 bg-background/80 px-1 py-px">
-                      <Text className="text-xs text-muted-foreground">
-                        {formatBytes(file.size)}
-                      </Text>
-                    </View>
+                  <FileTile key={file.uri} file={file} dimmed={progress !== undefined}>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={t('chat.input.removeFile', { name: file.name })}
@@ -499,7 +456,7 @@ export function MessageInput({
                       hitSlop={10}
                       onPress={() => setFiles(files.filter((item) => item !== file))}
                       className={cn(
-                        'absolute top-0 right-0 size-8 items-center justify-center bg-background/80',
+                        'absolute top-1 right-1 size-7 items-center justify-center rounded-lg bg-background/80',
                         sending && 'opacity-40'
                       )}
                     >
@@ -511,7 +468,7 @@ export function MessageInput({
                         style={{ width: `${progress * 100}%` }}
                       />
                     )}
-                  </View>
+                  </FileTile>
                 );
               })}
             </View>
@@ -554,7 +511,7 @@ export function MessageInput({
             onBlur={() => setFocused(false)}
             placeholder={placeholder ?? t('chat.input.placeholder')}
             accessibilityLabel={placeholder ?? t('chat.input.placeholder')}
-            className="max-h-40 min-h-11 flex-1 border-0 bg-transparent px-1 py-2.5 text-base"
+            className="max-h-40 min-h-11 flex-1 border-0 px-1 py-2.5 text-base dark:bg-transparent"
           />
           <Button
             variant="ghost"
@@ -571,7 +528,7 @@ export function MessageInput({
                 remaining <= 0
                   ? 'text-destructive'
                   : remaining <= 50
-                    ? 'text-amber-500'
+                    ? 'text-warning'
                     : 'text-muted-foreground'
               )}
               accessibilityLabel={t('chat.input.charactersLeftCount', { remaining })}
@@ -583,6 +540,7 @@ export function MessageInput({
             size="icon"
             variant={canSend ? 'default' : 'ghost'}
             disabled={!canSend}
+            className="rounded-xl"
             accessibilityLabel={editing ? t('chat.input.saveEdit') : t('chat.input.sendMessage')}
             onPress={handleSend}
           >

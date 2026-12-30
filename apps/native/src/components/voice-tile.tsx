@@ -16,7 +16,6 @@ import { ParticipantSheet } from '@/components/participant-sheet';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useT } from '@/lib/i18n';
-import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 import { fallbackAvatarBg, initialsFor, type VoiceTile } from '@/lib/voice-layout';
 import { selectConnected, selectLocalIdentity, useVoice } from '@/lib/voice';
@@ -173,7 +172,6 @@ export function VoiceTileView({
   zoomable?: boolean;
 }) {
   const t = useT();
-  const circleIcons = useSettings((s) => s.circleIcons);
   const connected = useVoice(selectConnected);
   const isSelf = useVoice(selectLocalIdentity) === tile.identity;
   const mirror = useVoice((s) => s.cameraFacing === 'user');
@@ -205,7 +203,7 @@ export function VoiceTileView({
         onPress={zoomable && track ? undefined : onSelect}
         onLongPress={connected && !(zoomable && track) ? () => setSheetOpen(true) : undefined}
         className={cn(
-          'relative overflow-hidden border border-border bg-muted',
+          'relative overflow-hidden rounded-2xl border border-border bg-muted',
           isScreen && 'bg-black',
           box.width === undefined && 'size-full'
         )}
@@ -238,7 +236,7 @@ export function VoiceTileView({
           <View className="size-full items-center justify-center gap-2">
             <Icon as={MonitorUp} size={compact ? 20 : 32} className="text-white" />
             {!compact && (
-              <Text className="bg-white/10 px-3 py-1.5 text-sm font-medium text-white">
+              <Text className="rounded-lg bg-white/10 px-3 py-1.5 text-sm font-medium text-white">
                 {isSelf ? t('voice.tile.sharingYourScreen') : t('voice.tile.watchStream')}
               </Text>
             )}
@@ -259,9 +257,10 @@ export function VoiceTileView({
               fallback={initialsFor(tile.name)}
               bgColor={tile.member?.avatarColor}
               className={cn(
-                'rounded-full border-2 border-white/30 bg-black/20',
+                'border-2 border-white/30 bg-black/20',
                 compact ? 'size-10' : 'size-20'
               )}
+              textClassName={compact ? undefined : 'text-2xl'}
             />
           </View>
         )}
@@ -270,12 +269,12 @@ export function VoiceTileView({
         {tile.state.speaking && (
           <View
             pointerEvents="none"
-            className="absolute inset-0 border-2"
+            className="absolute inset-0 rounded-2xl border-[3px]"
             style={{ borderColor: ringColor }}
           />
         )}
 
-        <View className="absolute bottom-0 left-0 max-w-full flex-row items-center gap-1.5 bg-black/65 px-2 py-1">
+        <View className="absolute bottom-2 left-2 max-w-[80%] flex-row items-center gap-1.5 rounded-lg bg-black/65 px-2 py-1">
           {isScreen && <Icon as={MonitorUp} size={14} className="text-white" />}
           <Text
             numberOfLines={1}
@@ -291,10 +290,7 @@ export function VoiceTileView({
             accessibilityRole="button"
             accessibilityLabel={t('voice.tile.resetZoom')}
             onPress={() => setResetSignal((n) => n + 1)}
-            className={cn(
-              'absolute top-2 left-2 h-8 flex-row items-center gap-1.5 bg-black/60 px-2.5 active:bg-black/75',
-              circleIcons && 'rounded-full'
-            )}
+            className="absolute top-2 left-2 h-8 flex-row items-center gap-1.5 rounded-full bg-black/60 px-2.5 active:bg-black/75"
           >
             <Icon as={ZoomOut} size={14} className="text-white" />
             <Text className="text-xs font-medium text-white">{t('voice.tile.resetZoom')}</Text>
@@ -304,15 +300,14 @@ export function VoiceTileView({
         {!isScreen && (tile.state.selfMuted || tile.state.selfDeafened) && (
           <View
             className={cn(
-              'absolute bottom-1.5 right-1.5 items-center justify-center bg-rose-600',
-              compact ? 'size-5' : 'size-7',
-              circleIcons && 'rounded-full'
+              'absolute right-2 bottom-2 items-center justify-center rounded-full bg-destructive',
+              compact ? 'size-5' : 'size-7'
             )}
           >
             <Icon
               as={tile.state.selfDeafened ? HeadphoneOff : MicOff}
               size={compact ? 12 : 16}
-              className="text-white"
+              className="text-destructive-foreground"
             />
           </View>
         )}

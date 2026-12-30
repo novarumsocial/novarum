@@ -3,6 +3,17 @@ import { create } from 'zustand';
 import { z } from 'zod';
 import { storage } from './storage';
 
+export const accentPresets = [
+  { name: 'mauve', hue: 330 },
+  { name: 'rose', hue: 5 },
+  { name: 'clay', hue: 45 },
+  { name: 'olive', hue: 105 },
+  { name: 'green', hue: 150 },
+  { name: 'teal', hue: 190 },
+  { name: 'blue', hue: 245 },
+  { name: 'violet', hue: 290 },
+];
+
 const settingsSchema = z.object({
   pushNotifications: z.boolean().default(false),
   messagePreview: z.boolean().default(true),
@@ -11,6 +22,9 @@ const settingsSchema = z.object({
   showMemberList: z.boolean().default(true),
   circleIcons: z.boolean().default(false),
   darkMode: z.boolean().default(true),
+  accentHue: z.number().default(330),
+  // native-only: Android's Material You color instead of `accentHue`
+  systemAccent: z.boolean().default(false),
   followSystemTheme: z.boolean().default(false),
   noiseCancellation: z.boolean().default(true),
   voiceEchoCancellation: z.boolean().default(true),

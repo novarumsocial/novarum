@@ -23,7 +23,6 @@ import { dms } from '@/lib/dms';
 import { friends, useFriends, type FriendStatus } from '@/lib/friends';
 import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
-import { useSettings } from '@/lib/settings';
 import type { Author } from '@/lib/types/chat';
 import { cn } from '@/lib/utils';
 
@@ -45,7 +44,6 @@ export function ProfileSheet({
 }) {
   const t = useT();
   const self = useSession((s) => s.user);
-  const circleIcons = useSettings((s) => s.circleIcons);
   const friendStatus = useFriends((s) => s.statusFor(user.username, user.server));
   const friendshipUserId = useFriends((s) => s.userIdFor(user.username, user.server));
   const busyUserIds = useFriends((s) => s.busyUserIds);
@@ -82,7 +80,10 @@ export function ProfileSheet({
     <Sheet open={open} onClose={onClose}>
       {/* no banner: a short strip in their color instead of a big empty slab */}
       <View
-        className={cn('overflow-hidden bg-primary/20', user.bannerUrl ? 'aspect-[3/1]' : 'h-16')}
+        className={cn(
+          'mx-4 overflow-hidden rounded-2xl bg-primary/20',
+          user.bannerUrl ? 'aspect-[3/1]' : 'h-20'
+        )}
         style={
           user.avatarColor && !user.bannerUrl ? { backgroundColor: user.avatarColor } : undefined
         }
@@ -96,12 +97,13 @@ export function ProfileSheet({
         )}
       </View>
 
-      <View className="px-4 pb-2">
-        <View className="-mt-8 w-fit self-start">
+      <View className="px-5 pb-2">
+        <View className="-mt-10 ml-1 w-fit self-start">
           <Avatar
             src={user.avatarUrl}
             name={name}
-            className="size-16 border-4 border-popover"
+            className="size-20 border-4 border-popover"
+            textClassName="text-2xl"
             bgColor={user.avatarColor}
           />
           {user.status && (
@@ -110,16 +112,15 @@ export function ProfileSheet({
                 user.status === 'ONLINE' ? t('friends.status.online') : t('friends.status.offline')
               }
               className={cn(
-                'absolute right-0 bottom-0 size-4 border-[3px] border-popover',
-                user.status === 'ONLINE' ? 'bg-emerald-500' : 'bg-muted-foreground/60',
-                circleIcons && 'rounded-full'
+                'absolute right-0 bottom-0 size-5 rounded-full border-4 border-popover',
+                user.status === 'ONLINE' ? 'bg-success' : 'bg-muted-foreground'
               )}
             />
           )}
         </View>
 
         <View className="mt-2 flex-row items-center gap-2">
-          <Text className="shrink text-lg font-semibold" numberOfLines={1}>
+          <Text className="shrink text-xl font-semibold" numberOfLines={1}>
             {name}
           </Text>
           {user.isBot && <BotBadge />}
@@ -130,7 +131,7 @@ export function ProfileSheet({
 
         {user.about ? (
           <View className="mt-3">
-            <Text className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
+            <Text className="text-[13px] font-semibold text-muted-foreground">
               {t('profile.about')}
             </Text>
             <Markdown

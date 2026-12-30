@@ -28,6 +28,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 import { Avatar } from '@/components/avatar';
+import { CookieBadge } from '@/components/cookie-badge';
 import { ScreenHeader } from '@/components/screen-header';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -40,7 +41,6 @@ import { dms } from '@/lib/dms';
 import { friends, useFriends, type FriendEntry } from '@/lib/friends';
 import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
-import { useSettings } from '@/lib/settings';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -61,9 +61,15 @@ const handleSchema = z
 const nameFor = (entry: FriendEntry) => entry.user.displayName || entry.user.username;
 const handleFor = (entry: FriendEntry) => `@${entry.user.username}:${entry.user.homeserver}`;
 
-function Person({ entry, subtitle }: { entry: FriendEntry; subtitle: string }) {
-  const circleIcons = useSettings((s) => s.circleIcons);
+// a list of tiles with a small gap; only the list's outer corners are large
+const rowClass = (index: number, count: number) =>
+  cn(
+    'mb-0.5 min-h-16 flex-row items-center gap-3 rounded-md bg-card/60 px-3 py-2.5',
+    index === 0 && 'rounded-t-2xl',
+    index === count - 1 && 'rounded-b-2xl'
+  );
 
+function Person({ entry, subtitle }: { entry: FriendEntry; subtitle: string }) {
   return (
     <>
       <View>
@@ -75,9 +81,8 @@ function Person({ entry, subtitle }: { entry: FriendEntry; subtitle: string }) {
         />
         <View
           className={cn(
-            'absolute -right-1 -bottom-1 size-4 border-[3px] border-background',
-            entry.status === 'ONLINE' ? 'bg-emerald-500' : 'bg-muted-foreground/60',
-            circleIcons && 'rounded-full'
+            'absolute -right-1 -bottom-1 size-4 rounded-full border-[3px] border-card',
+            entry.status === 'ONLINE' ? 'bg-success' : 'bg-muted-foreground'
           )}
         />
       </View>
@@ -108,12 +113,11 @@ function ActionButton({
   tone?: string;
   disabled?: boolean;
 }) {
-  const circleIcons = useSettings((s) => s.circleIcons);
   return (
     <Button
       variant="ghost"
       size="icon"
-      className={cn('bg-muted', circleIcons && 'rounded-full', className)}
+      className={cn('bg-background', className)}
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
@@ -126,10 +130,10 @@ function ActionButton({
 function Empty({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
     <View className="flex-1 items-center justify-center px-6 py-16">
-      <View className="size-20 items-center justify-center bg-muted">
-        <Icon as={Users} size={36} className="text-muted-foreground" />
-      </View>
-      <Text className="mt-5 text-base font-semibold">{title}</Text>
+      <CookieBadge icon={Users} />
+      <Text role="heading" className="mt-5 text-center text-xl font-semibold">
+        {title}
+      </Text>
       <Text className="mt-1 max-w-xs text-center text-sm leading-5 text-muted-foreground">
         {body}
       </Text>
@@ -180,11 +184,11 @@ function AddFriendSheet({ open, onClose }: { open: boolean; onClose: () => void 
       title={t('friends.addFriend')}
       subtitle={t('friends.addSheetDescription')}
     >
-      <View className="px-4 pt-1 pb-4">
+      <View className="px-5 pb-4">
         <View
           className={cn(
-            'mt-4 flex-row items-center gap-2 border bg-background p-1.5 pl-3',
-            result ? (result.ok ? 'border-emerald-500' : 'border-destructive') : 'border-border'
+            'mt-3 flex-row items-center gap-2 rounded-2xl border bg-card p-1.5 pl-3.5',
+            result ? (result.ok ? 'border-success' : 'border-destructive') : 'border-border'
           )}
         >
           <Input
@@ -201,16 +205,20 @@ function AddFriendSheet({ open, onClose }: { open: boolean; onClose: () => void 
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="send"
-            className="min-w-0 flex-1 border-0 bg-transparent px-0"
+            className="min-w-0 flex-1 border-0 px-0 dark:bg-transparent"
           />
-          <Button disabled={!handle.trim()} onPress={() => void sendRequest()}>
+          <Button
+            className="rounded-xl"
+            disabled={!handle.trim()}
+            onPress={() => void sendRequest()}
+          >
             <Text>{t('common.send')}</Text>
           </Button>
         </View>
         {result || error ? (
           <Text
             accessibilityLiveRegion="polite"
-            className={cn('mt-2 text-sm', result?.ok ? 'text-emerald-500' : 'text-destructive')}
+            className={cn('mt-2 text-sm', result?.ok ? 'text-success' : 'text-destructive')}
           >
             {result?.message ?? error}
           </Text>
@@ -245,7 +253,6 @@ export function FriendsHome() {
   const t = useT();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
-  const circleIcons = useSettings((s) => s.circleIcons);
   const accepted = useFriends((s) => s.accepted);
   const incoming = useFriends((s) => s.incoming);
   const outgoing = useFriends((s) => s.outgoing);
@@ -322,13 +329,11 @@ export function FriendsHome() {
   );
 
   const sectionLabel = (text: string) => (
-    <Text className="px-4 pt-5 pb-2 text-xs font-bold tracking-wider text-muted-foreground uppercase">
-      {text}
-    </Text>
+    <Text className="px-3 pt-5 pb-2 text-[13px] font-semibold text-muted-foreground">{text}</Text>
   );
 
   const errorText = error && (
-    <Text className="mx-4 my-4 border-l-2 border-destructive pl-3 text-xs leading-5 text-destructive">
+    <Text className="my-4 border-l-2 border-destructive pl-3 text-xs leading-5 text-destructive">
       {error}
     </Text>
   );
@@ -354,15 +359,12 @@ export function FriendsHome() {
           </Button>
         }
       >
-        <Text role="heading" className="text-base font-semibold">
+        <Text role="heading" className="text-lg font-semibold">
           {t('friends.title')}
         </Text>
       </ScreenHeader>
 
-      <View
-        accessibilityRole="tablist"
-        className={cn('mx-3 mt-3 flex-row bg-muted p-1', circleIcons && 'rounded-full')}
-      >
+      <View accessibilityRole="tablist" className="mx-3 mt-3 flex-row rounded-full bg-muted p-1">
         {tabs.map((item) => (
           <Pressable
             key={item.value}
@@ -377,27 +379,21 @@ export function FriendsHome() {
               setTab(item.value);
             }}
             className={cn(
-              'min-h-11 flex-1 flex-row items-center justify-center gap-1.5',
-              tab === item.value && 'bg-primary',
-              circleIcons && 'rounded-full'
+              'min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-full',
+              tab === item.value && 'bg-background dark:bg-primary/40'
             )}
           >
             <Text
               className={cn(
                 'text-sm font-medium',
-                tab === item.value ? 'text-primary-foreground' : 'text-muted-foreground'
+                tab === item.value ? 'text-foreground' : 'text-muted-foreground'
               )}
             >
               {t(item.label)}
             </Text>
             {item.value === 'pending' && incoming.length > 0 && (
-              <View
-                className={cn(
-                  'h-5 min-w-5 items-center justify-center bg-sidebar-primary px-1',
-                  circleIcons && 'rounded-full'
-                )}
-              >
-                <Text className="text-xs leading-none font-bold text-sidebar-primary-foreground">
+              <View className="h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1">
+                <Text className="text-[11px] leading-none font-bold text-destructive-foreground">
                   {incoming.length > 99 ? '99+' : incoming.length}
                 </Text>
               </View>
@@ -429,14 +425,14 @@ export function FriendsHome() {
             refreshControl={refreshControl}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
-            contentContainerClassName="pb-6"
+            contentContainerClassName="px-3 pb-6"
             ListHeaderComponent={
               <>
                 <SearchField
                   placeholder={t('guild.invite.searchFriends')}
                   value={query}
                   onChangeText={setQuery}
-                  className="mx-3 mt-3"
+                  className="mt-3"
                 />
                 {sectionLabel(
                   t(tab === 'online' ? 'friends.onlineCount' : 'friends.allCount', {
@@ -451,14 +447,14 @@ export function FriendsHome() {
               </Text>
             }
             ListFooterComponent={errorText || null}
-            renderItem={({ item: entry }) => (
+            renderItem={({ item: entry, index }) => (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('friends.message', { name: nameFor(entry) })}
                 accessibilityHint={t('friends.longPressHint')}
                 onPress={() => void dms().open(entry.user.userId)}
                 onLongPress={() => openMenu(entry)}
-                className="min-h-16 flex-row items-center gap-3 px-4 py-2 active:bg-accent"
+                className={cn(rowClass(index, list.length), 'active:bg-card')}
               >
                 <Person
                   entry={entry}
@@ -485,7 +481,7 @@ export function FriendsHome() {
           </Empty>
         </ScrollView>
       ) : (
-        <ScrollView refreshControl={refreshControl} contentContainerClassName="pb-6">
+        <ScrollView refreshControl={refreshControl} contentContainerClassName="px-3 pb-6">
           {pending.map(({ entry, incoming: isIncoming }, index) => (
             <View key={entry.user.userId}>
               {index === 0 &&
@@ -494,15 +490,21 @@ export function FriendsHome() {
               {!isIncoming &&
                 index === incoming.length &&
                 sectionLabel(t('friends.sentCount', { count: outgoing.length }))}
-              <View className="min-h-16 flex-row items-center gap-3 px-4 py-2">
+              <View
+                className={
+                  isIncoming
+                    ? rowClass(index, incoming.length)
+                    : rowClass(index - incoming.length, outgoing.length)
+                }
+              >
                 <Person entry={entry} subtitle={handleFor(entry)} />
                 {isIncoming ? (
                   <>
                     <ActionButton
                       label={t('friends.accept', { name: nameFor(entry) })}
                       icon={Check}
-                      tone="text-emerald-500"
-                      className="bg-emerald-500/15"
+                      tone="text-success"
+                      className="bg-success/15"
                       disabled={busy(entry.user.userId)}
                       onPress={() => void friends().accept(entry.user.userId)}
                     />

@@ -17,7 +17,7 @@ export const Input = React.forwardRef<
   const Field = sheet ? (BottomSheetTextInput as unknown as typeof TextInput) : TextInput;
   const colors = useThemeColors();
   const classes = cn(
-    'min-h-11 rounded-none border border-input bg-background px-3 text-base text-foreground',
+    'min-h-11 rounded-lg border border-input bg-transparent px-3 text-base text-foreground focus:border-ring dark:bg-input/30',
     props.editable === false && 'opacity-50',
     className
   );

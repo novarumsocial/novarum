@@ -221,14 +221,14 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
     aria-label={label}
     onclick={() => copy(what, text)}
   >
-    {#if copied === what}<Check class="size-3.5 text-emerald-500" />{:else}<Copy
+    {#if copied === what}<Check class="size-3.5 text-success" />{:else}<Copy
         class="size-3.5"
       />{/if}
   </Button>
 {/snippet}
 
 {#snippet code(text: string, title: string)}
-  <div class="border bg-sidebar">
+  <div class="overflow-hidden rounded-xl border bg-sidebar">
     <div class="flex h-9 items-center justify-between border-b pr-1 pl-3">
       <span class="text-xs text-muted-foreground">{title}</span>
       {@render copyButton(title, text, t('developers.copyTitle', { title }))}
@@ -262,7 +262,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
 {/snippet}
 
 <main class="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
-  <header class="flex h-12 shrink-0 items-center gap-3 border-b px-4">
+  <header class="flex h-14 shrink-0 items-center gap-3 border-b px-4">
     <Button
       variant="ghost"
       size="icon-sm"
@@ -273,7 +273,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
       <Menu class="size-5" />
     </Button>
     <nav
-      class="flex min-w-0 items-center gap-1.5 text-sm font-semibold"
+      class="flex min-w-0 items-center gap-1.5 font-heading text-lg font-semibold"
       aria-label={t('developers.breadcrumb')}
     >
       <Bot class="mr-0.5 size-5 shrink-0 text-muted-foreground" />
@@ -341,13 +341,13 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
             <p class="mt-1 text-sm leading-6 text-muted-foreground">
               {t('developers.list.description')}
             </p>
-            <ul class="mt-4 border-b">
+            <ul class="mt-4">
               {#each developers.bots as bot (bot.userId)}
                 {@const name = bot.displayName || bot.username}
                 <li>
                   <button
                     type="button"
-                    class="flex w-full cursor-pointer items-center gap-3 border-t px-3 py-3 text-left hover:bg-card focus-visible:bg-card focus-visible:outline-none"
+                    class="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-card focus-visible:bg-card focus-visible:outline-none"
                     onclick={() => {
                       tab = 'general';
                       void open(bot.userId);
@@ -364,7 +364,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                         <span class="truncate text-sm font-semibold">{name}</span>
                         {#if !bot.public}
                           <span
-                            class="shrink-0 border px-1 text-[10px] leading-4 text-muted-foreground"
+                            class="shrink-0 rounded border px-1 text-[10px] leading-4 text-muted-foreground"
                             >{t('developers.private')}</span
                           >
                         {/if}
@@ -510,7 +510,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                   <Button type="submit" disabled={saving}>
                     {saving ? t('developers.general.saving') : t('developers.general.save')}
                   </Button>
-                  {#if saved}<span class="text-xs text-emerald-500"
+                  {#if saved}<span class="text-xs text-success"
                       >{t('developers.general.saved')}</span
                     >{/if}
                 </div>
@@ -576,7 +576,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                 </Button>
               </div>
               {#if revealed}
-                <p class="mt-2 text-xs font-medium text-amber-500">
+                <p class="mt-2 text-xs font-medium text-warning">
                   {t('developers.token.copyNow')}
                 </p>
               {:else}
@@ -592,7 +592,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                 {t('developers.commands.description')}
               </p>
               {#if selected.commands.length === 0}
-                <div class="mt-5 bg-card px-4 py-8 text-center">
+                <div class="mt-5 rounded-2xl bg-card px-4 py-8 text-center">
                   <SquareSlash class="mx-auto size-8 text-muted-foreground/50" />
                   <p class="mt-3 text-sm font-medium">{t('developers.commands.empty')}</p>
                   <p class="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted-foreground">
@@ -603,7 +603,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                   </p>
                 </div>
               {:else}
-                <ul class="mt-5 divide-y divide-border/60 bg-card">
+                <ul class="mt-5 divide-y divide-border/60 overflow-hidden rounded-2xl bg-card">
                   {#each selected.commands as command (command.name)}
                     <li class="px-4 py-3.5">
                       <p class="flex flex-wrap items-center gap-1.5 text-sm">
@@ -637,7 +637,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
               <RadioGroup.Root
                 value={installRole}
                 onValueChange={(value) => (installRole = value === 'ADMIN' ? 'ADMIN' : 'MEMBER')}
-                class="mt-5 gap-0 divide-y divide-border/60 bg-card"
+                class="mt-5 gap-0 divide-y divide-border/60 overflow-hidden rounded-2xl bg-card"
                 aria-label={t('developers.install.role')}
               >
                 {#each roles as role (role.value)}

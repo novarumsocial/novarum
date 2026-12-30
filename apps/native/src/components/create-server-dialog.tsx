@@ -2,6 +2,7 @@
 import { Plus } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { useIconRadius } from '@/components/avatar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
@@ -10,7 +11,6 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { chat } from '@/lib/chat-state';
 import { useT } from '@/lib/i18n';
-import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 
 const initials = (name: string) =>
@@ -23,7 +23,7 @@ const initials = (name: string) =>
 
 export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
-  const circleIcons = useSettings((s) => s.circleIcons);
+  const iconRadius = useIconRadius();
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -65,15 +65,12 @@ export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: 
       title={t('guild.sidebar.createServer')}
       subtitle={t('guild.create.subtitle')}
     >
-      <View className="gap-4 px-4 pt-3 pb-2">
+      <View className="gap-4 px-5 pt-1 pb-2">
         <View className="items-center gap-3">
-          <View
-            className={cn(
-              'size-16 items-center justify-center bg-primary',
-              circleIcons && 'rounded-full'
-            )}
-          >
-            <Text className="text-lg font-bold text-white">{initials(name) || 'N'}</Text>
+          <View className={cn('size-20 items-center justify-center bg-primary', iconRadius)}>
+            <Text className="text-2xl font-semibold text-primary-foreground">
+              {initials(name) || 'N'}
+            </Text>
           </View>
           <View className="w-full gap-1.5">
             <Text className="text-xs font-medium">{t('guild.create.name')}</Text>

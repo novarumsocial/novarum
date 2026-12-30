@@ -2,12 +2,13 @@
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, ChevronRight } from 'lucide-react-native';
+import { Camera, Check, ChevronRight } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { z } from 'zod';
 import { AvatarCrop } from '@/components/avatar-crop';
 import { Avatar } from '@/components/avatar';
+import { CameraBadge } from '@/components/camera-badge';
 import { Markdown } from '@/components/markdown';
 import { SettingsGroup, SettingsPage } from '@/components/settings-group';
 import { SettingsRow } from '@/components/settings-row';
@@ -21,9 +22,7 @@ import { anchor } from '@/lib/anchor';
 import { chat } from '@/lib/chat-state';
 import { useT } from '@/lib/i18n';
 import { session, useSession } from '@/lib/session';
-import { useSettings } from '@/lib/settings';
 import { useThemeColors } from '@/lib/theme';
-import { cn } from '@/lib/utils';
 
 type Target = 'avatar' | 'banner';
 
@@ -68,7 +67,6 @@ async function syncProfile() {
 export default function Account() {
   const t = useT();
   const user = useSession((s) => s.user);
-  const circleIcons = useSettings((s) => s.circleIcons);
   const colors = useThemeColors();
 
   const savedAvatarColor = user?.avatarColor ?? '#6366F1';
@@ -215,7 +213,7 @@ export default function Account() {
       className="flex-row items-center gap-1 active:opacity-70"
     >
       <View
-        className={cn('size-9 border border-border', circleIcons && 'rounded-full')}
+        className="size-9 rounded-full border border-border"
         style={{ backgroundColor: validColor(color, '#000000') }}
       />
       <Icon as={ChevronRight} size={18} className="text-muted-foreground" />
@@ -226,7 +224,7 @@ export default function Account() {
 
   return (
     <SettingsPage description={t('settings.account.description')}>
-      <View className="overflow-hidden bg-card">
+      <View className="overflow-hidden rounded-2xl bg-card">
         <Pressable
           accessibilityLabel={t('settings.account.changeBannerLabel')}
           disabled={mediaDisabled}
@@ -242,7 +240,7 @@ export default function Account() {
               style={{ position: 'absolute', width: '100%', height: '100%' }}
             />
           ) : null}
-          <View className="flex-row items-center gap-2 bg-black/45 px-3 py-1.5">
+          <View className="flex-row items-center gap-2 rounded-full bg-black/45 px-3 py-1.5">
             {mediaLoading === 'banner' ? (
               <Spinner />
             ) : (
@@ -261,20 +259,16 @@ export default function Account() {
             accessibilityLabel={t('settings.account.changeAvatarLabel')}
             disabled={mediaDisabled}
             onPress={() => selectMedia('avatar')}
-            className={cn(
-              '-mt-10 size-20 shrink-0 overflow-hidden border-4 border-card',
-              circleIcons && 'rounded-full'
-            )}
-            style={{ backgroundColor: avatarColor }}
+            className="-mt-10 shrink-0 active:opacity-80"
           >
-            <Avatar src={user?.avatarUrl} name={displayName} className="size-full bg-transparent" />
-            <View className="absolute inset-0 items-center justify-center bg-black/30">
-              {mediaLoading === 'avatar' ? (
-                <Spinner />
-              ) : (
-                <Icon as={Camera} size={20} className="text-white" />
-              )}
-            </View>
+            <Avatar
+              src={user?.avatarUrl}
+              name={displayName}
+              bgColor={avatarColor}
+              className="size-20 border-4 border-card"
+              textClassName="text-3xl"
+            />
+            <CameraBadge busy={mediaLoading === 'avatar'} className="border-card" />
           </Pressable>
           <View className="min-w-0 flex-1 pt-3">
             <Text className="text-base font-semibold" numberOfLines={1}>
@@ -301,7 +295,7 @@ export default function Account() {
             maxLength={512}
             placeholder={t('settings.account.aboutPlaceholder')}
             accessibilityLabel={t('settings.account.aboutMe')}
-            className="border-0 bg-transparent px-4 py-3.5 text-base"
+            className="border-0 bg-transparent px-4 py-3.5 text-base dark:bg-transparent"
           />
           <View className="flex-row items-center justify-between gap-3 px-4 pb-3">
             {aboutError ? (
@@ -314,7 +308,7 @@ export default function Account() {
           </View>
           {about.trim() && /[*_`~>#\[]|@\S+:\S+/.test(about) ? (
             <View className="mx-4 mb-3 border-l-2 border-border pl-3">
-              <Text className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
+              <Text className="text-xs font-medium text-muted-foreground">
                 {t('settings.account.preview')}
               </Text>
               <Markdown content={about} links className="text-sm leading-5 text-foreground/80" />
@@ -377,19 +371,22 @@ export default function Account() {
         }
         subtitle={t('settings.account.pickColor')}
       >
-        <View className="gap-4 px-4 pt-3 pb-2">
-          <View className="flex-row flex-wrap gap-2">
+        <View className="gap-4 px-5 pt-1 pb-2">
+          <View className="flex-row flex-wrap gap-3">
             {presets.map((preset) => (
               <Pressable
                 key={preset}
+                accessibilityRole="button"
                 accessibilityLabel={preset}
+                accessibilityState={{ selected: editedColor.toUpperCase() === preset }}
                 onPress={() => setColor(preset)}
-                className={cn(
-                  'size-10 border-2',
-                  editedColor.toUpperCase() === preset ? 'border-foreground' : 'border-transparent'
-                )}
+                className="size-11 items-center justify-center rounded-full active:scale-[0.92]"
                 style={{ backgroundColor: preset }}
-              />
+              >
+                {editedColor.toUpperCase() === preset && (
+                  <Icon as={Check} size={20} className="text-white" />
+                )}
+              </Pressable>
             ))}
           </View>
           <BottomSheetTextInput
@@ -405,6 +402,7 @@ export default function Account() {
               height: 44,
               paddingHorizontal: 12,
               borderWidth: 1,
+              borderRadius: 10,
               borderColor: colors.input,
               color: colors.foreground,
               backgroundColor: colors.background,

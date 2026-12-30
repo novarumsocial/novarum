@@ -32,7 +32,7 @@ export function ToastHost() {
         accessibilityLiveRegion="polite"
         role="alert"
         className={cn(
-          'min-h-12 w-full max-w-md flex-row items-center gap-3 border px-4 py-2 shadow-lg',
+          'min-h-12 w-full max-w-md flex-row items-center gap-3 rounded-xl border px-4 py-2 shadow-lg',
           current.tone === 'error' ? 'border-destructive/40 bg-popover' : 'border-border bg-popover'
         )}
       >

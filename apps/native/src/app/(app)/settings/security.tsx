@@ -53,15 +53,11 @@ function MfaRow({
       <View className="min-w-0 flex-1 flex-row items-start gap-3">
         <View
           className={cn(
-            'size-8 items-center justify-center',
-            active ? 'bg-emerald-500/15' : 'bg-muted'
+            'size-10 items-center justify-center rounded-xl',
+            active ? 'bg-success/15' : 'bg-muted'
           )}
         >
-          <Icon
-            as={icon}
-            size={16}
-            className={active ? 'text-emerald-400' : 'text-muted-foreground'}
-          />
+          <Icon as={icon} size={16} className={active ? 'text-success' : 'text-muted-foreground'} />
         </View>
         <View className="min-w-0 flex-1">
           <Label>{title}</Label>
@@ -405,14 +401,14 @@ export default function Security() {
                 <Text className="text-[11px] text-muted-foreground">
                   {t('settings.security.setupKeyHint')}
                 </Text>
-                <View className="flex-row items-stretch border border-border bg-muted/40">
+                <View className="flex-row items-stretch overflow-hidden rounded-lg border border-border bg-muted/40">
                   <Text selectable className="min-w-0 flex-1 px-2.5 py-2 font-mono text-xs">
                     {totpSecret}
                   </Text>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="border-l border-border"
+                    className="rounded-none border-l border-border"
                     accessibilityLabel={t('settings.security.copySetupKey')}
                     onPress={copyTotpSecret}
                   >

@@ -28,7 +28,6 @@
   import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import * as Popover from '#lib/components/ui/popover/index.js';
   import { Slider } from '#lib/components/ui/slider/index.js';
-  import { settings } from '#lib/settings.svelte.ts';
   import { t } from '#lib/i18n.svelte.ts';
   import VoiceStage from './voice-stage.svelte';
   import ScreenShareQuality from './screen-share-quality.svelte';
@@ -175,9 +174,7 @@
     manualGrid = true;
   }
 
-  const controlClass = $derived(
-    cn('size-10 sm:size-8', settings.value.circleIcons && 'rounded-full')
-  );
+  const controlClass = 'size-11 rounded-full sm:size-10';
   const micLabel = $derived(
     t(
       voice.selfDeafened
@@ -276,7 +273,7 @@
 
 <div class="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
   {#if !embedded}
-    <div class="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2 sm:px-4">
+    <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 sm:pr-3 sm:pl-4">
       <Button
         variant="ghost"
         size="icon-lg"
@@ -287,7 +284,8 @@
         <Menu class="size-5" />
       </Button>
       <Volume2 class="size-5 shrink-0 text-muted-foreground" />
-      <span class="truncate text-sm font-semibold text-foreground">{channel.name}</span>
+      <span class="truncate font-heading text-lg font-semibold text-foreground">{channel.name}</span
+      >
       {#if active && !voice.connecting}
         <span class="shrink-0 text-xs text-muted-foreground">
           {voice.participantCount}
@@ -377,7 +375,7 @@
 
       {#if reconnecting}
         <div
-          class="flex shrink-0 items-center gap-2 border-b border-border bg-amber-500/10 px-3 py-2 text-xs text-amber-400"
+          class="flex shrink-0 items-center gap-2 border-b border-border bg-warning/10 px-3 py-2 text-xs text-warning"
           role="status"
         >
           <LoaderCircle class="size-3.5 animate-spin" />
@@ -387,7 +385,7 @@
 
       {#if active && voice.audioPlaybackBlocked}
         <div
-          class="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-amber-500/10 px-3 py-2 text-xs text-amber-400"
+          class="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-warning/10 px-3 py-2 text-xs text-warning"
         >
           <TriangleAlert class="size-3.5 shrink-0" />
           <span class="min-w-0 flex-1">{t('voice.area.audioBlocked')}</span>
@@ -399,13 +397,16 @@
 
       {#if !active}
         <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+          <span
+            class="shape-cookie flex size-24 items-center justify-center bg-primary text-primary-foreground"
+          >
+            <Volume2 class="size-9" />
+          </span>
           <div>
-            <p class="text-sm font-medium text-foreground">
-              {t('voice.area.joinChannel', { name: channel.name })}
-            </p>
+            <h2 class="text-2xl font-semibold text-foreground">{channel.name}</h2>
             <p class="mt-1 text-sm text-muted-foreground">{t('voice.area.connectWhenReady')}</p>
           </div>
-          <Button onclick={onJoin}>
+          <Button size="lg" onclick={onJoin}>
             <Volume2 class="size-4" />
             {t('voice.area.joinVoice')}
           </Button>
@@ -427,9 +428,8 @@
       {#if active}
         <div
           class={cn(
-            'absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 border border-border bg-sidebar/80 p-2 shadow-lg backdrop-blur transition-opacity duration-300 focus-within:pointer-events-auto focus-within:opacity-100 sm:bottom-4',
-            !showControls && 'pointer-events-none opacity-0',
-            settings.value.circleIcons && 'rounded-full'
+            'absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-popover/85 p-2 shadow-xl backdrop-blur transition-opacity duration-300 focus-within:pointer-events-auto focus-within:opacity-100 sm:bottom-4',
+            !showControls && 'pointer-events-none opacity-0'
           )}
           role="group"
           aria-label={t('voice.area.callControls')}

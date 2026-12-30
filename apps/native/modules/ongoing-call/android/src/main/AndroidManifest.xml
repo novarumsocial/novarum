@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <application>
+    <!-- swiping the app away ends the call, so the service goes with it -->
+    <service
+      android:name="me.novarum.ongoingcall.CallService"
+      android:exported="false"
+      android:foregroundServiceType="microphone|mediaPlayback"
+      android:stopWithTask="true" />
+  </application>
+</manifest>

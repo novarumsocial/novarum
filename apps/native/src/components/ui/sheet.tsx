@@ -68,6 +68,7 @@ export function Sheet({
         {...props}
         appearsOnIndex={0}
         disappearsOnIndex={-1}
+        opacity={0.45}
         pressBehavior="close"
         accessibilityLabel="Close"
       />
@@ -90,7 +91,7 @@ export function Sheet({
       backdropComponent={backdrop}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
-      backgroundStyle={{ backgroundColor: colors.popover, borderRadius: 0 }}
+      backgroundStyle={{ backgroundColor: colors.popover, borderRadius: 26 }}
       handleIndicatorStyle={{ backgroundColor: colors['muted-foreground'] }}
     >
       <BottomSheetScrollView
@@ -100,8 +101,8 @@ export function Sheet({
         accessibilityViewIsModal
       >
         {title ? (
-          <View className="border-b border-border px-4 pt-1 pb-3">
-            <Text role="heading" numberOfLines={1} className="text-base font-semibold">
+          <View className="px-5 pt-1 pb-3">
+            <Text role="heading" numberOfLines={1} className="text-lg font-semibold">
               {title}
             </Text>
             {subtitle ? (

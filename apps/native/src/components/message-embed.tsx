@@ -18,7 +18,7 @@ export function MessageEmbed({ embed }: { embed: Embed }) {
 
   return (
     <View
-      className="mt-1.5 max-w-lg border border-l-4 border-border bg-card/60 py-2.5 pr-3 pl-3"
+      className="mt-1.5 max-w-lg rounded-r-2xl border-l-4 border-border bg-muted p-3"
       style={accent ? { borderLeftColor: accent } : undefined}
     >
       <View className="flex-row gap-3">
@@ -30,7 +30,10 @@ export function MessageEmbed({ embed }: { embed: Embed }) {
               className="mb-1.5 flex-row items-center gap-1.5"
             >
               {embed.author.iconUrl && (
-                <Image source={embed.author.iconUrl} style={{ width: 20, height: 20 }} />
+                <Image
+                  source={embed.author.iconUrl}
+                  style={{ width: 20, height: 20, borderRadius: 6 }}
+                />
               )}
               <Text className="text-xs font-medium" numberOfLines={1}>
                 {embed.author.name}
@@ -68,7 +71,7 @@ export function MessageEmbed({ embed }: { embed: Embed }) {
         {embed.thumbnail && (
           <Image
             source={embed.thumbnail.url}
-            style={{ width: 64, height: 64 }}
+            style={{ width: 64, height: 64, borderRadius: 12 }}
             contentFit="cover"
           />
         )}
@@ -77,7 +80,7 @@ export function MessageEmbed({ embed }: { embed: Embed }) {
       {embed.image && (
         <Image
           source={embed.image.url}
-          style={{ width: '100%', aspectRatio: 16 / 9, marginTop: 10 }}
+          style={{ width: '100%', aspectRatio: 16 / 9, marginTop: 10, borderRadius: 12 }}
           contentFit="contain"
         />
       )}
@@ -85,7 +88,10 @@ export function MessageEmbed({ embed }: { embed: Embed }) {
       {(embed.footer || timestamp) && (
         <View className="mt-2 flex-row items-center gap-1.5">
           {embed.footer?.iconUrl && (
-            <Image source={embed.footer.iconUrl} style={{ width: 16, height: 16 }} />
+            <Image
+              source={embed.footer.iconUrl}
+              style={{ width: 16, height: 16, borderRadius: 5 }}
+            />
           )}
           <Text className="shrink text-[11px] text-muted-foreground" numberOfLines={1}>
             {[

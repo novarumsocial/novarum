@@ -6,6 +6,7 @@ import {
   Bell,
   ChevronRight,
   Download,
+  Heart,
   Languages,
   LogOut,
   Palette,
@@ -20,6 +21,7 @@ import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { AccountSwitcher } from '@/components/account-switcher';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/avatar';
+import { CookieBadge } from '@/components/cookie-badge';
 import { SettingsGroup } from '@/components/settings-group';
 import { Icon } from '@/components/ui/icon';
 import { Spinner } from '@/components/ui/spinner';
@@ -27,7 +29,9 @@ import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
 import { getAnchorInfo } from '@/lib/api';
 import { useT } from '@/lib/i18n';
+import { openLink } from '@/lib/navigation';
 import { session, useSession } from '@/lib/session';
+import { useThemeColors } from '@/lib/theme';
 
 const groups: { label: string; pages: { href: string; title: string; icon: LucideIcon }[] }[] = [
   {
@@ -56,6 +60,7 @@ export default function Settings() {
   const t = useT();
   const user = useSession((s) => s.user);
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
   const [anchorVersion, setAnchorVersion] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
@@ -100,22 +105,24 @@ export default function Settings() {
         accessibilityRole="button"
         accessibilityHint={t('settings.nav.switchAccounts')}
         onPress={() => setSwitcherOpen(true)}
-        className="min-h-16 flex-row items-center gap-3 px-1 active:opacity-70"
+        className="min-h-16 flex-row items-center gap-3 rounded-leaf bg-card p-4 active:bg-accent"
       >
         <Avatar
           src={user?.avatarUrl}
           bgColor={user?.avatarColor}
           name={user?.displayName || user?.username || '?'}
+          className="size-12"
+          textClassName="text-lg"
         />
         <View className="min-w-0 flex-1">
-          <Text className="text-sm font-medium" numberOfLines={1}>
+          <Text className="text-base font-semibold" numberOfLines={1}>
             {user?.displayName || user?.username || t('settings.nav.you')}
           </Text>
           <Text className="text-xs text-muted-foreground" numberOfLines={1}>
             {user?.handle || `@${user?.username ?? 'you'}`}
           </Text>
         </View>
-        <Text className="text-sm text-link">{t('settings.nav.switch')}</Text>
+        <Text className="text-sm font-medium text-link">{t('settings.nav.switch')}</Text>
       </Pressable>
       <AccountSwitcher open={switcherOpen} onClose={() => setSwitcherOpen(false)} />
 
@@ -135,6 +142,18 @@ export default function Settings() {
           ))}
         </SettingsGroup>
       ))}
+
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => openLink('https://novarum.me/donate')}
+        className="flex-row items-center gap-3 rounded-xl bg-primary/15 p-3 active:scale-[0.97] active:bg-primary/25 dark:bg-primary/30 dark:active:bg-primary/45"
+      >
+        <CookieBadge icon={Heart} size={44} iconSize={18} fill={colors['primary-foreground']} />
+        <View className="min-w-0 flex-1">
+          <Text className="font-semibold">{t('settings.nav.donate')}</Text>
+          <Text className="text-xs text-muted-foreground">{t('settings.nav.donateHint')}</Text>
+        </View>
+      </Pressable>
 
       <SettingsGroup>
         <Pressable

@@ -33,13 +33,13 @@ function Controls({
   const [width, setWidth] = useState(1);
 
   return (
-    <View className="w-full gap-1 border border-border bg-muted/30 p-2">
+    <View className="w-full gap-1 rounded-2xl border border-border bg-muted/30 p-2">
       <View className="flex-row items-center gap-2">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={playing ? t('chat.audio.pause') : t('chat.audio.play')}
           onPress={onToggle}
-          className="size-11 items-center justify-center bg-primary active:opacity-80"
+          className="size-11 items-center justify-center rounded-full bg-primary active:opacity-80"
         >
           <Icon as={playing ? Pause : Play} size={18} className="text-primary-foreground" />
         </Pressable>
@@ -74,9 +74,9 @@ function Controls({
             onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
             onPress={(event) => onSeek?.(event.nativeEvent.locationX / width)}
           >
-            <View className="h-1 bg-muted">
+            <View className="h-1 overflow-hidden rounded-full bg-muted">
               <View
-                className="h-1 bg-primary"
+                className="h-1 rounded-full bg-primary"
                 style={{ width: duration ? `${Math.min(100, (current / duration) * 100)}%` : 0 }}
               />
             </View>

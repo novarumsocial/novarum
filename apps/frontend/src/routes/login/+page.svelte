@@ -12,7 +12,6 @@
   import * as Form from '#lib/components/ui/form/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
   import * as InputOTP from '#lib/components/ui/input-otp/index.js';
-  import Logo from '#lib/assets/favicon.svg';
   import {
     Server,
     AtSign,
@@ -22,13 +21,12 @@
     LoaderCircle,
     Mail,
     Smartphone,
-    LogIn,
   } from '@lucide/svelte';
-  import ConstellationBackground from '#lib/components/constellation-background.svelte';
   import { gotoRedirect, safeRedirect } from '#lib/safeRedirect.ts';
   import SsoButtons from '#lib/components/sso-buttons.svelte';
   import { serverAuth } from '#lib/sso.svelte.ts';
   import InputLoadingBar from '#lib/components/input-loading-bar.svelte';
+  import AuthShell from '#lib/components/auth-shell.svelte';
 
   const loginSchema = z.object({
     homeServer: z
@@ -172,312 +170,282 @@
   <meta name="description" content={t('auth.login.pageDescription')} />
 </svelte:head>
 
-<div class="dark relative min-h-svh overflow-hidden bg-background">
-  <ConstellationBackground class="absolute inset-0 h-full w-full" />
+<AuthShell>
+  <Card.Root class="w-full max-w-[400px] rounded-xl! py-5 shadow-none">
+    <Card.Header class="gap-1.5 px-5 text-center">
+      <Card.Title class="text-xl">
+        {mfaChallenge ? t('auth.login.mfaTitle') : t('auth.login.title')}
+      </Card.Title>
+      <Card.Description class="text-sm">
+        {mfaChallenge
+          ? mfaMethod === 'EMAIL'
+            ? emailSent
+              ? t('auth.login.emailCodeSent')
+              : t('auth.login.emailCodePrompt')
+            : t('auth.login.totpPrompt')
+          : t('auth.login.subtitle')}
+      </Card.Description>
+    </Card.Header>
 
-  <div
-    class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(130,175,235,0.10),transparent_58%)]"
-  ></div>
-  <div
-    class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(0,0,0,0.6)_100%)]"
-  ></div>
-
-  <div class="absolute top-6 left-6 z-20 flex items-center gap-2.5 select-none">
-    <div class="flex size-9 items-center justify-center bg-primary text-primary-foreground">
-      <img src={Logo} alt="novarum" class="absolute size-5" />
-    </div>
-    <span class="text-lg font-semibold tracking-tight">novarum</span>
-  </div>
-
-  <div class="relative flex min-h-svh items-center justify-center p-4">
-    <Card.Root
-      class="w-full max-w-md border-white/10 bg-card/70 shadow-2xl shadow-black/50 ring-1 ring-white/5 backdrop-blur-xl"
-    >
-      <Card.Header class="space-y-3">
-        <div class="space-y-1 mt-1.5">
-          <Card.Title class="text-xl text-center">
-            {mfaChallenge ? t('auth.login.mfaTitle') : t('auth.login.title')}
-          </Card.Title>
-          <Card.Description class="text-center">
-            {mfaChallenge
-              ? mfaMethod === 'EMAIL'
-                ? emailSent
-                  ? t('auth.login.emailCodeSent')
-                  : t('auth.login.emailCodePrompt')
-                : t('auth.login.totpPrompt')
-              : t('auth.login.subtitle')}
-          </Card.Description>
-        </div>
-      </Card.Header>
-
-      <Card.Content>
-        {#if mfaChallenge}
-          <form class="space-y-5" onsubmit={verifyMfa}>
-            {#if showLoginOptions}
-              <div class="space-y-2 rounded-lg border border-white/10 bg-background/35 p-2">
-                <p class="px-2 pt-1 text-xs font-medium text-muted-foreground">
-                  {t('auth.login.chooseMethod')}
-                </p>
-                {#if mfaMethods.includes('TOTP')}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    class="h-auto w-full justify-start gap-3 px-3 py-2.5"
-                    onclick={() => selectMfaMethod('TOTP')}
-                  >
-                    <Smartphone class="size-4" />
-                    <span class="text-left">
-                      <span class="block text-sm">{t('auth.login.authenticatorApp')}</span>
-                      <span class="block text-xs font-normal text-muted-foreground"
-                        >{t('auth.login.authenticatorAppHint')}</span
-                      >
-                    </span>
-                  </Button>
-                {/if}
-                {#if mfaMethods.includes('EMAIL')}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    class="h-auto w-full justify-start gap-3 px-3 py-2.5"
-                    onclick={() => selectMfaMethod('EMAIL')}
-                  >
-                    <Mail class="size-4" />
-                    <span class="text-left">
-                      <span class="block text-sm">{t('auth.login.emailCode')}</span>
-                      <span class="block text-xs font-normal text-muted-foreground"
-                        >{t('auth.login.emailCodeHint')}</span
-                      >
-                    </span>
-                  </Button>
-                {/if}
-              </div>
-            {:else if mfaMethod === 'EMAIL' && !emailSent}
-              <div
-                class="space-y-3 rounded-lg border border-white/10 bg-background/35 p-4 text-center"
-              >
-                <Mail class="mx-auto size-6 text-primary" />
-                <p class="text-sm text-muted-foreground">
-                  {t('auth.login.emailReady')}
-                </p>
-                <Button
-                  type="button"
-                  class="w-full"
-                  disabled={sendingEmail}
-                  onclick={sendEmailCode}
-                >
-                  {#if sendingEmail}
-                    <LoaderCircle class="size-4 animate-spin" />
-                    {t('auth.login.sending')}
-                  {:else}
-                    <Mail class="size-4" />
-                    {t('auth.login.sendEmailCode')}
-                  {/if}
-                </Button>
-              </div>
-            {:else}
-              <div class="space-y-3">
-                <span class="block text-center text-sm font-medium"
-                  >{t('auth.login.verificationCode')}</span
-                >
-                <InputOTP.Root
-                  maxlength={6}
-                  onComplete={() => {
-                    if (mfaCode.length === 6) {
-                      verifyMfa(new SubmitEvent('submit'));
-                    }
-                  }}
-                  bind:value={mfaCode}
-                  disabled={loading}
-                  class="justify-center"
-                  aria-label={t('auth.login.codeAriaLabel')}
-                >
-                  {#snippet children({ cells })}
-                    <InputOTP.Group class="gap-2">
-                      {#each cells as cell (cell)}
-                        <InputOTP.Slot
-                          {cell}
-                          class="size-11 rounded-md border bg-background/60 font-mono text-base first:rounded-md last:rounded-md"
-                        />
-                      {/each}
-                    </InputOTP.Group>
-                  {/snippet}
-                </InputOTP.Root>
-              </div>
-
-              <Button
-                type="submit"
-                class="w-full"
-                size="lg"
-                disabled={loading || mfaCode.length !== 6}
-              >
-                {#if loading}
-                  <LoaderCircle class="size-4 animate-spin" />
-                  <span>{t('auth.login.verifying')}</span>
-                {:else}
-                  <span>{t('auth.login.verifyAndSignIn')}</span>
-                  <ArrowRight class="size-4" />
-                {/if}
-              </Button>
-
-              {#if mfaMethod === 'EMAIL'}
+    {#if mfaChallenge}
+      <form onsubmit={verifyMfa}>
+        <Card.Content class="space-y-2 px-5">
+          {#if showLoginOptions}
+            <div class="space-y-2 rounded-lg border bg-muted/50 p-2">
+              <p class="px-2 pt-1 text-xs font-medium text-muted-foreground">
+                {t('auth.login.chooseMethod')}
+              </p>
+              {#if mfaMethods.includes('TOTP')}
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  class="w-full text-muted-foreground"
-                  disabled={sendingEmail}
-                  onclick={sendEmailCode}
+                  class="h-auto w-full justify-start gap-3 px-3 py-2.5"
+                  onclick={() => selectMfaMethod('TOTP')}
                 >
-                  {sendingEmail ? t('auth.login.sending') : t('auth.login.sendNewCode')}
+                  <Smartphone class="size-4" />
+                  <span class="text-left">
+                    <span class="block text-sm">{t('auth.login.authenticatorApp')}</span>
+                    <span class="block text-xs font-normal text-muted-foreground"
+                      >{t('auth.login.authenticatorAppHint')}</span
+                    >
+                  </span>
                 </Button>
               {/if}
-            {/if}
-
-            {#if mfaMethods.length > 1 && !showLoginOptions}
+              {#if mfaMethods.includes('EMAIL')}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  class="h-auto w-full justify-start gap-3 px-3 py-2.5"
+                  onclick={() => selectMfaMethod('EMAIL')}
+                >
+                  <Mail class="size-4" />
+                  <span class="text-left">
+                    <span class="block text-sm">{t('auth.login.emailCode')}</span>
+                    <span class="block text-xs font-normal text-muted-foreground"
+                      >{t('auth.login.emailCodeHint')}</span
+                    >
+                  </span>
+                </Button>
+              {/if}
+            </div>
+          {:else if mfaMethod === 'EMAIL' && !emailSent}
+            <div class="space-y-3 rounded-lg border bg-muted/50 p-4 text-center">
+              <Mail class="mx-auto size-6 text-link" />
+              <p class="text-sm text-muted-foreground">
+                {t('auth.login.emailReady')}
+              </p>
               <Button
                 type="button"
-                variant="outline"
-                class="w-full"
-                onclick={() => (showLoginOptions = true)}
+                class="h-8 w-full"
+                disabled={sendingEmail}
+                onclick={sendEmailCode}
               >
-                {t('auth.login.tryAnotherWay')}
+                {#if sendingEmail}
+                  <LoaderCircle class="size-4 animate-spin" />
+                  {t('auth.login.sending')}
+                {:else}
+                  <Mail class="size-4" />
+                  {t('auth.login.sendEmailCode')}
+                {/if}
               </Button>
-            {/if}
-
-            {#if submitError}
-              <p class="text-center text-sm text-destructive" aria-live="polite">{submitError}</p>
-            {/if}
-          </form>
-        {:else}
-          <form method="POST" class="space-y-4" use:enhance>
-            <Form.Field {form} name="homeServer" class="space-y-1.5">
-              <Form.Control>
-                {#snippet children({ props })}
-                  <Form.Label>{t('auth.fields.homeServer')}</Form.Label>
-                  <div class="relative">
-                    <Server
-                      class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-
-                    <Input
-                      {...props}
-                      bind:value={$formData.homeServer}
-                      name="homeServer"
-                      placeholder="novarum.me"
-                      class="pl-8"
-                      autocomplete="url"
-                      spellcheck="false"
-                      aria-busy={server.loading}
-                    />
-                    <InputLoadingBar loading={server.loading} />
-                  </div>
+            </div>
+          {:else}
+            <div class="space-y-3">
+              <span class="block text-center text-sm font-medium"
+                >{t('auth.login.verificationCode')}</span
+              >
+              <InputOTP.Root
+                maxlength={6}
+                onComplete={() => {
+                  if (mfaCode.length === 6) {
+                    verifyMfa(new SubmitEvent('submit'));
+                  }
+                }}
+                bind:value={mfaCode}
+                disabled={loading}
+                class="justify-center"
+                aria-label={t('auth.login.codeAriaLabel')}
+              >
+                {#snippet children({ cells })}
+                  <InputOTP.Group class="gap-2">
+                    {#each cells as cell (cell)}
+                      <InputOTP.Slot
+                        {cell}
+                        class="size-11 rounded-md border bg-background/60 font-mono text-base first:rounded-md last:rounded-md"
+                      />
+                    {/each}
+                  </InputOTP.Group>
                 {/snippet}
-              </Form.Control>
-              <Form.FieldErrors class="text-xs" />
-            </Form.Field>
+              </InputOTP.Root>
+            </div>
 
-            <Form.Field {form} name="username" class="space-y-1.5">
-              <Form.Control>
-                {#snippet children({ props })}
-                  <Form.Label>{t('auth.fields.username')}</Form.Label>
-                  <div class="relative">
-                    <AtSign
-                      class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                      {...props}
-                      bind:value={$formData.username}
-                      name="username"
-                      placeholder={t('auth.register.usernamePlaceholder')}
-                      class="pl-8"
-                      autocomplete="username"
-                      spellcheck="false"
-                      autocapitalize="none"
-                    />
-                  </div>
-                {/snippet}
-              </Form.Control>
-              <Form.FieldErrors class="text-xs" />
-            </Form.Field>
-
-            <Form.Field {form} name="password" class="space-y-1.5">
-              <Form.Control>
-                {#snippet children({ props })}
-                  <div class="flex items-center justify-between">
-                    <Form.Label>{t('auth.fields.password')}</Form.Label>
-                    <a
-                      href={redirectParam
-                        ? `/reset-password?redirect=${encodeURIComponent(safeRedirect(redirectParam))}`
-                        : '/reset-password'}
-                      class="text-xs text-muted-foreground transition-colors hover:text-foreground"
-                      tabindex="-1"
-                    >
-                      {t('auth.login.forgotPassword')}
-                    </a>
-                  </div>
-                  <div class="relative">
-                    <Lock
-                      class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                      {...props}
-                      type="password"
-                      bind:value={$formData.password}
-                      placeholder="••••••••"
-                      class="pl-8"
-                      autocomplete="current-password"
-                      name="password"
-                    />
-                  </div>
-                {/snippet}
-              </Form.Control>
-              <Form.FieldErrors class="text-xs" />
-            </Form.Field>
-
-            <Form.Button class="w-full" size="lg" disabled={loading}>
+            <Button type="submit" class="h-8 w-full" disabled={loading || mfaCode.length !== 6}>
               {#if loading}
                 <LoaderCircle class="size-4 animate-spin" />
-                <span>{t('auth.login.signingIn')}</span>
+                <span>{t('auth.login.verifying')}</span>
               {:else}
-                <span>{t('auth.login.signIn')}</span>
-                <LogIn class="size-4" />
+                <span>{t('auth.login.verifyAndSignIn')}</span>
               {/if}
-            </Form.Button>
+            </Button>
 
-            {#if submitError}
-              <p class="text-sm text-destructive">{submitError}</p>
+            {#if mfaMethod === 'EMAIL'}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                class="w-full text-muted-foreground"
+                disabled={sendingEmail}
+                onclick={sendEmailCode}
+              >
+                {sendingEmail ? t('auth.login.sending') : t('auth.login.sendNewCode')}
+              </Button>
             {/if}
-          </form>
-        {/if}
+          {/if}
 
-        {#if !mfaChallenge}
+          {#if mfaMethods.length > 1 && !showLoginOptions}
+            <Button
+              type="button"
+              variant="outline"
+              class="h-8 w-full"
+              onclick={() => (showLoginOptions = true)}>{t('auth.login.tryAnotherWay')}</Button
+            >
+          {/if}
+
+          {#if submitError}
+            <p class="text-center text-sm text-destructive" aria-live="polite">{submitError}</p>
+          {/if}
+
+          <p class="mt-2.5 text-center text-xs text-muted-foreground">
+            <button
+              type="button"
+              class="inline-flex cursor-pointer items-center gap-1.5 transition-colors hover:text-foreground"
+              onclick={restartLogin}
+            >
+              <ArrowLeft class="size-3.5" />
+              {t('auth.login.backToSignIn')}
+            </button>
+          </p>
+        </Card.Content>
+      </form>
+    {:else}
+      <form method="POST" use:enhance>
+        <Card.Content class="space-y-2 px-5">
+          <Form.Field {form} name="homeServer" class="space-y-1.5">
+            <Form.Control>
+              {#snippet children({ props })}
+                <Form.Label class="text-muted-foreground text-xs"
+                  >{t('auth.fields.homeServer')}</Form.Label
+                >
+                <div class="relative">
+                  <Server
+                    class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                  />
+
+                  <Input
+                    {...props}
+                    bind:value={$formData.homeServer}
+                    name="homeServer"
+                    placeholder="novarum.me"
+                    class="h-8 pl-8"
+                    autocomplete="url"
+                    spellcheck="false"
+                    aria-busy={server.loading}
+                  />
+                  <InputLoadingBar loading={server.loading} />
+                </div>
+              {/snippet}
+            </Form.Control>
+            <Form.FieldErrors class="text-xs" />
+          </Form.Field>
+
+          <Form.Field {form} name="username" class="space-y-1.5">
+            <Form.Control>
+              {#snippet children({ props })}
+                <Form.Label class="text-muted-foreground text-xs"
+                  >{t('auth.fields.username')}</Form.Label
+                >
+                <div class="relative">
+                  <AtSign
+                    class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    {...props}
+                    bind:value={$formData.username}
+                    name="username"
+                    placeholder={t('auth.register.usernamePlaceholder')}
+                    class="h-8 pl-8"
+                    autocomplete="username"
+                    spellcheck="false"
+                    autocapitalize="none"
+                  />
+                </div>
+              {/snippet}
+            </Form.Control>
+            <Form.FieldErrors class="text-xs" />
+          </Form.Field>
+
+          <Form.Field {form} name="password" class="space-y-1.5">
+            <Form.Control>
+              {#snippet children({ props })}
+                <div class="flex items-center justify-between">
+                  <Form.Label class="text-muted-foreground text-xs"
+                    >{t('auth.fields.password')}</Form.Label
+                  >
+                  <a
+                    href={redirectParam
+                      ? `/reset-password?redirect=${encodeURIComponent(safeRedirect(redirectParam))}`
+                      : '/reset-password'}
+                    class="text-muted-foreground text-xs transition-colors hover:text-foreground"
+                    tabindex="-1">{t('auth.login.forgotPassword')}</a
+                  >
+                </div>
+                <div class="relative">
+                  <Lock
+                    class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    {...props}
+                    type="password"
+                    bind:value={$formData.password}
+                    placeholder="••••••"
+                    class="h-8 pl-8"
+                    autocomplete="current-password"
+                    name="password"
+                  />
+                </div>
+              {/snippet}
+            </Form.Control>
+            <Form.FieldErrors class="text-xs" />
+          </Form.Field>
+
+          <Form.Button class="h-8 w-full my-1" disabled={loading}>
+            {#if loading}
+              <LoaderCircle class="size-4 animate-spin" />
+              <span>{t('auth.login.signingIn')}</span>
+            {:else}
+              <span>{t('auth.login.submit')}</span>
+            {/if}
+          </Form.Button>
+
+          {#if submitError}
+            <p class="text-sm text-destructive">{submitError}</p>
+          {/if}
+
           <SsoButtons
             homeServer={$formData.homeServer}
             providers={server.info?.providers ?? []}
             redirect={safeRedirect(redirectParam)}
           />
-        {/if}
-      </Card.Content>
 
-      <Card.Footer class="justify-center text-xs text-muted-foreground">
-        {#if mfaChallenge}
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-            onclick={restartLogin}
-          >
-            <ArrowLeft class="size-3.5" />
-            {t('auth.login.backToSignIn')}
-          </button>
-        {:else}
-          <span>{t('auth.login.noAccount')}</span>
-          <a
-            href={`/register?redirect=${safeRedirect(redirectParam)}`}
-            class="ml-1 font-medium text-foreground underline-offset-4 transition-colors hover:underline"
-            >{t('auth.login.register')}</a
-          >
-        {/if}
-      </Card.Footer>
-    </Card.Root>
-  </div>
-</div>
+          <p class="text-muted-foreground mt-2 text-center text-xs">
+            {t('auth.login.noAccount')}
+            <a
+              href={`/register?redirect=${safeRedirect(redirectParam)}`}
+              class="cursor-pointer text-primary hover:underline">{t('auth.login.signUp')}</a
+            >
+          </p>
+        </Card.Content>
+      </form>
+    {/if}
+  </Card.Root>
+</AuthShell>

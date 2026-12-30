@@ -76,7 +76,7 @@
   </InputGroup.Root>
   {#if suggestions.length}
     <div
-      class="absolute inset-x-0 top-full z-50 mt-1 border border-border bg-popover p-1 text-popover-foreground shadow-md"
+      class="absolute inset-x-0 top-full z-50 mt-1 rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-md"
       role="listbox"
       aria-label={t('chat.search.filters')}
     >
@@ -91,7 +91,7 @@
           role="option"
           aria-selected={index === active}
           class={cn(
-            'flex w-full items-baseline gap-2 px-2 py-1.5 text-left text-sm hover:bg-accent',
+            'flex w-full items-baseline gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-accent',
             index === active && 'bg-accent'
           )}
           onmousedown={(event) => event.preventDefault()}

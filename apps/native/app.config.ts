@@ -32,6 +32,16 @@ const config: ExpoConfig = {
       UIBackgroundModes: ['audio', 'voip'],
       NSCameraUsageDescription: 'Send photos and join video calls',
       NSMicrophoneUsageDescription: 'Talk in voice channels and calls',
+      // "Open in Novarum" in the share sheet. A share extension needs an App Group, so a signed build
+      CFBundleDocumentTypes: [
+        {
+          CFBundleTypeName: 'File',
+          CFBundleTypeRole: 'Viewer',
+          LSHandlerRank: 'Alternate',
+          LSItemContentTypes: ['public.data'],
+        },
+      ],
+      LSSupportsOpeningDocumentsInPlace: false, // hands over a copy
     },
     associatedDomains: ['applinks:app.novarum.me'],
   },
@@ -39,7 +49,10 @@ const config: ExpoConfig = {
     package: 'me.novarum.mobile',
     // CI passes its run number, so every build installs as an update (the Capacitor app was 1)
     versionCode: Number(process.env.BUILD_NUMBER ?? 1),
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#0c090c' },
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      backgroundImage: './assets/adaptive-background.png',
+    },
     permissions: [
       'RECORD_AUDIO',
       'CAMERA',
@@ -65,7 +78,8 @@ const config: ExpoConfig = {
     'expo-router',
     [
       'expo-splash-screen',
-      { image: './assets/icon.png', imageWidth: 160, backgroundColor: '#0c090c' },
+      // the same logo size and dark `sidebar` color as InitialLoader, which takes over from it
+      { image: './assets/splash.png', imageWidth: 144, backgroundColor: '#120e12' },
     ],
     'expo-font',
     'expo-image-picker',
@@ -80,6 +94,18 @@ const config: ExpoConfig = {
     'expo-audio',
     'expo-notifications',
     'expo-unified-push',
+    // Novarum in Android's share sheet (see src/app/(app)/guilds/share.tsx)
+    [
+      'expo-sharing',
+      {
+        android: {
+          enabled: true,
+          singleShareMimeTypes: ['*/*'],
+          multipleShareMimeTypes: ['*/*'],
+        },
+      },
+    ],
+    './plugins/share-intents.ts',
     // OTA updates (see hot-updater.config.ts); the channel is what CI deploys `main` to
     ['@hot-updater/expo', { channel: 'production' }],
     // the foreground service Android needs for screen share (MediaProjection)

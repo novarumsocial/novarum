@@ -28,7 +28,8 @@ export function SheetItem({
       onPress={onPress}
       disabled={disabled}
       className={cn(
-        'min-h-12 flex-row items-center gap-3 px-4 active:bg-accent',
+        'mx-2 min-h-12 flex-row items-center gap-3 rounded-xl px-3',
+        destructive ? 'active:bg-destructive/15' : 'active:bg-accent',
         disabled && 'opacity-50'
       )}
     >
