@@ -10,7 +10,7 @@ import Collaboration from '@tiptap/extension-collaboration';
 import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import * as Y from 'yjs';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from 'y-protocols/awareness';
-import { fromBase64, toBase64 } from 'lib0/buffer';
+import { fromBase64UrlEncoded as fromBase64, toBase64 } from 'lib0/buffer';
 
 export type CanvasUser = { id: string; name: string; avatarUrl: string | null };
 export type CanvasPeer = CanvasUser & { color: string };
@@ -33,20 +33,29 @@ export type CanvasTool =
 export type CanvasInbound =
   | { type: 'init'; user: CanvasSelf; colors: Record<string, string> }
   | { type: 'colors'; colors: Record<string, string> }
-  | { type: 'sync'; state: string; writable: boolean }
-  | { type: 'update'; update: string }
+  // `writable`: what we type is sent. `editable`: we can type, because nothing is missing either
+  | { type: 'sync'; updates: string[]; writable: boolean }
+  | { type: 'editable'; editable: boolean }
+  // `whole`: it holds everything, so whatever was broken before is there again
+  | { type: 'update'; update: string; whole?: boolean }
+  | { type: 'merge'; updates: string[] }
+  | { type: 'snapshot'; replaces: number; startOver: boolean }
   | { type: 'awareness'; update: string; hello?: boolean }
   | { type: 'run'; tool: CanvasTool };
 
 // what goes back out to the app
 export type CanvasOutbound =
   | { type: 'ready' }
+  // we were given something that isn't a Yjs update
+  | { type: 'broken' }
   | { type: 'update'; update: string }
+  | { type: 'merged'; update: string; count: number }
+  | { type: 'snapshot'; update: string; replaces: number }
   | { type: 'awareness'; update: string; hello?: boolean; goodbye: string }
   | {
       type: 'state';
       synced: boolean;
-      writable: boolean;
+      editable: boolean;
       active: CanvasTool[];
       peers: CanvasPeer[];
     }
@@ -81,7 +90,20 @@ const awareness = new Awareness(doc);
 let editor: Editor | null = null;
 let synced = false;
 let writable = false;
+let editable = false;
+let broken = false;
 let self: CanvasUser | null = null;
+
+// one broken update must not keep the rest of the canvas from opening
+function apply(target: Y.Doc, update: string) {
+  try {
+    Y.applyUpdate(target, fromBase64(update), 'remote');
+    return true;
+  } catch {
+    broken = true;
+    return false;
+  }
+}
 
 // the app can't ask this view for anything once it is closing, so every message about us carries a ready-made
 // "left" update (our state set to null at the current clock) for the app to send when it closes the canvas
@@ -95,7 +117,7 @@ const sendAwareness = (clients: number[], hello?: boolean) =>
   });
 
 // unlike the web, edits go out right away: the app can close this view at any moment, and a batch
-// still waiting here would be lost. Before the first sync they stay local; the sync sends them.
+// still waiting here would be lost. The app asks for them to be merged when it sends them. Before the first sync they stay local; the sync sends them.
 doc.on('update', (update: Uint8Array, origin: unknown) => {
   if (origin !== 'remote' && synced && writable) post({ type: 'update', update: toBase64(update) });
 });
@@ -127,7 +149,7 @@ function reportState() {
     .map((state) => state.user as CanvasPeer | undefined)
     .filter((peer): peer is CanvasPeer => !!peer && peer.id !== self?.id);
   const peers = [...new Map(others.map((peer) => [peer.id, peer])).values()];
-  post({ type: 'state', synced, writable, active, peers });
+  post({ type: 'state', synced, editable, active, peers });
 }
 
 function applyColors(colors: Record<string, string>) {
@@ -137,7 +159,7 @@ function applyColors(colors: Record<string, string>) {
 }
 
 function run(tool: CanvasTool) {
-  if (!editor || !writable) return;
+  if (!editor || !editable) return;
   const chain = editor.chain().focus();
   const commands: Record<CanvasTool, () => unknown> = {
     bold: () => chain.toggleBold().run(),
@@ -187,18 +209,39 @@ window.canvasReceive = (message) => {
   }
   if (message.type === 'colors') applyColors(message.colors);
   if (message.type === 'sync') {
-    const state = fromBase64(message.state);
-    Y.applyUpdate(doc, state, 'remote');
+    const stored = new Y.Doc();
+    broken = false;
+    for (const update of message.updates) apply(stored, update);
+    if (broken) post({ type: 'broken' });
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(stored), 'remote');
     writable = message.writable;
     synced = true;
-    editor?.setEditable(writable);
     // whatever we typed while offline (or before this sync) and the server doesn't have yet
-    const missing = Y.encodeStateAsUpdate(doc, Y.encodeStateVectorFromUpdate(state));
+    const missing = Y.encodeStateAsUpdate(doc, Y.encodeStateVector(stored));
     if (writable && missing.length > 2) post({ type: 'update', update: toBase64(missing) });
     sendAwareness([doc.clientID], true);
     reportState();
   }
-  if (message.type === 'update') Y.applyUpdate(doc, fromBase64(message.update), 'remote');
+  if (message.type === 'editable') {
+    editable = message.editable;
+    editor?.setEditable(editable);
+    reportState();
+  }
+  if (message.type === 'merge') {
+    const update = Y.mergeUpdates(message.updates.map((edit) => fromBase64(edit)));
+    post({ type: 'merged', update: toBase64(update), count: message.updates.length });
+  }
+  if (message.type === 'snapshot') {
+    // the app may have asked before it heard that something is broken, and this would delete it
+    if (message.startOver) broken = false;
+    if (broken) return;
+    const update = toBase64(Y.encodeStateAsUpdate(doc));
+    post({ type: 'snapshot', update, replaces: message.replaces });
+  }
+  if (message.type === 'update') {
+    if (!apply(doc, message.update)) post({ type: 'broken' });
+    else if (message.whole) broken = false;
+  }
   if (message.type === 'awareness') {
     applyAwarenessUpdate(awareness, fromBase64(message.update), 'remote');
     // someone just opened the canvas; tell them we're here too

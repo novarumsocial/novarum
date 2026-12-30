@@ -35,6 +35,7 @@ import { Icon } from '@/components/ui/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VideoPlayer } from '@/components/video-player';
+import { openAttachment, useOpened } from '@/lib/e2ee';
 import { formatDate, formatTime } from '@/lib/format-date';
 import { t as translate, useT } from '@/lib/i18n';
 import { toast } from '@/lib/toast';
@@ -48,6 +49,8 @@ const attachmentSchema = z.object({
   size: z.number(),
   url: z.string(),
   previewUrl: z.string(),
+  key: z.string().optional(),
+  hash: z.string().nullish(),
 });
 
 // what the `viewer` route receives (route params are strings, so the list travels as JSON)
@@ -98,6 +101,7 @@ const clamp = (value: number, min: number, max: number) => {
 };
 
 async function download(attachment: Attachment) {
+  if (attachment.key) return openAttachment(attachment);
   new Directory(Paths.cache, 'viewer').create({ idempotent: true });
   const file = new File(Paths.cache, 'viewer', `${attachment.id}-${attachment.filename}`);
   if (!file.exists) await File.downloadFileAsync(attachment.url, file);
@@ -131,6 +135,7 @@ function ZoomableImage({
   onZoomChange: (zoomed: boolean) => void;
   onTap: () => void;
 }) {
+  const { url, previewUrl } = useOpened(attachment);
   const scale = useSharedValue(1);
   const savedScale = useSharedValue(1);
   const x = useSharedValue(0);
@@ -238,13 +243,24 @@ function ZoomableImage({
     >
       <Animated.View style={[{ width, height }, style]}>
         <Image
-          source={{ uri: attachment.url }}
-          placeholder={{ uri: attachment.previewUrl }}
+          source={{ uri: url || undefined }}
+          placeholder={{ uri: previewUrl || undefined }}
           contentFit="contain"
           style={{ width: '100%', height: '100%' }}
         />
       </Animated.View>
     </GestureDetector>
+  );
+}
+
+function Thumbnail({ attachment }: { attachment: Attachment }) {
+  const { previewUrl } = useOpened(attachment);
+  return (
+    <Image
+      source={{ uri: previewUrl || undefined }}
+      contentFit="cover"
+      style={{ width: '100%', height: '100%' }}
+    />
   );
 }
 
@@ -291,7 +307,13 @@ function Page({
         <View className="items-center gap-4 px-6">
           <Icon as={FileText} size={48} className="text-muted-foreground" />
           <Text className="text-center text-sm">{attachment.filename}</Text>
-          <Button onPress={() => void WebBrowser.openBrowserAsync(attachment.url)}>
+          <Button
+            onPress={() =>
+              void (attachment.key
+                ? openFileWith(attachment)
+                : WebBrowser.openBrowserAsync(attachment.url))
+            }
+          >
             <Text>{t('chat.attachments.open')}</Text>
           </Button>
         </View>
@@ -510,11 +532,7 @@ export function AttachmentViewer({
                   )}
                 >
                   {item.contentType.startsWith('image/') ? (
-                    <Image
-                      source={{ uri: item.previewUrl }}
-                      contentFit="cover"
-                      style={{ width: '100%', height: '100%' }}
-                    />
+                    <Thumbnail attachment={item} />
                   ) : (
                     <Icon
                       as={

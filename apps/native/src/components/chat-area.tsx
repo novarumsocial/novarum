@@ -10,6 +10,7 @@ import {
   BellRing,
   ChevronDown,
   Hash,
+  Lock,
   Megaphone,
   NotebookPen,
   Pencil,
@@ -43,6 +44,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Avatar } from '@/components/avatar';
 import { CanvasPanel } from '@/components/canvas-panel';
+import { EncryptionNotice } from '@/components/encryption-notice';
 import { SearchPanel } from '@/components/search-panel';
 import { Message } from '@/components/message';
 import { PinsButton } from '@/components/pins-sheet';
@@ -63,6 +65,7 @@ import {
   type PickedFile,
   type TypingInput,
 } from '@/lib/chat-state';
+import { IdentityChangedError, sameBadge } from 'anchor/e2ee-client';
 import { useDms } from '@/lib/dms';
 import { formatDate } from '@/lib/format-date';
 import { useT } from '@/lib/i18n';
@@ -93,6 +96,7 @@ type Pending = {
   files: PickedFile[];
   replyTo: string | null;
   failed: boolean;
+  reason?: string;
 };
 
 const noCallers: { name: string | null }[] = [];
@@ -178,7 +182,9 @@ function PendingMessage({
             >
               <Icon as={RotateCw} size={14} className="text-destructive" />
               <Text className="shrink text-xs text-destructive">
-                {t('chat.chatArea.failedTap')}
+                {pending.reason
+                  ? t('encryption.failedTap', { reason: pending.reason })
+                  : t('chat.chatArea.failedTap')}
               </Text>
             </Pressable>
             <Pressable
@@ -256,6 +262,7 @@ export function ChatArea({
   const selfHandle = useSession((s) => s.user?.handle.toLowerCase());
   const typing = useChat((s) => s.typingByChannel[channel.id] ?? noTyping);
   const canSend = useChat(selectCanSendInCurrentChannel);
+  const encrypted = useChat((s) => s.isEncrypted(channel.id));
   // after a jump far back, the newest messages aren't below: they have to be loaded
   const hasNewer = useChat((s) => s.hasNewerMessages(channel.id));
   const wasDetached = useRef(false);
@@ -359,7 +366,8 @@ export function ChatArea({
         !prev.system &&
         prev.author.username === message.author.username &&
         prev.author.server === message.author.server &&
-        message.timestamp.getTime() - prev.timestamp.getTime() < GROUP_WINDOW;
+        sameBadge(prev.encryption, message.encryption) &&
+        Math.abs(message.timestamp.getTime() - prev.timestamp.getTime()) < GROUP_WINDOW;
 
       if (!prev || message.timestamp.toDateString() !== prev.timestamp.toDateString()) {
         result.push({ kind: 'day', key: `day-${message.id}`, date: message.timestamp });
@@ -444,8 +452,12 @@ export function ChatArea({
       await chat().showLatest(item.channelId);
       await handlers.current.onSend?.(item.content, item.files, item.replyTo);
       setPending((list) => list.filter((p) => p.id !== item.id));
-    } catch {
-      setPending((list) => list.map((p) => (p.id === item.id ? { ...p, failed: true } : p)));
+    } catch (error) {
+      // why it couldn't be encrypted is up to the person sending it to fix
+      const reason = error instanceof IdentityChangedError ? error.message : undefined;
+      setPending((list) =>
+        list.map((p) => (p.id === item.id ? { ...p, failed: true, reason } : p))
+      );
     }
   }, []);
   const discard = useCallback(
@@ -601,13 +613,13 @@ export function ChatArea({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            channel.group
+            (channel.group
               ? t('chat.chatArea.showMembers', { name: channel.name })
               : channel.type === 'DM'
                 ? t('chat.chatArea.openProfile', { name: channel.name })
                 : channel.topic
                   ? t('chat.chatArea.showTopic', { name: channel.name })
-                  : channel.name
+                  : channel.name) + (encrypted ? `, ${t('encryption.title')}` : '')
           }
           disabled={
             channel.group ? !onOpenMembers : channel.type === 'DM' ? !dmUser : !channel.topic
@@ -632,9 +644,12 @@ export function ChatArea({
             <Icon as={Hash} size={20} className="text-muted-foreground" />
           )}
           <View className="min-w-0 flex-1">
-            <Text className="text-base font-semibold" numberOfLines={1}>
-              {channel.name}
-            </Text>
+            <View className="flex-row items-center gap-1.5">
+              <Text className="shrink text-base font-semibold" numberOfLines={1}>
+                {channel.name}
+              </Text>
+              {encrypted && <Icon as={Lock} size={14} className="text-muted-foreground/50" />}
+            </View>
             {channel.topic ? (
               <Text className="text-xs text-muted-foreground" numberOfLines={1}>
                 {channel.topic}
@@ -854,6 +869,7 @@ export function ChatArea({
           )}
         </View>
 
+        {encrypted && <EncryptionNotice channelId={channel.id} />}
         {canSend ? (
           <MessageInput
             channelId={channel.id}

@@ -45,6 +45,8 @@ export function SearchPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState('');
+  // how far back an encrypted chat was searched, unless that is all of it
+  const [searchedTo, setSearchedTo] = useState<Date | null>(null);
   const request = useRef(0);
   const scope = guildId && wholeGuild ? { guildId } : { channelId: channel.id };
   const words = searchWords(searched);
@@ -71,9 +73,14 @@ export function SearchPanel({
     setSearched(query);
     setResults((previous) => (cursor ? [...previous, ...data.messages] : data.messages));
     setNextCursor(data.nextCursor);
-    if (data.total !== null) {
+    const elapsed = Math.round(performance.now() - start);
+    setSearchedTo('searchedTo' in data ? data.searchedTo : null);
+    if ('searchedTo' in data) {
+      setTotal((previous) => (cursor ? previous : 0) + data.messages.length);
+      setTook((previous) => (cursor ? previous : 0) + elapsed);
+    } else if (data.total !== null) {
       setTotal(data.total);
-      setTook(Math.round(performance.now() - start));
+      setTook(elapsed);
     }
   }
 
@@ -94,6 +101,23 @@ export function SearchPanel({
     onClose();
     void chat().jumpToMessage(result.channelId, result.id);
   }
+
+  const more = nextCursor ? (
+    <View className="gap-2 p-3">
+      {searchedTo && (
+        <Text className="text-center text-xs text-muted-foreground">
+          {t('encryption.search.searchedTo', { date: formatDate(searchedTo) })}
+        </Text>
+      )}
+      <Button variant="outline" disabled={loading} onPress={() => run(nextCursor)}>
+        <Text>
+          {loading
+            ? t('common.loading')
+            : t(searchedTo ? 'encryption.search.further' : 'chat.search.loadMore')}
+        </Text>
+      </Button>
+    </View>
+  ) : null;
 
   return (
     <View className="min-h-0 flex-1 bg-background">
@@ -166,6 +190,7 @@ export function SearchPanel({
           <Text className="mt-1 text-sm text-muted-foreground">
             {t('chat.search.emptyHint', { filters: exampleSearchFilters.join(', ') })}
           </Text>
+          {more}
         </View>
       ) : (
         <FlatList
@@ -237,15 +262,7 @@ export function SearchPanel({
               </Pressable>
             );
           }}
-          ListFooterComponent={
-            nextCursor ? (
-              <View className="p-3">
-                <Button variant="outline" disabled={loading} onPress={() => run(nextCursor)}>
-                  <Text>{loading ? t('common.loading') : t('chat.search.loadMore')}</Text>
-                </Button>
-              </View>
-            ) : null
-          }
+          ListFooterComponent={more}
         />
       )}
     </View>

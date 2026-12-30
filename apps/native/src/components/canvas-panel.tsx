@@ -1,7 +1,6 @@
 // Port of apps/frontend/src/lib/components/canvas-panel.svelte
 // The editor itself is the web's TipTap + Yjs one, running in a WebView (canvas-editor/, bundled into
-// canvas-editor.generated.ts). This side relays the socket's canvas events in and the editor's edits and
-// presence out, and draws the toolbar and who else is here natively.
+// canvas-editor.generated.ts). lib/canvas.ts encrypts what goes between it and the socket; this side draws the toolbar and who else is here natively.
 import * as Haptics from 'expo-haptics';
 import {
   Bold,
@@ -12,27 +11,31 @@ import {
   List,
   ListOrdered,
   ListTodo,
+  Lock,
   Quote,
+  ShieldAlert,
   SquareCode,
   Strikethrough,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Linking, ScrollView, View } from 'react-native';
+import { BackHandler, Linking, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { z } from 'zod';
+import { describeHeld } from 'anchor/e2ee-client';
 import type { CanvasInbound, CanvasTool } from '../../canvas-editor';
 import theme from '../../theme.generated.json';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { openCanvases, type CanvasEvent } from '@/lib/canvas';
+import { CanvasSession, openCanvases, type CanvasAccess } from '@/lib/canvas';
 import { DEFAULT_AVATAR_COLOR } from '@/lib/default-colors';
 import { useT } from '@/lib/i18n';
 import { canvasEditorHtml } from '@/lib/canvas-editor.generated';
+import { chat } from '@/lib/chat-state';
 import { realtime } from '@/lib/realtime';
 import { useSession } from '@/lib/session';
 
@@ -77,7 +80,10 @@ type Peer = z.infer<typeof peerSchema>;
 
 const outboundSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
+  z.object({ type: z.literal('broken') }),
   z.object({ type: z.literal('update'), update: z.string() }),
+  z.object({ type: z.literal('merged'), update: z.string(), count: z.number() }),
+  z.object({ type: z.literal('snapshot'), update: z.string(), replaces: z.number() }),
   z.object({
     type: z.literal('awareness'),
     update: z.string(),
@@ -87,7 +93,7 @@ const outboundSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('state'),
     synced: z.boolean(),
-    writable: z.boolean(),
+    editable: z.boolean(),
     active: z.array(toolSchema),
     peers: z.array(z.unknown()),
   }),
@@ -118,8 +124,9 @@ const editorColors = (scheme: 'light' | 'dark') =>
     })
   );
 
-type EditorState = { synced: boolean; writable: boolean; active: CanvasTool[]; peers: Peer[] };
-const initialState: EditorState = { synced: false, writable: false, active: [], peers: [] };
+type EditorState = { synced: boolean; editable: boolean; active: CanvasTool[]; peers: Peer[] };
+const initialState: EditorState = { synced: false, editable: false, active: [], peers: [] };
+const noAccess: CanvasAccess = { writable: false, incomplete: false, held: [] };
 
 export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose: () => void }) {
   const t = useT();
@@ -128,8 +135,9 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
   const colors = useMemo(() => editorColors(colorScheme ?? 'dark'), [colorScheme]);
   const webview = useRef<WebView>(null);
   const ready = useRef(false);
-  const goodbye = useRef<string | null>(null);
+  const canvas = useRef<CanvasSession | null>(null);
   const [state, setState] = useState(initialState);
+  const [access, setAccess] = useState(noAccess);
   // a crashed web content process leaves a blank view; a new one starts over from the server
   const [generation, setGeneration] = useState(0);
 
@@ -147,16 +155,7 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
   }, [colors]);
 
   // leaving: stop following the canvas and tell the others we're gone
-  useEffect(
-    () => () => {
-      openCanvases.delete(channelId);
-      if (goodbye.current) {
-        realtime().sendCanvas({ type: 'canvas.awareness', channelId, update: goodbye.current });
-      }
-      realtime().sendCanvas({ type: 'canvas.leave', channelId });
-    },
-    [channelId]
-  );
+  useEffect(() => () => canvas.current?.close(), [channelId]);
 
   // Android's back closes the canvas before it leaves the channel
   useEffect(() => {
@@ -193,36 +192,23 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
         },
         colors: latest.current.colors,
       });
-      const canvas = {
-        join: () => realtime().sendCanvas({ type: 'canvas.join', channelId }),
-        handle: (canvasEvent: CanvasEvent) => {
-          if (canvasEvent.type === 'canvas.sync') {
-            const { state: synced, writable } = canvasEvent.data;
-            latest.current.send({ type: 'sync', state: synced, writable });
-          }
-          if (canvasEvent.type === 'canvas.update') {
-            latest.current.send({ type: 'update', update: canvasEvent.data.update });
-          }
-          if (canvasEvent.type === 'canvas.awareness') {
-            const { update, hello } = canvasEvent.data;
-            latest.current.send({ type: 'awareness', update, hello });
-          }
-        },
-      };
-      openCanvases.set(channelId, canvas);
-      canvas.join();
-    }
-    if (message.type === 'update') {
-      realtime().sendCanvas({ type: 'canvas.update', channelId, update: message.update });
-    }
-    if (message.type === 'awareness') {
-      goodbye.current = message.goodbye;
-      realtime().sendCanvas({
-        type: 'canvas.awareness',
+      canvas.current?.close();
+      canvas.current = new CanvasSession(
         channelId,
-        update: message.update,
-        hello: message.hello,
-      });
+        chat().isEncrypted(channelId),
+        (outgoing) => realtime().sendCanvas(outgoing),
+        (incoming) => latest.current.send(incoming),
+        setAccess
+      );
+      openCanvases.set(channelId, canvas.current);
+      canvas.current.join();
+    }
+    if (message.type === 'broken') canvas.current?.broken();
+    if (message.type === 'update') canvas.current?.edited(message.update);
+    if (message.type === 'merged') canvas.current?.merged(message.update, message.count);
+    if (message.type === 'snapshot') canvas.current?.snapshotted(message.update, message.replaces);
+    if (message.type === 'awareness') {
+      canvas.current?.presence(message.update, message.goodbye, message.hello);
     }
     if (message.type === 'state') {
       const peers = message.peers.flatMap((peer) => {
@@ -231,7 +217,7 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
       });
       setState({
         synced: message.synced,
-        writable: message.writable,
+        editable: message.editable,
         active: message.active,
         peers,
       });
@@ -243,8 +229,10 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
 
   function restart() {
     ready.current = false;
-    openCanvases.delete(channelId);
+    canvas.current?.close();
+    canvas.current = null;
     setState(initialState);
+    setAccess(noAccess);
     setGeneration((value) => value + 1);
   }
 
@@ -252,7 +240,7 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, minHeight: 0 }}>
       <View className="flex-row items-center gap-2 border-b border-border pl-3">
         <Text className="text-sm font-semibold">{t('canvas.title')}</Text>
-        {state.synced && !state.writable && (
+        {state.synced && !access.writable && (
           <Text className="text-xs text-muted-foreground">{t('canvas.viewOnly')}</Text>
         )}
         <View className="ml-auto flex-row items-center gap-1 py-2 pr-3">
@@ -268,7 +256,7 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
         </View>
       </View>
 
-      {state.writable && (
+      {state.editable && (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -297,6 +285,56 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
             )
           )}
         </ScrollView>
+      )}
+
+      {access.held.length > 0 && (
+        <View className="flex-row items-start gap-3 border-b border-border bg-muted/30 px-4 py-3">
+          <Icon as={ShieldAlert} size={16} className="mt-0.5 text-amber-500" />
+          <View className="min-w-0 flex-1">
+            <Text className="text-xs text-muted-foreground">
+              {t('encryption.canvas.held', { sources: describeHeld(access.held, t) })}
+            </Text>
+            <View className="mt-2 flex-row gap-5">
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => canvas.current?.settleHeld(true)}
+              >
+                <Text className="text-xs text-link">{t('encryption.canvas.show')}</Text>
+              </Pressable>
+              {access.writable && (
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => canvas.current?.settleHeld(false)}
+                >
+                  <Text className="text-xs text-link">{t('encryption.canvas.delete')}</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        </View>
+      )}
+
+      {access.incomplete && (
+        <View className="flex-row items-start gap-3 border-b border-border bg-muted/30 px-4 py-3">
+          <Icon as={Lock} size={16} className="mt-0.5 text-muted-foreground" />
+          <View className="min-w-0 flex-1">
+            <Text className="text-xs text-muted-foreground">
+              {t('encryption.canvas.incomplete')}
+            </Text>
+            {access.writable && (
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                className="mt-2 self-start"
+                onPress={() => canvas.current?.startOver()}
+              >
+                <Text className="text-xs text-link">{t('encryption.canvas.startOver')}</Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
       )}
 
       <View className="min-h-0 flex-1">

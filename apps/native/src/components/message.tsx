@@ -15,6 +15,7 @@ import {
   FileText,
   IdCardLanyard,
   Link,
+  LockOpen,
   Pencil,
   Pin,
   PinOff,
@@ -31,6 +32,7 @@ import Reanimated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { isSuspicious } from 'anchor/e2ee-client';
 import { Avatar } from '@/components/avatar';
 import { AudioPlayer } from '@/components/audio-player';
 import { BotBadge } from '@/components/bot-badge';
@@ -41,6 +43,7 @@ import { openAttachmentViewer, openFileWith } from '@/components/attachment-view
 import { handlePattern } from '@/components/emoji-text';
 import { Markdown } from '@/components/markdown';
 import { ProfileCard } from '@/components/profile-card';
+import { describeEncryption, EncryptionBadge } from '@/components/encryption-badge';
 import { Icon } from '@/components/ui/icon';
 import { Sheet } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
@@ -48,6 +51,7 @@ import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
 import { VideoPlayer } from '@/components/video-player';
 import { chat, selectActiveChannel, selectCanPinInCurrentChannel, useChat } from '@/lib/chat-state';
+import { useOpened } from '@/lib/e2ee';
 import { formatDate, formatTime } from '@/lib/format-date';
 import { t as translate, useT } from '@/lib/i18n';
 import { goto, openLink } from '@/lib/navigation';
@@ -109,11 +113,19 @@ function ImageTile({
   single,
   onPress,
 }: {
-  attachment: Pick<Attachment, 'id' | 'filename' | 'previewUrl' | 'width' | 'height'>;
+  // an encrypted one has a key too, and the image of a link preview only has a url
+  attachment: Pick<Attachment, 'id' | 'filename' | 'previewUrl' | 'width' | 'height'> &
+    Partial<Attachment>;
   single: boolean;
   onPress: () => void;
 }) {
   const t = useT();
+  const { previewUrl } = useOpened({
+    contentType: 'image/*',
+    size: 0,
+    url: attachment.previewUrl,
+    ...attachment,
+  });
   const [size, setSize] = useState(
     imageSizes.get(attachment.id) ??
       (attachment.width && attachment.height
@@ -142,7 +154,7 @@ function ImageTile({
       }
     >
       <Image
-        source={{ uri: attachment.previewUrl }}
+        source={{ uri: previewUrl || undefined }}
         recyclingKey={attachment.id}
         contentFit="cover"
         onLoad={(event) => {
@@ -272,6 +284,7 @@ function MessageMenu({
   const attachments = message.attachments.length;
   const edited = message.edited && message.editedTime ? new Date(message.editedTime) : null;
 
+  const encryption = describeEncryption(message.encryption, t);
   return (
     <Sheet
       open={open}
@@ -283,7 +296,8 @@ function MessageMenu({
       })}
       subtitle={
         (text || t('chat.attachments.count', { count: attachments })) +
-        (edited ? `\n${t('chat.message.editedAt', { time: stamp(edited) })}` : '')
+        (edited ? `\n${t('chat.message.editedAt', { time: stamp(edited) })}` : '') +
+        (encryption && !message.thinking ? `\n${encryption.label}` : '')
       }
     >
       {/* ephemeral answers and "thinking…" only exist on this screen: nothing to reply to, link or delete */}
@@ -392,6 +406,8 @@ export const Message = memo(function Message({
   const authorName = message.author.displayName || message.author.username;
   const localOnly = !!message.ephemeral || !!message.thinking;
   const channelId = useChat((s) => selectActiveChannel(s)) ?? '';
+  // files from before their message was encrypted, by editing it
+  const plainFiles = message.encryption.state === 'ok' && message.attachments.some((a) => !a.key);
 
   const inGuild = useChat((s) => s.route.kind === 'guild');
   const selfMentioned = useMemo(() => {
@@ -531,7 +547,8 @@ export const Message = memo(function Message({
           {flash && <Flash onEnd={onFlashEnd} />}
 
           {grouped ? (
-            <View className="w-9 shrink-0 items-center pt-1.5">
+            // grouped rows only show the lock when something is wrong; the long-press sheet always says it
+            <View className="w-9 shrink-0 items-center gap-1 pt-1.5">
               {message.pinned && (
                 <Icon
                   as={Pin}
@@ -539,6 +556,9 @@ export const Message = memo(function Message({
                   className="text-primary/70"
                   accessibilityLabel={t('chat.message.pinned')}
                 />
+              )}
+              {isSuspicious(message.encryption) && (
+                <EncryptionBadge encryption={message.encryption} />
               )}
             </View>
           ) : (
@@ -587,6 +607,9 @@ export const Message = memo(function Message({
                     accessibilityLabel={t('chat.message.pinned')}
                   />
                 )}
+                {!message.thinking && (
+                  <EncryptionBadge encryption={message.encryption} className="self-center" />
+                )}
               </View>
             )}
 
@@ -609,6 +632,7 @@ export const Message = memo(function Message({
                         <Markdown
                           content={repliedMessage.content}
                           inline
+                          secret={repliedMessage.encryption.state !== 'none'}
                           className="text-sm leading-5 text-muted-foreground"
                         />
                       ) : (
@@ -628,10 +652,12 @@ export const Message = memo(function Message({
               </Pressable>
             )}
 
-            {message.content?.trim() || (message.edited && !message.embeds.length) ? (
+            {message.content?.trim() ||
+            (message.edited && !message.embeds.length && message.encryption.state !== 'failed') ? (
               <Markdown
                 content={message.content?.trim() ? message.content : ''}
                 links
+                secret={message.encryption.state !== 'none'}
                 className={bodyClass}
               >
                 {message.edited && (
@@ -639,6 +665,12 @@ export const Message = memo(function Message({
                 )}
               </Markdown>
             ) : null}
+
+            {message.encryption.state === 'failed' && (
+              <Text className="text-sm text-muted-foreground italic">
+                {t('encryption.failedReason', { reason: message.encryption.reason })}
+              </Text>
+            )}
 
             {message.thinking && (
               <View className="flex-row items-center gap-1.5" accessibilityLiveRegion="polite">
@@ -729,6 +761,14 @@ export const Message = memo(function Message({
                     )}
                   </View>
                 ))}
+              </View>
+            )}
+            {plainFiles && (
+              <View className="mt-1 flex-row items-center gap-1.5">
+                <Icon as={LockOpen} size={12} className="text-muted-foreground" />
+                <Text className="shrink text-xs text-muted-foreground">
+                  {t('encryption.plainFiles')}
+                </Text>
               </View>
             )}
 

@@ -7,12 +7,14 @@ import { Play } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
+import { useOpened } from '@/lib/e2ee';
 import { useT } from '@/lib/i18n';
 import type { Attachment } from '@/lib/types/chat';
 import { cn } from '@/lib/utils';
 
 function Playing({ attachment }: { attachment: Attachment }) {
-  const player = useVideoPlayer(attachment.url, (instance) => instance.play());
+  const { url } = useOpened(attachment);
+  const player = useVideoPlayer(url || null, (instance) => instance.play());
 
   return (
     <VideoView
@@ -54,7 +56,7 @@ export function VideoPlayer({
           onPress={() => setActive(true)}
         >
           <Image
-            source={{ uri: attachment.previewUrl }}
+            source={{ uri: attachment.previewUrl || undefined }}
             contentFit="cover"
             style={{ position: 'absolute', width: '100%', height: '100%' }}
           />

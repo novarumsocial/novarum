@@ -3,6 +3,7 @@ import { router, Stack, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { InitialLoader } from '@/components/initial-loader';
 import { chat } from '@/lib/chat-state';
+import { e2ee } from '@/lib/e2ee';
 import { friends } from '@/lib/friends';
 import { dms } from '@/lib/dms';
 import { notificationSettings } from '@/lib/notification-settings';
@@ -43,6 +44,7 @@ export default function AppLayout() {
     async function boot() {
       // everything starts at once: waiting for the session first cost a whole round trip on every launch
       const signedIn = session().refresh();
+      void e2ee().start(signedIn);
       const loading = Promise.all([
         chat().loadInitialData(signedIn),
         friends().load(),
