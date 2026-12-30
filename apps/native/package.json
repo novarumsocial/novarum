@@ -17,6 +17,8 @@
     "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
     "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
     "@expo/ui": "~57.0.25",
+    "@formatjs/intl-locale": "^5.6.2",
+    "@formatjs/intl-pluralrules": "^8.0.1",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@hookform/resolvers": "^5.9.1",
     "@hot-updater/expo": "^1.1.17",
