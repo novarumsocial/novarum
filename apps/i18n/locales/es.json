@@ -54,5 +54,42 @@
       "updates": "Actualizaciones",
       "unknown": "desconocido"
     }
+  },
+  "invite": {
+    "invitedHint": "Únete a tus amigos en este servidor.",
+    "inviteLink": "Enlace de Invitación",
+    "copyLink": "Copiar enlace de invitación",
+    "joining": "Uniéndose…",
+    "accept": "Aceptar invitación",
+    "differentAccount": "Iniciar sesión con una cuenta distinta",
+    "joined": "¡Te has unido al servidor!"
+  },
+  "updater": {
+    "checking": "Comprobando actualizaciones",
+    "found": "Actualización encontrada",
+    "version": "Versión {{version}}",
+    "downloading": "Descargando versión {{version}}",
+    "installing": "Instalando versión {{version}}",
+    "reopen": "Novarum se volverá a abrir por sí solo",
+    "starting": "Iniciando Novarum",
+    "downloadFailed": "No se pudo descargar la actualización"
+  },
+  "loader": {
+    "ready": "Listo",
+    "loadingGuilds": "Cargando tus servidores"
+  },
+  "developers": {
+    "bots": {
+      "loadFailed": "No se pudieron cargar tus bots.",
+      "createFailed": "No se pudo crear el bot.",
+      "saveFailed": "No se pudieron guardar los cambios.",
+      "avatarFailed": "No se pudo subir el avatar.",
+      "tokenFailed": "No se pudo crear un nuevo token.",
+      "deleteFailed": "No se pudo eliminar el bot.",
+      "addFailed": "No se pudo añadir el bot.",
+      "removeFailed": "No se pudo eliminar el bot.",
+      "commandFailed": "El comando no se pudo utilizar.",
+      "interactionFailed": "No ha pasado nada. Inténtalo de nuevo."
+    }
   }
 }
