@@ -1,0 +1,550 @@
+---
+import '@fontsource/reenie-beanie/latin.css';
+import '../styles/global.css';
+import '../styles/landing.css';
+import Footer from '../components/Footer.astro';
+import Nav from '../components/landing/Nav.astro';
+import { fetchGoal, sponsorsUrl } from '../lib/sponsors';
+
+const goal = await fetchGoal().catch(() => undefined);
+
+// euros a year
+const costs = [
+  { name: 'Apple Developer', detail: 'yearly membership', price: 100 },
+  {
+    name: 'AI development',
+    detail: 'Minitap machines and Amp orbs, expected',
+    price: 30,
+    expected: true,
+  },
+  { name: 'Domain', detail: 'novarum.me', price: 14.64 },
+];
+const total = costs.reduce((sum, { price }) => sum + price, 0);
+const euros = (amount: number, digits = 2) =>
+  amount.toLocaleString('en-IE', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: digits,
+    trailingZeroDisplay: 'stripIfInteger',
+  });
+
+// Phosphor icons (regular)
+const icons = {
+  github:
+    'M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z',
+  bitcoin:
+    'M178.48,115.7A44,44,0,0,0,152,40.19V24a8,8,0,0,0-16,0V40H120V24a8,8,0,0,0-16,0V40H72a8,8,0,0,0,0,16h8V192H72a8,8,0,0,0,0,16h32v16a8,8,0,0,0,16,0V208h16v16a8,8,0,0,0,16,0V208h8a48,48,0,0,0,18.48-92.3ZM176,84a28,28,0,0,1-28,28H96V56h52A28,28,0,0,1,176,84ZM160,192H96V128h64a32,32,0,0,1,0,64Z',
+  ethereum:
+    'M222.29,123.06l-88-112a8,8,0,0,0-12.58,0l-88,112a8,8,0,0,0,0,9.88l88,112a8,8,0,0,0,12.58,0l88-112A8,8,0,0,0,222.29,123.06ZM136,39.13l67.42,85.8L136,155.58ZM120,155.58,52.58,124.93,120,39.13Zm0,17.57v43.72l-53.43-68Zm16,0,53.43-24.29-53.43,68Z',
+};
+
+const wallets = [
+  {
+    name: 'Bitcoin',
+    icon: icons.bitcoin,
+    address: 'bc1qtpn3q037zcged6wukzdnmmlydgd8ykkz3tw8kd',
+  },
+  {
+    name: 'Ethereum',
+    icon: icons.ethereum,
+    detail: 'ETH, USDC or USDT, on Ethereum or Base',
+    address: '0x3e2aC54ab7071A4DE315adBDdCdac59964451Dbd',
+  },
+];
+
+// the letter starts at night, and the sun comes up under it for whoever reads to the end
+const scene = [
+  { horizon: 0.3, sun: [0.5, -0.1, 0.24], day: 0, word: 0 },
+  {
+    horizon: 0.2,
+    sun: [0.5, 0.2, 0.24],
+    day: 0.6,
+    word: 0,
+    narrow: { sun: [0.5, 0.21, 0.34] },
+  },
+];
+---
+
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="theme-color" content="#0e0a13" />
+    <meta
+      name="description"
+      content="A letter from the people making Novarum, what it costs us a year, and how to help."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Donate - Novarum</title>
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body class="landing">
+    <canvas class="sky" aria-hidden="true"></canvas>
+    <Nav />
+
+    <main data-scene={JSON.stringify(scene)}>
+      <article class="letter">
+        <svg class="stamp" viewBox="0 0 80 96" aria-hidden="true">
+          <rect class="edge" x="4" y="4" width="72" height="88"></rect>
+          <rect class="night" x="10" y="10" width="60" height="76"></rect>
+          <path class="sun" d="M24 58a16 16 0 0 1 32 0Z"></path>
+          <path class="water" d="M10 58h60M26 65h28M31 71h18M36 77h8"></path>
+        </svg>
+
+        <h1>Hello there, internet user!</h1>
+        <p>
+          You are probably here because you don't like the current state of affairs of chat apps.
+          And, trust me, neither do we.
+        </p>
+        <p>
+          We're teenage friends on a mission to make the chat app we always wanted: federated, free
+          as in freedom, without holding back on features.
+        </p>
+        <p>
+          I personally want to thank you for considering a donation to Novarum. Development is
+          expensive and we're not especially rich :)
+        </p>
+
+        <figure class="costs">
+          <figcaption>
+            <strong>What a year costs us</strong>
+            {euros(total)} in total, about {euros(total / 12, 0)} a month
+          </figcaption>
+          <ul>
+            {
+              costs.map(({ name, detail, price, expected }, index) => (
+                <li style={`--size:${Math.sqrt(price)};--i:${index}`}>
+                  <div class="rising" aria-hidden="true">
+                    <span class:list={['cost', { expected }]} />
+                  </div>
+                  <strong>{euros(price)}</strong>
+                  <h2>{name}</h2>
+                  <p>{detail}</p>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="note">
+            Servers aren't on the list because we host Novarum ourselves, so they're free for now.
+          </p>
+        </figure>
+
+        <p>Thank you, again, for supporting us on this mission.</p>
+        <p class="closing">
+          <strong>Izan</strong>
+          Lead developer, on behalf of Javi and&nbsp;Guille
+        </p>
+
+        <section class="slip">
+          <h2>Ways to donate</h2>
+          <ul>
+            <li>
+              <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                <path d={icons.github}></path>
+              </svg>
+              <div>
+                <h3>GitHub Sponsors</h3>
+                <p>Monthly or one time</p>
+              </div>
+              <a class="button primary" href={sponsorsUrl}>Sponsor</a>
+              <div class="goal" style={`--percent:${goal?.percent ?? 0}`} hidden={!goal}>
+                <div class="track" aria-hidden="true"></div>
+                <p>
+                  <strong>
+                    <span data-percent>{goal?.percent}</span>% of the way to{' '}
+                    <span data-target>{goal?.target}</span> a month.
+                  </strong>{' '}
+                  The goal is higher than our costs because I plan on paying developers.
+                </p>
+              </div>
+            </li>
+            {
+              wallets.map(({ name, icon, detail, address }) => (
+                <li>
+                  <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                    <path d={icon} />
+                  </svg>
+                  <div>
+                    <h3>{name}</h3>
+                    {detail && <p>{detail}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    class="button"
+                    data-copy={address}
+                    aria-label={`Copy ${name} address`}
+                  >
+                    Copy
+                  </button>
+                  <code>{address}</code>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="sr-only" role="status"></p>
+        </section>
+      </article>
+    </main>
+
+    <div class="landing-footer"><Footer /></div>
+
+    <script>
+      import { startSky } from '../lib/sky';
+      import { fetchGoal, sponsorsUrl } from '../lib/sponsors';
+
+      startSky(document.querySelector<HTMLCanvasElement>('.sky')!);
+
+      const observer = new IntersectionObserver(
+        (entries) =>
+          entries.forEach(
+            ({ target, isIntersecting }) => isIntersecting && target.classList.add('risen')
+          ),
+        { threshold: 0.5 }
+      );
+      document.querySelectorAll('.costs, .goal').forEach((element) => observer.observe(element));
+
+      // the page has the goal from when it was built, so catch up with newer sponsors
+      fetchGoal(`https://cors.notesnook.com/${sponsorsUrl}`)
+        .then((goal) => {
+          if (!goal) return;
+          const element = document.querySelector<HTMLElement>('.goal')!;
+          element.style.setProperty('--percent', `${goal.percent}`);
+          element.querySelector('[data-percent]')!.textContent = `${goal.percent}`;
+          element.querySelector('[data-target]')!.textContent = goal.target;
+          element.hidden = false;
+        })
+        .catch(() => {});
+
+      const status = document.querySelector('.slip [role="status"]')!;
+      document.querySelectorAll<HTMLElement>('[data-copy]').forEach((button) =>
+        button.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(button.dataset.copy!);
+          button.textContent = 'Copied';
+          status.textContent = 'Address copied';
+          setTimeout(() => {
+            button.textContent = 'Copy';
+            status.textContent = '';
+          }, 2000);
+        })
+      );
+    </script>
+  </body>
+</html>
+
+<style>
+  main {
+    padding: clamp(5.5rem, 13vh, 8rem) 1rem 52vh;
+  }
+
+  .letter {
+    --ink: oklch(0.27 0.03 300);
+    --ink-soft: oklch(0.46 0.03 300);
+    --rule: oklch(0.27 0.03 300 / 0.25);
+    --paper: oklch(0.955 0.018 80);
+    --sun: oklch(0.7 0.17 42);
+
+    position: relative;
+    width: min(100%, 45rem);
+    margin-inline: auto;
+    --margin: clamp(1.75rem, 8vw, 4.5rem);
+    padding: var(--margin);
+    /* the crease from being folded */
+    background:
+      linear-gradient(
+        transparent 33.2%,
+        oklch(0.3 0.03 60 / 0.09) 33.3%,
+        oklch(1 0 0 / 0.5) 33.45%,
+        transparent 36%
+      ),
+      var(--paper);
+    box-shadow:
+      0 1px 2px oklch(0 0 0 / 0.3),
+      0 3rem 5rem -1.5rem oklch(0.08 0.03 300 / 0.75);
+    color: var(--ink);
+    font-size: 1.125rem;
+    line-height: 1.65;
+    transform: rotate(-0.7deg);
+  }
+
+  :global(.landing main) .letter > p {
+    margin-bottom: 1.25rem;
+    text-wrap: pretty;
+  }
+
+  :global(.landing main) h1 {
+    margin: 0 6rem 1.75rem 0;
+    font-family: 'Reenie Beanie', cursive;
+    font-size: clamp(2.75rem, 9vw, 4.25rem);
+    font-weight: 400;
+    line-height: 0.9;
+    letter-spacing: 0;
+  }
+
+  .stamp {
+    position: absolute;
+    top: clamp(1.25rem, 5vw, 2.5rem);
+    right: clamp(1.25rem, 5vw, 2.5rem);
+    width: clamp(4rem, 14vw, 5.5rem);
+    filter: drop-shadow(0 1px 1px oklch(0 0 0 / 0.25));
+    transform: rotate(4deg);
+  }
+
+  /* the dots along the edge are the perforation */
+  .edge {
+    fill: oklch(0.99 0.005 80);
+    stroke: var(--paper);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 0 8;
+  }
+
+  .night {
+    fill: oklch(0.3 0.06 300);
+  }
+
+  .stamp .sun {
+    fill: var(--dawn);
+  }
+
+  .water {
+    stroke: var(--dawn);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  :global(.landing main) .costs {
+    margin-block: 2.5rem;
+    container-type: inline-size;
+  }
+
+  .costs figcaption {
+    color: var(--ink-soft);
+    font-size: 1rem;
+  }
+
+  .costs figcaption strong {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* each cost is a sun coming up over the same horizon, and its area is the price */
+  .costs ul {
+    --unit: calc((100cqw - 1.5rem) / 23);
+    position: relative;
+    display: grid;
+    grid-template-columns: 10fr 7fr 6fr;
+    gap: 0.75rem;
+  }
+
+  .costs ul::before {
+    position: absolute;
+    top: calc(var(--unit) * 5 + 1.25rem);
+    width: 100%;
+    height: 1px;
+    background: var(--ink-soft);
+    content: '';
+  }
+
+  .rising {
+    display: flex;
+    align-items: flex-end;
+    height: calc(var(--unit) * 5);
+    margin-block: 1.25rem 0.9rem;
+    overflow: hidden;
+  }
+
+  .cost {
+    width: calc(var(--unit) * var(--size));
+    aspect-ratio: 2;
+    border-radius: 99rem 99rem 0 0;
+    background: var(--sun);
+  }
+
+  /* not paid for yet */
+  .cost.expected {
+    border: 2px solid var(--sun);
+    border-bottom: 0;
+    background: oklch(0.7 0.17 42 / 0.18);
+  }
+
+  .costs li {
+    font-size: clamp(0.8125rem, 3cqw, 0.9375rem);
+    line-height: 1.4;
+  }
+
+  .costs li strong {
+    font-size: clamp(1.125rem, 5cqw, 1.5rem);
+    font-weight: 500;
+  }
+
+  :global(.landing main) .costs .note {
+    margin-top: 1.5rem;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  :global(.landing main) .costs h2 {
+    font-size: inherit;
+    font-weight: 600;
+    line-height: inherit;
+    letter-spacing: 0;
+  }
+
+  .costs li p {
+    color: var(--ink-soft);
+  }
+
+  :global(.landing main) .letter > .closing {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .closing strong {
+    display: block;
+    color: var(--ink);
+    font-size: 1.625rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  /* the part you tear off and send back */
+  :global(.landing main) .slip {
+    margin: 2.75rem calc(var(--margin) * -1) 0;
+    padding: 2.25rem var(--margin) 0;
+    border-top: 2px dashed var(--rule);
+  }
+
+  :global(.landing main) .slip h2 {
+    margin-bottom: 0.5rem;
+    font-size: 1.625rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  :global(.landing main) .slip li {
+    display: grid;
+    grid-template-columns: 1.75rem 1fr auto;
+    align-items: center;
+    gap: 0 1rem;
+    padding-block: 1.25rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .slip li + li {
+    border-top: 1px solid var(--rule);
+  }
+
+  .slip li:last-child {
+    padding-bottom: 0;
+  }
+
+  :global(.landing main) .slip h3 {
+    font-size: 1.0625rem;
+  }
+
+  .slip li p {
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  .slip code {
+    grid-column: 2 / -1;
+    margin-top: 0.25rem;
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  .slip .button {
+    min-width: 6.5rem;
+    padding: 0.5rem 1.1rem;
+    font-size: 0.9375rem;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .slip .button:not(.primary) {
+    background: none;
+  }
+
+  @media (max-width: 560px) {
+    :global(.landing main) .slip li {
+      column-gap: 0.75rem;
+    }
+
+    .slip .button {
+      min-width: 5rem;
+      padding-inline: 0.9rem;
+    }
+  }
+
+  .goal {
+    grid-column: 2 / -1;
+    margin-top: 1rem;
+  }
+
+  .goal strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .track {
+    height: 0.625rem;
+    margin-bottom: 0.6rem;
+    overflow: hidden;
+    border-radius: 99rem;
+    background: oklch(0.7 0.17 42 / 0.2);
+  }
+
+  .track::before {
+    display: block;
+    width: calc(var(--percent) * 1%);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--sun);
+    content: '';
+  }
+
+  .letter .button:focus-visible {
+    outline-color: var(--primary);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .letter {
+      animation: arrive 1.4s 0.3s var(--ease) both;
+    }
+
+    @keyframes arrive {
+      from {
+        opacity: 0;
+        transform: translateY(7rem) rotate(2.5deg);
+      }
+    }
+
+    .cost {
+      transition: transform 1.8s calc(var(--i) * 0.25s) var(--ease);
+    }
+
+    .track::before {
+      transition: width 1.6s 0.2s var(--ease);
+    }
+
+    :global(.js) .goal:not(:global(.risen)) .track::before {
+      width: 0;
+    }
+
+    :global(.js) .costs:not(:global(.risen)) .cost {
+      transform: translateY(100%);
+    }
+  }
+</style>

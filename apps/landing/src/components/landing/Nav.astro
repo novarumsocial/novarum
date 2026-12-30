@@ -13,6 +13,7 @@ const path = Astro.url.pathname.replace(/\/$/, '');
   <nav aria-label="Main">
     <a href="/docs">Docs</a>
     <a href="/download" aria-current={path === '/download' ? 'page' : undefined}>Download</a>
+    <a href="/donate" aria-current={path === '/donate' ? 'page' : undefined}>Donate</a>
     <a href="https://github.com/novarumsocial/novarum">GitHub</a>
   </nav>
 </header>

@@ -88,11 +88,6 @@
   text-wrap: pretty;
 }
 
-.landing main,
-.landing .nav {
-  transition: color 0.5s;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -293,6 +288,11 @@
 .landing-footer {
   background: var(--color-white);
   color: oklch(0.21 0.03 322);
+}
+
+[data-theme='dark'] .landing-footer {
+  background: #0e0a13;
+  color: var(--ink);
 }
 
 .landing-footer footer {

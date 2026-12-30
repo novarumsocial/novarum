@@ -50,10 +50,12 @@ vec3 sky(vec2 p, bool stars) {
   float unit = uResolution.y;
   float h = max(p.y - uHorizon, 0.0) / unit;
   float toBlue = smoothstep(0.0, 0.34, uDay);
-  float toDay = smoothstep(0.36, 1.0, uDay);
+  float toDawn = smoothstep(0.36, 0.6, uDay);
+  float toDay = smoothstep(0.64, 1.0, uDay);
 
   vec3 c = gradient(h, vec3(0.27, 0.33, 0.40), vec3(0.11, 0.18, 0.25), vec3(0.085, 0.07, 0.125), vec3(0.045, 0.03, 0.06));
   c = mix(c, gradient(h, vec3(0.62, 0.50, 0.50), vec3(0.23, 0.38, 0.47), vec3(0.10, 0.20, 0.29), vec3(0.065, 0.09, 0.15)), toBlue);
+  c = mix(c, gradient(h, vec3(0.93, 0.56, 0.42), vec3(0.60, 0.32, 0.36), vec3(0.29, 0.19, 0.32), vec3(0.12, 0.10, 0.20)), toDawn);
   c = mix(c, gradient(h, vec3(1.0, 0.91, 0.86), vec3(0.93, 0.95, 0.94), vec3(0.82, 0.92, 0.94), vec3(0.67, 0.85, 0.90)), toDay);
 
   vec2 toSun = (p - uSun.xy) / unit;
@@ -86,7 +88,7 @@ vec3 sky(vec2 p, bool stars) {
 // the sun's disc and the letters, drawn over the sky
 vec3 shapes(vec3 c, vec2 p) {
   float unit = uResolution.y;
-  float toDay = smoothstep(0.36, 1.0, uDay);
+  float toDay = smoothstep(0.64, 1.0, uDay);
   vec2 toSun = (p - uSun.xy) / unit;
   float d = length(toSun);
 
@@ -109,7 +111,7 @@ vec3 shapes(vec3 c, vec2 p) {
 void main() {
   vec2 p = gl_FragCoord.xy;
   float unit = uResolution.y;
-  float toDay = smoothstep(0.36, 1.0, uDay);
+  float toDay = smoothstep(0.64, 1.0, uDay);
   vec3 c;
 
   if (p.y >= uHorizon) {
@@ -131,9 +133,9 @@ void main() {
       if (r.z > 5.0) continue;
       vec2 to = (p - r.xy) / unit;
       to.y *= 2.8;
-      float ring = length(to) - r.z * 0.13;
+      float ring = length(to) - 0.015 - r.z * 0.13;
       float wave = sin(ring * 240.0) * exp(-ring * ring * 1500.0) * exp(-r.z * 1.2)
-                 * smoothstep(0.1, 0.6, r.z) * smoothstep(0.02, 0.07, length(to)) * r.w;
+                 * smoothstep(0.0, 0.15, r.z) * smoothstep(0.0, 0.02, length(to)) * r.w;
       bend += vec2(0.3, 1.0) * wave * unit * 0.014;
       crest += max(wave, 0.0);
     }
@@ -150,7 +152,9 @@ void main() {
         c += shapes(reflected, vec2(mirrored.x + blur.x, max(mirrored.y + blur.y, uHorizon + 0.5))) / 5.0;
       }
     }
-    vec3 deep = mix(mix(vec3(0.035, 0.03, 0.055), vec3(0.03, 0.09, 0.13), smoothstep(0.0, 0.34, uDay)), vec3(0.50, 0.74, 0.80), toDay);
+    vec3 deep = mix(vec3(0.035, 0.03, 0.055), vec3(0.03, 0.09, 0.13), smoothstep(0.0, 0.34, uDay));
+    deep = mix(deep, vec3(0.07, 0.12, 0.18), smoothstep(0.36, 0.6, uDay));
+    deep = mix(deep, vec3(0.50, 0.74, 0.80), toDay);
     c = mix(c, deep, mix(0.16, 0.86, smoothstep(0.0, 0.5, near)) * mix(1.0, 0.8, toDay));
     // only the crests catch light; darkening the troughs would draw black rings on dark water
     vec3 glint = mix(vec3(0.42, 0.56, 0.64), vec3(1.0, 0.70, 0.55), exp(-abs(p.x - uSun.x) / unit * 2.2));

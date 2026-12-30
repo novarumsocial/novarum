@@ -188,8 +188,6 @@ export function startSky(canvas: HTMLCanvasElement) {
       number,
     ];
     horizonY = innerHeight - horizon;
-    // where dark text starts to read better than light text; narrow copy sits on the darker water
-    root.toggleAttribute('data-day', day > (innerWidth < 1100 ? 0.66 : 0.635));
 
     // the first sunrise: the sun comes up from under the horizon and lights the letters
     const intro = still ? 1 : 1 - (1 - clamp((time - start - 250) / 2800)) ** 4;
@@ -232,13 +230,20 @@ export function startSky(canvas: HTMLCanvasElement) {
   addEventListener('resize', resize);
   new ResizeObserver(measure).observe(document.body);
 
+  // things that cover the water keep the pointer from touching it
+  const covered = ({ target }: Event) =>
+    target instanceof Element && target.closest('.letter, .window, .panel, .landing-footer');
+
   let last = { x: 0, y: 0 };
-  addEventListener('pointermove', ({ clientX: x, clientY: y }) => {
-    if (Math.hypot(x - last.x, y - last.y) < 70) return;
+  addEventListener('pointermove', (event) => {
+    const { clientX: x, clientY: y } = event;
+    if (covered(event) || Math.hypot(x - last.x, y - last.y) < 70) return;
     last = { x, y };
     ripple(x, y, 0.5);
   });
-  addEventListener('pointerdown', ({ clientX, clientY }) => ripple(clientX, clientY, 1.4));
+  addEventListener('pointerdown', (event) => {
+    if (!covered(event)) ripple(event.clientX, event.clientY, 1.4);
+  });
 
   root.classList.add('gl');
   requestAnimationFrame(draw);

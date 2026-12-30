@@ -13,7 +13,8 @@ const statement =
   "Novarum is free software under the AGPL. Read the code, change it, send a patch, or run it for your friends. Your community's home can be a machine you own.";
 
 // horizon: height from the bottom, sun: [x, y, radius] or "word" when it is the "o",
-// narrow: overrides where the copy is as wide as the screen
+// narrow: overrides where the copy is as wide as the screen,
+// day: 0 is night, 0.6 is sunrise and 1 is daylight, which needs dark text (data-day on <html>)
 const scenes = {
   hero: [
     { horizon: 0.46, sun: 'word', day: 0, word: 1 },
@@ -29,21 +30,22 @@ const scenes = {
   ],
   statement: [
     { horizon: 0.24, sun: [0.8, 0.25, 0.15], day: 0.36, word: 0, narrow: { horizon: 0.6, sun: [0.5, 0.6, 0.2] } },
-    { horizon: 0.14, sun: [0.8, 0.8, 0.13], day: 1, word: 0, narrow: { horizon: 0.56, sun: [0.5, 0.8, 0.17] } },
+    { horizon: 0.14, sun: [0.8, 0.8, 0.13], day: 0.48, word: 0, narrow: { horizon: 0.56, sun: [0.5, 0.8, 0.17] } },
   ],
+  // the horizon drops out of view here, or its glow would wash out the copy
   build: [
-    { horizon: 0.07, sun: [0.94, 0.9, 0.1], day: 1, word: 0, narrow: { sun: [1.05, 0.9, 0.1] } },
-    { horizon: 0.07, sun: [0.94, 0.98, 0.1], day: 1, word: 0, narrow: { sun: [1.05, 0.98, 0.1] } },
+    { horizon: -0.08, sun: [0.94, 0.9, 0.1], day: 0.5, word: 0, narrow: { sun: [1.05, 0.9, 0.1] } },
+    { horizon: -0.08, sun: [0.94, 0.98, 0.1], day: 0.54, word: 0, narrow: { sun: [1.05, 0.98, 0.1] } },
   ],
   finale: [
-    { horizon: 0.36, sun: [0.27, 1.12, 0.08], day: 1, word: 0 },
-    { horizon: 0.36, sun: 'word', day: 1, word: 1 },
+    { horizon: 0.36, sun: [0.27, 1.12, 0.08], day: 0.56, word: 0 },
+    { horizon: 0.36, sun: 'word', day: 0.6, word: 1 },
   ],
 };
 ---
 
 <!-- the page follows the sun instead of the docs theme, so it sets its own colours -->
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
