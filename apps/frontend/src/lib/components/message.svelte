@@ -15,6 +15,7 @@
     LoaderCircle,
     SquareSlash,
     EyeOff,
+    LockOpen,
     Pin,
     PinOff,
     SmilePlus,
@@ -30,6 +31,9 @@
   import AttachmentViewer from './attachment-viewer.svelte';
   import { cn, mentionsEveryone } from '#lib/utils.ts';
   import VideoPlayer from './video-player.svelte';
+  import EncryptionBadge from './encryption-badge.svelte';
+  import { isSuspicious } from 'anchor/e2ee-client';
+  import { EncryptedFile } from '#lib/e2ee.svelte.ts';
   import FileAttachment from './file-attachment.svelte';
   import AudioPlayer from './audio-player.svelte';
   import Avatar from './avatar.svelte';
@@ -87,6 +91,11 @@
   // ephemeral answers and "thinking…" only exist on this screen: nothing to reply to, link or delete
   const localOnly = $derived(!!message.ephemeral || !!message.thinking);
   const channelId = $derived(chat.activeChannel ?? '');
+  // files from before their message was encrypted, by editing it
+  const plainFiles = $derived(
+    message.encryption.state === 'ok' &&
+      message.attachments.some((attachment) => !(attachment instanceof EncryptedFile))
+  );
 
   const dropdownItems: DropdownItems[] = $derived(
     localOnly
@@ -370,10 +379,13 @@
             />
           </ProfileCard>
         {:else}
-          <div class="flex w-9 shrink-0 justify-center pt-1">
+          <div class="flex w-9 shrink-0 justify-center gap-1 pt-1">
             {#if message.pinned}
               <Pin class="size-3 text-primary/70" aria-label={t('chat.message.pinned')} />
             {/if}
+            {#if hovered || isSuspicious(message.encryption)}<EncryptionBadge
+                encryption={message.encryption}
+              />{/if}
           </div>
         {/if}
 
@@ -409,6 +421,9 @@
                   aria-label={t('chat.message.pinned')}
                 />
               {/if}
+              {#if !message.thinking}
+                <EncryptionBadge encryption={message.encryption} class="self-center" />
+              {/if}
             </div>
           {/if}
 
@@ -425,7 +440,11 @@
                 <span class="text-muted-foreground/40">·</span>
                 <span class="min-w-0 truncate text-muted-foreground">
                   {#if repliedMessage.content}
-                    <Markdown content={repliedMessage.content} inline />
+                    <Markdown
+                      content={repliedMessage.content}
+                      inline
+                      secret={repliedMessage.encryption.state !== 'none'}
+                    />
                   {:else}
                     {t('chat.attachments.count', { count: repliedMessage.attachments.length })}
                   {/if}
@@ -458,9 +477,13 @@
                 >
               </div>
             </div>
-          {:else if message.content?.trim() || (message.edited && !message.embeds.length)}
+          {:else if message.content?.trim() || (message.edited && !message.embeds.length && message.encryption.state !== 'failed')}
             <div class="text-sm leading-relaxed text-foreground/90">
-              <Markdown content={message.content?.trim() ? message.content : ''} links>
+              <Markdown
+                content={message.content?.trim() ? message.content : ''}
+                links
+                secret={message.encryption.state !== 'none'}
+              >
                 {#snippet trailing()}
                   {#if message.edited}
                     <Tooltip.Root>
@@ -484,6 +507,12 @@
                 {/snippet}
               </Markdown>
             </div>
+          {/if}
+
+          {#if message.encryption.state === 'failed'}
+            <p class="text-sm text-muted-foreground italic">
+              {t('encryption.failedReason', { reason: message.encryption.reason })}
+            </p>
           {/if}
 
           {#if message.thinking}
@@ -659,6 +688,12 @@
                   <FileAttachment {attachment} onview={() => viewAttachment(attachment.id)} />
                 {/each}
               </div>
+            {/if}
+            {#if plainFiles}
+              <p class="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <LockOpen class="size-3 shrink-0" aria-hidden="true" />
+                {t('encryption.plainFiles')}
+              </p>
             {/if}
           {/if}
 

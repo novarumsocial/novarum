@@ -6,7 +6,11 @@
   import { everyonePattern, isUrl, linkTarget, urlPattern } from '#lib/utils.ts';
   import ProfileCard from './profile-card.svelte';
 
-  let { content, links = false }: { content: string; links?: boolean } = $props();
+  let {
+    content,
+    links = false,
+    secret = false,
+  }: { content: string; links?: boolean; secret?: boolean } = $props();
   let session = useSession();
 
   type Part = { text: string; url?: boolean; mention?: boolean; unicode?: string };
@@ -34,7 +38,9 @@
     })
   );
 
+  // looking up and loading a picture for each emoji would tell the servers which ones were used
   $effect(() => {
+    if (secret) return;
     realtime.queryEmojis(parts.flatMap((part) => (part.unicode ? [part.unicode] : [])));
   });
 
@@ -86,7 +92,7 @@
     {:else}
       <span class={mentionClass(part.text)}>{part.text}</span>
     {/if}
-  {:else if part.unicode && realtime.emojiUrls[part.unicode]}
+  {:else if !secret && part.unicode && realtime.emojiUrls[part.unicode]}
     <img
       src={realtime.emojiUrls[part.unicode]}
       alt={part.text}

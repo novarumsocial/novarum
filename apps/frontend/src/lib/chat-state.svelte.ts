@@ -14,7 +14,12 @@ import type {
 import { isSelf, useSession } from './session.svelte';
 import type { PublicUser } from 'anchor/public-user';
 import { dms, dmDisplay, dmPath } from './dms.svelte';
+import { e2ee, EncryptedFile } from './e2ee.svelte';
 import { mentionsEveryone } from './utils';
+import { toast } from 'svelte-sonner';
+import type { Encryption } from 'anchor/e2ee-client';
+import type { MessageBody } from 'anchor/e2ee';
+import { historyPageSize, searchHistory } from 'anchor/message-search';
 import { webUrl, type ActionRow, type Embed, type MessageInteraction } from 'anchor/bot-schemas';
 import type { SystemMessage } from 'anchor/system-message';
 import { z } from 'zod';
@@ -47,6 +52,8 @@ type AddMessageInput = {
   id: string;
   channelId: string;
   content: string | null;
+  nonce?: string | null;
+  encryption?: Encryption;
   createdAt: string | Date;
   edited?: boolean;
   editedTime?: string;
@@ -136,14 +143,21 @@ async function stripImageMetadata(file: File) {
 }
 
 function messageFromInput(message: AddMessageInput): Message {
+  const { encryption = { state: 'none', missing: chat.isEncrypted(message.channelId) } } = message;
+  const wrongTime = encryption.state === 'ok' && encryption.wrongTime;
   return {
     id: message.id,
     author: authorFromInput(message.author),
     content: message.content ?? '',
-    timestamp: new Date(message.createdAt),
+    nonce: message.nonce ?? null,
+    encryption,
+    timestamp: new Date(wrongTime ? encryption.sentAt : message.createdAt),
     edited: message.edited ?? false,
     editedTime: message.editedTime ?? undefined,
-    attachments: (message.attachments ?? []).filter((file) => webUrl.safeParse(file.url).success),
+    // an encrypted file makes its own url, and reading that would download it
+    attachments: (message.attachments ?? []).filter(
+      (file) => file instanceof EncryptedFile || webUrl.safeParse(file.url).success
+    ),
     replyTo: message.replyTo ?? null,
     pingedHandles: message.pingedHandles ?? [],
     embeds: message.embeds ?? [],
@@ -255,6 +269,7 @@ class ChatState {
   private lastTypingByChannel = new Map<string, number>();
   private nextCursorByChannel = new Map<string, number>();
   private hasMoreByChannel = new Map<string, boolean>();
+  private ordered = new Map<string, Promise<unknown>>();
   // set while a channel shows an older part of its history (after a jump): where the newer messages continue
   private newerCursorByChannel = $state<Record<string, string | null>>({});
   // counts full loads, so a page asked for before one isn't added to what it loaded
@@ -317,6 +332,17 @@ class ChatState {
     }
 
     return null;
+  }
+
+  /** Guild channels aren't. One we don't know counts as a DM, so nothing readable gets out by mistake. */
+  isEncrypted(channelId: string) {
+    return !Object.values(this.channelsByServer).some((categories) =>
+      categories.some(({ channels }) => channels.some(({ id }) => id === channelId))
+    );
+  }
+
+  decrypt<T extends Parameters<typeof e2ee.decrypt>[0]>(message: T) {
+    return e2ee.decrypt(message, this.isEncrypted(message.channelId));
   }
 
   // owner-only channels only take messages from the guild owner, the one who can manage channels
@@ -632,7 +658,9 @@ class ChatState {
 
     this.setChannelMessages(
       channelId,
-      messages.map((item) => (item.id === messageId ? { ...item, embeds } : item))
+      messages.map((item) =>
+        item.id === messageId && item.encryption.state === 'none' ? { ...item, embeds } : item
+      )
     );
   }
 
@@ -672,10 +700,8 @@ class ChatState {
       console.error('Failed to load pinned messages', result.error ?? result.data);
       throw new Error(t('chat.state.loadPinsFailed'));
     }
-    this.pinsByChannel = {
-      ...this.pinsByChannel,
-      [channelId]: result.data.messages.map(messageFromInput),
-    };
+    const pins = await Promise.all(result.data.messages.map((message) => this.decrypt(message)));
+    this.pinsByChannel = { ...this.pinsByChannel, [channelId]: pins.map(messageFromInput) };
   }
 
   async setPinned(channelId: string, messageId: string, pinned: boolean) {
@@ -687,7 +713,7 @@ class ChatState {
           t(pinned ? 'chat.state.pinFailed' : 'chat.state.unpinFailed')
       );
     }
-    if (pinned) this.addPin(result.data.message);
+    if (pinned) this.addPin(await this.decrypt(result.data.message));
     else this.removePin(channelId, messageId);
   }
 
@@ -789,14 +815,23 @@ class ChatState {
     replyTo: string | null = null
   ) {
     const nonce = messageNonce();
-    const attachmentIds: string[] = [];
+    const encrypted = this.isEncrypted(channelId);
+    const sent: MessageBody['files'] = [];
 
     for (const [index, file] of files.entries()) {
       const uploadFile = await stripImageMetadata(file);
+      const { name, type, size } = uploadFile;
+      const {
+        key,
+        hash,
+        file: upload,
+      } = encrypted
+        ? await e2ee.encryptFile(uploadFile)
+        : { key: null, hash: null, file: uploadFile };
 
       try {
-        const attachmentId = await this.uploadAttachment(channelId, uploadFile, index);
-        attachmentIds.push(attachmentId);
+        const id = await this.uploadAttachment(channelId, upload, index);
+        sent.push({ id, key, hash, name, type, size });
       } finally {
         const { [index]: _removed, ...rest } = this.uploadProgress;
         this.uploadProgress = rest;
@@ -805,9 +840,11 @@ class ChatState {
 
     const result = await anchor.client.message.send.post({
       channelId,
-      content,
+      content: encrypted
+        ? await e2ee.encrypt(channelId, nonce, { text: content, sentAt: Date.now(), files: sent })
+        : content,
       nonce,
-      attachmentIds,
+      attachmentIds: sent.map((file) => file.id),
       ...(replyTo ? { replyTo } : {}),
     });
 
@@ -869,7 +906,30 @@ class ChatState {
   }
 
   async editMessage(channelId: string, messageId: string, content: string | null) {
-    const result = await anchor.client.message.edit.post({ channelId, messageId, content });
+    const message = this.messagesByChannel[channelId]?.find((item) => item.id === messageId);
+    if (!message) return;
+
+    const files = message.attachments.map((attachment) =>
+      attachment instanceof EncryptedFile
+        ? attachment.file
+        : {
+            id: attachment.id,
+            key: null,
+            hash: null,
+            name: attachment.filename,
+            type: attachment.contentType,
+            size: attachment.size,
+          }
+    );
+    const { encryption, timestamp } = message;
+    const sentAt = encryption.state === 'ok' ? encryption.sentAt : timestamp.getTime();
+    const result = await anchor.client.message.edit.post({
+      channelId,
+      messageId,
+      content: this.isEncrypted(channelId)
+        ? await e2ee.encrypt(channelId, message.nonce ?? '', { text: content, sentAt, files })
+        : content,
+    });
 
     if (result.error || !result.data || 'error' in result.data) {
       if (sendToGuildsIfFederatedServerDown(result.error)) return;
@@ -878,14 +938,27 @@ class ChatState {
       throw new Error(t('chat.state.editFailed'));
     }
 
-    this.updateMessage(channelId, result.data.message);
+    this.updateMessage(channelId, await this.decrypt(result.data.message));
   }
 
-  // `until` is a message to jump to: the page reaches back far enough to hold it
+  /** Decrypting takes a moment, so what happens in a channel is handled one thing at a time. */
+  inOrder<T>(channelId: string, task: () => Promise<T>) {
+    const next = (this.ordered.get(channelId) ?? Promise.resolve()).then(task);
+    this.ordered.set(
+      channelId,
+      next.catch(() => undefined)
+    );
+    return next;
+  }
+
   // the newest messages, or the ones around a message
-  async loadMessages(channelId: string, around?: string | null) {
+  loadMessages(channelId: string, around?: string | null) {
     const load = (this.loadsByChannel.get(channelId) ?? 0) + 1;
     this.loadsByChannel.set(channelId, load);
+    return this.inOrder(channelId, () => this.fetchMessages(channelId, load, around));
+  }
+
+  private async fetchMessages(channelId: string, load: number, around?: string | null) {
     this.messagesLoadingByChannel = {
       ...this.messagesLoadingByChannel,
       [channelId]: true,
@@ -904,7 +977,11 @@ class ChatState {
         return;
       }
 
-      const { messages, offset = 0, newerCursor } = result.data;
+      const { offset = 0, newerCursor } = result.data;
+      const messages = await Promise.all(
+        result.data.messages.map((message) => this.decrypt(message))
+      );
+      if (this.loadsByChannel.get(channelId) !== load) return;
       this.hasMoreByChannel.set(channelId, messages.length >= messagesPageSize);
       this.nextCursorByChannel.set(channelId, offset + messages.length);
       this.newerCursorByChannel[channelId] = newerCursor;
@@ -941,7 +1018,11 @@ class ChatState {
         return;
       }
 
-      const { messages, newerCursor } = result.data;
+      const { newerCursor } = result.data;
+      const messages = await Promise.all(
+        result.data.messages.map((message) => this.decrypt(message))
+      );
+      if (this.loadsByChannel.get(channelId) !== load) return;
       const existing = this.messagesByChannel[channelId] ?? [];
       const existingIds = new Set(existing.map((message) => message.id));
       this.setChannelMessages(channelId, [
@@ -996,7 +1077,10 @@ class ChatState {
         return;
       }
 
-      const loaded = result.data.messages.map(messageFromInput);
+      const loaded = (
+        await Promise.all(result.data.messages.map((message) => this.decrypt(message)))
+      ).map(messageFromInput);
+      if (this.loadsByChannel.get(channelId) !== load) return;
       const existing = this.messagesByChannel[channelId] ?? [];
       const existingIds = new Set(existing.map((message) => message.id));
       const older = loaded.filter((message: Message) => !existingIds.has(message.id));
@@ -1019,8 +1103,23 @@ class ChatState {
     q: string,
     cursor: string | null = null
   ) {
+    if ('channelId' in scope && this.isEncrypted(scope.channelId)) {
+      return this.searchEncrypted(scope.channelId, q, cursor);
+    }
     return anchor.client.message.search.get({
       query: { ...scope, q, limit: searchPageSize, ...(cursor ? { cursor } : {}) },
+    });
+  }
+
+  // the server can't search what it can't read, so this device goes back through the chat itself
+  private searchEncrypted(channelId: string, q: string, cursor: string | null) {
+    return searchHistory(q, cursor, { wanted: searchPageSize, maxPages: 5 }, async (offset) => {
+      const { data } = await anchor.client.message.list.get({
+        query: { channelId, cursor: offset, amount: historyPageSize },
+      });
+      if (!data || 'error' in data) return null;
+      const messages = await Promise.all(data.messages.map((message) => this.decrypt(message)));
+      return messages.map((message) => ({ ...message, channelName: '' }));
     });
   }
 

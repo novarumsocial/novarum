@@ -413,5 +413,5 @@
   </div>
 </div>
 
-<SettingsDialog bind:open={settingsDialog.open} {voice} />
+<SettingsDialog bind:open={settingsDialog.open} bind:activeTab={settingsDialog.tab} {voice} />
 <VoiceDebugDialog bind:open={debugOpen} {voice} />

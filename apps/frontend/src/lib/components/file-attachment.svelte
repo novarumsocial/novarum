@@ -35,7 +35,7 @@
   this={pdf ? 'button' : 'a'}
   {...pdf
     ? { type: 'button', onclick: onview }
-    : { href: attachment.url, target: '_blank', rel: 'noreferrer' }}
+    : { href: attachment.url, target: '_blank', rel: 'noreferrer', download: attachment.filename }}
   aria-label={t(pdf ? 'chat.attachments.viewFile' : 'chat.attachments.downloadFile', {
     name: attachment.filename,
   })}

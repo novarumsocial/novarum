@@ -31,6 +31,8 @@
   let loading = $state(false);
   let error = $state<string | null>(null);
   let searched = $state('');
+  // how far back an encrypted chat was searched, unless that is all of it
+  let searchedTo = $state<Date | null>(null);
   const words = $derived(searchWords(searched));
   const scope = $derived(guildId && wholeGuild ? { guildId } : { channelId: channel.id });
 
@@ -56,9 +58,14 @@
     searched = query;
     results = cursor ? [...results, ...result.data.messages] : result.data.messages;
     nextCursor = result.data.nextCursor;
-    if (result.data.total !== null) {
+    const elapsed = Math.round(performance.now() - start);
+    searchedTo = 'searchedTo' in result.data ? result.data.searchedTo : null;
+    if ('searchedTo' in result.data) {
+      total = results.length;
+      took = cursor ? took + elapsed : elapsed;
+    } else if (result.data.total !== null) {
       total = result.data.total;
-      took = Math.round(performance.now() - start);
+      took = elapsed;
     }
   }
 
@@ -189,19 +196,26 @@
           </li>
         {/each}
       </ul>
-      {#if nextCursor}
-        <div class="p-3">
-          <Button
-            variant="outline"
-            size="sm"
-            class="w-full"
-            disabled={loading}
-            onclick={() => run(nextCursor)}
-          >
-            {loading ? t('common.loading') : t('chat.search.loadMore')}
-          </Button>
-        </div>
-      {/if}
+    {/if}
+    {#if nextCursor && !error}
+      <div class="space-y-2 p-3">
+        {#if searchedTo}
+          <p class="text-center text-xs text-muted-foreground">
+            {t('encryption.search.searchedTo', { date: formatDate(searchedTo) })}
+          </p>
+        {/if}
+        <Button
+          variant="outline"
+          size="sm"
+          class="w-full"
+          disabled={loading}
+          onclick={() => run(nextCursor)}
+        >
+          {loading
+            ? t('common.loading')
+            : t(searchedTo ? 'encryption.search.further' : 'chat.search.loadMore')}
+        </Button>
+      </div>
     {/if}
   </div>
 </aside>
