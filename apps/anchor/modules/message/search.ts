@@ -90,50 +90,55 @@ export async function searchMessages(
   }
 
   const has = new Set(query.has);
-  const matches = (message: typeof messages) =>
-    and(
-      inArray(message.channelId, channelIds),
-      isNull(message.deletedAt),
-      // "Ana added Leo" and the like have no text of their own to find
-      isNull(message.system),
-      authors ? inArray(message.authorId, authors) : undefined,
-      query.text ? matchesText(message.content, query.text) : undefined,
-      has.has('link') ? sql`${message.content} ~* 'https?://'` : undefined,
-      has.has('attachment') || has.has('image')
-        ? sql`exists (select 1 from ${attachments} where ${attachments.messageId} = ${message.id}
+  const matches = and(
+    inArray(messages.channelId, channelIds),
+    isNull(messages.deletedAt),
+    // "Ana added Leo" and the like have no text of their own to find
+    isNull(messages.system),
+    authors ? inArray(messages.authorId, authors) : undefined,
+    query.text ? matchesText(messages.content, query.text) : undefined,
+    has.has('link') ? sql`${messages.content} ~* 'https?://'` : undefined,
+    has.has('attachment') || has.has('image')
+      ? sql`exists (select 1 from ${attachments} where ${attachments.messageId} = ${messages.id}
             ${has.has('image') ? sql`and ${attachments.contentType} like 'image/%'` : sql``})`
-        : undefined,
-      query.before ? lt(message.createdAt, query.before) : undefined,
-      query.after ? gte(message.createdAt, query.after) : undefined
-    )!;
+      : undefined,
+    query.before ? lt(messages.createdAt, query.before) : undefined,
+    query.after ? gte(messages.createdAt, query.after) : undefined
+  );
 
+  // Postgres can't tell how rare a word is, and would look for it by walking the channel from its
+  // newest message. An order no index has makes it use the text index instead.
+  const byText = query.text.split(' ').some((word) => word && !isSpaceless(word));
+  // Only ids here: with the author, files and channel in the same query, Postgres may look those up
+  // for every match before it keeps one page of them.
   const [found, total] = await Promise.all([
-    db.query.messages.findMany({
-      where: {
-        RAW: (message) =>
-          and(
-            matches(message),
-            cursor
-              ? or(
-                  lt(message.createdAt, cursor.createdAt),
-                  and(eq(message.createdAt, cursor.createdAt), lt(message.id, cursor.id))
-                )
-              : undefined
-          )!,
-      },
-      // Postgres can't tell how rare a word is, and would look for it by walking the channel from its
-      // newest message. An order no index has makes it use the text index instead.
-      orderBy: (message) =>
-        query.text.split(' ').some((word) => word && !isSpaceless(word))
-          ? [sql`${message.createdAt} + interval '0' desc`, desc(message.id)]
-          : [desc(message.createdAt), desc(message.id)],
-      with: { author: true, attachments: true, channel: true },
-      limit: limit + 1,
-    }),
-    cursor ? null : db.$count(messages, matches(messages)),
+    db
+      .select({ id: messages.id })
+      .from(messages)
+      .where(
+        and(
+          matches,
+          cursor
+            ? or(
+                lt(messages.createdAt, cursor.createdAt),
+                and(eq(messages.createdAt, cursor.createdAt), lt(messages.id, cursor.id))
+              )
+            : undefined
+        )
+      )
+      .orderBy(
+        byText ? sql`${messages.createdAt} + interval '0' desc` : desc(messages.createdAt),
+        desc(messages.id)
+      )
+      .limit(limit + 1),
+    cursor ? null : db.$count(messages, matches),
   ]);
 
-  const page = found.slice(0, limit);
+  const page = await db.query.messages.findMany({
+    where: { id: { in: found.slice(0, limit).map((message) => message.id) } },
+    orderBy: { createdAt: 'desc', id: 'desc' },
+    with: { author: true, attachments: true, channel: true },
+  });
   const last = page.at(-1);
   const reactions = await reactionsFor(
     page.map((message) => message.id),
