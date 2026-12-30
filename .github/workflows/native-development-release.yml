@@ -1,6 +1,6 @@
 name: Release native development build
 
-# Native builds only run when the Hot Updater fingerprint (native deps, app.config.ts, local modules, icons)
+# Native builds only run when the Hot Updater fingerprint (native deps, local modules, nativeVersion)
 # has no build yet; JS-only changes ship as an OTA bundle instead: `main` to the `production` channel, PRs to a
 # channel named after their branch (switch to it in Settings > Updates).
 
