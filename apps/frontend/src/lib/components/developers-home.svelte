@@ -262,7 +262,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
 {/snippet}
 
 <main class="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
-  <header class="flex h-14 shrink-0 items-center gap-3 border-b px-4 sm:px-5">
+  <header class="flex h-14 shrink-0 items-center gap-3 border-b px-4">
     <Button
       variant="ghost"
       size="icon-sm"

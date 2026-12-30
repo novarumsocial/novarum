@@ -273,7 +273,7 @@
 
 <div class="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
   {#if !embedded}
-    <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 sm:pr-3 sm:pl-5">
+    <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 sm:pr-3 sm:pl-4">
       <Button
         variant="ghost"
         size="icon-lg"

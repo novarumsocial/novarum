@@ -310,11 +310,11 @@
 
 {#snippet pendingMessage(item: Pending)}
   {@const name = session.user?.displayName || session.user?.username || t('chat.chatArea.you')}
-  <div class="mt-4 flex gap-3 py-0.5">
+  <div class="mt-4 flex gap-3.5 py-0.5">
     <Avatar
       src={session.user?.avatarUrl}
       {name}
-      class="mt-0.5 size-10 text-sm"
+      class="mt-0.5 size-9 text-sm"
       bgColor={session.user?.avatarColor}
     />
     <div class="min-w-0 flex-1">
@@ -361,7 +361,7 @@
 {/snippet}
 
 <div class="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-  <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 sm:pr-3 sm:pl-5">
+  <div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-2 sm:pr-3 sm:pl-4">
     <Button
       variant="ghost"
       size="icon-lg"
@@ -381,7 +381,7 @@
         bgColor={channel.avatarColor}
       />
     {:else}
-      <Hash class="size-5 text-muted-foreground" />
+      <Hash class="-ml-0.5 size-5 text-muted-foreground" />
     {/if}
     <span class="truncate font-heading text-lg font-semibold text-foreground">{channel.name}</span>
     {#if channel.topic}
@@ -519,11 +519,11 @@
       >
         <div bind:this={scrollContent} class="flex min-h-full flex-col">
           {#if olderLoading}
-            <div class="space-y-5 px-3 pt-4 sm:px-5">
+            <div class="space-y-5 px-4 pt-4 sm:px-6">
               {@render skeletonRows(2)}
             </div>
           {/if}
-          <div class="flex flex-1 flex-col justify-end px-3 py-4 sm:px-5">
+          <div class="flex flex-1 flex-col justify-end px-4 py-4 sm:px-6">
             {#if loading}
               <div class="space-y-5">
                 {@render skeletonRows(5)}

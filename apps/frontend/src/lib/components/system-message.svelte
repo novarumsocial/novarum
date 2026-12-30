@@ -32,7 +32,7 @@
 </script>
 
 <div class="-mx-2 flex items-center gap-3.5 px-2 py-1.5 text-sm text-muted-foreground" role="note">
-  <span class="flex w-10 shrink-0 justify-center">
+  <span class="flex w-9 shrink-0 justify-center">
     <Icon
       class="size-4 {missed
         ? 'text-destructive'
