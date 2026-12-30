@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { connectionStats, streamStats, type Counters } from './voice-debug';
+import {
+  combineLayers,
+  connectionStats,
+  streamStats,
+  type Counters,
+  type Pings,
+} from './voice-debug';
 
 const report = (...stats: ({ id: string } & Record<string, unknown>)[]) =>
   new Map(stats.map((stat) => [stat.id, stat])) as unknown as RTCStatsReport;
@@ -115,7 +121,8 @@ test('connectionStats describes the pair media actually flows over', () => {
       { id: 'l0', candidateType: 'host', protocol: 'udp' },
       { id: 'l1', candidateType: 'relay', protocol: 'udp', relayProtocol: 'tls' },
       { id: 'r1', address: '203.0.113.7', port: 3478 }
-    )
+    ),
+    { samples: [] }
   );
   expect(stats).toEqual({
     roundTripMs: 21,
@@ -124,4 +131,88 @@ test('connectionStats describes the pair media actually flows over', () => {
     route: 'udp relay (turn over tls)',
     remoteAddress: '203.0.113.7:3478',
   });
+});
+
+test('connectionStats prefers the selected pair over an older nominated one', () => {
+  const pair = (id: string, currentRoundTripTime: number) => ({
+    id,
+    type: 'candidate-pair',
+    nominated: true,
+    state: 'succeeded',
+    localCandidateId: 'l',
+    remoteCandidateId: 'r',
+    currentRoundTripTime,
+  });
+  const transport = { id: 't', type: 'transport', selectedCandidatePairId: 'direct' };
+  for (const pairs of [
+    [pair('relay', 0.047), pair('direct', 0.012)],
+    [pair('direct', 0.012), pair('relay', 0.047)],
+  ])
+    expect(connectionStats(report(transport, ...pairs), { samples: [] })?.roundTripMs).toBe(12);
+});
+
+test('connectionStats averages the last pings, and starts over on a new route', () => {
+  const pings: Pings = { samples: [] };
+  let total = 1;
+  let responses = 10;
+  const ping = (seconds: number, id = 'p') => {
+    total += seconds;
+    responses += 1;
+    return connectionStats(
+      report({
+        id,
+        type: 'candidate-pair',
+        nominated: true,
+        state: 'succeeded',
+        localCandidateId: 'l',
+        remoteCandidateId: 'r',
+        currentRoundTripTime: seconds,
+        totalRoundTripTime: total,
+        responsesReceived: responses,
+      }),
+      pings
+    )?.roundTripMs;
+  };
+  expect(ping(0.01)).toBe(10);
+  for (let i = 0; i < 4; i++) ping(0.01);
+  // one slow answer moves the average, but isn't the ping
+  expect(ping(0.06)).toBeCloseTo(20);
+  for (let i = 0; i < 4; i++) ping(0.01);
+  expect(ping(0.01)).toBeCloseTo(10);
+  expect(ping(0.03, 'other')).toBe(30);
+});
+
+test('combineLayers adds up simulcast layers and describes the sharpest one being sent', () => {
+  const layer = { direction: 'send', kind: 'video', codec: 'H264' } as const;
+  expect(
+    combineLayers([
+      {
+        ...layer,
+        id: 'q',
+        layer: 'q',
+        bitrate: 200,
+        packets: 100,
+        packetsLost: 10,
+        resolution: '640×360',
+      },
+      {
+        ...layer,
+        id: 'h',
+        layer: 'h',
+        bitrate: 800,
+        packets: 300,
+        packetsLost: 10,
+        resolution: '1280×720',
+      },
+      { ...layer, id: 'f', layer: 'f', bitrate: 0, qualityLimitation: 'cpu' },
+    ])
+  ).toMatchObject({
+    layer: undefined,
+    bitrate: 1000,
+    packetsLost: 20,
+    packetLoss: 5,
+    resolution: '1280×720',
+    qualityLimitation: 'cpu',
+  });
+  expect(combineLayers([])).toBeUndefined();
 });

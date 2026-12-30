@@ -15,6 +15,7 @@
   import VoiceDebugDialog from './voice-debug-dialog.svelte';
   import GoLivePopover from './go-live-popover.svelte';
   import type { Voice } from '#lib/voice.svelte.ts';
+  import { connectionStats, type Pings } from '#lib/voice-debug.ts';
   import { cn } from '#lib/utils.ts';
   import * as Popover from '#lib/components/ui/popover/index.js';
   import * as Select from '#lib/components/ui/select/index.js';
@@ -58,17 +59,26 @@
     if (!room) return;
     // Media-path RTT from the active ICE pair; the signal client's rtt runs over the
     // WebSocket and includes proxy/TLS/event-loop delay.
+    const pings = [{ samples: [] }, { samples: [] }] satisfies Pings[];
+    let stopped = false;
     const update = async () => {
       const pc = room.engine.pcManager;
-      const stats = await (pc?.subscriber ?? pc?.publisher)?.getStats();
-      stats?.forEach((s) => {
-        if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime != null)
-          latency = Math.round(s.currentRoundTripTime * 1000);
-      });
+      const [publisher, subscriber] = await Promise.all([
+        pc?.publisher.getStats(),
+        pc?.subscriber?.getStats(),
+      ]);
+      if (stopped) return;
+      const roundTrip =
+        (publisher && connectionStats(publisher, pings[0]!)?.roundTripMs) ??
+        (subscriber && connectionStats(subscriber, pings[1]!)?.roundTripMs);
+      if (roundTrip !== undefined) latency = Math.round(roundTrip);
     };
-    update();
+    void update();
     const timer = setInterval(update, 2000);
-    return () => clearInterval(timer);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
   });
 </script>
 

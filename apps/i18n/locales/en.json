@@ -391,6 +391,8 @@
       "sending": "sending",
       "receiving": "receiving",
       "layer": "layer {{layer}}",
+      "layers": "Layers",
+      "layerCount": "{{count}} layers",
       "muted": "muted",
       "bitrateLabel": "Bitrate over the last minute",
       "notSending": "Not sending anything.",
