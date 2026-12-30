@@ -28,13 +28,6 @@ export type WithoutChildren<T> = T extends { children?: any } ? Omit<T, 'childre
 export type WithoutChildrenOrChild<T> = WithoutChildren<WithoutChild<T>>;
 export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & { ref?: U | null };
 
-// saves an attachment instead of opening it: `<a download>` does nothing for files on another origin
-export function downloadUrl(attachmentUrl: string) {
-  const url = new URL(attachmentUrl);
-  url.searchParams.set('download', '1');
-  return url.toString();
-}
-
 // links to this app (e.g. app.novarum.me) navigate in place instead of opening a new tab
 export const linkTarget = (url: string) =>
   url === location.origin || url.startsWith(`${location.origin}/`) ? undefined : '_blank';

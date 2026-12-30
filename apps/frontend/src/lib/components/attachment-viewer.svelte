@@ -6,7 +6,7 @@
   import Avatar from './avatar.svelte';
   import type { Attachment, Author } from '#lib/types/chat.ts';
   import type { CarouselAPI } from '#lib/components/ui/carousel/context.js';
-  import { cn, downloadUrl, formatBytes } from '#lib/utils.ts';
+  import { cn, formatBytes } from '#lib/utils.ts';
   import { formatDate, formatTime } from '#lib/formatDate.ts';
   import { Download, ExternalLink, FileText, Music, Video, X } from '@lucide/svelte';
   import { flushSync } from 'svelte';
@@ -232,7 +232,7 @@
             rel: 'noreferrer',
           })}
           {@render action(t('chat.attachments.download'), Download, {
-            href: downloadUrl(attachment.url),
+            href: attachment.url,
             download: attachment.filename,
             target: '_blank',
             rel: 'noreferrer',
