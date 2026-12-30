@@ -43,7 +43,9 @@
 
 <aside class="flex w-full flex-col bg-sidebar">
   <div
-    class="flex-1 space-y-0.5 overflow-y-auto px-2 pt-2 {reserveCard ? 'pb-[72px]' : 'pb-2'}"
+    class="flex-1 space-y-0.5 overflow-y-auto px-2 pt-2 {reserveCard
+      ? 'pb-(--floating-cards-space)'
+      : 'pb-2'}"
     class:mt-2={device.isComputer}
   >
     {#if device.isComputer}

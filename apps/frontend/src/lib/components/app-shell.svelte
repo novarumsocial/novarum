@@ -187,6 +187,7 @@
   }
 
   let sidebar = $state<HTMLElement>();
+  let floatingCardsHeight = $state(0);
   let panel = $state<HTMLElement>();
   let membersPanel = $state<HTMLElement>();
   let shownServer = chat.activeServer;
@@ -341,6 +342,7 @@
           ? 'md:relative md:w-auto md:flex-row'
           : 'md:static md:w-60'}"
         class:-translate-x-full={!mobileNavigationOpen}
+        style:--floating-cards-space={`${floatingCardsHeight + 16}px`}
       >
         {#if desktopLeft}
           {@render serverTabs('vertical')}
@@ -383,23 +385,26 @@
               <DmSidebar onCall={startCall} reserveCard={desktopLeft} />
             {/if}
           </div>
-          <VoicePanel
-            {voice}
-            {voiceChannelName}
-            onLeaveVoice={leaveVoice}
-            class={desktopLeft ? 'mb-16!' : ''}
-          />
+          {#if !desktopLeft}
+            <VoicePanel {voice} {voiceChannelName} onLeaveVoice={leaveVoice} class="m-2" />
+          {/if}
         </div>
-        {#if !wide.current || desktopLeft}
-          <UserArea {voice} user={currentUser} compact={desktopLeft} floating={desktopLeft} />
+        {#if desktopLeft}
+          <div
+            class="absolute inset-x-2 bottom-2 z-10 flex flex-col gap-2"
+            bind:clientHeight={floatingCardsHeight}
+          >
+            <VoicePanel {voice} {voiceChannelName} onLeaveVoice={leaveVoice} />
+            <UserArea {voice} user={currentUser} compact floating />
+          </div>
+        {:else if !wide.current}
+          <UserArea {voice} user={currentUser} />
         {/if}
       </div>
 
       <div
         bind:this={panel}
-        class="flex min-w-0 flex-1 overflow-hidden bg-background md:mr-2 md:mb-2 md:rounded-3xl md:shadow-sm md:ring-1 md:ring-border {desktopLeft
-          ? 'md:mt-2'
-          : ''}"
+        class="flex min-w-0 flex-1 overflow-hidden bg-background md:m-2 md:rounded-3xl md:shadow-sm md:ring-1 md:ring-border"
       >
         {#if chat.route.kind === 'home'}
           <FriendsHome onOpenNavigation={() => (mobileNavigationOpen = true)} />
@@ -480,10 +485,10 @@
       {#if showMembers}
         <div
           bind:this={membersPanel}
-          class="fixed inset-y-0 right-0 z-40 w-60 overflow-hidden rounded-l-3xl transition-transform lg:static lg:z-auto lg:mr-2 lg:mb-2 lg:translate-x-0 lg:rounded-3xl lg:shadow-sm lg:ring-1 lg:ring-border {settings
+          class="fixed inset-y-0 right-0 z-40 w-60 overflow-hidden rounded-l-3xl transition-transform lg:static lg:z-auto lg:my-2 lg:mr-2 lg:translate-x-0 lg:rounded-3xl lg:shadow-sm lg:ring-1 lg:ring-border {settings
             .value.showMemberList
             ? ''
-            : 'lg:hidden'} {desktopLeft ? 'lg:mt-2' : ''}"
+            : 'lg:hidden'}"
           class:translate-x-full={!mobileMembersOpen}
         >
           <!--

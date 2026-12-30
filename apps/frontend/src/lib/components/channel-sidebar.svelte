@@ -358,7 +358,11 @@
   </DropdownMenu.Root>
 
   <!-- Channel list -->
-  <div class="flex-1 space-y-0.5 overflow-y-auto px-2 pt-2 {reserveCard ? 'pb-[72px]' : 'pb-2'}">
+  <div
+    class="flex-1 space-y-0.5 overflow-y-auto px-2 pt-2 {reserveCard
+      ? 'pb-(--floating-cards-space)'
+      : 'pb-2'}"
+  >
     {#each categories as cat (cat.id)}
       <div class="flex w-full items-center gap-1 px-1.5 pt-2 pb-1">
         <button

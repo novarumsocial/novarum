@@ -113,7 +113,7 @@
 {/snippet}
 
 {#if voice.connected || voice.connecting}
-  <div class="m-2 shrink-0 rounded-2xl bg-sidebar-accent p-2.5 {className}">
+  <div class="shrink-0 rounded-[8px] border border-border bg-sidebar p-2.5 shadow-sm {className}">
     <div class="flex items-center gap-2">
       <Tooltip.Root>
         <Tooltip.Trigger

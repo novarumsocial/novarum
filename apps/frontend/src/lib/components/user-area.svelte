@@ -29,7 +29,7 @@
 
 <div
   class="flex h-14 shrink-0 items-center gap-1 px-2 {floating
-    ? 'absolute right-2 bottom-2 left-2 z-10 rounded-[8px] border border-border bg-sidebar shadow-sm'
+    ? 'rounded-[8px] border border-border bg-sidebar shadow-sm'
     : ''} {compact ? '' : 'md:flex-row-reverse md:px-0'}"
 >
   <Popover.Root bind:open={acctSwitcherOpen}>
