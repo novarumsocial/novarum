@@ -7,6 +7,7 @@ import { Play } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
+import { useT } from '@/lib/i18n';
 import type { Attachment } from '@/lib/types/chat';
 import { cn } from '@/lib/utils';
 
@@ -34,6 +35,7 @@ export function VideoPlayer({
   autoPlay?: boolean;
   className?: string;
 }) {
+  const t = useT();
   const [active, setActive] = useState(autoPlay);
   // the viewer keeps the pages next to the open one mounted: play when swiped to, stop when swiped away
   useEffect(() => setActive(autoPlay), [autoPlay]);
@@ -47,7 +49,7 @@ export function VideoPlayer({
       ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Play ${attachment.filename}`}
+          accessibilityLabel={t('chat.video.play', { name: attachment.filename })}
           className="flex-1 items-center justify-center"
           onPress={() => setActive(true)}
         >

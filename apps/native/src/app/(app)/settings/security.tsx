@@ -24,6 +24,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
+import { useT } from '@/lib/i18n';
 import { getErrorMessage } from '@/lib/session';
 import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
@@ -31,11 +32,7 @@ import type { LucideIcon } from 'lucide-react-native';
 
 type MfaOption = 'EMAIL' | 'TOTP';
 
-const missingMfaPassword = 'Enter your current password to change two-step verification.';
-
-const totpCodeSchema = z
-  .string()
-  .regex(/^\d{6}$/, 'Enter the 6-digit code from your authenticator app.');
+const totpCodeSchema = z.string().regex(/^\d{6}$/);
 
 // an icon tile + title + switch, shared by the email and authenticator rows
 function MfaRow({
@@ -79,6 +76,7 @@ function MfaRow({
 }
 
 export default function Security() {
+  const t = useT();
   const showOnlineStatus = useSettings((s) => s.showOnlineStatus);
   const update = useSettings((s) => s.update);
 
@@ -116,7 +114,7 @@ export default function Security() {
     try {
       const result = await anchor().client.auth.mfa.get();
       if (result.error || !result.data) {
-        setMfaError(getErrorMessage(result.error?.value, 'Could not load MFA settings.'));
+        setMfaError(getErrorMessage(result.error?.value, t('settings.security.loadError')));
         return;
       }
 
@@ -125,14 +123,14 @@ export default function Security() {
       if (result.data.mfaOptions.includes('TOTP')) setTotpState('enabled');
       else await loadTotpSetup();
     } catch (error) {
-      setMfaError(getErrorMessage(error, 'Could not load MFA settings.'));
+      setMfaError(getErrorMessage(error, t('settings.security.loadError')));
     } finally {
       setMfaLoading(false);
     }
   }
 
   async function toggleEmailMfa(enable: boolean) {
-    if (!mfaPassword) return setMfaError(missingMfaPassword);
+    if (!mfaPassword) return setMfaError(t('settings.security.missingPassword'));
     setEmailMfaLoading(true);
     setMfaError(null);
 
@@ -142,20 +140,20 @@ export default function Security() {
         password: mfaPassword,
       });
       if (result.error) {
-        setMfaError(getErrorMessage(result.error.value, 'Could not update email MFA.'));
+        setMfaError(getErrorMessage(result.error.value, t('settings.security.updateEmailError')));
         return;
       }
 
       setMfaOptions((options) => withOption(options, 'EMAIL', enable));
     } catch (error) {
-      setMfaError(getErrorMessage(error, 'Could not update email MFA.'));
+      setMfaError(getErrorMessage(error, t('settings.security.updateEmailError')));
     } finally {
       setEmailMfaLoading(false);
     }
   }
 
   async function toggleTotpMfa(enable: boolean) {
-    if (!mfaPassword) return setMfaError(missingMfaPassword);
+    if (!mfaPassword) return setMfaError(t('settings.security.missingPassword'));
     setTotpMfaLoading(true);
     setMfaError(null);
 
@@ -165,13 +163,15 @@ export default function Security() {
         password: mfaPassword,
       });
       if (result.error) {
-        setMfaError(getErrorMessage(result.error.value, 'Could not update authenticator MFA.'));
+        setMfaError(
+          getErrorMessage(result.error.value, t('settings.security.updateAuthenticatorError'))
+        );
         return;
       }
 
       setMfaOptions((options) => withOption(options, 'TOTP', enable));
     } catch (error) {
-      setMfaError(getErrorMessage(error, 'Could not update authenticator MFA.'));
+      setMfaError(getErrorMessage(error, t('settings.security.updateAuthenticatorError')));
     } finally {
       setTotpMfaLoading(false);
     }
@@ -184,7 +184,7 @@ export default function Security() {
     try {
       const result = await anchor().client.auth.mfa.totp.qr.get();
       if (result.error) {
-        const message = getErrorMessage(result.error.value, 'Could not load MFA settings.');
+        const message = getErrorMessage(result.error.value, t('settings.security.loadError'));
         if (result.response.status === 400 && message.includes('already enabled')) {
           setTotpState('enabled');
           return;
@@ -195,7 +195,7 @@ export default function Security() {
       }
 
       if (!result.data) {
-        setTotpError('The server returned an invalid MFA setup.');
+        setTotpError(t('settings.security.invalidSetup'));
         setTotpState('error');
         return;
       }
@@ -204,7 +204,7 @@ export default function Security() {
       setTotpSecret(result.data.secret);
       setTotpState('setup');
     } catch (error) {
-      setTotpError(getErrorMessage(error, 'Could not load MFA settings.'));
+      setTotpError(getErrorMessage(error, t('settings.security.loadError')));
       setTotpState('error');
     } finally {
       setTotpLoading(false);
@@ -214,10 +214,10 @@ export default function Security() {
   async function enableTotp() {
     const code = totpCodeSchema.safeParse(totpCode);
     if (!code.success) {
-      setTotpError(code.error.issues[0]?.message ?? null);
+      setTotpError(t('settings.security.enterCode'));
       return;
     }
-    if (!mfaPassword) return setTotpError(missingMfaPassword);
+    if (!mfaPassword) return setTotpError(t('settings.security.missingPassword'));
 
     setTotpLoading(true);
     setTotpError(null);
@@ -229,7 +229,7 @@ export default function Security() {
         password: mfaPassword,
       });
       if (result.error) {
-        setTotpError(getErrorMessage(result.error.value, 'Could not enable MFA.'));
+        setTotpError(getErrorMessage(result.error.value, t('settings.security.enableError')));
         return;
       }
 
@@ -239,7 +239,7 @@ export default function Security() {
       setTotpSecret('');
       setTotpCode('');
     } catch (error) {
-      setTotpError(getErrorMessage(error, 'Could not enable MFA.'));
+      setTotpError(getErrorMessage(error, t('settings.security.enableError')));
     } finally {
       setTotpLoading(false);
     }
@@ -251,7 +251,7 @@ export default function Security() {
       setSecretCopied(true);
       setTimeout(() => setSecretCopied(false), 1500);
     } catch {
-      setTotpError('Could not copy the setup key.');
+      setTotpError(t('settings.security.copyError'));
     }
   }
 
@@ -259,19 +259,21 @@ export default function Security() {
     try {
       await Linking.openURL(totpUri);
     } catch {
-      setTotpError('No authenticator app found. Copy the setup key instead.');
+      setTotpError(t('settings.security.noAuthenticatorApp'));
     }
   }
 
   async function deleteTotp() {
-    if (!mfaPassword) return setMfaError(missingMfaPassword);
+    if (!mfaPassword) return setMfaError(t('settings.security.missingPassword'));
     setTotpDeleteLoading(true);
     setMfaError(null);
 
     try {
       const result = await anchor().client.auth.mfa.totp.delete({ password: mfaPassword });
       if (result.error) {
-        setMfaError(getErrorMessage(result.error.value, 'Could not remove authenticator MFA.'));
+        setMfaError(
+          getErrorMessage(result.error.value, t('settings.security.removeAuthenticatorError'))
+        );
         return;
       }
 
@@ -279,7 +281,7 @@ export default function Security() {
       setTotpState('idle');
       await loadTotpSetup();
     } catch (error) {
-      setMfaError(getErrorMessage(error, 'Could not remove authenticator MFA.'));
+      setMfaError(getErrorMessage(error, t('settings.security.removeAuthenticatorError')));
     } finally {
       setTotpDeleteLoading(false);
     }
@@ -287,17 +289,21 @@ export default function Security() {
 
   // the web asks twice with a timed button; a phone asks with an alert
   const requestDeleteTotp = () =>
-    Alert.alert('Remove authenticator app?', 'You will need to set it up again to use it.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => void deleteTotp() },
-    ]);
+    Alert.alert(
+      t('settings.security.removeAuthenticatorTitle'),
+      t('settings.security.removeAuthenticatorMessage'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('common.remove'), style: 'destructive', onPress: () => void deleteTotp() },
+      ]
+    );
 
   return (
-    <SettingsPage description="Protect your account and choose what others can see.">
-      <SettingsGroup title="Privacy">
+    <SettingsPage description={t('settings.security.description')}>
+      <SettingsGroup title={t('settings.security.privacy')}>
         <SettingsSwitchRow
-          title="Show online status"
-          description="Let people see when you're online."
+          title={t('settings.security.showOnlineStatus')}
+          description={t('settings.security.showOnlineStatusDescription')}
           value={showOnlineStatus}
           onValueChange={(value) => update({ showOnlineStatus: value })}
         />
@@ -306,32 +312,31 @@ export default function Security() {
       <SettingsSso onPasswordless={setPasswordless} />
 
       {passwordless ? (
-        <Text className="text-xs text-muted-foreground">
-          This account signs in through single sign-on, so two-step verification is up to your
-          sign-on provider.
-        </Text>
+        <Text className="text-xs text-muted-foreground">{t('settings.security.ssoManaged')}</Text>
       ) : mfaLoading && !mfaLoaded ? (
         <View className="flex-row items-center gap-2">
           <Spinner />
-          <Text className="text-xs text-muted-foreground">Checking MFA status...</Text>
+          <Text className="text-xs text-muted-foreground">
+            {t('settings.security.checkingMfa')}
+          </Text>
         </View>
       ) : !mfaLoaded ? (
         <View className="gap-2">
-          <Text className="text-sm font-medium">MFA settings are unavailable</Text>
+          <Text className="text-sm font-medium">{t('settings.security.mfaUnavailable')}</Text>
           <Text className="text-xs text-destructive">
-            {mfaError ?? 'Could not load MFA settings.'}
+            {mfaError ?? t('settings.security.loadError')}
           </Text>
           <Button variant="outline" size="sm" className="self-start" onPress={loadMfaStatus}>
-            <Text>Try again</Text>
+            <Text>{t('settings.security.tryAgain')}</Text>
           </Button>
         </View>
       ) : (
         <SettingsGroup
-          title="Two-step verification"
-          description="Ask for a second code when you sign in."
+          title={t('settings.security.twoStep')}
+          description={t('settings.security.twoStepDescription')}
         >
           <View className="gap-1.5 px-4 py-3">
-            <Label>Current password</Label>
+            <Label>{t('settings.security.currentPassword')}</Label>
             <Input
               value={mfaPassword}
               onChangeText={setMfaPassword}
@@ -340,19 +345,19 @@ export default function Security() {
               textContentType="password"
             />
             <Text className="text-xs text-muted-foreground">
-              Needed to change two-step verification.
+              {t('settings.security.currentPasswordHint')}
             </Text>
           </View>
           <MfaRow
             icon={Mail}
             active={mfaOptions.includes('EMAIL')}
-            title="Email codes"
-            description="A one-time code sent to your account email."
+            title={t('settings.security.emailCodes')}
+            description={t('settings.security.emailCodesDescription')}
           >
             <Switch
               value={mfaOptions.includes('EMAIL')}
               disabled={emailMfaLoading}
-              accessibilityLabel="Enable email MFA"
+              accessibilityLabel={t('settings.security.enableEmailMfa')}
               onValueChange={toggleEmailMfa}
             />
           </MfaRow>
@@ -361,21 +366,21 @@ export default function Security() {
             <View className="min-h-20 flex-row items-center justify-center gap-2 px-4 py-4">
               <Spinner />
               <Text className="text-xs text-muted-foreground">
-                Preparing authenticator setup...
+                {t('settings.security.preparing')}
               </Text>
             </View>
           ) : totpState === 'enabled' ? (
             <MfaRow
               icon={ShieldCheck}
               active={mfaOptions.includes('TOTP')}
-              title="Authenticator app"
-              description="One-time codes from your authenticator app."
+              title={t('settings.security.authenticatorApp')}
+              description={t('settings.security.authenticatorDescription')}
             >
               <Button
                 variant="outline"
                 size="icon"
                 className="size-9"
-                accessibilityLabel="Remove authenticator app"
+                accessibilityLabel={t('settings.security.removeAuthenticator')}
                 disabled={totpMfaLoading || totpDeleteLoading}
                 onPress={requestDeleteTotp}
               >
@@ -384,7 +389,7 @@ export default function Security() {
               <Switch
                 value={mfaOptions.includes('TOTP')}
                 disabled={totpMfaLoading || totpDeleteLoading}
-                accessibilityLabel="Enable authenticator MFA"
+                accessibilityLabel={t('settings.security.enableAuthenticatorMfa')}
                 onValueChange={toggleTotpMfa}
               />
             </MfaRow>
@@ -392,13 +397,13 @@ export default function Security() {
             <View className="gap-4 px-4 py-4">
               <View className="flex-row items-center gap-2">
                 <Icon as={Smartphone} size={16} />
-                <Text className="text-sm font-medium">Set up an authenticator app</Text>
+                <Text className="text-sm font-medium">{t('settings.security.setupTitle')}</Text>
               </View>
 
               <View className="gap-2">
-                <Text className="text-xs font-medium">Setup key</Text>
+                <Text className="text-xs font-medium">{t('settings.security.setupKey')}</Text>
                 <Text className="text-[11px] text-muted-foreground">
-                  Add it to your authenticator app. Keep it private.
+                  {t('settings.security.setupKeyHint')}
                 </Text>
                 <View className="flex-row items-stretch border border-border bg-muted/40">
                   <Text selectable className="min-w-0 flex-1 px-2.5 py-2 font-mono text-xs">
@@ -408,7 +413,7 @@ export default function Security() {
                     variant="ghost"
                     size="icon"
                     className="border-l border-border"
-                    accessibilityLabel="Copy setup key"
+                    accessibilityLabel={t('settings.security.copySetupKey')}
                     onPress={copyTotpSecret}
                   >
                     <Icon as={secretCopied ? Check : Copy} size={14} />
@@ -416,12 +421,12 @@ export default function Security() {
                 </View>
                 <Button variant="outline" onPress={openAuthenticator}>
                   <Icon as={ExternalLink} size={16} />
-                  <Text>Open in authenticator app</Text>
+                  <Text>{t('settings.security.openAuthenticator')}</Text>
                 </Button>
               </View>
 
               <View className="gap-1.5">
-                <Label>Verification code</Label>
+                <Label>{t('settings.security.verificationCode')}</Label>
                 <View className="flex-row gap-2">
                   <Input
                     value={totpCode}
@@ -440,7 +445,7 @@ export default function Security() {
                   />
                   <Button disabled={totpLoading} onPress={enableTotp}>
                     {totpLoading && <Spinner />}
-                    <Text>Enable MFA</Text>
+                    <Text>{t('settings.security.enableMfa')}</Text>
                   </Button>
                 </View>
                 <Text className="min-h-4 text-xs text-destructive" accessibilityLiveRegion="polite">
@@ -451,13 +456,15 @@ export default function Security() {
           ) : (
             <View className="flex-row items-center justify-between gap-4 px-4 py-3">
               <View className="min-w-0 flex-1">
-                <Text className="text-sm font-medium">Authenticator app</Text>
+                <Text className="text-sm font-medium">
+                  {t('settings.security.authenticatorApp')}
+                </Text>
                 <Text className="mt-0.5 text-xs text-destructive">
-                  {totpError ?? 'Could not prepare authenticator setup.'}
+                  {totpError ?? t('settings.security.setupUnavailable')}
                 </Text>
               </View>
               <Button variant="outline" size="sm" onPress={loadTotpSetup}>
-                <Text>Try again</Text>
+                <Text>{t('settings.security.tryAgain')}</Text>
               </Button>
             </View>
           )}

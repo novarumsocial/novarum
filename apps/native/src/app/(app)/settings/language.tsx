@@ -2,23 +2,11 @@
 import { Pressable, View } from 'react-native';
 import { SettingsGroup, SettingsPage } from '@/components/settings-group';
 import { Text } from '@/components/ui/text';
+import { languageOptions, useT } from '@/lib/i18n';
 import { useSettings, type TimeFormat } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 
-// localization should be properly implemented at some point (the language is only stored, like on the web)
-const languageOptions = [
-  { value: 'en', label: 'English' },
-  { value: 'es', label: 'Español' },
-  { value: 'fr', label: 'Français' },
-  { value: 'de', label: 'Deutsch' },
-  { value: 'la', label: 'Latin' },
-];
-
-const timeFormats: { value: TimeFormat; label: string; example: string }[] = [
-  { value: 'auto', label: 'Automatic', example: 'Follow your system settings' },
-  { value: '12hr', label: '12-hour', example: 'Example: 3:30 PM' },
-  { value: '24hr', label: '24-hour', example: 'Example: 15:30' },
-];
+const timeFormats: TimeFormat[] = ['auto', '12hr', '24hr'];
 
 function RadioRow({
   label,
@@ -60,10 +48,11 @@ export default function Language() {
   const language = useSettings((s) => s.language);
   const timeFormat = useSettings((s) => s.timeFormat);
   const update = useSettings((s) => s.update);
+  const t = useT();
 
   return (
-    <SettingsPage description="Set your language and how times are shown.">
-      <SettingsGroup title="Language">
+    <SettingsPage description={t('settings.languageTime.description')}>
+      <SettingsGroup title={t('settings.languageTime.language')}>
         {languageOptions.map((option) => (
           <RadioRow
             key={option.value}
@@ -74,14 +63,14 @@ export default function Language() {
         ))}
       </SettingsGroup>
 
-      <SettingsGroup title="Time format">
+      <SettingsGroup title={t('settings.languageTime.timeFormat')}>
         {timeFormats.map((format) => (
           <RadioRow
-            key={format.value}
-            label={format.label}
-            description={format.example}
-            selected={timeFormat === format.value}
-            onPress={() => update({ timeFormat: format.value })}
+            key={format}
+            label={t(`settings.languageTime.${format}`)}
+            description={t(`settings.languageTime.${format}Example`)}
+            selected={timeFormat === format}
+            onPress={() => update({ timeFormat: format })}
           />
         ))}
       </SettingsGroup>

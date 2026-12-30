@@ -9,6 +9,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { chat } from '@/lib/chat-state';
+import { useT } from '@/lib/i18n';
 import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +22,7 @@ const initials = (name: string) =>
     .join('');
 
 export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const circleIcons = useSettings((s) => s.circleIcons);
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -36,7 +38,7 @@ export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: 
   async function submit() {
     const trimmed = name.trim();
     if (trimmed.length < 2 || trimmed.length > 32) {
-      setError('Server name must be 2–32 characters.');
+      setError(t('guild.create.nameLength'));
       return;
     }
     setLoading(true);
@@ -50,7 +52,7 @@ export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: 
       });
       onClose();
     } catch {
-      setError('Could not create the server.');
+      setError(t('guild.create.failed'));
     } finally {
       setLoading(false);
     }
@@ -60,8 +62,8 @@ export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: 
     <Sheet
       open={open}
       onClose={onClose}
-      title="Create a server"
-      subtitle="Give your server a name."
+      title={t('guild.sidebar.createServer')}
+      subtitle={t('guild.create.subtitle')}
     >
       <View className="gap-4 px-4 pt-3 pb-2">
         <View className="items-center gap-3">
@@ -74,12 +76,12 @@ export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: 
             <Text className="text-lg font-bold text-white">{initials(name) || 'N'}</Text>
           </View>
           <View className="w-full gap-1.5">
-            <Text className="text-xs font-medium">Server Name</Text>
+            <Text className="text-xs font-medium">{t('guild.create.name')}</Text>
             <Input
               sheet
               value={name}
               onChangeText={setName}
-              placeholder="My Server"
+              placeholder={t('guild.create.placeholder')}
               maxLength={32}
               autoComplete="off"
               autoCorrect={false}
@@ -91,11 +93,11 @@ export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: 
         {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
         <View className="flex-row gap-2 border-t border-border pt-3">
           <Button variant="ghost" className="mr-auto" onPress={onClose}>
-            <Text>Cancel</Text>
+            <Text>{t('common.cancel')}</Text>
           </Button>
           <Button disabled={loading || !name.trim()} onPress={submit}>
             {loading ? <Spinner /> : <Icon as={Plus} className="text-primary-foreground" />}
-            <Text>{loading ? 'Creating…' : 'Create Server'}</Text>
+            <Text>{loading ? t('guild.create.creating') : t('guild.create.title')}</Text>
           </Button>
         </View>
       </View>

@@ -16,6 +16,7 @@ import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
 import { dms, type DmEntry } from '@/lib/dms';
 import { friends, useFriends } from '@/lib/friends';
+import { useT } from '@/lib/i18n';
 import { goHome } from '@/lib/navigation';
 import { useSession } from '@/lib/session';
 import { useSettings } from '@/lib/settings';
@@ -23,6 +24,7 @@ import type { Author } from '@/lib/types/chat';
 import { cn } from '@/lib/utils';
 
 export function GroupMembers({ group }: { group: DmEntry }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const circleIcons = useSettings((s) => s.circleIcons);
   const me = useSession((s) => s.user);
@@ -55,7 +57,7 @@ export function GroupMembers({ group }: { group: DmEntry }) {
         <Button
           variant="ghost"
           size="icon"
-          accessibilityLabel="Add people"
+          accessibilityLabel={t('group.members.addPeople')}
           onPress={() => setAddOpen(true)}
         >
           <Icon as={UserPlus} size={18} />
@@ -64,7 +66,7 @@ export function GroupMembers({ group }: { group: DmEntry }) {
           <Button
             variant="ghost"
             size="icon"
-            accessibilityLabel="Group settings"
+            accessibilityLabel={t('group.members.settings')}
             onPress={() => setSettingsOpen(true)}
           >
             <Icon as={Settings} size={18} />
@@ -74,7 +76,7 @@ export function GroupMembers({ group }: { group: DmEntry }) {
         <Button
           variant="ghost"
           size="icon"
-          accessibilityLabel="Leave group"
+          accessibilityLabel={t('group.members.leave')}
           onPress={() => void leave()}
         >
           <Icon as={LogOut} size={18} />
@@ -85,7 +87,7 @@ export function GroupMembers({ group }: { group: DmEntry }) {
         <View className="min-h-9 flex-row items-center gap-1">
           <Icon as={Users} size={14} className="text-muted-foreground" />
           <Text className="text-xs font-semibold text-muted-foreground">
-            Members - {members.length}
+            {t('group.members.count', { count: members.length })}
           </Text>
         </View>
         {error && <Text className="pb-2 text-xs text-destructive">{error}</Text>}
@@ -127,7 +129,7 @@ export function GroupMembers({ group }: { group: DmEntry }) {
                       as={Crown}
                       size={14}
                       className="text-amber-500"
-                      accessibilityLabel="Group owner"
+                      accessibilityLabel={t('group.members.owner')}
                     />
                   )}
                 </View>
@@ -136,7 +138,7 @@ export function GroupMembers({ group }: { group: DmEntry }) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  accessibilityLabel={`Manage ${name}`}
+                  accessibilityLabel={t('group.members.manage', { name })}
                   onPress={() => setActing(member)}
                 >
                   <Icon as={EllipsisVertical} size={16} className="text-muted-foreground" />
@@ -151,14 +153,14 @@ export function GroupMembers({ group }: { group: DmEntry }) {
         {acting && !acting.isBot && (
           <SheetItem
             icon={Crown}
-            label="Make Group Owner"
+            label={t('group.members.makeOwner')}
             onPress={() => void act(dms().transferOwner(group.id, acting.userId))}
           />
         )}
         {acting && (
           <SheetItem
             icon={LogOut}
-            label="Remove from Group"
+            label={t('group.members.removeFromGroup')}
             destructive
             onPress={() => void act(dms().kick(group.id, acting.userId))}
           />

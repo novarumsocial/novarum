@@ -179,9 +179,11 @@ describe('avatar', () => {
 
   test('a corrupt image with an image content type is a 4xx', async () => {
     const u = await signup(anchor.url);
-    const res = await upload(u, 'avatar', 'definitely not a png');
-    expect(res.status).toBeGreaterThanOrEqual(400);
-    expect(res.status).toBeLessThan(500);
+    for (const field of ['avatar', 'banner'] as const) {
+      const res = await upload(u, field, 'definitely not a png');
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.status).toBeLessThan(500);
+    }
   });
 
   // gap: only avatars/<id>.webp is ever written, but ?format=png|gif redirects to other keys

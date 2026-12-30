@@ -23,6 +23,10 @@
     "./system-message": {
       "types": "./utils/systemMessage.ts",
       "import": "./utils/systemMessage.ts"
+    },
+    "./message-search": {
+      "types": "./utils/messageSearch.ts",
+      "import": "./utils/messageSearch.ts"
     }
   },
   "module": "src/index.js",

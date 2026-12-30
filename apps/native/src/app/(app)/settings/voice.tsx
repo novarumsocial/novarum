@@ -8,16 +8,11 @@ import { SettingsGroup, SettingsPage } from '@/components/settings-group';
 import { SettingsRow, SettingsSwitchRow } from '@/components/settings-row';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { useSettings } from '@/lib/settings';
 import { MicModes } from '../../../../modules/mic-modes';
 import { useVoice, voice, type AudioOutput, type CameraFacing } from '@/lib/voice';
 import { ConnectionState } from 'livekit-client';
-
-const outputLabels: Record<AudioOutput, string> = {
-  speaker: 'Speaker',
-  earpiece: 'Earpiece',
-  bluetooth: 'Bluetooth',
-};
 
 function Choice<T extends string>({
   options,
@@ -46,6 +41,7 @@ function Choice<T extends string>({
 }
 
 export default function VoiceSettings() {
+  const t = useT();
   const echo = useSettings((s) => s.voiceEchoCancellation);
   const gain = useSettings((s) => s.voiceAutoGainControl);
   const noise = useSettings((s) => s.noiseCancellation);
@@ -75,30 +71,33 @@ export default function VoiceSettings() {
   }
 
   return (
-    <SettingsPage description="Pick how you hear others and how your voice is processed.">
-      <SettingsGroup title="Devices">
+    <SettingsPage description={t('settings.voice.descriptionNative')}>
+      <SettingsGroup title={t('settings.voice.devices')}>
         <SettingsRow
-          title="Audio output"
-          description="Where you hear calls. Applies when you join a call."
+          title={t('settings.voice.audioOutput')}
+          description={t('settings.voice.audioOutputDescription')}
           stacked
         >
           <Choice
-            options={outputs.map((value) => ({ value, label: outputLabels[value] }))}
+            options={outputs.map((value) => ({
+              value,
+              label: t(`settings.voice.output.${value}`),
+            }))}
             value={audioOutput}
             onChange={(value) =>
-              run(() => voice().setAudioOutput(value), 'Could not switch to that audio output.')
+              run(() => voice().setAudioOutput(value), t('settings.voice.audioOutputError'))
             }
           />
         </SettingsRow>
-        <SettingsRow title="Camera" stacked>
+        <SettingsRow title={t('settings.voice.camera')} stacked>
           <Choice<CameraFacing>
             options={[
-              { value: 'user', label: 'Front' },
-              { value: 'environment', label: 'Back' },
+              { value: 'user', label: t('settings.voice.front') },
+              { value: 'environment', label: t('settings.voice.back') },
             ]}
             value={cameraFacing}
             onChange={(value) =>
-              run(() => voice().setCameraFacing(value), 'Could not switch to that camera.')
+              run(() => voice().setCameraFacing(value), t('settings.voice.cameraError'))
             }
           />
         </SettingsRow>
@@ -109,29 +108,29 @@ export default function VoiceSettings() {
         ) : null}
       </SettingsGroup>
 
-      <SettingsGroup title="Voice processing">
+      <SettingsGroup title={t('settings.voice.processing')}>
         <SettingsSwitchRow
-          title="Echo cancellation"
-          description="Turn off if it interferes with noise suppression."
+          title={t('settings.voice.echoCancellation')}
+          description={t('settings.voice.echoCancellationDescription')}
           value={echo}
           onValueChange={(value) => void voice().setEchoCancellation(value)}
         />
         <SettingsSwitchRow
-          title="Automatic gain control"
-          description="Keep your microphone volume steady."
+          title={t('settings.voice.autoGainControl')}
+          description={t('settings.voice.autoGainControlDescription')}
           value={gain}
           onValueChange={(value) => void voice().setAutoGainControl(value)}
         />
         <SettingsSwitchRow
-          title="Noise suppression"
-          description="Reduce background noise."
+          title={t('settings.voice.noiseSuppression')}
+          description={t('settings.voice.noiseSuppressionDescription')}
           value={noise}
           onValueChange={(value) => void voice().setNoiseCancellation(value)}
         />
         {MicModes ? (
           <SettingsRow
-            title="Voice Isolation"
-            description="Apple's mic mode that filters out everything but your voice. Available while you're in a call or testing your mic."
+            title={t('settings.voice.voiceIsolation')}
+            description={t('settings.voice.voiceIsolationDescription')}
             stacked
           >
             <Button
@@ -141,24 +140,24 @@ export default function VoiceSettings() {
               disabled={!inCall && !testing}
               onPress={() => MicModes?.showPicker()}
             >
-              <Text>Choose mic mode</Text>
+              <Text>{t('settings.voice.chooseMicMode')}</Text>
             </Button>
           </SettingsRow>
         ) : null}
       </SettingsGroup>
 
-      <SettingsGroup title="Sound effects">
+      <SettingsGroup title={t('settings.voice.soundEffects')}>
         <SettingsSwitchRow
-          title="Others' sound effects"
-          description="Play a sound when others join, leave, mute, or turn on their camera or screen."
+          title={t('settings.voice.othersSounds')}
+          description={t('settings.voice.othersSoundsDescription')}
           value={othersCallSounds}
           onValueChange={(value) => update({ othersCallSounds: value })}
         />
       </SettingsGroup>
 
       <SettingsGroup
-        title="Microphone test"
-        description="Talk to see your level. Nothing is played back."
+        title={t('settings.voice.micTestTitle')}
+        description={t('settings.voice.micTestDescriptionNative')}
       >
         <View className="gap-3 px-4 py-3.5">
           <MicLevelMeter track={testTrack} />
@@ -167,13 +166,12 @@ export default function VoiceSettings() {
             size="sm"
             className="self-start"
             onPress={() =>
-              run(
-                () => voice().setAudioLoopbackTesting(!testing),
-                'Could not start the microphone test.'
-              )
+              run(() => voice().setAudioLoopbackTesting(!testing), t('settings.voice.micTestError'))
             }
           >
-            <Text>{testing ? 'Stop test' : 'Test microphone'}</Text>
+            <Text>
+              {testing ? t('settings.voice.stopTest') : t('settings.voice.testMicrophone')}
+            </Text>
           </Button>
         </View>
       </SettingsGroup>

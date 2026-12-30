@@ -13,7 +13,7 @@ import {
   Ticket,
   User,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Pressable, View } from 'react-native';
 import { Spinner } from '@/components/ui/spinner';
@@ -26,33 +26,35 @@ import { useAuthParams } from '@/lib/safe-redirect';
 import { useSession } from '@/lib/session';
 import { SsoButtons } from '@/components/sso-buttons';
 import { useServerAuth } from '@/lib/sso';
+import { useT } from '@/lib/i18n';
 
-const registerSchema = z
-  .object({
-    username: z
-      .string()
-      .trim()
-      .min(2, 'At least 2 characters.')
-      .max(32, 'At most 32 characters.')
-      .regex(/^[a-zA-Z0-9._]+$/, 'Letters, numbers, dots, underscores only.'),
-    homeserver: z
-      .string()
-      .trim()
-      .min(1, 'Pick a home server.')
-      .regex(
-        /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\]|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d{1,5})?$/,
-        'Enter a valid server address.'
-      ),
-    displayName: z.string().trim().max(64, 'At most 64 characters.'),
-    email: z.email('Enter a valid email.'),
-    password: z.string().min(8, 'At least 8 characters.'),
-    confirmPassword: z.string().min(1, 'Confirm your password.'),
-    inviteCode: z.string().trim().max(64),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ['confirmPassword'],
-    message: "Passwords don't match.",
-  });
+const registerSchema = (t: ReturnType<typeof useT>) =>
+  z
+    .object({
+      username: z
+        .string()
+        .trim()
+        .min(2, t('auth.validation.usernameMin'))
+        .max(32, t('auth.validation.usernameMax'))
+        .regex(/^[a-zA-Z0-9._]+$/, t('auth.validation.usernameFormat')),
+      homeserver: z
+        .string()
+        .trim()
+        .min(1, t('auth.validation.pickServer'))
+        .regex(
+          /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\]|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d{1,5})?$/,
+          t('auth.validation.serverInvalid')
+        ),
+      displayName: z.string().trim().max(64, t('auth.validation.displayNameMax')),
+      email: z.email(t('auth.validation.emailInvalid')),
+      password: z.string().min(8, t('auth.validation.passwordMin')),
+      confirmPassword: z.string().min(1, t('auth.validation.confirmRequired')),
+      inviteCode: z.string().trim().max(64),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      path: ['confirmPassword'],
+      message: t('auth.validation.passwordMismatch'),
+    });
 
 const Required = () => <Text className="text-sm font-medium text-destructive">*</Text>;
 
@@ -63,15 +65,19 @@ const Ok = ({ children }: { children: string }) => (
   </View>
 );
 
+type RegisterForm = z.infer<ReturnType<typeof registerSchema>>;
+
 export default function Register() {
+  const t = useT();
+  const schema = useMemo(() => registerSchema(t), [t]);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const session = useSession();
   const { query, done, redirect } = useAuthParams();
 
-  const { control, handleSubmit, setFocus } = useForm<z.infer<typeof registerSchema>>({
-    resolver: zodResolver(registerSchema),
+  const { control, handleSubmit, setFocus } = useForm<RegisterForm>({
+    resolver: zodResolver(schema),
     mode: 'onChange',
     defaultValues: {
       username: '',
@@ -117,7 +123,9 @@ export default function Register() {
     <Pressable
       onPress={() => setShowPassword(!showPassword)}
       className="h-11 justify-center px-3"
-      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+      accessibilityLabel={
+        showPassword ? t('auth.register.hidePassword') : t('auth.register.showPassword')
+      }
     >
       <Icon as={showPassword ? EyeOff : Eye} size={16} className="text-muted-foreground" />
     </Pressable>
@@ -125,12 +133,14 @@ export default function Register() {
 
   return (
     <AuthCard
-      title="Create your account"
-      description="Pick a home server and username - your handle works across the federation."
+      title={t('auth.register.title')}
+      description={t('auth.register.subtitle')}
       footer={
         <>
-          <Text className="text-xs text-muted-foreground">Already have an account?</Text>
-          <TextLink onPress={() => router.replace(`/login${query}` as Href)}>Sign in</TextLink>
+          <Text className="text-xs text-muted-foreground">{t('auth.register.haveAccount')}</Text>
+          <TextLink onPress={() => router.replace(`/login${query}` as Href)}>
+            {t('auth.register.signIn')}
+          </TextLink>
         </>
       }
     >
@@ -142,11 +152,11 @@ export default function Register() {
               name="username"
               label={
                 <>
-                  Username <Required />
+                  {t('auth.fields.username')} <Required />
                 </>
               }
               icon={AtSign}
-              placeholder="alice"
+              placeholder={t('auth.register.usernamePlaceholder')}
               autoComplete="username-new"
               textContentType="username"
               autoCapitalize="none"
@@ -160,7 +170,7 @@ export default function Register() {
             name="homeserver"
             label={
               <>
-                Home server <Required />
+                {t('auth.fields.homeServer')} <Required />
               </>
             }
             icon={Server}
@@ -181,7 +191,7 @@ export default function Register() {
           />
           {passwordSignup && (
             <Text className="text-xs text-muted-foreground">
-              Handle preview: <Text className="font-mono text-xs">{handle}</Text>
+              {t('auth.register.handlePreview')} <Text className="font-mono text-xs">{handle}</Text>
             </Text>
           )}
         </View>
@@ -193,11 +203,14 @@ export default function Register() {
               name="displayName"
               label={
                 <>
-                  Display name <Text className="text-sm text-muted-foreground">(optional)</Text>
+                  {t('auth.register.displayName')}{' '}
+                  <Text className="text-sm text-muted-foreground">
+                    {t('auth.register.optional')}
+                  </Text>
                 </>
               }
               icon={User}
-              placeholder="Alice"
+              placeholder={t('auth.register.displayNamePlaceholder')}
               autoComplete="name"
               textContentType="nickname"
               maxLength={64}
@@ -210,7 +223,7 @@ export default function Register() {
               name="email"
               label={
                 <>
-                  Email <Required />
+                  {t('auth.fields.email')} <Required />
                 </>
               }
               icon={Mail}
@@ -230,20 +243,20 @@ export default function Register() {
                 name="password"
                 label={
                   <>
-                    Password <Required />
+                    {t('auth.fields.password')} <Required />
                   </>
                 }
                 icon={Lock}
                 right={toggle}
                 secureTextEntry={!showPassword}
-                placeholder="At least 8 characters"
+                placeholder={t('auth.register.passwordPlaceholder')}
                 autoComplete="new-password"
                 textContentType="newPassword"
                 autoCapitalize="none"
                 returnKeyType="next"
                 onSubmitEditing={() => setFocus('confirmPassword')}
               />
-              {password.length >= 8 && <Ok>Looks good</Ok>}
+              {password.length >= 8 && <Ok>{t('auth.register.looksGood')}</Ok>}
             </View>
 
             <View className="gap-1.5">
@@ -252,19 +265,21 @@ export default function Register() {
                 name="confirmPassword"
                 label={
                   <>
-                    Confirm password <Required />
+                    {t('auth.register.confirmPassword')} <Required />
                   </>
                 }
                 icon={Lock}
                 secureTextEntry={!showPassword}
-                placeholder="Re-enter your password"
+                placeholder={t('auth.register.confirmPasswordPlaceholder')}
                 autoComplete="new-password"
                 textContentType="newPassword"
                 autoCapitalize="none"
                 returnKeyType="go"
                 onSubmitEditing={submit}
               />
-              {confirmPassword && confirmPassword === password && <Ok>Matches</Ok>}
+              {confirmPassword && confirmPassword === password && (
+                <Ok>{t('auth.register.matches')}</Ok>
+              )}
             </View>
 
             {serverAuth.info?.inviteOnly && (
@@ -274,23 +289,25 @@ export default function Register() {
                   name="inviteCode"
                   label={
                     <>
-                      Invite code <Required />
+                      {t('auth.register.inviteCode')} <Required />
                     </>
                   }
                   icon={Ticket}
-                  placeholder="From the server's admins"
+                  placeholder={t('auth.register.inviteCodePlaceholder')}
                   autoCapitalize="none"
                   autoCorrect={false}
                 />
-                <Text className="text-xs text-muted-foreground">{homeserver} is invite-only.</Text>
+                <Text className="text-xs text-muted-foreground">
+                  {t('auth.register.inviteOnly', { server: homeserver })}
+                </Text>
               </View>
             )}
 
             <Button size="lg" className="w-full" disabled={loading} onPress={submit}>
               <ButtonLabel
                 loading={loading}
-                loadingText="Creating account…"
-                text="Create account"
+                loadingText={t('auth.register.creating')}
+                text={t('auth.register.createAccount')}
               />
             </Button>
 
@@ -298,7 +315,7 @@ export default function Register() {
           </>
         ) : (
           <Text className="text-sm text-muted-foreground">
-            {homeserver} only creates accounts through single sign-on.
+            {t('auth.register.ssoOnly', { server: homeserver })}
           </Text>
         )}
 

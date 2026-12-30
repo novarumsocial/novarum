@@ -4,12 +4,14 @@
   import type { Author } from '#lib/types/chat.ts';
   import Avatar from './avatar.svelte';
   import ProfileCard from './profile-card.svelte';
+  import SearchBox from './search-box.svelte';
   import type { Server } from '#lib/types/chat.ts';
   import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
   import { chat } from '#lib/chat-state.svelte.ts';
   import { dms } from '#lib/dms.svelte.ts';
   import { friends } from '#lib/friends.svelte.ts';
   import { canModerate, moderation } from '#lib/moderation.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     server,
@@ -42,12 +44,16 @@
 </script>
 
 <aside class="flex size-full flex-col bg-background">
+  <!-- below lg the member list is a drawer, so the channel header keeps the box -->
+  <div class="hidden shrink-0 px-2 pt-3 lg:block">
+    <SearchBox placeholder={t('chat.search.server', { name: server.name })} />
+  </div>
   {#if loading}
     <!-- fades in late, so quick loads never show it -->
     <div
       class="animate-in space-y-3.5 px-4 py-12 delay-200 duration-300 fill-mode-both fade-in"
       role="status"
-      aria-label="Loading members"
+      aria-label={t('members.loading')}
     >
       {#each ['w-24', 'w-16', 'w-28', 'w-20'] as width (width)}
         <div class="flex items-center gap-2.5">
@@ -60,7 +66,7 @@
     <div class="flex-1 space-y-2 overflow-y-auto px-2 py-3">
       <div class="flex items-center gap-1 px-2 text-[13px] font-semibold text-muted-foreground">
         <Users class="size-3.5" />
-        Online · {online.length}
+        {t('members.online', { count: online.length })}
       </div>
       <div class="space-y-0.5">
         {#each online as member}
@@ -96,38 +102,40 @@
               </ProfileCard>
             </ContextMenu.Trigger>
             <ContextMenu.Content>
-              <ContextMenu.Item>Profile</ContextMenu.Item>
+              <ContextMenu.Item>{t('members.menu.profile')}</ContextMenu.Item>
               <ContextMenu.Item onclick={() => chat.requestMention(member)}
-                >Mention</ContextMenu.Item
+                >{t('members.menu.mention')}</ContextMenu.Item
               >
               {#if isFriend(member)}
-                <ContextMenu.Item onclick={() => void openDm(member)}>Message</ContextMenu.Item>
+                <ContextMenu.Item onclick={() => void openDm(member)}
+                  >{t('members.menu.message')}</ContextMenu.Item
+                >
                 <!-- intentionally left out incase we wanna add personal notes like on signal -->
                 <ContextMenu.Item
                   onclick={() =>
                     void openDm(member).then((channelId) => {
                       if (channelId && onCall) onCall(channelId);
-                    })}>Start a Call</ContextMenu.Item
+                    })}>{t('members.menu.startCall')}</ContextMenu.Item
                 >
               {/if}
               <ContextMenu.Separator />
-              <ContextMenu.Item>Mute</ContextMenu.Item>
-              <ContextMenu.Item variant="destructive">Block</ContextMenu.Item>
+              <ContextMenu.Item>{t('members.menu.mute')}</ContextMenu.Item>
+              <ContextMenu.Item variant="destructive">{t('members.menu.block')}</ContextMenu.Item>
               {#if server.canManageChannels}
                 <ContextMenu.Separator />
-                <ContextMenu.Item>Roles</ContextMenu.Item>
+                <ContextMenu.Item>{t('members.menu.roles')}</ContextMenu.Item>
               {/if}
               {#if canModerate(server, member)}
                 <ContextMenu.Separator />
                 <ContextMenu.Item
                   variant="destructive"
                   onclick={() => moderation.ask({ kind: 'kick', server, member })}
-                  >Kick {member.username}</ContextMenu.Item
+                  >{t('members.menu.kick', { name: member.username })}</ContextMenu.Item
                 >
                 <ContextMenu.Item
                   variant="destructive"
                   onclick={() => moderation.ask({ kind: 'ban', server, member })}
-                  >Ban {member.username}</ContextMenu.Item
+                  >{t('members.menu.ban', { name: member.username })}</ContextMenu.Item
                 >
               {/if}
             </ContextMenu.Content>
@@ -137,7 +145,7 @@
 
       {#if offline.length > 0}
         <div class="mt-4 px-2 text-[13px] font-semibold text-muted-foreground">
-          Offline · {offline.length}
+          {t('members.offline', { count: offline.length })}
         </div>
         <div class="space-y-0.5 opacity-60">
           {#each offline as member}
@@ -169,38 +177,40 @@
                 </ProfileCard>
               </ContextMenu.Trigger>
               <ContextMenu.Content>
-                <ContextMenu.Item>Profile</ContextMenu.Item>
+                <ContextMenu.Item>{t('members.menu.profile')}</ContextMenu.Item>
                 <ContextMenu.Item onclick={() => chat.requestMention(member)}
-                  >Mention</ContextMenu.Item
+                  >{t('members.menu.mention')}</ContextMenu.Item
                 >
                 {#if isFriend(member)}
-                  <ContextMenu.Item onclick={() => void openDm(member)}>Message</ContextMenu.Item>
+                  <ContextMenu.Item onclick={() => void openDm(member)}
+                    >{t('members.menu.message')}</ContextMenu.Item
+                  >
                   <!-- intentionally left out Message from !isSelf incase we wanna add personal notes like on signal -->
                   <ContextMenu.Item
                     onclick={() =>
                       void openDm(member).then((channelId) => {
                         if (channelId && onCall) onCall(channelId);
-                      })}>Start a Call</ContextMenu.Item
+                      })}>{t('members.menu.startCall')}</ContextMenu.Item
                   >
                 {/if}
                 <ContextMenu.Separator />
-                <ContextMenu.Item>Mute</ContextMenu.Item>
-                <ContextMenu.Item variant="destructive">Block</ContextMenu.Item>
+                <ContextMenu.Item>{t('members.menu.mute')}</ContextMenu.Item>
+                <ContextMenu.Item variant="destructive">{t('members.menu.block')}</ContextMenu.Item>
                 {#if server.canManageChannels}
                   <ContextMenu.Separator />
-                  <ContextMenu.Item>Roles</ContextMenu.Item>
+                  <ContextMenu.Item>{t('members.menu.roles')}</ContextMenu.Item>
                 {/if}
                 {#if canModerate(server, member)}
                   <ContextMenu.Separator />
                   <ContextMenu.Item
                     variant="destructive"
                     onclick={() => moderation.ask({ kind: 'kick', server, member })}
-                    >Kick {member.username}</ContextMenu.Item
+                    >{t('members.menu.kick', { name: member.username })}</ContextMenu.Item
                   >
                   <ContextMenu.Item
                     variant="destructive"
                     onclick={() => moderation.ask({ kind: 'ban', server, member })}
-                    >Ban {member.username}</ContextMenu.Item
+                    >{t('members.menu.ban', { name: member.username })}</ContextMenu.Item
                   >
                 {/if}
               </ContextMenu.Content>

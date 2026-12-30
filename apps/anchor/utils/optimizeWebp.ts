@@ -1,3 +1,4 @@
+import { status } from 'elysia';
 import sharp from 'sharp';
 
 // every output is at most an avatar, banner or 800x800 preview, so bigger inputs are only decode bombs
@@ -13,11 +14,18 @@ export async function processImage(
   size: { width: number; height: number },
   quality = 45
 ): Promise<{ data: Buffer; animated: boolean }> {
-  const { pages = 1 } = await sharp(Buffer.from(imageBuffer), { animated: true }).metadata();
-  const animated = pages > 1;
-  const data = await sharp(Buffer.from(imageBuffer), { animated, limitInputPixels: maxInputPixels })
-    .resize({ ...size, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality })
-    .toBuffer();
-  return { data, animated };
+  try {
+    const { pages = 1 } = await sharp(Buffer.from(imageBuffer), { animated: true }).metadata();
+    const animated = pages > 1;
+    const data = await sharp(Buffer.from(imageBuffer), {
+      animated,
+      limitInputPixels: maxInputPixels,
+    })
+      .resize({ ...size, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality })
+      .toBuffer();
+    return { data, animated };
+  } catch {
+    throw status(400, { error: 'This image is damaged or too large' });
+  }
 }

@@ -372,8 +372,7 @@ describe('HTTP routes', () => {
     expect(routesWhere(nul)).toEqual([]);
   });
 
-  // gap: sharp errors on an undecodable avatar/banner are not caught
-  test.failing('undecodable avatar/banner images are a 4xx', () => {
+  test('undecodable avatar/banner images are a 4xx', () => {
     expect(routesWhere(image)).toEqual([]);
   });
 

@@ -10,6 +10,7 @@
   import { Button } from '#lib/components/ui/button/index.ts';
   import Avatar from './avatar.svelte';
   import { cn } from '#lib/utils.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let { onOpenNavigation }: { onOpenNavigation: () => void } = $props();
 
@@ -22,7 +23,7 @@
   const handleSchema = z
     .string()
     .trim()
-    .regex(/^@?[^:\s@]+:\S+$/, 'Use a full handle, like @name:server.');
+    .regex(/^@?[^:\s@]+:\S+$/);
 
   function nameFor(entry: FriendEntry) {
     return entry.user.displayName || entry.user.username;
@@ -40,14 +41,14 @@
     event.preventDefault();
     const parsed = handleSchema.safeParse(handle);
     if (!parsed.success) {
-      addResult = { ok: false, message: parsed.error.issues[0].message };
+      addResult = { ok: false, message: t('friends.invalidHandle') };
       return;
     }
     const [username, homeserver] = parsed.data.replace(/^@/, '').split(/:(.*)/);
     const sent = await friends.request(parsed.data, username, homeserver);
     addResult = sent
-      ? { ok: true, message: `Friend request sent to @${username}:${homeserver}.` }
-      : { ok: false, message: friends.error ?? 'Could not send the friend request.' };
+      ? { ok: true, message: t('friends.requestSent', { handle: `@${username}:${homeserver}` }) }
+      : { ok: false, message: friends.error ?? t('friends.requestFailed') };
     if (sent) handle = '';
   }
 
@@ -138,19 +139,19 @@
         size="icon-sm"
         class="md:hidden"
         onclick={onOpenNavigation}
-        aria-label="Open channels"
+        aria-label={t('friends.openChannels')}
       >
         <Menu class="size-5" />
       </Button>
       <div class="flex shrink-0 items-center gap-2 font-heading text-lg font-semibold">
         <Users class="size-5 text-muted-foreground" />
-        <span class="hidden sm:inline">Friends</span>
+        <span class="hidden sm:inline">{t('friends.title')}</span>
       </div>
       <div class="h-6 w-px shrink-0 bg-border"></div>
       <Tabs.List
         class="h-auto min-w-0 justify-start gap-2 overflow-x-auto overflow-y-hidden bg-transparent p-0 [scrollbar-width:none]"
       >
-        {#each [{ value: 'online', label: 'Online' }, { value: 'all', label: 'All' }, { value: 'pending', label: 'Pending' }] as item (item.value)}
+        {#each [{ value: 'online', label: t('friends.tabs.online') }, { value: 'all', label: t('friends.tabs.all') }, { value: 'pending', label: t('friends.tabs.pending') }] as item (item.value)}
           <Tabs.Trigger
             value={item.value}
             class="h-8 flex-none gap-1.5 border-transparent! px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground data-active:bg-muted! data-active:text-foreground"
@@ -169,7 +170,7 @@
           value="add"
           class="h-8 flex-none border-transparent! bg-primary! px-2.5 text-sm font-medium text-primary-foreground! hover:bg-primary/85! data-active:bg-primary/15! data-active:text-link!"
         >
-          Add friend
+          {t('friends.addFriend')}
         </Tabs.Trigger>
       </Tabs.List>
     </header>
@@ -178,22 +179,18 @@
       <div class="flex min-w-0 flex-1 flex-col overflow-y-auto px-3 pt-4 pb-6 sm:px-6">
         {#if tab === 'online' || tab === 'all'}
           {#if friends.loading && friends.accepted.length === 0}
-            <p class="px-3 py-8 text-sm text-muted-foreground">Loading friends…</p>
+            <p class="px-3 py-8 text-sm text-muted-foreground">{t('friends.loading')}</p>
           {:else if friends.accepted.length === 0}
-            {@render empty(
-              'No friends yet',
-              'Add someone with their handle and they’ll show up here once they accept.'
-            )}
-            <Button class="mx-auto -mt-10 mb-16" onclick={() => (tab = 'add')}>Add friend</Button>
+            {@render empty(t('friends.empty.noFriendsTitle'), t('friends.empty.noFriendsBody'))}
+            <Button class="mx-auto -mt-10 mb-16" onclick={() => (tab = 'add')}
+              >{t('friends.addFriend')}</Button
+            >
           {:else if tab === 'online' && online.length === 0}
-            {@render empty(
-              'No one’s around right now',
-              'Friends who come online will show up here.'
-            )}
+            {@render empty(t('friends.empty.noOneTitle'), t('friends.empty.noOneBody'))}
           {:else}
             <div class="relative">
               <Input
-                placeholder="Search"
+                placeholder={t('common.search')}
                 class="border-transparent bg-card pr-9 dark:bg-card"
                 bind:value={query}
               />
@@ -203,7 +200,9 @@
             </div>
 
             {@render sectionLabel(
-              `${tab === 'online' ? 'Online' : 'All friends'} · ${list.length}`
+              t(tab === 'online' ? 'friends.onlineCount' : 'friends.allCount', {
+                count: list.length,
+              })
             )}
 
             <div class="grid gap-0.5">
@@ -216,15 +215,20 @@
                   <button
                     type="button"
                     class="absolute inset-0 cursor-pointer outline-none"
-                    aria-label="Message {name}"
+                    aria-label={t('friends.message', { name })}
                     onclick={() => dms.open(entry.user.userId)}
                   ></button>
                   <div class="pointer-events-none flex min-w-0 flex-1 items-center gap-3">
-                    {@render person(entry, entry.status === 'ONLINE' ? 'Online' : 'Offline')}
+                    {@render person(
+                      entry,
+                      entry.status === 'ONLINE'
+                        ? t('friends.status.online')
+                        : t('friends.status.offline')
+                    )}
                   </div>
                   <div class="relative flex shrink-0 items-center gap-2">
                     {@render action(
-                      `Message ${name}`,
+                      t('friends.message', { name }),
                       () => dms.open(entry.user.userId),
                       MessageSquare
                     )}
@@ -236,8 +240,8 @@
                             variant="ghost"
                             size="icon"
                             class="size-9 bg-background text-muted-foreground"
-                            aria-label="More options for {name}"
-                            title="More"
+                            aria-label={t('friends.moreOptions', { name })}
+                            title={t('friends.more')}
                           >
                             <EllipsisVertical class="size-4" />
                           </Button>
@@ -249,7 +253,7 @@
                           disabled={busy(entry.user.userId)}
                           onclick={() => friends.remove(entry.user.userId)}
                         >
-                          Remove friend
+                          {t('friends.removeFriend')}
                         </DropdownMenu.Item>
                       </DropdownMenu.Content>
                     </DropdownMenu.Root>
@@ -257,19 +261,16 @@
                 </div>
               {:else}
                 <p class="px-3 py-8 text-sm text-muted-foreground">
-                  No friends match “{query.trim()}”.
+                  {t('friends.noMatch', { query: query.trim() })}
                 </p>
               {/each}
             </div>
           {/if}
         {:else if tab === 'pending'}
           {#if pending.length === 0}
-            {@render empty(
-              'No pending requests',
-              'Requests you send or receive will wait here until they’re answered.'
-            )}
+            {@render empty(t('friends.empty.noPendingTitle'), t('friends.empty.noPendingBody'))}
           {:else}
-            {@render sectionLabel(`Pending · ${pending.length}`)}
+            {@render sectionLabel(t('friends.pendingCount', { count: pending.length }))}
             <div class="grid gap-0.5">
               {#each pending as { entry, incoming } (entry.user.userId)}
                 {@const name = nameFor(entry)}
@@ -278,19 +279,19 @@
                 >
                   {@render person(
                     entry,
-                    incoming ? 'Incoming friend request' : 'Outgoing friend request'
+                    incoming ? t('friends.incomingRequest') : t('friends.outgoingRequest')
                   )}
                   <div class="flex shrink-0 items-center gap-2">
                     {#if incoming}
                       {@render action(
-                        `Accept ${name}`,
+                        t('friends.accept', { name }),
                         () => friends.accept(entry.user.userId),
                         Check,
                         'hover:text-success',
                         busy(entry.user.userId)
                       )}
                       {@render action(
-                        `Ignore ${name}`,
+                        t('friends.ignore', { name }),
                         () => friends.decline(entry.user.userId),
                         X,
                         'hover:text-destructive',
@@ -298,7 +299,7 @@
                       )}
                     {:else}
                       {@render action(
-                        `Cancel request to ${name}`,
+                        t('friends.cancelRequest', { name }),
                         () => friends.remove(entry.user.userId),
                         X,
                         'hover:text-destructive',
@@ -312,9 +313,9 @@
           {/if}
         {:else}
           <section class="border-b pb-6">
-            <h2 class="text-2xl font-semibold">Add friend</h2>
+            <h2 class="text-2xl font-semibold">{t('friends.addFriend')}</h2>
             <p class="mt-1 text-sm text-muted-foreground">
-              You can add friends with their Novarum handle. It’s on their profile.
+              {t('friends.addDescription')}
             </p>
             <form
               class={cn(
@@ -326,16 +327,16 @@
               <input
                 bind:value={handle}
                 oninput={() => (addResult = null)}
-                placeholder="@name:server"
-                aria-label="Friend's handle"
+                placeholder={t('friends.handlePlaceholder')}
+                aria-label={t('friends.handleLabel')}
                 autocomplete="off"
                 spellcheck="false"
                 class="h-8 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                 {@attach (input) => input.focus()}
               />
               <Button type="submit" size="sm" disabled={!handle.trim()}>
-                <span class="hidden sm:inline">Send friend request</span>
-                <span class="sm:hidden">Send</span>
+                <span class="hidden sm:inline">{t('friends.sendRequest')}</span>
+                <span class="sm:hidden">{t('common.send')}</span>
               </Button>
             </form>
             {#if addResult}
@@ -347,10 +348,7 @@
               </p>
             {/if}
           </section>
-          {@render empty(
-            'Your friends will show up here',
-            'Once someone accepts your request, you can message them from the Online and All tabs.'
-          )}
+          {@render empty(t('friends.empty.showUpTitle'), t('friends.empty.showUpBody'))}
         {/if}
 
         {#if friends.error && tab !== 'add'}
@@ -361,12 +359,12 @@
       </div>
 
       <aside class="hidden w-80 shrink-0 overflow-y-auto border-l p-4 xl:block">
-        <h2 class="text-lg font-semibold">Active now</h2>
+        <h2 class="text-lg font-semibold">{t('friends.activeNow')}</h2>
         {#if online.length === 0}
           <div class="mt-4 text-center">
-            <p class="text-sm font-medium">It’s quiet for now…</p>
+            <p class="text-sm font-medium">{t('friends.quiet')}</p>
             <p class="mt-1 text-xs leading-5 text-muted-foreground">
-              When friends come online, they’ll show up here.
+              {t('friends.quietBody')}
             </p>
           </div>
         {:else}
@@ -377,7 +375,7 @@
                 class="group flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-card p-3 text-left transition-colors hover:bg-muted"
                 onclick={() => dms.open(entry.user.userId)}
               >
-                {@render person(entry, 'Online', 'size-10')}
+                {@render person(entry, t('friends.status.online'), 'size-10')}
               </button>
             {/each}
           </div>

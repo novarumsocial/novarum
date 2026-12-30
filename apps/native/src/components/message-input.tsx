@@ -43,6 +43,7 @@ import {
 import { interactions, useGuildCommands, type GuildBotCommands } from '@/lib/bots';
 import type { Command } from 'anchor/bot-schemas';
 import { drafts } from '@/lib/drafts';
+import { useT } from '@/lib/i18n';
 import { realtime, useRealtime } from '@/lib/realtime';
 import { toast } from '@/lib/toast';
 import type { Author } from '@/lib/types/chat';
@@ -97,7 +98,7 @@ type EmojiResult = ReturnType<typeof useRealtime.getState>['emojiResults'][numbe
 
 export function MessageInput({
   channelId,
-  placeholder = 'Send a message',
+  placeholder,
   onSend = () => {},
   onTyping = () => {},
   focusOn = null,
@@ -121,6 +122,7 @@ export function MessageInput({
   onSaveEdit?: (content: string | null) => Promise<void>;
   onCancelEdit?: () => void;
 }) {
+  const t = useT();
   const [content, setContentState] = useState(() => drafts.text(channelId));
   const [files, setFilesState] = useState<PickedFile[]>(() => drafts.files(channelId));
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -174,7 +176,7 @@ export function MessageInput({
     const query = search.query.toLowerCase();
     const everyone =
       inGuild && 'everyone'.startsWith(query)
-        ? [{ id: 'everyone', name: 'Everyone', handle: 'everyone', member: null }]
+        ? [{ id: 'everyone', name: t('chat.input.everyone'), handle: 'everyone', member: null }]
         : [];
     const matches = members
       .filter((member) =>
@@ -189,7 +191,7 @@ export function MessageInput({
         member,
       }));
     return [...everyone, ...matches].slice(0, 8);
-  }, [members, search, inGuild]);
+  }, [members, search, inGuild, t]);
   // "/name" with nothing after it, in a guild: the person is picking a slash command
   const commandQuery =
     inGuild && /^\/[\w-]*$/.test(content) ? content.slice(1).toLowerCase() : null;
@@ -248,7 +250,7 @@ export function MessageInput({
         if (trimmed !== editing.content.trim()) await onSaveEdit?.(trimmed);
         onCancelEdit?.();
       } catch {
-        toast('Could not edit the message', { tone: 'error' });
+        toast(t('chat.input.couldNotEdit'), { tone: 'error' });
       } finally {
         setSending(false);
       }
@@ -268,7 +270,7 @@ export function MessageInput({
       setFiles([]);
     } catch (error) {
       setContent(draft);
-      setSendError(error instanceof Error ? error.message : 'Could not send message');
+      setSendError(error instanceof Error ? error.message : t('chat.input.sendFailed'));
     } finally {
       setSending(false);
     }
@@ -286,10 +288,15 @@ export function MessageInput({
 
     const problems = [
       oversized.length &&
-        `${oversized.length === 1 ? oversized[0]!.name : `${oversized.length} files`} ${oversized.length === 1 ? 'is' : 'are'} over the ${useAnchor.getState().maxFileSize} MB limit`,
-      fitting.length > room && `only ${maxFiles} files fit in one message`,
+        t('chat.input.overLimit', {
+          count: oversized.length,
+          name: oversized[0]!.name,
+          max: useAnchor.getState().maxFileSize,
+        }),
+      fitting.length > room && t('chat.input.onlyFit', { max: maxFiles }),
     ].filter(Boolean);
-    if (problems.length) toast(`Not added: ${problems.join('; ')}.`, { tone: 'error' });
+    if (problems.length)
+      toast(t('chat.input.notAdded', { problems: problems.join('; ') }), { tone: 'error' });
 
     if (added.length) setFiles([...files, ...added]);
   }
@@ -309,9 +316,9 @@ export function MessageInput({
       if (source === 'camera') {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
-          toast('Allow camera access to take photos.', {
+          toast(t('chat.input.allowCamera'), {
             tone: 'error',
-            action: { label: 'Settings', onPress: () => void Linking.openSettings() },
+            action: { label: t('chat.openSettings'), onPress: () => void Linking.openSettings() },
           });
           return;
         }
@@ -328,7 +335,7 @@ export function MessageInput({
       if (!result.canceled) addFiles(z.array(pickedSchema).parse(result.assets));
     } catch (error) {
       console.error('Attachment picker failed', error);
-      setSendError('Could not read that file.');
+      setSendError(t('chat.input.couldNotRead'));
     } finally {
       setAttachOpen(false);
     }
@@ -487,7 +494,7 @@ export function MessageInput({
                     </View>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Remove ${file.name}`}
+                      accessibilityLabel={t('chat.input.removeFile', { name: file.name })}
                       disabled={sending}
                       hitSlop={10}
                       onPress={() => setFiles(files.filter((item) => item !== file))}
@@ -528,7 +535,7 @@ export function MessageInput({
             <Button
               variant="ghost"
               size="icon"
-              accessibilityLabel="Add attachments"
+              accessibilityLabel={t('chat.input.addAttachments')}
               onPress={() => setAttachOpen(true)}
             >
               <Icon as={Paperclip} size={20} className="text-muted-foreground" />
@@ -545,14 +552,14 @@ export function MessageInput({
             onSelectionChange={(event) => setSelection(event.nativeEvent.selection)}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            placeholder={placeholder}
-            accessibilityLabel={placeholder}
+            placeholder={placeholder ?? t('chat.input.placeholder')}
+            accessibilityLabel={placeholder ?? t('chat.input.placeholder')}
             className="max-h-40 min-h-11 flex-1 border-0 bg-transparent px-1 py-2.5 text-base"
           />
           <Button
             variant="ghost"
             size="icon"
-            accessibilityLabel="Add emoji"
+            accessibilityLabel={t('chat.input.addEmoji')}
             onPress={() => setEmojiOpen(true)}
           >
             <Icon as={Smile} size={20} className="text-muted-foreground" />
@@ -567,7 +574,7 @@ export function MessageInput({
                     ? 'text-amber-500'
                     : 'text-muted-foreground'
               )}
-              accessibilityLabel={`${remaining} characters left`}
+              accessibilityLabel={t('chat.input.charactersLeftCount', { remaining })}
             >
               {remaining}
             </Text>
@@ -576,7 +583,7 @@ export function MessageInput({
             size="icon"
             variant={canSend ? 'default' : 'ghost'}
             disabled={!canSend}
-            accessibilityLabel={editing ? 'Save edit' : 'Send message'}
+            accessibilityLabel={editing ? t('chat.input.saveEdit') : t('chat.input.sendMessage')}
             onPress={handleSend}
           >
             <Icon
@@ -594,10 +601,22 @@ export function MessageInput({
 
       {/* mounted only while open: an always-mounted sheet in the composer never presented */}
       {attachOpen && (
-        <Sheet open onClose={() => setAttachOpen(false)} title="Attach">
-          <SheetItem icon={Camera} label="Camera" onPress={() => void pick('camera')} />
-          <SheetItem icon={ImageIcon} label="Photo library" onPress={() => void pick('library')} />
-          <SheetItem icon={Files} label="Files" onPress={() => void pick('files')} />
+        <Sheet open onClose={() => setAttachOpen(false)} title={t('chat.input.attach')}>
+          <SheetItem
+            icon={Camera}
+            label={t('chat.input.camera')}
+            onPress={() => void pick('camera')}
+          />
+          <SheetItem
+            icon={ImageIcon}
+            label={t('chat.input.photoLibrary')}
+            onPress={() => void pick('library')}
+          />
+          <SheetItem
+            icon={Files}
+            label={t('chat.input.files')}
+            onPress={() => void pick('files')}
+          />
         </Sheet>
       )}
     </View>

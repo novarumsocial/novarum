@@ -10,6 +10,7 @@
   import { formatDate, formatTime } from '#lib/formatDate.ts';
   import { Download, ExternalLink, FileText, Music, Video, X } from '@lucide/svelte';
   import { flushSync } from 'svelte';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     open = $bindable(false),
@@ -196,9 +197,11 @@
     }}
     class="top-0 left-0 flex h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden bg-background/40 p-0 ring-0 sm:max-w-none in-[.desktop]:top-9 in-[.desktop]:h-[calc(100dvh-36px)]"
   >
-    <Dialog.Title class="sr-only">{attachment?.filename ?? 'Attachment'}</Dialog.Title>
+    <Dialog.Title class="sr-only"
+      >{attachment?.filename ?? t('chat.attachments.attachment')}</Dialog.Title
+    >
     <Dialog.Description class="sr-only">
-      Sent by {authorName}. Use the arrow keys to switch between attachments.
+      {t('chat.attachments.viewerDescription', { name: authorName })}
     </Dialog.Description>
 
     {#if attachment}
@@ -214,7 +217,7 @@
             <p class="flex items-baseline gap-2">
               <span class="truncate text-sm font-semibold">{authorName}</span>
               <span class="shrink-0 text-[11px] text-muted-foreground">
-                {formatDate(timestamp)} at {formatTime(timestamp)}
+                {t('date.at', { date: formatDate(timestamp), time: formatTime(timestamp) })}
               </span>
             </p>
             <p class="truncate text-[11px] text-muted-foreground">
@@ -223,16 +226,16 @@
           </div>
         {/if}
         <div class="ml-auto flex shrink-0 items-center">
-          {@render action('Open in new tab', ExternalLink, {
+          {@render action(t('chat.attachments.openInNewTab'), ExternalLink, {
             href: attachment.url,
             target: '_blank',
             rel: 'noreferrer',
           })}
-          {@render action('Download', Download, {
+          {@render action(t('chat.attachments.download'), Download, {
             href: attachment.url,
             download: attachment.filename,
           })}
-          {@render action('Close', X, { onclick: () => (open = false) })}
+          {@render action(t('common.close'), X, { onclick: () => (open = false) })}
         </div>
       </header>
 
@@ -321,13 +324,13 @@
 
       {#if attachments.length > 1}
         <nav
-          aria-label="Attachments"
+          aria-label={t('chat.attachments.title')}
           class="relative z-10 flex shrink-0 justify-center gap-1.5 overflow-x-auto px-3 pb-3"
         >
           {#each attachments as item, i (item.id)}
             <button
               type="button"
-              aria-label={`View ${item.filename}`}
+              aria-label={t('chat.attachments.viewFile', { name: item.filename })}
               aria-current={i === index}
               class={cn(
                 'flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-none bg-muted opacity-40 outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring',

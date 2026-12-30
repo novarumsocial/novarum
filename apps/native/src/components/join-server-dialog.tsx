@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 
 // "https://app.novarum.me/i/abc@example.org", "/i/abc@example.org" or "abc@example.org"
 export const inviteFromText = (text: string) => {
@@ -17,6 +18,7 @@ export const inviteFromText = (text: string) => {
 };
 
 export function JoinServerDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const [text, setText] = useState('');
   const [error, setError] = useState('');
 
@@ -30,7 +32,7 @@ export function JoinServerDialog({ open, onClose }: { open: boolean; onClose: ()
   function submit() {
     const invite = inviteFromText(text);
     if (!invite) {
-      setError('Paste an invite link, like https://app.novarum.me/i/code@server.');
+      setError(t('guild.join.invalid'));
       return;
     }
     onClose();
@@ -41,8 +43,8 @@ export function JoinServerDialog({ open, onClose }: { open: boolean; onClose: ()
     <Sheet
       open={open}
       onClose={onClose}
-      title="Join a server"
-      subtitle="Paste an invite link someone sent you."
+      title={t('guild.join.title')}
+      subtitle={t('guild.join.subtitle')}
     >
       <View className="gap-3 px-4 pt-3 pb-2">
         <Input
@@ -52,8 +54,8 @@ export function JoinServerDialog({ open, onClose }: { open: boolean; onClose: ()
             setText(value);
             setError('');
           }}
-          placeholder="https://app.novarum.me/i/…"
-          accessibilityLabel="Invite link"
+          placeholder={t('guild.join.placeholder')}
+          accessibilityLabel={t('guild.join.label')}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
@@ -66,7 +68,7 @@ export function JoinServerDialog({ open, onClose }: { open: boolean; onClose: ()
           </Text>
         ) : null}
         <Button disabled={!text.trim()} onPress={submit}>
-          <Text>Continue</Text>
+          <Text>{t('common.continue')}</Text>
           <Icon as={ArrowRight} className="text-primary-foreground" />
         </Button>
       </View>

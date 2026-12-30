@@ -3,6 +3,7 @@ import { goto } from '$app/navigation';
 import { anchor } from '#lib/anchor.svelte.ts';
 import { getAnchorInfo, type AnchorAuthInfo } from '#lib/api.ts';
 import { getErrorMessage } from '#lib/session.svelte.ts';
+import { t } from '#lib/i18n.svelte.ts';
 
 const storageKey = 'novarum:sso';
 
@@ -23,7 +24,7 @@ export async function startSignOn(
       redirectUri: new URL('/sso', location.href).href,
       link: options.link,
     });
-    if (error) return getErrorMessage(error.value, 'Could not start signing in.');
+    if (error) return getErrorMessage(error.value, t('auth.sso.startFailed'));
 
     sessionStorage.setItem(
       storageKey,
@@ -37,7 +38,7 @@ export async function startSignOn(
     location.href = data.url;
     return null;
   } catch (error) {
-    return getErrorMessage(error, 'Could not start signing in.');
+    return getErrorMessage(error, t('auth.sso.startFailed'));
   }
 }
 

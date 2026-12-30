@@ -49,6 +49,7 @@ import { Text } from '@/components/ui/text';
 import { VideoPlayer } from '@/components/video-player';
 import { chat, selectActiveChannel, selectCanPinInCurrentChannel, useChat } from '@/lib/chat-state';
 import { formatDate, formatTime } from '@/lib/format-date';
+import { t as translate, useT } from '@/lib/i18n';
 import { goto, openLink } from '@/lib/navigation';
 import { useSession } from '@/lib/session';
 import { useSettings } from '@/lib/settings';
@@ -65,7 +66,7 @@ const bodyClass = 'text-base leading-6 text-foreground/90';
 // "14:05" today, "Yesterday 14:05", "12 Nov 2026 14:05" before: grouped rows hide the day divider's context
 const stamp = (date: Date) => {
   const day = formatDate(date);
-  return day === 'Today' ? formatTime(date) : `${day} ${formatTime(date)}`;
+  return day === translate('date.today') ? formatTime(date) : `${day} ${formatTime(date)}`;
 };
 
 export const startEditing = (message: ChatMessage) =>
@@ -98,7 +99,7 @@ function Flash({ onEnd }: { onEnd?: () => void }) {
     <Reanimated.View
       pointerEvents="none"
       style={style}
-      className="absolute inset-0 bg-primary/20"
+      className="absolute inset-0 bg-amber-400/35"
     />
   );
 }
@@ -112,6 +113,7 @@ function ImageTile({
   single: boolean;
   onPress: () => void;
 }) {
+  const t = useT();
   const [size, setSize] = useState(
     imageSizes.get(attachment.id) ??
       (attachment.width && attachment.height
@@ -123,7 +125,7 @@ function ImageTile({
   return (
     <Pressable
       accessibilityRole="imagebutton"
-      accessibilityLabel={`View ${attachment.filename}`}
+      accessibilityLabel={t('chat.attachments.viewFile', { name: attachment.filename })}
       onPress={onPress}
       className={cn(
         'overflow-hidden border border-border bg-muted/30 active:opacity-80',
@@ -156,12 +158,15 @@ function ImageTile({
 }
 
 function FileTile({ attachment, onPress }: { attachment: Attachment; onPress: () => void }) {
+  const t = useT();
   const pdf = isPdf(attachment);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${pdf ? 'View' : 'Open'} ${attachment.filename}`}
+      accessibilityLabel={t(pdf ? 'chat.attachments.viewFile' : 'chat.attachments.openFile', {
+        name: attachment.filename,
+      })}
       onPress={onPress}
       className="min-h-14 w-full flex-row items-center gap-3 border border-input bg-background p-2 active:bg-accent"
     >
@@ -173,7 +178,7 @@ function FileTile({ attachment, onPress }: { attachment: Attachment; onPress: ()
           {attachment.filename}
         </Text>
         <Text className="text-xs text-muted-foreground">
-          {pdf ? 'PDF · tap to view' : formatBytes(attachment.size)}
+          {pdf ? t('chat.attachments.pdfTapToView') : formatBytes(attachment.size)}
         </Text>
       </View>
       {!pdf && <Icon as={Download} size={18} className="text-muted-foreground" />}
@@ -191,6 +196,7 @@ function Reactions({
   onToggle: (reaction: Reaction) => void;
   onAdd: () => void;
 }) {
+  const t = useT();
   return (
     <View className="mt-1.5 flex-row flex-wrap gap-1">
       {reactions.map((reaction) => (
@@ -218,7 +224,7 @@ function Reactions({
       ))}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Add reaction"
+        accessibilityLabel={t('chat.message.addReactionLabel')}
         onPress={onAdd}
         hitSlop={4}
         className="h-8 items-center justify-center border border-border px-2 active:bg-accent"
@@ -246,6 +252,7 @@ function MessageMenu({
   onReact: () => void;
   onDelete: () => void;
 }) {
+  const t = useT();
   const developerMode = useSettings((s) => s.developerMode);
   const canPin = useChat(selectCanPinInCurrentChannel);
   const channelId = useChat(selectActiveChannel);
@@ -254,11 +261,11 @@ function MessageMenu({
     onClose();
     action();
   };
-  const copy = (text: string, what: string) =>
+  const copy = (text: string, copied: string) =>
     then(() => {
       void Clipboard.setStringAsync(text);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast(`${what} copied`);
+      toast(copied);
     });
   const localOnly = !!message.ephemeral || !!message.thinking;
   const text = message.content?.trim() ?? '';
@@ -270,29 +277,52 @@ function MessageMenu({
       open={open}
       onClose={onClose}
       // grouped messages hide their time, so the sheet always says who sent it, when, and what it said
-      title={`${message.author.displayName || message.author.username} · ${stamp(message.timestamp)}`}
+      title={t('chat.message.sheetTitle', {
+        name: message.author.displayName || message.author.username,
+        time: stamp(message.timestamp),
+      })}
       subtitle={
-        (text || `${attachments} attachment${attachments === 1 ? '' : 's'}`) +
-        (edited ? `\nEdited ${stamp(edited)}` : '')
+        (text || t('chat.attachments.count', { count: attachments })) +
+        (edited ? `\n${t('chat.message.editedAt', { time: stamp(edited) })}` : '')
       }
     >
       {/* ephemeral answers and "thinking…" only exist on this screen: nothing to reply to, link or delete */}
-      {!localOnly && <SheetItem icon={Reply} label="Reply" onPress={then(onReply)} />}
-      {!localOnly && <SheetItem icon={SmilePlus} label="Add reaction" onPress={then(onReact)} />}
+      {!localOnly && (
+        <SheetItem icon={Reply} label={t('chat.message.reply')} onPress={then(onReply)} />
+      )}
+      {!localOnly && (
+        <SheetItem
+          icon={SmilePlus}
+          label={t('chat.message.addReactionLabel')}
+          onPress={then(onReact)}
+        />
+      )}
       {own && text && !localOnly && (
-        <SheetItem icon={Pencil} label="Edit message" onPress={then(() => startEditing(message))} />
+        <SheetItem
+          icon={Pencil}
+          label={t('chat.message.editLabel')}
+          onPress={then(() => startEditing(message))}
+        />
       )}
       {text ? (
-        <SheetItem icon={Copy} label="Copy text" onPress={copy(message.content, 'Text')} />
+        <SheetItem
+          icon={Copy}
+          label={t('chat.message.sheet.copyText')}
+          onPress={copy(message.content, t('chat.message.textCopied'))}
+        />
       ) : null}
       {!localOnly && canPin && channelId && (
         <SheetItem
           icon={message.pinned ? PinOff : Pin}
-          label={message.pinned ? 'Unpin message' : 'Pin message'}
+          label={t(message.pinned ? 'chat.message.sheet.unpin' : 'chat.message.sheet.pin')}
           onPress={then(() =>
             chat()
               .setPinned(channelId, message.id, !message.pinned)
-              .then(() => toast(message.pinned ? 'Message unpinned' : 'Message pinned'))
+              .then(() =>
+                toast(
+                  t(message.pinned ? 'chat.message.messageUnpinned' : 'chat.message.messagePinned')
+                )
+              )
               .catch((error: Error) => toast(error.message, { tone: 'error' }))
           )}
         />
@@ -300,20 +330,28 @@ function MessageMenu({
       {!localOnly && (
         <SheetItem
           icon={Link}
-          label="Copy message link"
-          onPress={copy(`${webOrigin}${chat().messagePath(message.id)}`, 'Link')}
+          label={t('chat.message.sheet.copyLink')}
+          onPress={copy(
+            `${webOrigin}${chat().messagePath(message.id)}`,
+            t('chat.message.linkCopied')
+          )}
         />
       )}
       {!localOnly && developerMode && (
         <SheetItem
           icon={IdCardLanyard}
-          label="Copy message ID"
-          onPress={copy(message.id, 'Message ID')}
+          label={t('chat.message.sheet.copyId')}
+          onPress={copy(message.id, t('chat.message.idCopied'))}
         />
       )}
       {own && (
         <View className="mt-2 border-t border-border pt-2">
-          <SheetItem icon={Trash2} label="Delete message" destructive onPress={then(onDelete)} />
+          <SheetItem
+            icon={Trash2}
+            label={t('chat.message.sheet.deleteMessage')}
+            destructive
+            onPress={then(onDelete)}
+          />
         </View>
       )}
     </Sheet>
@@ -341,6 +379,7 @@ export const Message = memo(function Message({
   flash = false,
   onFlashEnd,
 }: MessageProps) {
+  const t = useT();
   const selfHandle = useSession((s) => s.user?.handle.toLowerCase());
   const editing = useChat((s) => s.editingMessage && s.editingMessageId === message.id);
   const [menuMounted, setMenuMounted] = useState(false);
@@ -381,16 +420,16 @@ export const Message = memo(function Message({
     });
 
   const confirmDelete = () =>
-    Alert.alert('Delete message?', 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('chat.message.deleteConfirmTitle'), t('chat.message.deleteConfirmBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('common.delete'),
         style: 'destructive',
         onPress: async () => {
           try {
             await onDelete(message.id);
           } catch {
-            toast('Could not delete the message', { tone: 'error' });
+            toast(t('chat.message.deleteFailed'), { tone: 'error' });
           }
         },
       },
@@ -399,7 +438,7 @@ export const Message = memo(function Message({
   const react = (emoji: string, add: boolean) =>
     chat()
       .react(channelId, message.id, emoji, add)
-      .catch(() => toast('Could not react to the message', { tone: 'error' }));
+      .catch(() => toast(t('chat.state.reactFailed'), { tone: 'error' }));
 
   const openMenu = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -468,10 +507,10 @@ export const Message = memo(function Message({
 
       <Animated.View style={{ transform: [{ translateX }] }} className="bg-background">
         <Pressable
-          accessibilityHint="Long press for message actions"
+          accessibilityHint={t('chat.message.longPressHint')}
           accessibilityActions={[
-            { name: 'reply', label: 'Reply' },
-            { name: 'longpress', label: 'Message actions' },
+            { name: 'reply', label: t('chat.message.reply') },
+            { name: 'longpress', label: t('chat.message.actions') },
           ]}
           onAccessibilityAction={(event) => {
             if (event.nativeEvent.actionName === 'reply') reply();
@@ -494,7 +533,12 @@ export const Message = memo(function Message({
           {grouped ? (
             <View className="w-9 shrink-0 items-center pt-1.5">
               {message.pinned && (
-                <Icon as={Pin} size={12} className="text-primary/70" accessibilityLabel="Pinned" />
+                <Icon
+                  as={Pin}
+                  size={12}
+                  className="text-primary/70"
+                  accessibilityLabel={t('chat.message.pinned')}
+                />
               )}
             </View>
           ) : (
@@ -519,7 +563,7 @@ export const Message = memo(function Message({
                   <Text className="text-[11px] font-medium text-foreground/75">
                     {message.interaction.user.displayName || message.interaction.user.username}
                   </Text>
-                  {' used '}
+                  {` ${t('chat.message.used')} `}
                   <Text className="text-[11px] font-medium text-foreground/75">
                     /{message.interaction.name}
                   </Text>
@@ -540,7 +584,7 @@ export const Message = memo(function Message({
                     as={Pin}
                     size={12}
                     className="self-center text-primary/70"
-                    accessibilityLabel="Pinned"
+                    accessibilityLabel={t('chat.message.pinned')}
                   />
                 )}
               </View>
@@ -549,7 +593,7 @@ export const Message = memo(function Message({
             {message.replyTo && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Go to the replied message"
+                accessibilityLabel={t('chat.message.goToReply')}
                 onPress={() => goto(chat().messagePath(message.replyTo!))}
                 hitSlop={{ top: 6, bottom: 6 }}
                 className="mt-1 mb-0.5 min-h-8 max-w-full flex-row items-center gap-1.5 self-start border-l-2 border-primary/60 py-1 pr-2 pl-2 active:bg-muted/40"
@@ -569,15 +613,16 @@ export const Message = memo(function Message({
                         />
                       ) : (
                         <Text className="text-sm leading-5 text-muted-foreground">
-                          {repliedMessage.attachments.length} attachment
-                          {repliedMessage.attachments.length === 1 ? '' : 's'}
+                          {t('chat.attachments.count', {
+                            count: repliedMessage.attachments.length,
+                          })}
                         </Text>
                       )}
                     </View>
                   </>
                 ) : (
                   <Text className="text-sm leading-5 text-muted-foreground italic">
-                    Original message unavailable
+                    {t('chat.message.originalUnavailable')}
                   </Text>
                 )}
               </Pressable>
@@ -589,14 +634,18 @@ export const Message = memo(function Message({
                 links
                 className={bodyClass}
               >
-                {message.edited && <Text className="text-xs text-muted-foreground"> (edited)</Text>}
+                {message.edited && (
+                  <Text className="text-xs text-muted-foreground"> {t('chat.message.edited')}</Text>
+                )}
               </Markdown>
             ) : null}
 
             {message.thinking && (
               <View className="flex-row items-center gap-1.5" accessibilityLiveRegion="polite">
                 <Spinner />
-                <Text className="text-sm text-muted-foreground">{authorName} is thinking…</Text>
+                <Text className="text-sm text-muted-foreground">
+                  {t('chat.message.thinking', { name: authorName })}
+                </Text>
               </View>
             )}
             {message.embeds.map((embed, index) =>
@@ -605,7 +654,7 @@ export const Message = memo(function Message({
                   <ImageTile
                     attachment={{
                       id: embed.image.url,
-                      filename: 'linked image',
+                      filename: t('chat.attachments.linkedImage'),
                       previewUrl: embed.image.url,
                     }}
                     single
@@ -626,13 +675,13 @@ export const Message = memo(function Message({
             {message.ephemeral && !message.thinking && (
               <View className="mt-1 flex-row items-center gap-1.5">
                 <Icon as={EyeOff} size={12} className="text-muted-foreground" />
-                <Text className="text-xs text-muted-foreground">Only you can see this</Text>
+                <Text className="text-xs text-muted-foreground">{t('chat.message.ephemeral')}</Text>
                 <Pressable
                   accessibilityRole="button"
                   hitSlop={12}
                   onPress={() => chat().removeMessage(channelId, message.id)}
                 >
-                  <Text className="text-xs text-link">Dismiss</Text>
+                  <Text className="text-xs text-link">{t('chat.message.dismiss')}</Text>
                 </Pressable>
               </View>
             )}

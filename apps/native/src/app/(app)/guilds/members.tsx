@@ -6,8 +6,10 @@ import { ScreenHeader } from '@/components/screen-header';
 import { Text } from '@/components/ui/text';
 import { selectActiveChannel, useChat } from '@/lib/chat-state';
 import { useDms } from '@/lib/dms';
+import { useT } from '@/lib/i18n';
 
 export default function Members() {
+  const t = useT();
   const members = useChat((s) => s.members);
   const activeChannel = useChat(selectActiveChannel);
   const group = useDms((s) =>
@@ -17,7 +19,7 @@ export default function Members() {
     <View className="flex-1 bg-sidebar">
       <ScreenHeader>
         <Text role="heading" className="text-base font-semibold">
-          Members
+          {t('members.title')}
         </Text>
       </ScreenHeader>
       {group ? <GroupMembers group={group} /> : <MemberSidebar members={members} />}

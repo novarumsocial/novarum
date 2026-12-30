@@ -2,6 +2,7 @@ import { browser } from '$app/env';
 import { Howl } from 'howler';
 import NotificationSound from './sounds/notification.opus?url';
 import { settings } from './settings.svelte';
+import { t } from './i18n.svelte';
 import { mentionsEveryone } from './utils';
 import { effectiveLevel, levelAllows, type NotificationEntries } from 'anchor/notification-level';
 
@@ -86,7 +87,13 @@ export function messageNotificationTitle(
   names: { channel?: string; guild?: string } | null
 ) {
   const name = author.displayName || author.username;
-  return names ? `${name} (#${names.channel ?? 'channel'} · ${names.guild ?? 'server'})` : name;
+  return names
+    ? t('notifications.messageTitle', {
+        name,
+        channel: names.channel ?? t('notifications.channelFallback'),
+        guild: names.guild ?? t('notifications.serverFallback'),
+      })
+    : name;
 }
 
 export function notificationSound() {

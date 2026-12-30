@@ -5,9 +5,11 @@
 import { useWindowDimensions } from 'react-native';
 import { SettingsGroup, SettingsPage } from '@/components/settings-group';
 import { SettingsSwitchRow } from '@/components/settings-row';
+import { useT } from '@/lib/i18n';
 import { useSettings } from '@/lib/settings';
 
 export default function Appearance() {
+  const t = useT();
   const darkMode = useSettings((s) => s.darkMode);
   const followSystemTheme = useSettings((s) => s.followSystemTheme);
   const circleIcons = useSettings((s) => s.circleIcons);
@@ -17,44 +19,44 @@ export default function Appearance() {
   const { width } = useWindowDimensions();
 
   return (
-    <SettingsPage description="Make Novarum look the way you like.">
-      <SettingsGroup title="Theme">
+    <SettingsPage description={t('settings.appearance.description')}>
+      <SettingsGroup title={t('settings.appearance.theme')}>
         <SettingsSwitchRow
-          title="Match system"
-          description="Use your phone's light or dark setting."
+          title={t('settings.appearance.matchSystem')}
+          description={t('settings.appearance.matchSystemDescription')}
           value={followSystemTheme}
           onValueChange={(value) => update({ followSystemTheme: value })}
         />
         <SettingsSwitchRow
-          title="Dark mode"
-          description="Use the dark color scheme."
+          title={t('settings.appearance.darkMode')}
+          description={t('settings.appearance.darkModeDescription')}
           value={darkMode}
           disabled={followSystemTheme}
           onValueChange={(value) => update({ darkMode: value })}
         />
         <SettingsSwitchRow
-          title="Round icons"
-          description="Show avatars and server icons as circles instead of squares."
+          title={t('settings.appearance.roundIcons')}
+          description={t('settings.appearance.roundIconsDescription')}
           value={circleIcons}
           onValueChange={(value) => update({ circleIcons: value })}
         />
       </SettingsGroup>
 
       {width >= 1024 && (
-        <SettingsGroup title="Layout">
+        <SettingsGroup title={t('settings.appearance.layout')}>
           <SettingsSwitchRow
-            title="Show member list"
-            description="Display the member sidebar in channels."
+            title={t('settings.appearance.showMemberList')}
+            description={t('settings.appearance.showMemberListDescription')}
             value={showMemberList}
             onValueChange={(value) => update({ showMemberList: value })}
           />
         </SettingsGroup>
       )}
 
-      <SettingsGroup title="Advanced">
+      <SettingsGroup title={t('settings.appearance.advanced')}>
         <SettingsSwitchRow
-          title="Developer mode"
-          description="Show actions to copy server, channel and message IDs."
+          title={t('settings.appearance.developerMode')}
+          description={t('settings.appearance.developerModeDescription')}
           value={developerMode}
           onValueChange={(value) => update({ developerMode: value })}
         />

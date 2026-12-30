@@ -12,7 +12,7 @@ import {
   Mail,
   Server,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Pressable, View } from 'react-native';
 import { z } from 'zod';
@@ -23,33 +23,43 @@ import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
 import { useAuthParams } from '@/lib/safe-redirect';
 import { getErrorMessage } from '@/lib/session';
+import { useT } from '@/lib/i18n';
 
-const homeServerSchema = z
-  .string()
-  .trim()
-  .min(1, 'Pick a home server.')
-  .regex(
-    /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\]|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d{1,5})?$/,
-    'Enter a valid server address.'
-  );
+const homeServerSchema = (t: ReturnType<typeof useT>) =>
+  z
+    .string()
+    .trim()
+    .min(1, t('auth.validation.pickServer'))
+    .regex(
+      /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\]|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d{1,5})?$/,
+      t('auth.validation.serverInvalid')
+    );
 
-const requestSchema = z.object({
-  homeServer: homeServerSchema,
-  email: z.email('Enter a valid email.'),
-});
-
-const resetSchema = z
-  .object({
-    verificationCode: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code.'),
-    password: z.string().min(8, 'At least 8 characters.'),
-    confirmPassword: z.string().min(1, 'Confirm your password.'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ['confirmPassword'],
-    message: "Passwords don't match.",
+const requestSchema = (t: ReturnType<typeof useT>) =>
+  z.object({
+    homeServer: homeServerSchema(t),
+    email: z.email(t('auth.validation.emailInvalid')),
   });
 
+const resetSchema = (t: ReturnType<typeof useT>) =>
+  z
+    .object({
+      verificationCode: z.string().regex(/^\d{6}$/, t('auth.resetPassword.codeInvalid')),
+      password: z.string().min(8, t('auth.validation.passwordMin')),
+      confirmPassword: z.string().min(1, t('auth.validation.confirmRequired')),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      path: ['confirmPassword'],
+      message: t('auth.validation.passwordMismatch'),
+    });
+
+type RequestForm = z.infer<ReturnType<typeof requestSchema>>;
+type ResetForm = z.infer<ReturnType<typeof resetSchema>>;
+
 export default function ResetPassword() {
+  const t = useT();
+  const requestFormSchema = useMemo(() => requestSchema(t), [t]);
+  const resetFormSchema = useMemo(() => resetSchema(t), [t]);
   const { query } = useAuthParams();
   const loginHref = `/login${query}` as Href;
 
@@ -61,13 +71,13 @@ export default function ResetPassword() {
   const [resetError, setResetError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const requestForm = useForm<z.infer<typeof requestSchema>>({
-    resolver: zodResolver(requestSchema),
+  const requestForm = useForm<RequestForm>({
+    resolver: zodResolver(requestFormSchema),
     defaultValues: { homeServer: anchor().homeServer, email: '' },
   });
 
-  const resetForm = useForm<z.infer<typeof resetSchema>>({
-    resolver: zodResolver(resetSchema),
+  const resetForm = useForm<ResetForm>({
+    resolver: zodResolver(resetFormSchema),
     mode: 'onChange',
     defaultValues: { verificationCode: '', password: '', confirmPassword: '' },
   });
@@ -85,13 +95,13 @@ export default function ResetPassword() {
       });
 
       if (error) {
-        setRequestError(getErrorMessage(error.value, 'Could not send the reset code.'));
+        setRequestError(getErrorMessage(error.value, t('auth.resetPassword.sendFailed')));
         return;
       }
 
       setStep('reset');
     } catch (error) {
-      setRequestError(getErrorMessage(error, 'Could not send the reset code. Try again.'));
+      setRequestError(getErrorMessage(error, t('auth.resetPassword.sendFailedRetry')));
     } finally {
       setRequestLoading(false);
     }
@@ -109,13 +119,13 @@ export default function ResetPassword() {
       });
 
       if (error) {
-        setResetError(getErrorMessage(error.value, 'Could not reset your password.'));
+        setResetError(getErrorMessage(error.value, t('auth.resetPassword.resetFailed')));
         return;
       }
 
       setStep('complete');
     } catch (error) {
-      setResetError(getErrorMessage(error, 'Could not reset your password. Try again.'));
+      setResetError(getErrorMessage(error, t('auth.resetPassword.resetFailedRetry')));
     } finally {
       setResetLoading(false);
     }
@@ -125,23 +135,26 @@ export default function ResetPassword() {
     <Pressable
       onPress={() => setShowPassword(!showPassword)}
       className="h-11 justify-center px-3"
-      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+      accessibilityLabel={
+        showPassword ? t('auth.register.hidePassword') : t('auth.register.showPassword')
+      }
     >
       <Icon as={showPassword ? EyeOff : Eye} size={16} className="text-muted-foreground" />
     </Pressable>
   );
 
   const title = {
-    request: 'Reset your password',
-    reset: 'Check your inbox',
-    complete: 'Password updated!',
+    request: t('auth.resetPassword.title'),
+    reset: t('auth.resetPassword.checkInbox'),
+    complete: t('auth.resetPassword.updated'),
   }[step];
   const description =
     step === 'request' ? (
-      'Enter your account email and a 6-digit code will be sent to you.'
+      t('auth.resetPassword.subtitle')
     ) : step === 'reset' ? (
       <>
-        Enter the code sent to <Text className="text-sm">{email}</Text>. It expires in 10 minutes.
+        {t('auth.resetPassword.codeSentBefore')} <Text className="text-sm">{email}</Text>
+        {t('auth.resetPassword.codeSentAfter')}
       </>
     ) : undefined;
 
@@ -153,8 +166,12 @@ export default function ResetPassword() {
       footer={
         step !== 'complete' && (
           <>
-            <Text className="text-xs text-muted-foreground">Remember your password?</Text>
-            <TextLink onPress={() => router.replace(loginHref)}>Sign in</TextLink>
+            <Text className="text-xs text-muted-foreground">
+              {t('auth.resetPassword.remember')}
+            </Text>
+            <TextLink onPress={() => router.replace(loginHref)}>
+              {t('auth.register.signIn')}
+            </TextLink>
           </>
         )
       }
@@ -164,7 +181,7 @@ export default function ResetPassword() {
           <AuthField
             control={requestForm.control}
             name="homeServer"
-            label="Home server"
+            label={t('auth.fields.homeServer')}
             icon={Server}
             placeholder="novarum.me"
             autoComplete="url"
@@ -177,7 +194,7 @@ export default function ResetPassword() {
           <AuthField
             control={requestForm.control}
             name="email"
-            label="Email"
+            label={t('auth.fields.email')}
             icon={Mail}
             placeholder="you@example.com"
             keyboardType="email-address"
@@ -192,8 +209,8 @@ export default function ResetPassword() {
           <Button size="lg" className="w-full" disabled={requestLoading} onPress={submitRequest}>
             <ButtonLabel
               loading={requestLoading}
-              loadingText="Sending code..."
-              text="Send reset code"
+              loadingText={t('auth.resetPassword.sendingCode')}
+              text={t('auth.resetPassword.sendCode')}
             />
           </Button>
 
@@ -208,7 +225,7 @@ export default function ResetPassword() {
           <AuthField
             control={resetForm.control}
             name="verificationCode"
-            label="Verification code"
+            label={t('auth.login.verificationCode')}
             icon={KeyRound}
             className="font-mono tracking-widest"
             placeholder="000000"
@@ -223,11 +240,11 @@ export default function ResetPassword() {
           <AuthField
             control={resetForm.control}
             name="password"
-            label="New password"
+            label={t('auth.resetPassword.newPassword')}
             icon={Lock}
             right={toggle}
             secureTextEntry={!showPassword}
-            placeholder="At least 8 characters"
+            placeholder={t('auth.register.passwordPlaceholder')}
             autoComplete="new-password"
             textContentType="newPassword"
             autoCapitalize="none"
@@ -237,10 +254,10 @@ export default function ResetPassword() {
           <AuthField
             control={resetForm.control}
             name="confirmPassword"
-            label="Confirm new password"
+            label={t('auth.resetPassword.confirmNewPassword')}
             icon={Lock}
             secureTextEntry={!showPassword}
-            placeholder="Re-enter your password"
+            placeholder={t('auth.register.confirmPasswordPlaceholder')}
             autoComplete="new-password"
             textContentType="newPassword"
             autoCapitalize="none"
@@ -253,7 +270,7 @@ export default function ResetPassword() {
               variant="ghost"
               size="lg"
               className="w-12 px-0"
-              accessibilityLabel="Back"
+              accessibilityLabel={t('common.back')}
               onPress={() => {
                 setStep('request');
                 setResetError('');
@@ -269,8 +286,8 @@ export default function ResetPassword() {
             >
               <ButtonLabel
                 loading={resetLoading}
-                loadingText="Updating password..."
-                text="Update password"
+                loadingText={t('auth.resetPassword.updating')}
+                text={t('auth.resetPassword.update')}
               />
             </Button>
           </View>
@@ -289,11 +306,11 @@ export default function ResetPassword() {
           >
             <Icon as={CircleCheck} size={16} className="mt-0.5 text-emerald-300" />
             <Text className="flex-1 text-sm text-emerald-300">
-              You can now sign in with your new password.
+              {t('auth.resetPassword.canSignIn')}
             </Text>
           </View>
           <Button size="lg" className="w-full" onPress={() => router.replace(loginHref)}>
-            <Text>Return to sign in</Text>
+            <Text>{t('auth.resetPassword.returnToSignIn')}</Text>
             <Icon as={ArrowRight} size={16} className="text-primary-foreground" />
           </Button>
         </View>

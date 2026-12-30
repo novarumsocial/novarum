@@ -13,6 +13,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { useAnchor } from '@/lib/anchor';
 import { chat } from '@/lib/chat-state';
+import { useT } from '@/lib/i18n';
 
 const inviteSchema = z.object({ invite: z.object({ code: z.string() }) });
 
@@ -25,6 +26,7 @@ export function InviteDialog({
   onClose: () => void;
   guildId: string;
 }) {
+  const t = useT();
   const homeServer = useAnchor((s) => s.homeServer);
   const [code, setCode] = useState('');
   const [copied, setCopied] = useState(false);
@@ -68,12 +70,12 @@ export function InviteDialog({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Invite people"
-      subtitle="Share this link to let people join the server. It works until it's regenerated."
+      title={t('guild.sheet.invitePeople')}
+      subtitle={t('guild.invite.descriptionNative')}
     >
       <View className="gap-4 px-4 pt-3 pb-2">
         <View className="gap-1.5">
-          <Text className="text-xs font-medium">Invite Link</Text>
+          <Text className="text-xs font-medium">{t('guild.invite.link')}</Text>
           <View className="flex-row gap-2">
             <Input
               sheet
@@ -84,7 +86,7 @@ export function InviteDialog({
             <Button
               variant="outline"
               size="icon"
-              accessibilityLabel="Copy invite link"
+              accessibilityLabel={t('guild.invite.copyLink')}
               onPress={copyInvite}
               disabled={loading || !code}
             >
@@ -103,7 +105,7 @@ export function InviteDialog({
             }}
           >
             <Icon as={RefreshCw} />
-            <Text>Regenerate</Text>
+            <Text>{t('guild.invite.regenerate')}</Text>
           </Button>
           <Button
             disabled={loading || !code}
@@ -113,7 +115,7 @@ export function InviteDialog({
             }
           >
             <Icon as={Share2} className="text-primary-foreground" />
-            <Text>Share</Text>
+            <Text>{t('friends.share')}</Text>
           </Button>
         </View>
       </View>

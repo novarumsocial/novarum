@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { anchor } from '#lib/anchor.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import { Button } from '#lib/components/ui/button/index.js';
   import * as Card from '#lib/components/ui/card/index.js';
   import * as Form from '#lib/components/ui/form/index.js';
@@ -25,29 +26,29 @@
   const homeServerSchema = z
     .string()
     .trim()
-    .min(1, 'Pick a home server.')
+    .min(1, t('auth.validation.pickServer'))
     .regex(
       /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\]|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d{1,5})?$/,
-      'Enter a valid server address.'
+      t('auth.validation.serverInvalid')
     );
 
   const requestSchema = z.object({
     homeServer: homeServerSchema.default(anchor.homeServer),
-    email: z.email('Enter a valid email.').default(''),
+    email: z.email(t('auth.validation.emailInvalid')).default(''),
   });
 
   const resetSchema = z
     .object({
       verificationCode: z
         .string()
-        .regex(/^\d{6}$/, 'Enter the 6-digit code.')
+        .regex(/^\d{6}$/, t('auth.resetPassword.codeInvalid'))
         .default(''),
-      password: z.string().min(8, 'At least 8 characters.').default(''),
-      confirmPassword: z.string().min(1, 'Confirm your password.').default(''),
+      password: z.string().min(8, t('auth.validation.passwordMin')).default(''),
+      confirmPassword: z.string().min(1, t('auth.validation.confirmRequired')).default(''),
     })
     .refine((data) => data.password === data.confirmPassword, {
       path: ['confirmPassword'],
-      message: "Passwords don't match.",
+      message: t('auth.validation.passwordMismatch'),
     });
 
   const redirectParam = page.url.searchParams.get('redirect');
@@ -85,13 +86,13 @@
         const { error } = await anchor.client.auth['password-reset'].request.post({ email });
 
         if (error) {
-          requestError = getErrorMessage(error.value, 'Could not send the reset code.');
+          requestError = getErrorMessage(error.value, t('auth.resetPassword.sendFailed'));
           return;
         }
 
         step = 'reset';
       } catch (error) {
-        requestError = getErrorMessage(error, 'Could not send the reset code. Try again.');
+        requestError = getErrorMessage(error, t('auth.resetPassword.sendFailedRetry'));
       } finally {
         requestLoading = false;
       }
@@ -122,13 +123,13 @@
         });
 
         if (error) {
-          resetError = getErrorMessage(error.value, 'Could not reset your password.');
+          resetError = getErrorMessage(error.value, t('auth.resetPassword.resetFailed'));
           return;
         }
 
         step = 'complete';
       } catch (error) {
-        resetError = getErrorMessage(error, 'Could not reset your password. Try again.');
+        resetError = getErrorMessage(error, t('auth.resetPassword.resetFailedRetry'));
       } finally {
         resetLoading = false;
       }
@@ -140,26 +141,26 @@
 </script>
 
 <svelte:head>
-  <title>novarum - reset password</title>
-  <meta name="description" content="Reset your novarum account password" />
+  <title>{t('auth.resetPassword.pageTitle')}</title>
+  <meta name="description" content={t('auth.resetPassword.pageDescription')} />
 </svelte:head>
 
 <div class="flex min-h-svh items-center justify-center px-4 py-10">
   <Card.Root class="w-full max-w-[400px] rounded-xl! py-5 shadow-none">
     <Card.Header class="gap-1.5 px-5 text-center">
       {#if step === 'request'}
-        <Card.Title class="text-xl">Reset your password</Card.Title>
+        <Card.Title class="text-xl">{t('auth.resetPassword.title')}</Card.Title>
         <Card.Description class="text-sm">
-          Enter your account email and a 6-digit code will be sent to you.
+          {t('auth.resetPassword.subtitle')}
         </Card.Description>
       {:else if step === 'reset'}
-        <Card.Title class="text-xl">Check your inbox</Card.Title>
+        <Card.Title class="text-xl">{t('auth.resetPassword.checkInbox')}</Card.Title>
         <Card.Description class="text-sm">
-          Enter the code sent to <span class="text-foreground">{email}</span>. It expires in 10
-          minutes.
+          {t('auth.resetPassword.codeSentBefore')}
+          <span class="text-foreground">{email}</span>{t('auth.resetPassword.codeSentAfter')}
         </Card.Description>
       {:else}
-        <Card.Title class="text-xl">Password updated!</Card.Title>
+        <Card.Title class="text-xl">{t('auth.resetPassword.updated')}</Card.Title>
       {/if}
     </Card.Header>
 
@@ -169,7 +170,9 @@
           <Form.Field form={requestForm} name="homeServer" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label class="text-muted-foreground text-xs">Home server</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs"
+                  >{t('auth.fields.homeServer')}</Form.Label
+                >
                 <div class="relative">
                   <Server
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -192,7 +195,9 @@
           <Form.Field form={requestForm} name="email" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label class="text-muted-foreground text-xs">Email</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs"
+                  >{t('auth.fields.email')}</Form.Label
+                >
                 <div class="relative">
                   <Mail
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -214,9 +219,9 @@
           <Form.Button class="h-8 w-full" disabled={requestLoading}>
             {#if requestLoading}
               <LoaderCircle class="size-4 animate-spin" />
-              <span>Sending code...</span>
+              <span>{t('auth.resetPassword.sendingCode')}</span>
             {:else}
-              <span>Send reset code</span>
+              <span>{t('auth.resetPassword.sendCode')}</span>
             {/if}
           </Form.Button>
 
@@ -225,9 +230,9 @@
           {/if}
 
           <p class="text-muted-foreground mt-2.5 text-center text-xs">
-            Remember your password? <a
-              href={loginHref}
-              class="cursor-pointer text-primary hover:underline">Sign in</a
+            {t('auth.resetPassword.remember')}
+            <a href={loginHref} class="cursor-pointer text-primary hover:underline"
+              >{t('auth.register.signIn')}</a
             >
           </p>
         </Card.Content>
@@ -238,7 +243,9 @@
           <Form.Field form={resetForm} name="verificationCode" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label class="text-muted-foreground text-xs">Verification code</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs"
+                  >{t('auth.login.verificationCode')}</Form.Label
+                >
                 <div class="relative">
                   <KeyRound
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -262,7 +269,9 @@
           <Form.Field form={resetForm} name="password" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label class="text-muted-foreground text-xs">New password</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs"
+                  >{t('auth.resetPassword.newPassword')}</Form.Label
+                >
                 <div class="relative">
                   <Lock
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -271,7 +280,7 @@
                     {...props}
                     type={showPassword ? 'text' : 'password'}
                     bind:value={$resetData.password}
-                    placeholder="At least 8 characters"
+                    placeholder={t('auth.register.passwordPlaceholder')}
                     class="h-8 px-8"
                     autocomplete="new-password"
                   />
@@ -279,7 +288,9 @@
                     type="button"
                     onclick={() => (showPassword = !showPassword)}
                     class="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword
+                      ? t('auth.register.hidePassword')
+                      : t('auth.register.showPassword')}
                     tabindex="-1"
                   >
                     {#if showPassword}
@@ -297,7 +308,9 @@
           <Form.Field form={resetForm} name="confirmPassword" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label class="text-muted-foreground text-xs">Confirm password</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs"
+                  >{t('auth.register.confirmPassword')}</Form.Label
+                >
                 <div class="relative">
                   <Lock
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -306,7 +319,7 @@
                     {...props}
                     type={showPassword ? 'text' : 'password'}
                     bind:value={$resetData.confirmPassword}
-                    placeholder="Confirm password"
+                    placeholder={t('auth.register.confirmPassword')}
                     class="h-8 pl-8"
                     autocomplete="new-password"
                   />
@@ -325,7 +338,7 @@
                 step = 'request';
                 resetError = '';
               }}
-              aria-label="Back"
+              aria-label={t('common.back')}
             >
               <ArrowLeft class="size-4" />
             </Button>
@@ -333,9 +346,9 @@
             <Form.Button class="h-8 min-w-0 flex-1" disabled={resetLoading}>
               {#if resetLoading}
                 <LoaderCircle class="size-4 animate-spin" />
-                <span>Updating password...</span>
+                <span>{t('auth.resetPassword.updating')}</span>
               {:else}
-                <span>Update password</span>
+                <span>{t('auth.resetPassword.update')}</span>
               {/if}
             </Form.Button>
           </div>
@@ -345,9 +358,9 @@
           {/if}
 
           <p class="text-muted-foreground mt-2.5 text-center text-xs">
-            Remember your password? <a
-              href={loginHref}
-              class="cursor-pointer text-primary hover:underline">Sign in</a
+            {t('auth.resetPassword.remember')}
+            <a href={loginHref} class="cursor-pointer text-primary hover:underline"
+              >{t('auth.register.signIn')}</a
             >
           </p>
         </Card.Content>
@@ -359,9 +372,10 @@
           role="status"
         >
           <CircleCheck class="mt-0.5 size-4 shrink-0" />
-          <p>You can now sign in with your new password.</p>
+          <p>{t('auth.resetPassword.canSignIn')}</p>
         </div>
-        <Button href={loginHref} class="h-8 w-full">Return to sign in</Button>
+        <Button href={loginHref} class="h-8 w-full">{t('auth.resetPassword.returnToSignIn')}</Button
+        >
       </Card.Content>
     {/if}
   </Card.Root>

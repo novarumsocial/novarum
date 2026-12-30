@@ -1,4 +1,5 @@
 import { settings } from './settings.svelte';
+import { t } from '#lib/i18n.svelte.ts';
 
 export function formatTime(date: Date): string {
   if (settings.value.timeFormat === 'auto') {
@@ -27,10 +28,10 @@ export function formatDate(date: Date): string {
   yesterday.setDate(now.getDate() - 1);
 
   if (date.toDateString() === now.toDateString()) {
-    return 'Today';
+    return t('date.today');
   }
   if (date.toDateString() === yesterday.toDateString()) {
-    return 'Yesterday';
+    return t('date.yesterday');
   }
   return date.toLocaleDateString(navigator.language || 'en-US', {
     month: 'short',

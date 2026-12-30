@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import type { PublicUser } from 'anchor/public-user';
 import { anchor } from './anchor';
 import { chat } from './chat-state';
+import { t } from './i18n';
 import { session } from './session';
 import { toast } from './toast';
 import { voice } from './voice';
@@ -40,9 +41,12 @@ export function guildRemoved(guildId: string, reason?: 'kicked' | 'banned') {
   if (inCall) void voice().leave();
   chat().removeGuild(guildId);
   if (reason && name) {
-    toast(reason === 'banned' ? `You were banned from ${name}` : `You were removed from ${name}`, {
-      tone: 'error',
-    });
+    toast(
+      reason === 'banned'
+        ? t('moderation.youWereBanned', { name })
+        : t('moderation.youWereRemoved', { name }),
+      { tone: 'error' }
+    );
   }
 }
 
@@ -79,15 +83,15 @@ export const useModeration = create<{
               .put({ reason: reason || undefined });
     set({ busy: false });
 
-    if (error) return set({ error: errorMessage(error, 'Something went wrong, try again.') });
+    if (error) return set({ error: errorMessage(error, t('moderation.error')) });
     set({ pending: null });
     if (pending.kind === 'leave') {
       guildRemoved(pending.server.id);
-      toast(`You left ${pending.server.name}`);
+      toast(t('moderation.youLeft', { name: pending.server.name }));
     } else {
       chat().removeMember(pending.server.id, pending.member.userId);
       const name = pending.member.displayName || pending.member.username;
-      toast(`${name} was ${pending.kind === 'ban' ? 'banned' : 'kicked'}`);
+      toast(t(pending.kind === 'ban' ? 'moderation.wasBanned' : 'moderation.wasKicked', { name }));
     }
   },
 }));
@@ -96,11 +100,11 @@ export const moderation = useModeration.getState;
 
 export async function listBans(guildId: string): Promise<GuildBan[] | string> {
   const { data, error } = await anchor().client.guilds({ id: guildId }).bans.get();
-  if (error || !data) return errorMessage(error, 'Could not load the bans.');
+  if (error || !data) return errorMessage(error, t('moderation.errors.loadBans'));
   return data.bans;
 }
 
 export async function unban(guildId: string, userId: string) {
   const { error } = await anchor().client.guilds({ id: guildId }).bans({ userId }).delete();
-  return error ? errorMessage(error, 'Could not lift the ban.') : null;
+  return error ? errorMessage(error, t('moderation.errors.unban')) : null;
 }

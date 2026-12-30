@@ -28,6 +28,7 @@
   import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import * as Popover from '#lib/components/ui/popover/index.js';
   import { Slider } from '#lib/components/ui/slider/index.js';
+  import { t } from '#lib/i18n.svelte.ts';
   import VoiceStage from './voice-stage.svelte';
   import ScreenShareQuality from './screen-share-quality.svelte';
   import GoLivePopover from './go-live-popover.svelte';
@@ -174,9 +175,21 @@
   }
 
   const controlClass = 'size-11 rounded-full sm:size-10';
-  const micLabel = $derived(voice.selfDeafened ? 'Undeafen' : voice.selfMuted ? 'Unmute' : 'Mute');
-  const cameraLabel = $derived(voice.selfCamera ? 'Turn camera off' : 'Turn camera on');
-  const screenLabel = $derived(voice.selfScreenShare ? 'Stop sharing screen' : 'Share screen');
+  const micLabel = $derived(
+    t(
+      voice.selfDeafened
+        ? 'voice.controls.undeafen'
+        : voice.selfMuted
+          ? 'voice.controls.unmute'
+          : 'voice.controls.mute'
+    )
+  );
+  const cameraLabel = $derived(
+    t(voice.selfCamera ? 'voice.controls.cameraOff' : 'voice.controls.cameraOn')
+  );
+  const screenLabel = $derived(
+    t(voice.selfScreenShare ? 'voice.controls.stopSharing' : 'voice.controls.shareScreen')
+  );
 
   // Controls fade out after a few seconds without pointer movement, or as soon as the
   // pointer leaves the call; hovering them or having the volume popover open keeps them up.
@@ -266,7 +279,7 @@
         size="icon-lg"
         class="md:hidden"
         onclick={onOpenNavigation}
-        aria-label="Open channels"
+        aria-label={t('voice.area.openChannels')}
       >
         <Menu class="size-5" />
       </Button>
@@ -289,7 +302,9 @@
                   variant="ghost"
                   size="icon-lg"
                   onclick={toggleFullscreen}
-                  aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                  aria-label={fullscreen
+                    ? t('voice.area.exitFullscreen')
+                    : t('voice.area.enterFullscreen')}
                 >
                   {#if fullscreen}
                     <Minimize2 class="size-4" />
@@ -299,7 +314,11 @@
                 </Button>
               {/snippet}
             </Tooltip.Trigger>
-            <Tooltip.Content>{fullscreen ? 'Exit fullscreen' : 'Fullscreen'}</Tooltip.Content>
+            <Tooltip.Content
+              >{fullscreen
+                ? t('voice.area.exitFullscreen')
+                : t('voice.area.fullscreen')}</Tooltip.Content
+            >
           </Tooltip.Root>
         {/if}
 
@@ -308,7 +327,7 @@
             variant="ghost"
             size="icon-lg"
             onclick={onToggleMembers}
-            aria-label="Toggle member list"
+            aria-label={t('voice.area.toggleMemberList')}
           >
             <Users class="size-5" />
           </Button>
@@ -324,7 +343,7 @@
       fullscreen && !nativeFullscreen && 'fixed! inset-0 z-50',
     ]}
     role="region"
-    aria-label="Call"
+    aria-label={t('voice.area.call')}
     onpointermove={wakeControls}
     onpointerdown={onStagePointerDown}
     onclickcapture={onStageClickCapture}
@@ -344,13 +363,13 @@
                 size="icon-lg"
                 class="absolute right-2 top-2 z-20 shadow-md"
                 onclick={toggleFullscreen}
-                aria-label="Exit fullscreen"
+                aria-label={t('voice.area.exitFullscreen')}
               >
                 <Minimize2 class="size-4" />
               </Button>
             {/snippet}
           </Tooltip.Trigger>
-          <Tooltip.Content>Exit fullscreen</Tooltip.Content>
+          <Tooltip.Content>{t('voice.area.exitFullscreen')}</Tooltip.Content>
         </Tooltip.Root>
       {/if}
 
@@ -360,7 +379,7 @@
           role="status"
         >
           <LoaderCircle class="size-3.5 animate-spin" />
-          Reconnecting to voice...
+          {t('voice.area.reconnecting')}
         </div>
       {/if}
 
@@ -369,9 +388,9 @@
           class="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-warning/10 px-3 py-2 text-xs text-warning"
         >
           <TriangleAlert class="size-3.5 shrink-0" />
-          <span class="min-w-0 flex-1">Your browser blocked audio playback.</span>
+          <span class="min-w-0 flex-1">{t('voice.area.audioBlocked')}</span>
           <Button variant="secondary" size="xs" onclick={() => voice.startAudio()}>
-            Enable sound
+            {t('voice.area.enableSound')}
           </Button>
         </div>
       {/if}
@@ -385,22 +404,22 @@
           </span>
           <div>
             <h2 class="text-2xl font-semibold text-foreground">{channel.name}</h2>
-            <p class="mt-1 text-sm text-muted-foreground">Pull up a chair whenever you’re ready.</p>
+            <p class="mt-1 text-sm text-muted-foreground">{t('voice.area.connectWhenReady')}</p>
           </div>
           <Button size="lg" onclick={onJoin}>
             <Volume2 class="size-4" />
-            Join voice
+            {t('voice.area.joinVoice')}
           </Button>
         </div>
       {:else if voice.connecting}
         <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
           <LoaderCircle class="size-8 animate-spin text-muted-foreground" />
-          <p class="text-sm text-muted-foreground">Joining voice channel...</p>
+          <p class="text-sm text-muted-foreground">{t('voice.area.joining')}</p>
         </div>
       {:else if tiles.length === 0}
         <div class="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
-          <p class="text-sm font-medium text-foreground">Connected</p>
-          <p class="mt-1 text-sm text-muted-foreground">No one else is here yet.</p>
+          <p class="text-sm font-medium text-foreground">{t('voice.area.connected')}</p>
+          <p class="mt-1 text-sm text-muted-foreground">{t('voice.area.noOneHere')}</p>
         </div>
       {:else}
         <VoiceStage {tiles} {voice} {spotlightKey} onFocus={focusTile} onExitSpotlight={showGrid} />
@@ -413,7 +432,7 @@
             !showControls && 'pointer-events-none opacity-0'
           )}
           role="group"
-          aria-label="Call controls"
+          aria-label={t('voice.area.callControls')}
           onpointerenter={() => (hoveringControls = true)}
           onpointerleave={() => (hoveringControls = false)}
         >
@@ -437,7 +456,9 @@
             variant={voice.selfDeafened ? 'destructive' : 'secondary'}
             size="icon"
             class={controlClass}
-            aria-label={voice.selfDeafened ? 'Undeafen' : 'Deafen'}
+            aria-label={voice.selfDeafened
+              ? t('voice.controls.undeafen')
+              : t('voice.controls.deafen')}
             aria-pressed={voice.selfDeafened}
             onclick={() => voice.setDeafened(!voice.selfDeafened)}
           >
@@ -486,13 +507,13 @@
                   controlClass,
                   'inline-flex w-5 items-center justify-center text-muted-foreground hover:text-foreground sm:w-5'
                 )}
-                aria-label="Screen share quality"
-                title="Screen share quality"
+                aria-label={t('voice.area.screenShareQuality')}
+                title={t('voice.area.screenShareQuality')}
               >
                 <ChevronUp class="size-3.5" />
               </Popover.Trigger>
               <Popover.Content side="top" align="center" class="w-64 flex-col items-stretch gap-2">
-                <p class="text-sm font-medium">Screen share quality</p>
+                <p class="text-sm font-medium">{t('voice.area.screenShareQuality')}</p>
                 <ScreenShareQuality {voice} />
               </Popover.Content>
             </Popover.Root>
@@ -506,18 +527,18 @@
                   controlClass,
                   'inline-flex items-center justify-center bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 )}
-                aria-label={`Stream volume for ${spotlightScreenShare.name}`}
+                aria-label={t('voice.area.streamVolumeFor', { name: spotlightScreenShare.name })}
               >
                 <Volume2 class="size-3.5" />
               </Popover.Trigger>
               <Popover.Content side="top" align="center" class="w-48 flex-col items-start gap-2">
                 <p class="flex w-full justify-between text-sm">
-                  <span>Stream volume</span>
+                  <span>{t('voice.area.streamVolume')}</span>
                   <span>{Math.round(voice.participantScreenVolume(identity) * 100)}%</span>
                 </p>
                 <Slider
                   type="single"
-                  aria-label={`Stream volume for ${spotlightScreenShare.name}`}
+                  aria-label={t('voice.area.streamVolumeFor', { name: spotlightScreenShare.name })}
                   min={0}
                   max={300}
                   step={1}
@@ -533,8 +554,8 @@
               variant="secondary"
               size="icon"
               class={controlClass}
-              aria-label={`Stop watching ${spotlightScreenShare.name}`}
-              title="Stop watching"
+              aria-label={t('voice.area.stopWatchingName', { name: spotlightScreenShare.name })}
+              title={t('voice.area.stopWatching')}
               onclick={() => {
                 voice.stopWatchingStream(identity);
                 showGrid();
@@ -548,7 +569,7 @@
             variant="destructive"
             size="icon"
             class={controlClass}
-            aria-label="Leave call"
+            aria-label={t('voice.controls.leaveCall')}
             onclick={onLeave}
           >
             <PhoneOff class="size-3.5" />
@@ -567,7 +588,7 @@
             onclick={onToggleExpand}
             onpointerenter={() => (hoveringControls = true)}
             onpointerleave={() => (hoveringControls = false)}
-            aria-label={expanded ? 'Show messages' : 'Expand call'}
+            aria-label={expanded ? t('voice.area.showMessages') : t('voice.area.expandCall')}
           >
             {#if expanded}
               <Minimize2 class="size-4" />

@@ -19,6 +19,7 @@ import {
   useChat,
 } from '@/lib/chat-state';
 import { useDms } from '@/lib/dms';
+import { useT } from '@/lib/i18n';
 import { realtime } from '@/lib/realtime';
 import { useSession } from '@/lib/session';
 import { settings, useSettings } from '@/lib/settings';
@@ -28,6 +29,7 @@ import { startCall, useVoice, voice } from '@/lib/voice';
 const noMessages: Message[] = [];
 
 export default function ChannelScreen() {
+  const t = useT();
   const params = useLocalSearchParams<{ server: string; rest: string[] }>();
   const path = [params.server, ...pathSegments.parse(params.rest)];
   const key = path.join('/');
@@ -69,11 +71,11 @@ export default function ChannelScreen() {
     return (
       <View className="flex-1 bg-background">
         <ScreenHeader>
-          <Text className="text-sm font-semibold">Not found</Text>
+          <Text className="text-sm font-semibold">{t('channel.notFound.title')}</Text>
         </ScreenHeader>
         <View className="flex-1 items-center justify-center px-6">
           <Text className="text-center text-sm text-muted-foreground">
-            This channel does not exist or you no longer have access to it.
+            {t('channel.notFound.description')}
           </Text>
         </View>
       </View>

@@ -257,6 +257,39 @@ describe('talking in a remote guild through the user API', () => {
     expect(list.body.messages.map((m: any) => m.content)).toEqual(['owner says']);
   });
 
+  test('search goes to the host, which only answers members, with channel ids mapped to B', async () => {
+    const { owner, guild, channel, code } = await hostedGuild();
+    const joiner = await signup('b');
+    const outsider = await signup('b');
+    await acceptRemote(joiner, code);
+    await send(owner, channel.id, 'hosted needle');
+    await send(owner, channel.id, 'other words');
+    const shadowGuild = fedGuildId(hostA, guild.id);
+    const shadowChannel = fedChannelId(hostA, channel.id);
+    const search = (user: TestUser, params: string) =>
+      call(user, 'GET', `/message/search?${params}`);
+
+    const byGuild = await search(joiner, `guildId=${encodeURIComponent(shadowGuild)}&q=needle`);
+    expect(byGuild.status).toBe(200);
+    expect(byGuild.body.messages).toHaveLength(1);
+    expect(byGuild.body.messages[0]).toMatchObject({
+      content: 'hosted needle',
+      channelId: shadowChannel,
+      guildId: shadowGuild,
+      channelName: expect.any(String),
+    });
+    const byChannel = await search(joiner, `channelId=${encodeURIComponent(shadowChannel)}&q=need`);
+    expect(byChannel.body.messages.map((m: any) => m.content)).toEqual(['hosted needle']);
+    expect(byChannel.body.messages[0].channelId).toBe(shadowChannel);
+    // the host's own errors come back as they are
+    expect(
+      (await search(joiner, `guildId=${encodeURIComponent(shadowGuild)}&q=has:pony`)).status
+    ).toBe(400);
+    expect(
+      (await search(outsider, `guildId=${encodeURIComponent(shadowGuild)}&q=needle`)).status
+    ).toBe(403);
+  });
+
   test('listing a long history asks the host for one page of the newest messages at a time', async () => {
     const { owner, channel, code } = await hostedGuild();
     const joiner = await signup('b');
@@ -277,6 +310,37 @@ describe('talking in a remote guild through the user API', () => {
     expect(await page(50)).toEqual(range(30, 80));
     expect(await page(100)).toEqual(range(0, 30));
     expect(await page(150)).toEqual([]);
+  });
+
+  test('jumping to an old message of a remote channel loads around it, then pages back down', async () => {
+    const { owner, channel, code } = await hostedGuild();
+    const joiner = await signup('b');
+    await acceptRemote(joiner, code);
+    const ids: string[] = [];
+    for (let i = 0; i < 130; i++) {
+      ids.push((await send(owner, channel.id, `m${i}`)).body.message.id);
+    }
+    const list = (params: string) =>
+      call(
+        joiner,
+        'GET',
+        `/message/list?channelId=${encodeURIComponent(fedChannelId(hostA, channel.id))}&cursor=0&amount=50&${params}`
+      );
+    const names = (res: any) => res.body.messages.map((m: any) => m.content);
+    const range = (from: number, to: number) =>
+      Array.from({ length: to - from }, (_, i) => `m${from + i}`);
+
+    const around = await list(`around=${ids[30]}`);
+    expect(names(around)).toEqual(range(6, 56));
+    expect(around.body.offset).toBe(74);
+    const newer = await list(`after=${around.body.newerCursor}`);
+    expect(names(newer)).toEqual(range(56, 106));
+    const newest = await list(`after=${newer.body.newerCursor}`);
+    expect(names(newest)).toEqual(range(106, 130));
+    expect(newest.body.newerCursor).toBeNull();
+    // an unknown message just loads the newest ones, it doesn't fail
+    expect(names(await list('around=nope'))).toEqual(range(80, 130));
+    expect((await list('after=nope')).status).toBe(400);
   });
 
   test("presign goes to A, the upload lands in A's storage, and the attachment is claimed on send", async () => {

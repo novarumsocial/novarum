@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '#lib/i18n.svelte.ts';
   import { Phone, PhoneOff } from '@lucide/svelte';
   import { fly } from 'svelte/transition';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -76,7 +77,7 @@
   <div
     transition:fly={{ y: -16, duration: 200 }}
     role="alertdialog"
-    aria-label="Incoming call from {name}"
+    aria-label={t('voice.ringing.incomingCallFrom', { name })}
     class="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-border bg-popover/90 p-3 shadow-xl backdrop-blur in-[.desktop]:top-[calc(37px+1rem)]"
   >
     <Avatar
@@ -88,14 +89,14 @@
     <div class="min-w-0 flex-1">
       <p class="truncate text-sm font-semibold text-foreground">{name}</p>
       <p class="truncate text-xs text-muted-foreground">
-        {groupName ? `Calling ${groupName}…` : 'Incoming call…'}
+        {groupName ? t('voice.ringing.calling', { name: groupName }) : t('voice.ringing.incoming')}
       </p>
     </div>
     <Button
       variant="destructive"
       size="icon-lg"
       class="rounded-full"
-      aria-label="Decline"
+      aria-label={t('voice.ringing.decline')}
       onclick={decline}
     >
       <PhoneOff class="size-5" />
@@ -103,7 +104,7 @@
     <Button
       size="icon-lg"
       class="rounded-full bg-success/20 text-success hover:bg-success/30"
-      aria-label="Accept"
+      aria-label={t('voice.ringing.accept')}
       onclick={accept}
     >
       <Phone class="size-5" />

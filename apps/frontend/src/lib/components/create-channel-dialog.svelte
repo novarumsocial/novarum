@@ -5,10 +5,11 @@
   import { Hash, LoaderCircle, Plus, Volume2 } from '@lucide/svelte';
   import type { Channel } from '#lib/types/chat.ts';
   import { cn } from '#lib/utils.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     open = $bindable(false),
-    categoryLabel = 'Text Channels',
+    categoryLabel,
     onCreate,
   }: {
     open: boolean;
@@ -20,7 +21,7 @@
   let type = $state<Channel['type']>('TEXT');
   let loading = $state(false);
   let error = $state('');
-  const resolvedCategoryLabel = $derived(categoryLabel ?? 'Text Channels');
+  const resolvedCategoryLabel = $derived(categoryLabel ?? t('channel.create.defaultCategory'));
 
   function channelSlug(value: string) {
     return value
@@ -37,7 +38,7 @@
     const trimmed = channelSlug(name);
 
     if (!trimmed || trimmed.length < 2 || trimmed.length > 32) {
-      error = 'Channel name must be 2-32 letters, numbers, spaces, or dashes.';
+      error = t('channel.create.nameLength');
       return;
     }
 
@@ -71,15 +72,17 @@
 <Dialog.Root bind:open onOpenChange={handleOpenChange}>
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header class="select-none">
-      <Dialog.Title>Create Channel</Dialog.Title>
+      <Dialog.Title>{t('channel.create.title')}</Dialog.Title>
       <Dialog.Description>
-        Add a channel to {resolvedCategoryLabel}.
+        {t('channel.create.description', { category: resolvedCategoryLabel })}
       </Dialog.Description>
     </Dialog.Header>
 
     <form method="POST" class="space-y-4" onsubmit={handleSubmit}>
       <div class="grid gap-1.5">
-        <label for="channel-name" class="text-xs font-medium text-foreground"> Channel Name </label>
+        <label for="channel-name" class="text-xs font-medium text-foreground">
+          {t('channel.create.name')}
+        </label>
         <div class="relative">
           {#if type === 'VOICE'}
             <Volume2
@@ -93,7 +96,7 @@
           <Input
             id="channel-name"
             bind:value={name}
-            placeholder="new-channel"
+            placeholder={t('channel.create.placeholder')}
             class="pl-8"
             maxlength={32}
             autocomplete="off"
@@ -108,7 +111,7 @@
       </div>
 
       <div class="grid gap-2">
-        <span class="text-xs font-medium text-foreground">Channel Type</span>
+        <span class="text-xs font-medium text-foreground">{t('channel.create.type')}</span>
         <div class="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -119,7 +122,7 @@
             onclick={() => (type = 'TEXT')}
           >
             <Hash class="size-4 text-muted-foreground" />
-            Text
+            {t('channel.create.text')}
           </button>
           <button
             type="button"
@@ -130,7 +133,7 @@
             onclick={() => (type = 'VOICE')}
           >
             <Volume2 class="size-4 text-muted-foreground" />
-            Voice
+            {t('channel.create.voice')}
           </button>
         </div>
       </div>
@@ -141,15 +144,15 @@
 
       <Dialog.Footer class="border-t border-border pt-3">
         <Button type="button" variant="ghost" class="mr-auto" onclick={() => (open = false)}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" disabled={loading || !name.trim()}>
           {#if loading}
             <LoaderCircle class="size-4 animate-spin" />
-            <span>Creating…</span>
+            <span>{t('guild.create.creating')}</span>
           {:else}
             <Plus class="size-4" />
-            <span>Create Channel </span>
+            <span>{t('channel.create.title')}</span>
           {/if}
         </Button>
       </Dialog.Footer>

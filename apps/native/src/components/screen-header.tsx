@@ -9,9 +9,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MiniCall } from '@/components/mini-call';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { useT } from '@/lib/i18n';
 import { goHome } from '@/lib/navigation';
 
 export function ScreenHeader({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
 
   return (
@@ -20,7 +22,7 @@ export function ScreenHeader({ children, actions }: { children: ReactNode; actio
         <Button
           variant="ghost"
           size="icon"
-          accessibilityLabel="Back"
+          accessibilityLabel={t('common.back')}
           // a deep link can open a channel with nothing below it
           onPress={() => (router.canGoBack() ? router.back() : goHome())}
         >

@@ -4,6 +4,7 @@
   import { Label } from '#lib/components/ui/label/index.js';
   import { Textarea } from '#lib/components/ui/textarea/index.js';
   import { moderation } from '#lib/moderation.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let reason = $state('');
 
@@ -15,22 +16,22 @@
     if (!pending) return { title: '', description: '', action: '' };
     if (pending.kind === 'leave') {
       return {
-        title: `Leave ${pending.server.name}?`,
-        description: "You'll need a new invite to join again.",
-        action: 'Leave server',
+        title: t('moderation.leave.title', { name: pending.server.name }),
+        description: t('moderation.leave.description'),
+        action: t('guild.sidebar.leaveServer'),
       };
     }
     if (pending.kind === 'kick') {
       return {
-        title: `Kick ${who}?`,
-        description: `${who} will be removed from ${pending.server.name}. They can join again with an invite.`,
-        action: 'Kick',
+        title: t('moderation.kick.title', { name: who }),
+        description: t('moderation.kick.description', { name: who, server: pending.server.name }),
+        action: t('guild.settings.kick'),
       };
     }
     return {
-      title: `Ban ${who}?`,
-      description: `${who} will be removed from ${pending.server.name} and can't join again until you lift the ban.`,
-      action: 'Ban',
+      title: t('moderation.ban.title', { name: who }),
+      description: t('moderation.ban.description', { name: who, server: pending.server.name }),
+      action: t('guild.settings.ban'),
     };
   });
 
@@ -58,13 +59,14 @@
       {#if pending?.kind === 'ban'}
         <div class="grid gap-1.5">
           <Label for="ban-reason"
-            >Reason <span class="text-muted-foreground">(optional)</span></Label
+            >{t('moderation.reason')}
+            <span class="text-muted-foreground">{t('moderation.optional')}</span></Label
           >
           <Textarea
             id="ban-reason"
             bind:value={reason}
             maxlength={512}
-            placeholder="Only moderators of this server can see it"
+            placeholder={t('moderation.reasonPlaceholder')}
             class="min-h-20 resize-none"
           />
         </div>
@@ -75,7 +77,9 @@
       {/if}
 
       <Dialog.Footer>
-        <Button type="button" variant="outline" onclick={() => onOpenChange(false)}>Cancel</Button>
+        <Button type="button" variant="outline" onclick={() => onOpenChange(false)}
+          >{t('common.cancel')}</Button
+        >
         <Button type="submit" variant="destructive" disabled={moderation.busy}>
           {copy.action}
         </Button>

@@ -8,6 +8,7 @@
   import { chat } from '#lib/chat-state.svelte.ts';
   import { interactions, type GuildBotCommands, type OptionValue } from '#lib/bots.svelte.ts';
   import Avatar from './avatar.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     entry,
@@ -100,7 +101,7 @@
       variant="ghost"
       size="icon-xs"
       class="ml-auto"
-      aria-label="Close command"
+      aria-label={t('chat.commands.close')}
       onclick={onClose}
     >
       <X class="size-3" />
@@ -133,7 +134,7 @@
               <Select.Trigger class="w-full">
                 {chat.channelMembers.find((m) => m.userId === values[option.name])?.displayName ||
                   chat.channelMembers.find((m) => m.userId === values[option.name])?.username ||
-                  'Pick a member'}
+                  t('chat.commands.pickMember')}
               </Select.Trigger>
               <Select.Content>
                 {#each chat.channelMembers as member (member.userId)}
@@ -151,7 +152,7 @@
             >
               <Select.Trigger class="w-full">
                 {option.choices.find((c) => String(c.value) === values[option.name])?.name ??
-                  'Choose one'}
+                  t('chat.commands.chooseOne')}
               </Select.Trigger>
               <Select.Content>
                 {#each option.choices as choice (choice.value)}
@@ -213,14 +214,14 @@
   <div class="flex items-center justify-end gap-2">
     {#if missing.length}
       <span class="text-xs text-muted-foreground"
-        >Fill in {missing.map((o) => o.name).join(', ')}</span
+        >{t('chat.commands.fillIn', { names: missing.map((o) => o.name).join(', ') })}</span
       >
     {/if}
     <Button type="submit" size="sm" disabled={!!missing.length || sending}>
       {#if sending}<LoaderCircle class="size-3.5 animate-spin" />{:else}<SendHorizontal
           class="size-3.5"
         />{/if}
-      Use /{command.name}
+      {t('chat.commands.use', { name: command.name })}
     </Button>
   </div>
 </form>

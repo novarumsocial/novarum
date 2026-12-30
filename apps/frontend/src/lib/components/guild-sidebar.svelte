@@ -16,6 +16,7 @@
   import NotificationMenu from './notification-menu.svelte';
   import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
   import { moderation } from '#lib/moderation.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     servers,
@@ -89,7 +90,7 @@
   class="flex min-w-0 [scrollbar-width:none] {orientation === 'vertical'
     ? 'w-16 shrink-0 flex-col items-center gap-1.5 overflow-x-hidden overflow-y-auto px-2 pt-2 pb-[72px]'
     : 'h-14 flex-1 items-center gap-2 overflow-x-auto px-3'}"
-  aria-label="Servers"
+  aria-label={t('guild.sidebar.servers')}
 >
   <button
     onclick={() => onSelect(undefined)}
@@ -99,8 +100,8 @@
       : ''}"
     aria-current={activeId === null ? 'page' : undefined}
     aria-label={friendRequests
-      ? `Home, ${friendRequests} pending friend request${friendRequests === 1 ? '' : 's'}`
-      : 'Home'}
+      ? t('guild.sidebar.homePending', { count: friendRequests })
+      : t('guild.sidebar.home')}
   >
     <Logo class="size-7" />
 
@@ -119,7 +120,7 @@
     <button
       onclick={() => goto(dmPath(dm.id))}
       class="relative size-9 shrink-0 cursor-pointer transition-transform hover:scale-105"
-      aria-label="{name}, unread direct message"
+      aria-label={t('guild.sidebar.unreadDm', { name })}
       title={name}
     >
       <Avatar src={display.avatarUrl} {name} class="size-full" />
@@ -146,7 +147,7 @@
     }}
     onconsider={handleConsider}
     onfinalize={handleFinalize}
-    aria-label="Server order"
+    aria-label={t('guild.sidebar.serverOrder')}
   >
     {#each orderedServers as server (server.id)}
       <div
@@ -171,7 +172,10 @@
               title={server.name}
               aria-current={activeId === server.id ? 'page' : undefined}
               aria-label={mentions[server.id]
-                ? `${server.name}, ${mentions[server.id]} unread mention${mentions[server.id] === 1 ? '' : 's'}`
+                ? t('guild.sidebar.unreadMentions', {
+                    name: server.name,
+                    count: mentions[server.id],
+                  })
                 : server.name}
             >
               <Avatar
@@ -208,7 +212,7 @@
               <ContextMenu.Item
                 variant="destructive"
                 onclick={() => moderation.ask({ kind: 'leave', server })}
-                >Leave server</ContextMenu.Item
+                >{t('guild.sidebar.leaveServer')}</ContextMenu.Item
               >
             {/if}
           </ContextMenu.Content>
@@ -222,8 +226,8 @@
     'vertical'
       ? 'mt-auto size-10'
       : 'size-8'}"
-    aria-label="Add server"
-    title="Add server"
+    aria-label={t('guild.sidebar.addServer')}
+    title={t('guild.sidebar.addServer')}
     onclick={() => (createOpen = true)}
   >
     <Plus class="size-5" />

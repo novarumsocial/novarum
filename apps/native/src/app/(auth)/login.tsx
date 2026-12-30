@@ -15,7 +15,7 @@ import {
   Server,
   Smartphone,
 } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Pressable, TextInput, View } from 'react-native';
 import { z } from 'zod';
@@ -29,26 +29,31 @@ import { SsoButtons } from '@/components/sso-buttons';
 import { useServerAuth } from '@/lib/sso';
 import { useSession, type MfaMethod } from '@/lib/session';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
-const loginSchema = z.object({
-  homeServer: z
-    .string()
-    .trim()
-    .min(1, 'Pick a home server.')
-    .regex(
-      /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\]|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d{1,5})?$/,
-      'Enter a valid server address.'
-    ),
-  username: z
-    .string()
-    .trim()
-    .min(2, 'At least 2 characters.')
-    .max(32, 'At most 32 characters.')
-    .regex(/^[a-zA-Z0-9._]+$/, 'Letters, numbers, dots, underscores only.'),
-  password: z.string().min(1, 'Enter your password.'),
-});
+const loginSchema = (t: ReturnType<typeof useT>) =>
+  z.object({
+    homeServer: z
+      .string()
+      .trim()
+      .min(1, t('auth.validation.pickServer'))
+      .regex(
+        /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\]|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d{1,5})?$/,
+        t('auth.validation.serverInvalid')
+      ),
+    username: z
+      .string()
+      .trim()
+      .min(2, t('auth.validation.usernameMin'))
+      .max(32, t('auth.validation.usernameMax'))
+      .regex(/^[a-zA-Z0-9._]+$/, t('auth.validation.usernameFormat')),
+    password: z.string().min(1, t('auth.validation.passwordRequired')),
+  });
 
-const mfaCodeSchema = z.string().regex(/^\d{6}$/, 'Enter the six-digit verification code.');
+const mfaCodeSchema = (t: ReturnType<typeof useT>) =>
+  z.string().regex(/^\d{6}$/, t('auth.login.codeInvalid'));
+
+type LoginForm = z.infer<ReturnType<typeof loginSchema>>;
 
 // six boxes drawn over one invisible input, so the OS one-time-code autofill and paste just work
 function OtpInput({
@@ -60,6 +65,7 @@ function OtpInput({
   onChange: (value: string) => void;
   disabled?: boolean;
 }) {
+  const t = useT();
   const ref = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
   return (
@@ -87,7 +93,7 @@ function OtpInput({
         keyboardType="number-pad"
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
-        accessibilityLabel="Six-digit verification code"
+        accessibilityLabel={t('auth.login.codeAriaLabel')}
         caretHidden
         style={{ position: 'absolute', inset: 0, opacity: 0 }}
       />
@@ -96,6 +102,8 @@ function OtpInput({
 }
 
 export default function Login() {
+  const t = useT();
+  const schema = useMemo(() => loginSchema(t), [t]);
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [mfaChallenge, setMfaChallenge] = useState('');
@@ -120,10 +128,8 @@ export default function Login() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const { control, handleSubmit, setFocus, watch, formState } = useForm<
-    z.infer<typeof loginSchema>
-  >({
-    resolver: zodResolver(loginSchema),
+  const { control, handleSubmit, setFocus, watch, formState } = useForm<LoginForm>({
+    resolver: zodResolver(schema),
     defaultValues: { homeServer: anchor().homeServer, username: '', password: '' },
   });
 
@@ -154,7 +160,7 @@ export default function Login() {
   });
 
   async function verifyMfa(code: string) {
-    const parsed = mfaCodeSchema.safeParse(code);
+    const parsed = mfaCodeSchema(t).safeParse(code);
     if (!parsed.success) {
       setSubmitError(parsed.error.issues[0]?.message ?? '');
       return;
@@ -211,10 +217,10 @@ export default function Login() {
   const description = mfaChallenge
     ? mfaMethod === 'EMAIL'
       ? emailSent
-        ? 'Enter the code sent to the email on your account.'
-        : 'Get a one-time code sent to the email on your account.'
-      : 'Enter the current code from your authenticator app.'
-    : 'Sign in to your home server to continue.';
+        ? t('auth.login.emailCodeSent')
+        : t('auth.login.emailCodePrompt')
+      : t('auth.login.totpPrompt')
+    : t('auth.login.subtitle');
 
   const error = submitError ? (
     <Text className="text-center text-sm text-destructive" accessibilityLiveRegion="polite">
@@ -224,18 +230,20 @@ export default function Login() {
 
   return (
     <AuthCard
-      title={mfaChallenge ? 'Verify it’s you' : 'Welcome back'}
+      title={mfaChallenge ? t('auth.login.mfaTitle') : t('auth.login.title')}
       description={description}
       footer={
         mfaChallenge ? (
           <Pressable onPress={restartLogin} hitSlop={14} className="flex-row items-center gap-1.5">
             <Icon as={ArrowLeft} size={14} className="text-muted-foreground" />
-            <Text className="text-xs text-muted-foreground">Back to sign in</Text>
+            <Text className="text-xs text-muted-foreground">{t('auth.login.backToSignIn')}</Text>
           </Pressable>
         ) : (
           <>
-            <Text className="text-xs text-muted-foreground">Don't have an account?</Text>
-            <TextLink onPress={() => router.push(`/register${query}` as Href)}>Register</TextLink>
+            <Text className="text-xs text-muted-foreground">{t('auth.login.noAccount')}</Text>
+            <TextLink onPress={() => router.push(`/register${query}` as Href)}>
+              {t('auth.login.register')}
+            </TextLink>
           </>
         )
       }
@@ -245,7 +253,7 @@ export default function Login() {
           {showLoginOptions ? (
             <View className="gap-1 border border-border bg-background/40 p-2">
               <Text className="px-2 pt-1 text-xs font-medium text-muted-foreground">
-                Choose how to verify
+                {t('auth.login.chooseMethod')}
               </Text>
               {mfaMethods.includes('TOTP') && (
                 <Pressable
@@ -254,8 +262,10 @@ export default function Login() {
                 >
                   <Icon as={Smartphone} size={16} />
                   <View>
-                    <Text className="text-sm">Authenticator app</Text>
-                    <Text className="text-xs text-muted-foreground">Use a rotating code</Text>
+                    <Text className="text-sm">{t('auth.login.authenticatorApp')}</Text>
+                    <Text className="text-xs text-muted-foreground">
+                      {t('auth.login.authenticatorAppHint')}
+                    </Text>
                   </View>
                 </Pressable>
               )}
@@ -266,8 +276,10 @@ export default function Login() {
                 >
                   <Icon as={Mail} size={16} />
                   <View>
-                    <Text className="text-sm">Email code</Text>
-                    <Text className="text-xs text-muted-foreground">Send a one-time code</Text>
+                    <Text className="text-sm">{t('auth.login.emailCode')}</Text>
+                    <Text className="text-xs text-muted-foreground">
+                      {t('auth.login.emailCodeHint')}
+                    </Text>
                   </View>
                 </Pressable>
               )}
@@ -276,18 +288,18 @@ export default function Login() {
             <View className="items-center gap-3 border border-border bg-background/40 p-4">
               <Icon as={Mail} size={24} className="text-primary" />
               <Text className="text-center text-sm text-muted-foreground">
-                We’ll send a one-time code to the email on your account.
+                {t('auth.login.emailReadyShort')}
               </Text>
               <Button className="w-full" disabled={sendingEmail} onPress={sendEmailCode}>
                 {sendingEmail ? (
                   <>
                     <Spinner />
-                    <Text>Sending…</Text>
+                    <Text>{t('auth.login.sending')}</Text>
                   </>
                 ) : (
                   <>
                     <Icon as={Mail} size={16} className="text-primary-foreground" />
-                    <Text>Send email code</Text>
+                    <Text>{t('auth.login.sendEmailCode')}</Text>
                   </>
                 )}
               </Button>
@@ -295,7 +307,9 @@ export default function Login() {
           ) : (
             <>
               <View className="gap-3">
-                <Text className="text-center text-sm font-medium">Verification code</Text>
+                <Text className="text-center text-sm font-medium">
+                  {t('auth.login.verificationCode')}
+                </Text>
                 <OtpInput value={mfaCode} onChange={changeCode} disabled={loading} />
               </View>
 
@@ -307,7 +321,11 @@ export default function Login() {
                 disabled={loading || mfaCode.length !== 6}
                 onPress={() => verifyMfa(mfaCode)}
               >
-                <ButtonLabel loading={loading} loadingText="Verifying…" text="Verify and sign in" />
+                <ButtonLabel
+                  loading={loading}
+                  loadingText={t('auth.login.verifying')}
+                  text={t('auth.login.verifyAndSignIn')}
+                />
               </Button>
 
               {mfaMethod === 'EMAIL' && (
@@ -319,7 +337,7 @@ export default function Login() {
                   onPress={sendEmailCode}
                 >
                   <Text className="text-muted-foreground">
-                    {sendingEmail ? 'Sending…' : 'Send a new code'}
+                    {sendingEmail ? t('auth.login.sending') : t('auth.login.sendNewCode')}
                   </Text>
                 </Button>
               )}
@@ -328,7 +346,7 @@ export default function Login() {
 
           {mfaMethods.length > 1 && !showLoginOptions && (
             <Button variant="outline" className="w-full" onPress={() => setShowLoginOptions(true)}>
-              <Text>Try another way</Text>
+              <Text>{t('auth.login.tryAnotherWay')}</Text>
             </Button>
           )}
         </View>
@@ -338,7 +356,7 @@ export default function Login() {
             <AuthField
               control={control}
               name="homeServer"
-              label="Home server"
+              label={t('auth.fields.homeServer')}
               icon={Server}
               right={
                 serverAuth.loading ? (
@@ -358,23 +376,24 @@ export default function Login() {
           ) : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Signing in to ${watch('homeServer')}. Sign in to a different server`}
+              accessibilityLabel={t('auth.login.serverA11y', { server: watch('homeServer') })}
               onPress={() => setPickServer(true)}
               className="min-h-11 flex-row items-center gap-2 active:opacity-70"
             >
               <Icon as={Server} size={16} className="text-muted-foreground" />
               <Text className="flex-1 text-sm text-muted-foreground" numberOfLines={1}>
-                Signing in to <Text className="text-sm font-medium">{watch('homeServer')}</Text>
+                {t('auth.login.signingInTo')}{' '}
+                <Text className="text-sm font-medium">{watch('homeServer')}</Text>
               </Text>
-              <Text className="text-sm text-link">Change</Text>
+              <Text className="text-sm text-link">{t('auth.login.change')}</Text>
             </Pressable>
           )}
           <AuthField
             control={control}
             name="username"
-            label="Username"
+            label={t('auth.fields.username')}
             icon={AtSign}
-            placeholder="alice"
+            placeholder={t('auth.register.usernamePlaceholder')}
             autoComplete="username"
             textContentType="username"
             autoCapitalize="none"
@@ -385,7 +404,7 @@ export default function Login() {
           <AuthField
             control={control}
             name="password"
-            label="Password"
+            label={t('auth.fields.password')}
             icon={Lock}
             labelRight={
               <Pressable
@@ -393,7 +412,9 @@ export default function Login() {
                 hitSlop={14}
                 onPress={() => router.push(`/reset-password${query}` as Href)}
               >
-                <Text className="text-xs text-muted-foreground">Forgot password?</Text>
+                <Text className="text-xs text-muted-foreground">
+                  {t('auth.login.forgotPassword')}
+                </Text>
               </Pressable>
             }
             right={
@@ -401,7 +422,9 @@ export default function Login() {
                 onPress={() => setShowPassword(!showPassword)}
                 className="h-11 justify-center px-3"
                 accessibilityRole="button"
-                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                accessibilityLabel={
+                  showPassword ? t('auth.register.hidePassword') : t('auth.register.showPassword')
+                }
               >
                 <Icon
                   as={showPassword ? EyeOff : Eye}
@@ -425,7 +448,12 @@ export default function Login() {
           ) : null}
 
           <Button size="lg" className="w-full" disabled={loading} onPress={submit}>
-            <ButtonLabel loading={loading} loadingText="Signing in…" text="Sign in" icon={LogIn} />
+            <ButtonLabel
+              loading={loading}
+              loadingText={t('auth.login.signingIn')}
+              text={t('auth.login.signIn')}
+              icon={LogIn}
+            />
           </Button>
 
           <SsoButtons

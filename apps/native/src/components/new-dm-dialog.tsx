@@ -14,6 +14,7 @@ import { Text } from '@/components/ui/text';
 import { useAnchor } from '@/lib/anchor';
 import { dms, type DmEntry } from '@/lib/dms';
 import { useFriends, type FriendEntry } from '@/lib/friends';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const nameFor = (entry: FriendEntry) => entry.user.displayName || entry.user.username;
@@ -28,6 +29,7 @@ export function NewDmDialog({
   onClose: () => void;
   addTo?: DmEntry | null;
 }) {
+  const t = useT();
   const accepted = useFriends((s) => s.accepted);
   const limit = useAnchor((s) => s.maxGroupMembers);
   const [query, setQuery] = useState('');
@@ -82,21 +84,17 @@ export function NewDmDialog({
 
   const action =
     addTo?.type === 'GROUP_DM'
-      ? 'Add to group'
+      ? t('dm.new.addToGroupNative')
       : addTo || selected.length > 1
-        ? 'Create group'
-        : 'Open DM';
+        ? t('dm.new.createGroupNative')
+        : t('dm.new.openDm');
 
   return (
     <Sheet
       open={open}
       onClose={close}
-      title={addTo ? 'Add people' : 'New message'}
-      subtitle={
-        addTo
-          ? `Pick friends to add. ${room} more can join.`
-          : `Pick a friend, or several to start a group of up to ${limit}.`
-      }
+      title={addTo ? t('dm.new.addPeopleNative') : t('dm.new.titleNative')}
+      subtitle={addTo ? t('dm.new.addDescription', { room }) : t('dm.new.description', { limit })}
     >
       <View className="px-4 pt-3 pb-3">
         <View>
@@ -104,7 +102,7 @@ export function NewDmDialog({
             sheet
             value={query}
             onChangeText={setQuery}
-            placeholder="Search friends"
+            placeholder={t('guild.invite.searchFriends')}
             autoCapitalize="none"
             autoCorrect={false}
             className="pl-9"
@@ -117,10 +115,12 @@ export function NewDmDialog({
 
       {accepted.length === 0 ? (
         <Text className="py-6 text-center text-sm text-muted-foreground">
-          You don't have any friends yet.
+          {t('guild.invite.noFriends')}
         </Text>
       ) : visible.length === 0 ? (
-        <Text className="py-6 text-center text-sm text-muted-foreground">No matches.</Text>
+        <Text className="py-6 text-center text-sm text-muted-foreground">
+          {t('guild.invite.noMatches')}
+        </Text>
       ) : (
         visible.map((entry) => {
           const checked = selected.includes(entry.user.userId);

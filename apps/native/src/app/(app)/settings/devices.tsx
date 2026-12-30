@@ -12,6 +12,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
 import { formatDate } from '@/lib/format-date';
+import { useT } from '@/lib/i18n';
 import { disablePush } from '@/lib/push';
 import { settings, useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
@@ -24,12 +25,15 @@ type Device = {
   current: boolean;
 };
 
-function addedLabel(createdAt: string) {
+function addedLabel(createdAt: string, t: ReturnType<typeof useT>) {
   const date = formatDate(new Date(createdAt));
-  return `Added ${date === 'Today' || date === 'Yesterday' ? date.toLowerCase() : date}`;
+  return t('settings.devices.added', {
+    date: date === 'Today' || date === 'Yesterday' ? date.toLowerCase() : date,
+  });
 }
 
 export default function Devices() {
+  const t = useT();
   const circleIcons = useSettings((s) => s.circleIcons);
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,7 +83,7 @@ export default function Devices() {
         .delete()
         .catch(() => null);
       if (result?.data || result?.status === 404) drop();
-      else setRemoveError(`Couldn't remove ${device.host}. Check your connection and try again.`);
+      else setRemoveError(t('settings.devices.removeError', { host: device.host }));
     }
     setRemovingId(null);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -88,21 +92,19 @@ export default function Devices() {
   const unifiedPushDevices = devices.filter((device) => device.kind === 'UNIFIEDPUSH');
 
   return (
-    <SettingsPage description="Phones that get your notifications.">
+    <SettingsPage description={t('settings.devices.description')}>
       <SettingsGroup
-        title="Push notifications"
-        description="Remove a phone to stop its notifications. Signing out of it does the same."
+        title={t('settings.devices.pushTitle')}
+        description={t('settings.devices.pushDescription')}
       >
         {loading ? (
           <View className="flex-row items-center gap-2 px-4 py-6">
             <Spinner />
-            <Text className="text-sm text-muted-foreground">Loading devices…</Text>
+            <Text className="text-sm text-muted-foreground">{t('settings.devices.loading')}</Text>
           </View>
         ) : loadError ? (
           <View className="gap-3 px-4 py-4">
-            <Text className="text-sm text-muted-foreground">
-              Couldn&apos;t load your devices. Check your connection and try again.
-            </Text>
+            <Text className="text-sm text-muted-foreground">{t('settings.devices.loadError')}</Text>
             <Button
               variant="outline"
               size="sm"
@@ -110,7 +112,7 @@ export default function Devices() {
               onPress={load}
             >
               <Icon as={RefreshCw} size={14} />
-              <Text>Retry</Text>
+              <Text>{t('common.retry')}</Text>
             </Button>
           </View>
         ) : unifiedPushDevices.length === 0 ? (
@@ -124,9 +126,9 @@ export default function Devices() {
               <Icon as={Smartphone} size={16} className="text-muted-foreground" />
             </View>
             <View className="min-w-0 flex-1">
-              <Text className="text-sm font-medium">No phones yet</Text>
+              <Text className="text-sm font-medium">{t('settings.devices.noPhones')}</Text>
               <Text className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                Turn on push notifications, with a UnifiedPush distributor like ntfy.
+                {t('settings.devices.noPhonesHintNative')}
               </Text>
               <Button
                 variant="outline"
@@ -134,7 +136,7 @@ export default function Devices() {
                 className="mt-3 self-start"
                 onPress={() => router.push('/settings/notifications')}
               >
-                <Text>Notification settings</Text>
+                <Text>{t('settings.devices.notificationSettings')}</Text>
               </Button>
             </View>
           </View>
@@ -164,7 +166,9 @@ export default function Devices() {
                     </Text>
                     {device.current && (
                       <View className="bg-primary/30 px-1.5 py-0.5">
-                        <Text className="text-[11px] font-medium text-foreground">This device</Text>
+                        <Text className="text-[11px] font-medium text-foreground">
+                          {t('settings.devices.thisDevice')}
+                        </Text>
                       </View>
                     )}
                   </View>
@@ -176,9 +180,9 @@ export default function Devices() {
                   >
                     {confirming
                       ? device.current
-                        ? 'Tap again to remove. This also turns off push notifications here.'
-                        : 'Tap again to remove. It stops getting notifications.'
-                      : addedLabel(device.createdAt)}
+                        ? t('settings.devices.confirmRemoveCurrentNative')
+                        : t('settings.devices.confirmRemoveOtherNative')
+                      : addedLabel(device.createdAt, t)}
                   </Text>
                 </View>
                 <Button
@@ -186,11 +190,19 @@ export default function Devices() {
                   size="sm"
                   disabled={removing}
                   accessibilityLabel={
-                    confirming ? `Confirm removing ${device.host}` : `Remove ${device.host}`
+                    confirming
+                      ? t('settings.devices.confirmRemoveLabel', { host: device.host })
+                      : t('settings.devices.removeLabel', { host: device.host })
                   }
                   onPress={() => void remove(device)}
                 >
-                  {removing ? <Spinner /> : <Text>{confirming ? 'Confirm remove' : 'Remove'}</Text>}
+                  {removing ? (
+                    <Spinner />
+                  ) : (
+                    <Text>
+                      {confirming ? t('settings.devices.confirmRemove') : t('common.remove')}
+                    </Text>
+                  )}
                 </Button>
               </Animated.View>
             );

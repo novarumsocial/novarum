@@ -41,6 +41,7 @@
   import Textarea from './ui/textarea/textarea.svelte';
   import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import { formatDate, formatTime } from '#lib/formatDate.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
 
   let {
@@ -67,7 +68,7 @@
   let dropdownOpen = $state(false);
   let contextMenuOpen = $state(false);
   let deleting = $state(false);
-  let deleteText = $state('Delete');
+  let deleteState = $state<'idle' | 'confirm' | 'deleting'>('idle');
   let deleteFirstClick = $state(false);
   let editContent = $state('');
   let editMsgTextarea = $state<HTMLTextAreaElement | null>(null);
@@ -89,7 +90,7 @@
     localOnly
       ? [
           {
-            label: () => 'Copy Text',
+            label: () => t('chat.message.copyText'),
             icon: Copy,
             variant: 'default',
             onclick: () => {
@@ -99,14 +100,14 @@
         ]
       : [
           {
-            label: () => 'Reply',
+            label: () => t('chat.message.reply'),
             icon: Reply,
             variant: 'default',
             onclick: onReply,
             hideFromShift: true,
           },
           {
-            label: () => 'Add Reaction',
+            label: () => t('chat.message.addReaction'),
             icon: SmilePlus,
             variant: 'default',
             hideFromShift: true,
@@ -116,7 +117,7 @@
           ...(isSelf(message.author)
             ? [
                 {
-                  label: () => 'Edit Message',
+                  label: () => t('chat.message.editMessage'),
                   icon: Pencil,
                   variant: 'default' as const,
                   hideFromShift: true,
@@ -129,7 +130,7 @@
               ]
             : []),
           {
-            label: () => 'Copy Text',
+            label: () => t('chat.message.copyText'),
             icon: Copy,
             variant: 'default',
             onclick: () => {
@@ -139,7 +140,7 @@
           ...(chat.canPinInCurrentChannel
             ? [
                 {
-                  label: () => (message.pinned ? 'Unpin Message' : 'Pin Message'),
+                  label: () => t(message.pinned ? 'chat.message.unpin' : 'chat.message.pin'),
                   icon: message.pinned ? PinOff : Pin,
                   variant: 'default' as const,
                   hideFromShift: true,
@@ -152,7 +153,7 @@
             : []),
           // TODO: separator here
           {
-            label: () => 'Copy Message Link',
+            label: () => t('chat.message.copyLink'),
             icon: Link,
             variant: 'default',
             onclick: () => {
@@ -164,7 +165,12 @@
           ...(isSelf(message.author)
             ? [
                 {
-                  label: () => deleteText,
+                  label: () =>
+                    deleteState === 'confirm'
+                      ? t('chat.message.sure')
+                      : deleteState === 'deleting'
+                        ? t('chat.message.deleting')
+                        : t('common.delete'),
                   icon: Trash2,
                   variant: 'destructive' as const,
                   onclick: deleteMessage,
@@ -175,7 +181,7 @@
             : []),
           // TODO: separator here
           {
-            label: () => 'Copy Message ID',
+            label: () => t('chat.message.copyId'),
             icon: IdCardLanyard,
             variant: 'default',
             onclick: () => navigator.clipboard.writeText(message.id),
@@ -255,11 +261,11 @@
     if (deleting) return;
 
     if (!shiftPressed && !deleteFirstClick) {
-      deleteText = 'You sure?';
+      deleteState = 'confirm';
       deleteFirstClick = true;
       await new Promise((resolve) =>
         setTimeout(() => {
-          deleteText = 'Delete';
+          deleteState = 'idle';
           deleteFirstClick = false;
           // what the fuck is javascript
           resolve(void 0);
@@ -269,7 +275,7 @@
     }
 
     deleting = true;
-    deleteText = 'Deleting...';
+    deleteState = 'deleting';
     try {
       await onDelete(message.id);
       dropdownOpen = false;
@@ -285,7 +291,9 @@
   function reactors(reaction: Reaction) {
     const names = reaction.users.map((user) => user.displayName || user.username);
     const others = reaction.count - names.length;
-    return others > 0 ? `${names.join(', ')} and ${others} more` : names.join(', ');
+    return others > 0
+      ? t('chat.message.reactorsMore', { names: names.join(', '), count: others })
+      : names.join(', ');
   }
 
   async function saveEdit() {
@@ -363,7 +371,7 @@
         {:else}
           <div class="flex w-9 shrink-0 justify-center pt-1">
             {#if message.pinned}
-              <Pin class="size-3 text-primary/70" aria-label="Pinned" />
+              <Pin class="size-3 text-primary/70" aria-label={t('chat.message.pinned')} />
             {/if}
           </div>
         {/if}
@@ -378,7 +386,8 @@
                 <span class="font-medium text-foreground/75"
                   >{message.interaction.user.displayName || message.interaction.user.username}</span
                 >
-                used <span class="font-medium text-foreground/75">/{message.interaction.name}</span>
+                {t('chat.message.used')}
+                <span class="font-medium text-foreground/75">/{message.interaction.name}</span>
               </span>
             </p>
           {/if}
@@ -394,7 +403,10 @@
               {#if message.author.isBot}<BotBadge class="self-center" />{/if}
               <span class="text-[11px] text-muted-foreground">{formatTime(message.timestamp)}</span>
               {#if message.pinned}
-                <Pin class="size-3 self-center text-primary/70" aria-label="Pinned" />
+                <Pin
+                  class="size-3 self-center text-primary/70"
+                  aria-label={t('chat.message.pinned')}
+                />
               {/if}
             </div>
           {/if}
@@ -414,14 +426,13 @@
                   {#if repliedMessage.content}
                     <Markdown content={repliedMessage.content} inline />
                   {:else}
-                    {repliedMessage.attachments.length} attachment{repliedMessage.attachments
-                      .length === 1
-                      ? ''
-                      : 's'}
+                    {t('chat.attachments.count', { count: repliedMessage.attachments.length })}
                   {/if}
                 </span>
               {:else}
-                <span class="italic text-muted-foreground/70">Original message unavailable</span>
+                <span class="italic text-muted-foreground/70"
+                  >{t('chat.message.originalUnavailable')}</span
+                >
               {/if}
             </a>
           {/if}
@@ -434,15 +445,15 @@
                 maxlength={maxMessageLength}
                 rows={3}
                 class="resize-none"
-                aria-label="Edit message"
+                aria-label={t('chat.message.editLabel')}
                 onkeydown={handleEditKeyDown}
               ></Textarea>
               <div class="flex gap-1.5">
                 <Button size="xs" onclick={saveEdit} disabled={savingEdit}>
-                  {savingEdit ? 'Saving...' : 'Save'}
+                  {savingEdit ? t('chat.message.saving') : t('common.save')}
                 </Button>
                 <Button variant="ghost" size="xs" onclick={() => (chat.editingMessage = false)}
-                  >Cancel</Button
+                  >{t('common.cancel')}</Button
                 >
               </div>
             </div>
@@ -453,12 +464,17 @@
                   {#if message.edited}
                     <Tooltip.Root>
                       <Tooltip.Trigger>
-                        <span class="ml-1 text-[11px] text-muted-foreground/60">(edited)</span>
+                        <span class="ml-1 text-[11px] text-muted-foreground/60"
+                          >{t('chat.message.edited')}</span
+                        >
                       </Tooltip.Trigger>
                       <Tooltip.Content>
                         <p>
                           {message.editedTime
-                            ? `${formatDate(new Date(message.editedTime)).toLowerCase()} at ${formatTime(new Date(message.editedTime))}`
+                            ? t('date.at', {
+                                date: formatDate(new Date(message.editedTime)).toLowerCase(),
+                                time: formatTime(new Date(message.editedTime)),
+                              })
                             : ''}
                         </p>
                       </Tooltip.Content>
@@ -472,7 +488,7 @@
           {#if message.thinking}
             <p class="flex items-center gap-1.5 text-sm text-muted-foreground" aria-live="polite">
               <LoaderCircle class="size-3.5 animate-spin" />
-              {authorName} is thinking…
+              {t('chat.message.thinking', { name: authorName })}
             </p>
           {/if}
 
@@ -486,7 +502,7 @@
               >
                 <img
                   src={embed.image.url}
-                  alt="Open original"
+                  alt={t('chat.attachments.openOriginal')}
                   loading="lazy"
                   decoding="async"
                   referrerpolicy="no-referrer"
@@ -504,11 +520,12 @@
           {#if message.ephemeral && !message.thinking}
             <p class="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <EyeOff class="size-3" aria-hidden="true" />
-              Only you can see this
+              {t('chat.message.ephemeral')}
               <button
                 type="button"
                 class="text-link hover:underline"
-                onclick={() => chat.removeMessage(channelId, message.id)}>Dismiss</button
+                onclick={() => chat.removeMessage(channelId, message.id)}
+                >{t('chat.message.dismiss')}</button
               >
             </p>
           {/if}
@@ -519,19 +536,26 @@
             >
               <ReactionPicker bind:open={pickerOpen} onPick={(emoji) => react(emoji, true)}>
                 {#snippet trigger({ props })}
-                  <Button {...props} variant="ghost" size="icon-xs" aria-label="Add reaction"
+                  <Button
+                    {...props}
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={t('chat.message.addReactionLabel')}
                     ><SmilePlus class="size-3" /></Button
                   >
                 {/snippet}
               </ReactionPicker>
-              <Button variant="ghost" size="icon-xs" aria-label="Reply" onclick={onReply}
-                ><Reply class="size-3" /></Button
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={t('chat.message.reply')}
+                onclick={onReply}><Reply class="size-3" /></Button
               >
               {#if isSelf(message.author)}
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label="Edit"
+                  aria-label={t('common.edit')}
                   onclick={() => {
                     chat.editingMessage = true;
                     chat.editingMessageId = message.id;
@@ -558,7 +582,7 @@
                         {...props}
                         variant="ghost"
                         size="icon-xs"
-                        aria-label="Message actions"
+                        aria-label={t('chat.message.actions')}
                       >
                         <Ellipsis class="size-3" />
                       </Button>
@@ -609,7 +633,7 @@
                       'group relative h-auto min-w-0 overflow-hidden rounded-xl border border-border bg-muted/30 p-0 hover:border-primary/50 hover:bg-muted/30',
                       singleImage ? 'w-fit max-w-full' : 'aspect-square'
                     )}
-                    aria-label={`View ${attachment.filename}`}
+                    aria-label={t('chat.attachments.viewFile', { name: attachment.filename })}
                     onclick={() => viewAttachment(attachment.id)}
                   >
                     <img
@@ -674,7 +698,7 @@
                     {...props}
                     variant="ghost"
                     size="icon-xs"
-                    aria-label="Add reaction"
+                    aria-label={t('chat.message.addReactionLabel')}
                     class="text-muted-foreground"><SmilePlus class="size-3.5" /></Button
                   >
                 {/snippet}

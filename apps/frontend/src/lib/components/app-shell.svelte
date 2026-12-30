@@ -33,6 +33,7 @@
   import { moderation } from '#lib/moderation.svelte.ts';
   import { X } from '@lucide/svelte';
   import { ConnectionState } from 'livekit-client';
+  import { t } from '#lib/i18n.svelte.ts';
 
   const session = useSession();
 
@@ -322,7 +323,7 @@
       {#if mobileNavigationOpen}
         <button
           class="fixed inset-0 z-30 bg-black/60 md:hidden"
-          aria-label="Close navigation"
+          aria-label={t('shell.closeNavigation')}
           onclick={() => {
             mobileNavigationOpen = false;
           }}
@@ -331,7 +332,7 @@
       {#if mobileMembersOpen}
         <button
           class="fixed inset-0 z-30 bg-black/60 lg:hidden"
-          aria-label="Close member list"
+          aria-label={t('shell.closeMemberList')}
           onclick={() => (mobileMembersOpen = false)}
         ></button>
       {/if}
@@ -453,19 +454,23 @@
               class="absolute top-3 left-3 min-h-10 rounded-xl border border-border px-4 text-sm font-medium md:hidden"
               onclick={() => (mobileNavigationOpen = true)}
             >
-              Browse channels
+              {t('shell.browseChannels')}
             </button>
             <div class="flex max-w-sm flex-col items-center text-center">
               <Logo class="mb-4 size-16" />
               {#if chat.route.kind === 'dms'}
-                <h2 class="text-xl font-semibold text-foreground">Who’s on your mind?</h2>
+                <h2 class="text-xl font-semibold text-foreground">
+                  {t('shell.noConversationSelected')}
+                </h2>
                 <p class="mt-1 text-sm text-muted-foreground">
-                  Pick a conversation to jump back in.
+                  {t('shell.pickDirectMessage')}
                 </p>
               {:else}
-                <h2 class="text-xl font-semibold text-foreground">Good to see you</h2>
+                <h2 class="text-xl font-semibold text-foreground">
+                  {t('shell.noChannelSelected')}
+                </h2>
                 <p class="mt-1 text-sm text-muted-foreground">
-                  Pick a channel to join in, or start a server of your own.
+                  {t('shell.pickServer')}
                 </p>
               {/if}
             </div>
@@ -484,7 +489,7 @@
           <!--
         <button
           class="absolute top-1.5 right-2 z-10 flex size-9 items-center justify-center text-muted-foreground hover:text-foreground lg:hidden"
-          aria-label="Close member list"
+          aria-label={t('shell.closeMemberList')}
           onclick={() => (mobileMembersOpen = false)}
         >
           <X class="size-5" />

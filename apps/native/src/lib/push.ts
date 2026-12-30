@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { z } from 'zod';
 import { anchor } from './anchor';
 import { storage } from './storage';
+import { t } from './i18n';
 
 // push when the app is closed: UnifiedPush on Android (expo-unified-push). Web push does not exist here.
 // iOS: the backend has no APNs sender yet, so everything is a no-op there until that decision is made
@@ -32,7 +33,7 @@ export const hasPushSubscription = () => Boolean(storage.getString(subscriptionI
 
 async function vapidKey() {
   const result = await anchor().client.notifications['vapid-key'].get();
-  if (result.error || !result.data) throw new Error('Could not reach your homeserver');
+  if (result.error || !result.data) throw new Error(t('auth.push.unreachable'));
   return result.data.publicKey;
 }
 
@@ -45,7 +46,7 @@ async function saveSubscription(subscription: z.infer<typeof subscriptionSchema>
   if (result.status === 409) return false;
   if (result.error || !result.data) {
     const reason = z.object({ error: z.string() }).safeParse(result.error?.value);
-    throw new Error(reason.success ? reason.data.error : 'Your homeserver rejected this device');
+    throw new Error(reason.success ? reason.data.error : t('auth.push.rejected'));
   }
   storage.set(subscriptionIdKey(), result.data.id);
   return true;
@@ -57,7 +58,7 @@ async function saveEndpoint(data: { url: string; pubKey: string; auth: string })
     keys: { p256dh: data.pubKey, auth: data.auth },
   });
   if (subscription.success && !(await saveSubscription(subscription.data))) {
-    throw new Error('This device is already registered to another account');
+    throw new Error(t('auth.push.deviceTaken'));
   }
 }
 
@@ -70,7 +71,7 @@ function subscribeUnifiedPush() {
       stop();
       return error ? reject(error) : resolve();
     };
-    const timeout = setTimeout(() => finish(new Error('Your push service did not answer')), 20_000);
+    const timeout = setTimeout(() => finish(new Error(t('auth.push.noAnswer'))), 20_000);
 
     const stop = subscribeDistributorMessages(({ action, data }) => {
       if (action === 'registered' && data.instance === instance)
@@ -79,21 +80,19 @@ function subscribeUnifiedPush() {
           (error: Error) => finish(error)
         );
       else if (action === 'registrationFailed' && data.instance === instance)
-        finish(new Error(`Your push service refused: ${data.reason}`));
+        finish(new Error(t('auth.push.refused', { reason: data.reason })));
     });
 
     void (async () => {
-      if ((await requestPermissions()) !== 'granted')
-        throw new Error('Notifications are blocked for Novarum');
+      if ((await requestPermissions()) !== 'granted') throw new Error(t('auth.push.blocked'));
       // pick the first installed UnifiedPush app (ntfy, ...) when none was chosen yet
       if (!UnifiedPush.getSavedDistributor()) {
         const distributor = UnifiedPush.getDistributors().find((d) => !d.isInternal);
-        if (!distributor)
-          throw new Error('Install a UnifiedPush app such as ntfy to get notifications');
+        if (!distributor) throw new Error(t('auth.push.noDistributor'));
         UnifiedPush.saveDistributor(distributor.id);
       }
       await UnifiedPush.registerDevice(await vapidKey(), instance);
-    })().catch((error: Error) => finish(new Error(error.message || 'Could not register for push')));
+    })().catch((error: Error) => finish(new Error(error.message || t('auth.push.registerFailed'))));
   });
 }
 

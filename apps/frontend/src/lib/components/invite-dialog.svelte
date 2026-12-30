@@ -8,6 +8,7 @@
   import { friends, type FriendEntry } from '#lib/friends.svelte.ts';
   import { dms } from '#lib/dms.svelte.ts';
   import Avatar from './avatar.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     open = $bindable(false),
@@ -107,16 +108,16 @@
 <Dialog.Root bind:open onOpenChange={handleOpenChange}>
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header>
-      <Dialog.Title>Invite People</Dialog.Title>
+      <Dialog.Title>{t('guild.invite.title')}</Dialog.Title>
       <Dialog.Description>
-        Share this link to let people join the server. It's active indefinitely until regenerated.
+        {t('guild.invite.description')}
       </Dialog.Description>
     </Dialog.Header>
 
     <div class="space-y-4">
       <div class="grid gap-1.5">
         <label for="invite-friends" class="text-xs font-medium text-foreground">
-          Invite Friends
+          {t('guild.invite.friends')}
         </label>
         <div class="relative">
           <Search
@@ -125,7 +126,7 @@
           <Input
             id="invite-friends"
             bind:value={query}
-            placeholder="Search friends"
+            placeholder={t('guild.invite.searchFriends')}
             class="pl-8"
             autocomplete="off"
             spellcheck="false"
@@ -135,10 +136,12 @@
         <div class="max-h-56 space-y-0.5 overflow-y-auto">
           {#if friends.accepted.length === 0}
             <p class="py-6 text-center text-sm text-muted-foreground">
-              You don't have any friends yet.
+              {t('guild.invite.noFriends')}
             </p>
           {:else if visibleFriends.length === 0}
-            <p class="py-6 text-center text-sm text-muted-foreground">No matches.</p>
+            <p class="py-6 text-center text-sm text-muted-foreground">
+              {t('guild.invite.noMatches')}
+            </p>
           {:else}
             {#each visibleFriends as entry (entry.user.userId)}
               {@const name = nameFor(entry)}
@@ -165,9 +168,9 @@
                   {#if sent}
                     <Check class="size-4" />
                   {:else if inviting === entry.user.userId}
-                    Inviting…
+                    {t('guild.invite.inviting')}
                   {:else}
-                    Invite
+                    {t('guild.invite.invite')}
                   {/if}
                 </Button>
               </div>
@@ -175,13 +178,15 @@
           {/if}
         </div>
       </div>
-      <label for="invite-link" class="text-xs font-medium text-foreground">Invite Link</label>
+      <label for="invite-link" class="text-xs font-medium text-foreground"
+        >{t('guild.invite.link')}</label
+      >
       <div class="flex gap-2">
         <Input id="invite-link" value={inviteUrl} readonly class="font-mono text-xs" />
         <Button
           variant="outline"
           size="icon"
-          aria-label="Copy invite link"
+          aria-label={t('guild.invite.copyLink')}
           onclick={copyInvite}
           disabled={loading}
         >
@@ -194,7 +199,7 @@
         <Button
           variant="outline"
           size="icon"
-          aria-label="Copy invite link"
+          aria-label={t('guild.invite.copyLink')}
           onclick={regenerateInvite}
           disabled={loading}
         >

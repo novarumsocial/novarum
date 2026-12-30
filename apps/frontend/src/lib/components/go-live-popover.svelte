@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '#lib/i18n.svelte.ts';
   import type { Snippet } from 'svelte';
   import { MonitorUp } from '@lucide/svelte';
   import * as Popover from '#lib/components/ui/popover/index.js';
@@ -38,11 +39,11 @@
       {/snippet}
     </Popover.Trigger>
     <Popover.Content {side} {align} class="w-64 items-stretch gap-3">
-      <p class="text-sm font-medium">Share your screen</p>
+      <p class="text-sm font-medium">{t('voice.goLive.shareScreen')}</p>
       <ScreenShareQuality {voice} />
       <Button onclick={goLive}>
         <MonitorUp class="size-3.5" />
-        Go live
+        {t('voice.goLive.goLive')}
       </Button>
     </Popover.Content>
   </Popover.Root>

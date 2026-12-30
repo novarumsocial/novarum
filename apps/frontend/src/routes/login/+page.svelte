@@ -1,5 +1,6 @@
 <script lang="ts">
   import { anchor } from '#lib/anchor.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import { z } from 'zod';
   import { defaults, superForm } from 'sveltekit-superforms';
   import { zod4, zod4Client } from 'sveltekit-superforms/adapters';
@@ -31,20 +32,20 @@
     homeServer: z
       .string()
       .trim()
-      .min(1, 'Pick a home server.')
+      .min(1, t('auth.validation.pickServer'))
       .regex(
         /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\]|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d{1,5})?$/,
-        'Enter a valid server address.'
+        t('auth.validation.serverInvalid')
       )
       .default(anchor.homeServer),
     username: z
       .string()
       .trim()
-      .min(2, 'At least 2 characters.')
-      .max(32, 'At most 32 characters.')
-      .regex(/^[a-zA-Z0-9._]+$/, 'Letters, numbers, dots, underscores only.')
+      .min(2, t('auth.validation.usernameMin'))
+      .max(32, t('auth.validation.usernameMax'))
+      .regex(/^[a-zA-Z0-9._]+$/, t('auth.validation.usernameFormat'))
       .default(''),
-    password: z.string().min(1, 'Enter your password.').default(''),
+    password: z.string().min(1, t('auth.validation.passwordRequired')).default(''),
   });
 
   let loading = $state(false);
@@ -116,7 +117,7 @@
   async function verifyMfa(event: SubmitEvent) {
     event.preventDefault();
     if (!/^\d{6}$/.test(mfaCode)) {
-      submitError = 'Enter the six-digit verification code.';
+      submitError = t('auth.login.codeInvalid');
       return;
     }
 
@@ -165,24 +166,24 @@
 </script>
 
 <svelte:head>
-  <title>novarum - sign in</title>
-  <meta name="description" content="Sign in to your novarum account" />
+  <title>{t('auth.login.pageTitle')}</title>
+  <meta name="description" content={t('auth.login.pageDescription')} />
 </svelte:head>
 
 <AuthShell>
   <Card.Root class="w-full max-w-[400px] rounded-xl! py-5 shadow-none">
     <Card.Header class="gap-1.5 px-5 text-center">
       <Card.Title class="text-xl">
-        {mfaChallenge ? 'Verify it’s you' : 'Welcome back!'}
+        {mfaChallenge ? t('auth.login.mfaTitle') : t('auth.login.title')}
       </Card.Title>
       <Card.Description class="text-sm">
         {mfaChallenge
           ? mfaMethod === 'EMAIL'
             ? emailSent
-              ? 'Enter the code sent to the email on your account.'
-              : 'Get a one-time code sent to the email on your account.'
-            : 'Enter the current code from your authenticator app.'
-          : 'Sign in to your home server to continue'}
+              ? t('auth.login.emailCodeSent')
+              : t('auth.login.emailCodePrompt')
+            : t('auth.login.totpPrompt')
+          : t('auth.login.subtitle')}
       </Card.Description>
     </Card.Header>
 
@@ -192,7 +193,7 @@
           {#if showLoginOptions}
             <div class="space-y-2 rounded-lg border bg-muted/50 p-2">
               <p class="px-2 pt-1 text-xs font-medium text-muted-foreground">
-                Choose how to verify
+                {t('auth.login.chooseMethod')}
               </p>
               {#if mfaMethods.includes('TOTP')}
                 <Button
@@ -203,9 +204,9 @@
                 >
                   <Smartphone class="size-4" />
                   <span class="text-left">
-                    <span class="block text-sm">Authenticator app</span>
+                    <span class="block text-sm">{t('auth.login.authenticatorApp')}</span>
                     <span class="block text-xs font-normal text-muted-foreground"
-                      >Use a rotating code</span
+                      >{t('auth.login.authenticatorAppHint')}</span
                     >
                   </span>
                 </Button>
@@ -219,9 +220,9 @@
                 >
                   <Mail class="size-4" />
                   <span class="text-left">
-                    <span class="block text-sm">Email code</span>
+                    <span class="block text-sm">{t('auth.login.emailCode')}</span>
                     <span class="block text-xs font-normal text-muted-foreground"
-                      >Send a one-time code</span
+                      >{t('auth.login.emailCodeHint')}</span
                     >
                   </span>
                 </Button>
@@ -231,8 +232,7 @@
             <div class="space-y-3 rounded-lg border bg-muted/50 p-4 text-center">
               <Mail class="mx-auto size-6 text-link" />
               <p class="text-sm text-muted-foreground">
-                Ready? Click that fancy button below to send a one-time code to the email on your
-                account.
+                {t('auth.login.emailReady')}
               </p>
               <Button
                 type="button"
@@ -242,16 +242,18 @@
               >
                 {#if sendingEmail}
                   <LoaderCircle class="size-4 animate-spin" />
-                  Sending…
+                  {t('auth.login.sending')}
                 {:else}
                   <Mail class="size-4" />
-                  Send email code
+                  {t('auth.login.sendEmailCode')}
                 {/if}
               </Button>
             </div>
           {:else}
             <div class="space-y-3">
-              <span class="block text-center text-sm font-medium">Verification code</span>
+              <span class="block text-center text-sm font-medium"
+                >{t('auth.login.verificationCode')}</span
+              >
               <InputOTP.Root
                 maxlength={6}
                 onComplete={() => {
@@ -262,7 +264,7 @@
                 bind:value={mfaCode}
                 disabled={loading}
                 class="justify-center"
-                aria-label="Six-digit verification code"
+                aria-label={t('auth.login.codeAriaLabel')}
               >
                 {#snippet children({ cells })}
                   <InputOTP.Group class="gap-2">
@@ -280,9 +282,9 @@
             <Button type="submit" class="h-8 w-full" disabled={loading || mfaCode.length !== 6}>
               {#if loading}
                 <LoaderCircle class="size-4 animate-spin" />
-                <span>Verifying…</span>
+                <span>{t('auth.login.verifying')}</span>
               {:else}
-                <span>Verify and sign in</span>
+                <span>{t('auth.login.verifyAndSignIn')}</span>
               {/if}
             </Button>
 
@@ -295,7 +297,7 @@
                 disabled={sendingEmail}
                 onclick={sendEmailCode}
               >
-                {sendingEmail ? 'Sending…' : 'Send a new code'}
+                {sendingEmail ? t('auth.login.sending') : t('auth.login.sendNewCode')}
               </Button>
             {/if}
           {/if}
@@ -305,10 +307,8 @@
               type="button"
               variant="outline"
               class="h-8 w-full"
-              onclick={() => (showLoginOptions = true)}
+              onclick={() => (showLoginOptions = true)}>{t('auth.login.tryAnotherWay')}</Button
             >
-              Try another way
-            </Button>
           {/if}
 
           {#if submitError}
@@ -322,7 +322,7 @@
               onclick={restartLogin}
             >
               <ArrowLeft class="size-3.5" />
-              Back to sign in
+              {t('auth.login.backToSignIn')}
             </button>
           </p>
         </Card.Content>
@@ -333,7 +333,9 @@
           <Form.Field {form} name="homeServer" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label class="text-muted-foreground text-xs">Home server</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs"
+                  >{t('auth.fields.homeServer')}</Form.Label
+                >
                 <div class="relative">
                   <Server
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -359,7 +361,9 @@
           <Form.Field {form} name="username" class="space-y-1.5">
             <Form.Control>
               {#snippet children({ props })}
-                <Form.Label class="text-muted-foreground text-xs">Username</Form.Label>
+                <Form.Label class="text-muted-foreground text-xs"
+                  >{t('auth.fields.username')}</Form.Label
+                >
                 <div class="relative">
                   <AtSign
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -368,7 +372,7 @@
                     {...props}
                     bind:value={$formData.username}
                     name="username"
-                    placeholder="alice"
+                    placeholder={t('auth.register.usernamePlaceholder')}
                     class="h-8 pl-8"
                     autocomplete="username"
                     spellcheck="false"
@@ -384,16 +388,16 @@
             <Form.Control>
               {#snippet children({ props })}
                 <div class="flex items-center justify-between">
-                  <Form.Label class="text-muted-foreground text-xs">Password</Form.Label>
+                  <Form.Label class="text-muted-foreground text-xs"
+                    >{t('auth.fields.password')}</Form.Label
+                  >
                   <a
                     href={redirectParam
                       ? `/reset-password?redirect=${encodeURIComponent(safeRedirect(redirectParam))}`
                       : '/reset-password'}
                     class="text-muted-foreground text-xs transition-colors hover:text-foreground"
-                    tabindex="-1"
+                    tabindex="-1">{t('auth.login.forgotPassword')}</a
                   >
-                    Forgot password?
-                  </a>
                 </div>
                 <div class="relative">
                   <Lock
@@ -417,9 +421,9 @@
           <Form.Button class="h-8 w-full my-1" disabled={loading}>
             {#if loading}
               <LoaderCircle class="size-4 animate-spin" />
-              <span>Signing in…</span>
+              <span>{t('auth.login.signingIn')}</span>
             {:else}
-              <span>Login</span>
+              <span>{t('auth.login.submit')}</span>
             {/if}
           </Form.Button>
 
@@ -434,9 +438,10 @@
           />
 
           <p class="text-muted-foreground mt-2 text-center text-xs">
-            Don't have an account? <a
+            {t('auth.login.noAccount')}
+            <a
               href={`/register?redirect=${safeRedirect(redirectParam)}`}
-              class="cursor-pointer text-primary hover:underline">Sign up!</a
+              class="cursor-pointer text-primary hover:underline">{t('auth.login.signUp')}</a
             >
           </p>
         </Card.Content>

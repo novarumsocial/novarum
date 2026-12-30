@@ -1,4 +1,5 @@
 // Port of apps/frontend/src/lib/formatDate.ts
+import { t } from './i18n';
 import { settings } from './settings';
 
 const timeOptions = { hour: '2-digit', minute: '2-digit' } as const;
@@ -15,8 +16,8 @@ export function formatDate(date: Date): string {
   const yesterday = new Date();
   yesterday.setDate(now.getDate() - 1);
 
-  if (date.toDateString() === now.toDateString()) return 'Today';
-  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  if (date.toDateString() === now.toDateString()) return t('date.today');
+  if (date.toDateString() === yesterday.toDateString()) return t('date.yesterday');
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
@@ -24,8 +25,8 @@ export function formatDate(date: Date): string {
 // "12 Nov" this year, "12 Nov 2025" before that
 export function formatShortDate(date: Date, now = new Date()): string {
   const formatted = formatDate(date);
-  if (formatted === 'Today') return formatTime(date);
-  if (formatted === 'Yesterday') return formatted;
+  if (formatted === t('date.today')) return formatTime(date);
+  if (formatted === t('date.yesterday')) return formatted;
   const days = (now.getTime() - date.getTime()) / 86_400_000;
   if (days < 7) return date.toLocaleDateString(undefined, { weekday: 'short' });
   if (date.getFullYear() === now.getFullYear()) {

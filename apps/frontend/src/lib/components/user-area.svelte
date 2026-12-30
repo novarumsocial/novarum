@@ -8,6 +8,7 @@
   import { session, type SessionUser } from '#lib/session.svelte.ts';
   import { anchor } from '#lib/anchor.svelte.ts';
   import { goto } from '$app/navigation';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     voice,
@@ -36,7 +37,7 @@
       class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1 text-left transition-colors hover:bg-sidebar-accent {compact
         ? ''
         : 'md:max-w-44'}"
-      aria-label="Switch account"
+      aria-label={t('userArea.switchAccount')}
     >
       <div class="relative shrink-0">
         <Avatar
@@ -59,7 +60,9 @@
       </div>
     </Popover.Trigger>
     <Popover.Content side="bottom" align="end" class="w-64 gap-0 p-1">
-      <p class="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">Accounts</p>
+      <p class="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
+        {t('userArea.accounts')}
+      </p>
       <div class="flex items-center gap-2.5 rounded-lg bg-accent/50 px-2 py-1.5">
         <Avatar
           src={user.avatarUrl}
@@ -103,7 +106,7 @@
         <span class="flex size-7 items-center justify-center text-muted-foreground">
           <Plus class="size-4" />
         </span>
-        Add account
+        {t('userArea.addAccount')}
       </button>
     </Popover.Content>
   </Popover.Root>
@@ -119,7 +122,13 @@
       )}
       onclick={() =>
         voice.selfDeafened ? voice.setDeafened(false) : voice.setMuted(!voice.selfMuted)}
-      aria-label={voice.selfDeafened ? 'Undeafen' : voice.selfMuted ? 'Unmute' : 'Mute'}
+      aria-label={t(
+        voice.selfDeafened
+          ? 'voice.controls.undeafen'
+          : voice.selfMuted
+            ? 'voice.controls.unmute'
+            : 'voice.controls.mute'
+      )}
     >
       {#if voice.selfMuted}
         <MicOff class="size-4" />
@@ -136,7 +145,7 @@
       )}
       onclick={() => voice.setDeafened(!voice.selfDeafened)}
       disabled={voice.audioLoopbackTesting}
-      aria-label={voice.selfDeafened ? 'Undeafen' : 'Deafen'}
+      aria-label={t(voice.selfDeafened ? 'voice.controls.undeafen' : 'voice.controls.deafen')}
     >
       {#if voice.selfDeafened}
         <HeadphoneOff class="size-4" />
@@ -146,7 +155,7 @@
     </button>
     <button
       class="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-sidebar-foreground"
-      aria-label="User settings"
+      aria-label={t('userArea.userSettings')}
       onclick={() => (settingsDialog.open = true)}
     >
       <Settings class="size-4" />

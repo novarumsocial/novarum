@@ -5,6 +5,7 @@
   import { signOnSupported, startSignOn } from '#lib/sso.svelte.ts';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
+  import { t } from '#lib/i18n.svelte.ts';
   import SettingsGroup from './settings-group.svelte';
   import SettingsRow from './settings-row.svelte';
 
@@ -29,7 +30,8 @@
 
   async function load() {
     const { data, error: loadError } = await anchor.client.auth.sso.identities.get();
-    if (loadError) return void (error = getErrorMessage(loadError.value, 'Could not load.'));
+    if (loadError)
+      return void (error = getErrorMessage(loadError.value, t('settings.sso.loadError')));
     linked = data;
     onPasswordless?.(!data.hasPassword);
   }
@@ -44,7 +46,7 @@
     busy = provider;
     error = '';
     const { error: unlinkError } = await anchor.client.auth.sso.identities({ provider }).delete();
-    if (unlinkError) error = getErrorMessage(unlinkError.value, 'Could not unlink.');
+    if (unlinkError) error = getErrorMessage(unlinkError.value, t('settings.sso.unlinkError'));
     busy = null;
     await load();
   }
@@ -54,7 +56,8 @@
     busy = 'password';
     error = '';
     const { error: removeError } = await anchor.client.auth.password.delete({ password });
-    if (removeError) error = getErrorMessage(removeError.value, 'Could not remove your password.');
+    if (removeError)
+      error = getErrorMessage(removeError.value, t('settings.sso.removePasswordError'));
     else password = '';
     busy = null;
     await load();
@@ -65,15 +68,17 @@
 
 {#if rows.length && linked}
   <SettingsGroup
-    title="Single sign-on"
-    description="Accounts you can sign in to {anchor.homeServer} with."
+    title={t('settings.sso.title')}
+    description={t('settings.sso.description', { server: anchor.homeServer })}
   >
     {#each rows as provider (provider.id)}
       {@const identity = linked.identities.find((i) => i.provider === provider.id)}
       <SettingsRow
         title={provider.name}
         description={identity
-          ? `Linked${identity.email ? ` as ${identity.email}` : ''}`
+          ? identity.email
+            ? t('settings.sso.linkedAs', { email: identity.email })
+            : t('settings.sso.linked')
           : undefined}
       >
         {#if identity}
@@ -81,24 +86,26 @@
             variant="outline"
             size="sm"
             disabled={busy !== null}
-            onclick={() => unlink(provider.id)}>Unlink</Button
+            onclick={() => unlink(provider.id)}>{t('settings.sso.unlink')}</Button
           >
         {:else if signOnSupported}
-          <Button size="sm" disabled={busy !== null} onclick={() => link(provider.id)}>Link</Button>
+          <Button size="sm" disabled={busy !== null} onclick={() => link(provider.id)}
+            >{t('settings.sso.link')}</Button
+          >
         {/if}
       </SettingsRow>
     {/each}
     {#if linked.hasPassword && linked.identities.length}
       <SettingsRow
-        title="Remove password"
-        description="Sign in only with a linked provider. Two-step verification is turned off, and a password reset can bring a password back."
+        title={t('settings.sso.removePassword')}
+        description={t('settings.sso.removePasswordDescription')}
         stacked
       >
         <div class="flex gap-2">
           <Input
             type="password"
             autocomplete="current-password"
-            placeholder="Current password"
+            placeholder={t('settings.security.currentPassword')}
             bind:value={password}
             class="h-9"
           />
@@ -106,7 +113,7 @@
             variant="destructive"
             size="sm"
             disabled={busy !== null || !password}
-            onclick={removePassword}>Remove</Button
+            onclick={removePassword}>{t('common.remove')}</Button
           >
         </div>
       </SettingsRow>
