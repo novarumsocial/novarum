@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { SettingsGroup } from '@/components/settings-group';
+import { SettingsMove } from '@/components/settings-move';
 import { SettingsRow, SettingsSwitchRow } from '@/components/settings-row';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -145,6 +146,7 @@ export function SettingsEncryption() {
           {error}
         </Text>
       ) : null}
+      <SettingsMove />
     </View>
   );
 }

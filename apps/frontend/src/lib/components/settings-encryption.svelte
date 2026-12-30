@@ -7,6 +7,7 @@
   import { Input } from '#lib/components/ui/input/index.js';
   import { Switch } from '#lib/components/ui/switch/index.js';
   import SettingsGroup from './settings-group.svelte';
+  import SettingsMove from './settings-move.svelte';
   import SettingsRow from './settings-row.svelte';
 
   let shown = $state(false);
@@ -130,3 +131,4 @@
   </SettingsRow>
 </SettingsGroup>
 {#if error}<p class="text-xs text-destructive" role="alert">{error}</p>{/if}
+<SettingsMove />
