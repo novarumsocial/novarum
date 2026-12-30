@@ -3,7 +3,7 @@
 // pickers (audio route + camera facing instead), "audio playback blocked" (no autoplay policy on phones),
 // system audio in screen shares and iOS screen share (needs a broadcast extension), and the loopback playback
 // of the mic test (RN has no audio element).
-// Encrypted calls use AES-128: it is all the WebRTC this app is built with can do (`RNKeyProvider` takes a `keySize`, but
+// Calls use AES-128: it is all the WebRTC this app is built with can do (`RNKeyProvider` takes a `keySize`, but
 // never passes it on). Everyone else in the call switches to it too, see `CallKeys` in anchor/call-keys.
 import { registerGlobals, AudioSession, RNKeyProvider } from '@livekit/react-native';
 import * as Haptics from 'expo-haptics';
@@ -233,9 +233,9 @@ export const useVoice = create<VoiceStore>((set, get) => {
     const isStream =
       publication.source === Track.Source.ScreenShare ||
       publication.source === Track.Source.ScreenShareAudio;
-    // in an encrypted call everyone encrypts, so anything else is not from them
+    // everyone encrypts, so anything else is not from them
     publication.setSubscribed(
-      (publication.isEncrypted || !callKeys) && (!isStream || get().watchedStreams.has(identity))
+      publication.isEncrypted && (!isStream || get().watchedStreams.has(identity))
     );
   };
 
@@ -569,10 +569,10 @@ export const useVoice = create<VoiceStore>((set, get) => {
       }
 
       const keyProvider = new RNKeyProvider(keyProviderOptions);
-      const encryption = chat().isEncrypted(channelId) ? new CallEncryption(keyProvider) : null;
+      const encryption = new CallEncryption(keyProvider);
       const room = new Room({
         // `encryption` would also encrypt data messages, which is how the keys arrive
-        e2ee: encryption ? { e2eeManager: encryption } : undefined,
+        e2ee: { e2eeManager: encryption },
         adaptiveStream: true,
         dynacast: true,
         audioCaptureDefaults: microphoneCaptureOptions(),
@@ -581,7 +581,7 @@ export const useVoice = create<VoiceStore>((set, get) => {
       });
       set({ room });
       bindRoomEvents(room);
-      const keys = encryption && exchangeKeys(room, channelId, keyProvider, encryption);
+      const keys = exchangeKeys(room, channelId, keyProvider, encryption);
       callKeys = keys;
 
       let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -596,15 +596,14 @@ export const useVoice = create<VoiceStore>((set, get) => {
         }
         void loadAudioOutputs().catch(() => null);
 
-        const connect = async () => {
-          if (encryption) await room.setE2EEEnabled(true);
-          await room.connect(data.serverUrl, data.token, { autoSubscribe: false });
+        const connectPromise = room
+          .setE2EEEnabled(true)
+          .then(() => room.connect(data.serverUrl, data.token, { autoSubscribe: false }))
           // nothing is published before we have a key to encrypt it with
-          const { identity } = room.localParticipant;
-          if (encryption) encryption.self = identity;
-          await keys?.join(identity);
-        };
-        const connectPromise = connect();
+          .then(() => {
+            encryption.self = room.localParticipant.identity;
+            return keys.join(encryption.self);
+          });
         connectPromise.catch(() => null);
         await Promise.race([
           connectPromise,
