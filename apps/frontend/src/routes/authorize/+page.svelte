@@ -62,7 +62,7 @@
     ]);
     bot = found;
     notFound = !found;
-    guilds = list.data?.guilds ?? [];
+    guilds = list.data?.guilds.filter((guild) => !guild.encrypted) ?? [];
     guildId = guilds[0]?.id ?? '';
     loading = false;
   }

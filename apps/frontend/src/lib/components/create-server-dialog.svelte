@@ -2,6 +2,8 @@
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
+  import { Label } from '#lib/components/ui/label/index.js';
+  import { Switch } from '#lib/components/ui/switch/index.js';
   import { Hash, LoaderCircle, Plus, Users } from '@lucide/svelte';
   import type { Server } from '#lib/types/chat.ts';
   import { settings } from '#lib/settings.svelte.ts';
@@ -17,6 +19,7 @@
 
   let name = $state('');
   let description = $state('');
+  let encrypted = $state(false);
   let loading = $state(false);
   let error = $state('');
 
@@ -45,6 +48,7 @@
       initials: initials(trimmed),
       down: false,
       canManageChannels: true,
+      encrypted,
     };
 
     onCreate?.(server);
@@ -52,12 +56,14 @@
     loading = false;
     name = '';
     description = '';
+    encrypted = false;
   }
 
   function handleOpenChange() {
     if (!open) {
       name = '';
       description = '';
+      encrypted = false;
       error = '';
     }
   }
@@ -98,6 +104,21 @@
             />
           </div>
         </div>
+      </div>
+
+      <div class="grid gap-1.5 border-t border-border pt-3">
+        <div class="flex items-center justify-between gap-3">
+          <Label for="server-encrypted">{t('encryption.guild.title')}</Label>
+          <Switch
+            id="server-encrypted"
+            bind:checked={encrypted}
+            aria-describedby="server-encrypted-help"
+          />
+        </div>
+        <p id="server-encrypted-help" class="text-xs text-muted-foreground">
+          {t(encrypted ? 'encryption.guild.on' : 'encryption.guild.off')}
+          {t('encryption.guild.permanent')}
+        </p>
       </div>
 
       {#if error}

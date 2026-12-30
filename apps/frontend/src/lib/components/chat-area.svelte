@@ -4,6 +4,7 @@
     Hash,
     CornerUpLeft,
     Lock,
+    LockOpen,
     Megaphone,
     Menu,
     NotebookPen,
@@ -392,14 +393,17 @@
       <Hash class="size-5 text-muted-foreground" />
     {/if}
     <span class="text-sm font-semibold text-foreground">{channel.name}</span>
-    {#if encrypted}
-      <Tooltip.Root>
-        <Tooltip.Trigger aria-label={t('encryption.title')} class="text-muted-foreground/50">
-          <Lock class="size-3.5" />
-        </Tooltip.Trigger>
-        <Tooltip.Content>{t('encryption.tooltip')}</Tooltip.Content>
-      </Tooltip.Root>
-    {/if}
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        aria-label={t(encrypted ? 'encryption.title' : 'encryption.off')}
+        class="text-muted-foreground/50"
+      >
+        {#if encrypted}<Lock class="size-3.5" />{:else}<LockOpen class="size-3.5" />{/if}
+      </Tooltip.Trigger>
+      <Tooltip.Content>
+        {t(encrypted ? 'encryption.tooltip' : 'encryption.offTooltip')}
+      </Tooltip.Content>
+    </Tooltip.Root>
     {#if channel.topic}
       <span class="mx-1.5 text-muted-foreground/30">|</span>
       <span class="truncate text-xs text-muted-foreground/70">{channel.topic}</span>
@@ -408,7 +412,7 @@
     {#if channel.type !== 'VOICE'}
       <!-- with the member list open on a wide screen, the box sits above it instead -->
       <SearchBox
-        placeholder={chat.activeServer ? t('chat.search.guild') : t('common.search')}
+        placeholder={chat.activeServer && !encrypted ? t('chat.search.guild') : t('common.search')}
         class={cn(
           'w-32 transition-[width] focus-within:w-56 sm:w-44 sm:focus-within:w-64',
           chat.route.kind === 'guild' && settings.value.showMemberList && 'lg:hidden'
@@ -725,7 +729,7 @@
     {:else if messageSearch.query}
       <SearchPanel
         query={messageSearch.query}
-        guildId={chat.activeServer}
+        guildId={encrypted ? null : chat.activeServer}
         {channel}
         onClose={() => (messageSearch.query = null)}
       />

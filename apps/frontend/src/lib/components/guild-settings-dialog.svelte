@@ -363,87 +363,91 @@
         </Tabs.Content>
 
         <Tabs.Content value="bots" class="sm:h-full sm:overflow-y-auto sm:pr-1">
-          <div class="space-y-5 pb-1">
-            <form class="grid gap-2" onsubmit={addBot}>
-              <Label for="bot-handle">{t('guild.settings.addBot')}</Label>
-              <div class="flex flex-col gap-2 sm:flex-row">
-                <Input
-                  id="bot-handle"
-                  bind:value={botHandle}
-                  placeholder={t('guild.settings.botPlaceholder')}
-                  autocomplete="off"
-                  spellcheck="false"
-                  oninput={() => (botMessage = null)}
-                />
-                <Select.Root
-                  type="single"
-                  value={botRole}
-                  onValueChange={(value) => (botRole = value === 'ADMIN' ? 'ADMIN' : 'MEMBER')}
-                >
-                  <Select.Trigger class="sm:w-32" aria-label={t('guild.settings.role')}
-                    >{botRole === 'ADMIN'
-                      ? t('guild.settings.admin')
-                      : t('guild.settings.member')}</Select.Trigger
-                  >
-                  <Select.Content>
-                    <Select.Item value="MEMBER">{t('guild.settings.member')}</Select.Item>
-                    <Select.Item value="ADMIN">{t('guild.settings.admin')}</Select.Item>
-                  </Select.Content>
-                </Select.Root>
-                <Button type="submit" disabled={botBusy || !botHandle.trim()}
-                  >{t('group.settings.add')}</Button
-                >
-              </div>
-              {#if botMessage}
-                <p
-                  class="text-xs {botMessage.ok ? 'text-emerald-500' : 'text-destructive'}"
-                  role="status"
-                >
-                  {botMessage.text}
-                </p>
-              {:else}
-                <p class="text-[11px] text-muted-foreground">
-                  {t('guild.settings.botsInfo')}
-                </p>
-              {/if}
-            </form>
-
-            <div class="space-y-1.5">
-              <p class="text-xs font-medium">
-                {t('guild.settings.inGuild')}
-                <span class="text-muted-foreground">({bots.length})</span>
-              </p>
-              {#each bots as member (member.userId)}
-                <div class="flex items-center gap-3 border bg-card px-3 py-2">
-                  <Avatar
-                    src={member.avatarUrl}
-                    name={member.displayName || member.username}
-                    class="size-8 shrink-0 text-xs"
-                    bgColor={member.avatarColor}
+          {#if server.encrypted}
+            <p class="text-sm text-muted-foreground">{t('encryption.guild.noBots')}</p>
+          {:else}
+            <div class="space-y-5 pb-1">
+              <form class="grid gap-2" onsubmit={addBot}>
+                <Label for="bot-handle">{t('guild.settings.addBot')}</Label>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id="bot-handle"
+                    bind:value={botHandle}
+                    placeholder={t('guild.settings.botPlaceholder')}
+                    autocomplete="off"
+                    spellcheck="false"
+                    oninput={() => (botMessage = null)}
                   />
-                  <div class="min-w-0 flex-1">
-                    <p class="flex items-center gap-1.5 truncate text-sm font-medium">
-                      {member.displayName || member.username}
-                      <BotBadge />
-                    </p>
-                    <p class="truncate text-xs text-muted-foreground">
-                      @{member.username}:{member.server}
-                    </p>
-                  </div>
-                  <Button
-                    variant="destructive"
-                    size="xs"
-                    disabled={botBusy}
-                    onclick={() => removeBot(member.userId)}>{t('common.remove')}</Button
+                  <Select.Root
+                    type="single"
+                    value={botRole}
+                    onValueChange={(value) => (botRole = value === 'ADMIN' ? 'ADMIN' : 'MEMBER')}
+                  >
+                    <Select.Trigger class="sm:w-32" aria-label={t('guild.settings.role')}
+                      >{botRole === 'ADMIN'
+                        ? t('guild.settings.admin')
+                        : t('guild.settings.member')}</Select.Trigger
+                    >
+                    <Select.Content>
+                      <Select.Item value="MEMBER">{t('guild.settings.member')}</Select.Item>
+                      <Select.Item value="ADMIN">{t('guild.settings.admin')}</Select.Item>
+                    </Select.Content>
+                  </Select.Root>
+                  <Button type="submit" disabled={botBusy || !botHandle.trim()}
+                    >{t('group.settings.add')}</Button
                   >
                 </div>
-              {:else}
-                <p class="text-[11px] text-muted-foreground">
-                  {t('guild.settings.noBots')}
+                {#if botMessage}
+                  <p
+                    class="text-xs {botMessage.ok ? 'text-emerald-500' : 'text-destructive'}"
+                    role="status"
+                  >
+                    {botMessage.text}
+                  </p>
+                {:else}
+                  <p class="text-[11px] text-muted-foreground">
+                    {t('guild.settings.botsInfo')}
+                  </p>
+                {/if}
+              </form>
+
+              <div class="space-y-1.5">
+                <p class="text-xs font-medium">
+                  {t('guild.settings.inGuild')}
+                  <span class="text-muted-foreground">({bots.length})</span>
                 </p>
-              {/each}
+                {#each bots as member (member.userId)}
+                  <div class="flex items-center gap-3 border bg-card px-3 py-2">
+                    <Avatar
+                      src={member.avatarUrl}
+                      name={member.displayName || member.username}
+                      class="size-8 shrink-0 text-xs"
+                      bgColor={member.avatarColor}
+                    />
+                    <div class="min-w-0 flex-1">
+                      <p class="flex items-center gap-1.5 truncate text-sm font-medium">
+                        {member.displayName || member.username}
+                        <BotBadge />
+                      </p>
+                      <p class="truncate text-xs text-muted-foreground">
+                        @{member.username}:{member.server}
+                      </p>
+                    </div>
+                    <Button
+                      variant="destructive"
+                      size="xs"
+                      disabled={botBusy}
+                      onclick={() => removeBot(member.userId)}>{t('common.remove')}</Button
+                    >
+                  </div>
+                {:else}
+                  <p class="text-[11px] text-muted-foreground">
+                    {t('guild.settings.noBots')}
+                  </p>
+                {/each}
+              </div>
             </div>
-          </div>
+          {/if}
         </Tabs.Content>
 
         <Tabs.Content value="roles" class="sm:h-full sm:overflow-y-auto sm:pr-1">
