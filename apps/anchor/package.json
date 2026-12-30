@@ -24,6 +24,14 @@
       "types": "./utils/e2ee.ts",
       "import": "./utils/e2ee.ts"
     },
+    "./e2ee-client": {
+      "types": "./utils/e2eeClient.ts",
+      "import": "./utils/e2eeClient.ts"
+    },
+    "./call-keys": {
+      "types": "./utils/callKeys.ts",
+      "import": "./utils/callKeys.ts"
+    },
     "./system-message": {
       "types": "./utils/systemMessage.ts",
       "import": "./utils/systemMessage.ts"
