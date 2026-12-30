@@ -468,6 +468,20 @@ const specs: Record<string, Spec> = {
       ).toEqual([{ id: 'm1' }] as never);
     },
   },
+  '20261227190049_message_search': {
+    check: async (url) => {
+      // existing messages (null content too) are searchable through the new index
+      const [index] = await rows<{ indexdef: string }>(
+        url,
+        `SELECT indexdef FROM pg_indexes WHERE indexname = 'message_content_search_idx'`
+      );
+      const indexed = index?.indexdef.match(/USING gin \((.*)\)$/)?.[1];
+      expect(indexed).toContain(`to_tsvector('simple'::regconfig`);
+      await query(url, `UPDATE message SET content = 'Héllo' WHERE id = 'm2'`);
+      const search = `SELECT id FROM message WHERE ${indexed} @@ to_tsquery('simple', 'hel:*') ORDER BY id`;
+      expect(await rows(url, search)).toEqual([{ id: 'm1' }, { id: 'm2' }] as never);
+    },
+  },
 };
 
 describe('step-wise upgrade with data', () => {

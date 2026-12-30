@@ -146,7 +146,7 @@
   @keyframes message-flash {
     0%,
     20% {
-      background: color-mix(in oklab, var(--primary) 18%, transparent);
+      background: color-mix(in oklab, var(--color-amber-400) 35%, transparent);
     }
     100% {
       background: transparent;

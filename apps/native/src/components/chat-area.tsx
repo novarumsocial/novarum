@@ -16,6 +16,7 @@ import {
   Phone,
   Reply,
   RotateCw,
+  Search,
   UserPlus,
   Users,
   X,
@@ -42,6 +43,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Avatar } from '@/components/avatar';
 import { CanvasPanel } from '@/components/canvas-panel';
+import { SearchPanel } from '@/components/search-panel';
 import { Message } from '@/components/message';
 import { PinsButton } from '@/components/pins-sheet';
 import { ProfileSheet } from '@/components/profile-card';
@@ -249,6 +251,10 @@ export function ChatArea({
   const selfHandle = useSession((s) => s.user?.handle.toLowerCase());
   const typing = useChat((s) => s.typingByChannel[channel.id] ?? noTyping);
   const canSend = useChat(selectCanSendInCurrentChannel);
+  // after a jump far back, the newest messages aren't below: they have to be loaded
+  const hasNewer = useChat((s) => s.hasNewerMessages(channel.id));
+  const wasDetached = useRef(false);
+  const firstMessageId = useRef<string | null>(null);
   const olderLoading = useChat((s) => s.loadingOlderByChannel[channel.id] ?? false);
   const callers = useChat((s) =>
     channel.type === 'DM' ? (s.voiceStates[channel.id] ?? noCallers) : noCallers
@@ -288,6 +294,9 @@ export function ChatArea({
       : undefined
   );
   const closeCanvas = useCallback(() => setCanvasOpen(false), []);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const guildId = useChat((s) => (s.route.kind === 'guild' ? s.route.serverId : null));
   // canvases live on our own text and DM channels; federated ones would need their homeserver to host them
   const canvasSupported = channel.type !== 'VOICE' && !channel.id.startsWith('fed:');
 
@@ -328,7 +337,8 @@ export function ChatArea({
       const lastRead = unreadBoundary.lastReadMessageId
         ? messages.findIndex((message) => message.id === unreadBoundary.lastReadMessageId)
         : -1;
-      firstUnreadIndex = lastRead < 0 ? 0 : lastRead < messages.length - 1 ? lastRead + 1 : -1;
+      firstUnreadIndex =
+        lastRead < 0 ? (hasNewer ? -1 : 0) : lastRead < messages.length - 1 ? lastRead + 1 : -1;
     }
 
     const result: Row[] = [];
@@ -365,7 +375,7 @@ export function ChatArea({
     }
     // newest first, for the inverted list
     return result.reverse();
-  }, [messages, pending, unreadBoundary, channel.id]);
+  }, [messages, pending, unreadBoundary, channel.id, hasNewer]);
 
   const typingText =
     typing.length === 0
@@ -388,13 +398,21 @@ export function ChatArea({
   // your own new message always scrolls into view, even when you were reading further up
   useEffect(() => {
     const last = messages.at(-1);
+    // a loaded newer page isn't a message that just arrived
+    const loadedPage = hasNewer || wasDetached.current;
+    // back at the latest messages through a full load, not by scrolling down to them
+    const reloaded = wasDetached.current && !hasNewer && messages[0]?.id !== firstMessageId.current;
+    wasDetached.current = hasNewer;
+    firstMessageId.current = messages[0]?.id ?? null;
+    if (reloaded) requestAnimationFrame(() => scrollToLatest(false));
     if (!last || last.id === lastMessageId.current) return;
     const first = lastMessageId.current === null;
     lastMessageId.current = last.id;
     const handle = `@${last.author.username}:${last.author.server}`.toLowerCase();
+    if (loadedPage) return;
     if (!first && handle === selfHandle) scrollToLatest();
     else if (!first && awayRef.current) setMissed((count) => count + 1);
-  }, [messages, selfHandle]);
+  }, [messages, selfHandle, hasNewer]);
 
   // a one-time tip, the first time a chat with messages opens
   useEffect(() => {
@@ -418,6 +436,7 @@ export function ChatArea({
   const send = useCallback(async (item: Pending) => {
     setPending((list) => list.map((p) => (p.id === item.id ? { ...p, failed: false } : p)));
     try {
+      await chat().showLatest(item.channelId);
       await handlers.current.onSend?.(item.content, item.files, item.replyTo);
       setPending((list) => list.filter((p) => p.id !== item.id));
     } catch {
@@ -501,6 +520,20 @@ export function ChatArea({
       <ScreenHeader
         actions={
           <>
+            {channel.type !== 'VOICE' && (
+              <Button
+                variant={searchOpen ? 'secondary' : 'ghost'}
+                size="icon"
+                accessibilityLabel={searchOpen ? 'Close search' : 'Search messages'}
+                accessibilityState={{ selected: searchOpen }}
+                onPress={() => {
+                  setSearchOpen((open) => !open);
+                  setCanvasOpen(false);
+                }}
+              >
+                <Icon as={Search} size={20} />
+              </Button>
+            )}
             {channel.type !== 'VOICE' && <PinsButton channelId={channel.id} />}
             {canvasSupported && (
               <Button
@@ -508,7 +541,10 @@ export function ChatArea({
                 size="icon"
                 accessibilityLabel={canvasOpen ? 'Close notes' : 'Open notes'}
                 accessibilityState={{ selected: canvasOpen }}
-                onPress={() => setCanvasOpen((open) => !open)}
+                onPress={() => {
+                  setCanvasOpen((open) => !open);
+                  setSearchOpen(false);
+                }}
               >
                 <Icon as={NotebookPen} size={20} />
               </Button>
@@ -667,11 +703,14 @@ export function ChatArea({
       {canvasOpen && canvasSupported && !(call && callExpanded) && (
         <CanvasPanel key={channel.id} channelId={channel.id} onClose={closeCanvas} />
       )}
+      {searchOpen && !(call && callExpanded) && (
+        <SearchPanel guildId={guildId} channel={channel} onClose={closeSearch} />
+      )}
 
       <KeyboardAvoidingView
         behavior="padding"
         style={
-          (call && callExpanded) || (canvasOpen && canvasSupported)
+          (call && callExpanded) || (canvasOpen && canvasSupported) || searchOpen
             ? { display: 'none' }
             : { flex: 1, minHeight: 0 }
         }
@@ -719,9 +758,13 @@ export function ChatArea({
               renderItem={renderItem}
               // keeps what you're reading still when a new message arrives. Off at the bottom: there iOS would shift
               // the list up by the new row and then animate back down, instead of the row just appearing
-              maintainVisibleContentPosition={away ? { minIndexForVisible: 0 } : undefined}
+              maintainVisibleContentPosition={
+                away || hasNewer ? { minIndexForVisible: 0 } : undefined
+              }
               onEndReached={() => void chat().loadOlderMessages(channel.id)}
               onEndReachedThreshold={1.5}
+              onStartReached={() => void chat().loadNewerMessages(channel.id)}
+              onStartReachedThreshold={1}
               onScroll={onScroll}
               scrollEventThrottle={64}
               initialNumToRender={10}
@@ -749,7 +792,7 @@ export function ChatArea({
             />
           )}
 
-          {away && !loading && (
+          {(away || hasNewer) && !loading && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
@@ -759,7 +802,8 @@ export function ChatArea({
               }
               onPress={() => {
                 void Haptics.selectionAsync();
-                scrollToLatest();
+                if (hasNewer) void chat().showLatest(channel.id);
+                else scrollToLatest();
               }}
               className={cn(
                 'absolute right-3 bottom-8 min-h-12 min-w-12 flex-row items-center justify-center gap-1.5 border px-3 active:opacity-80',

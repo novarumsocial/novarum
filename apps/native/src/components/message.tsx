@@ -98,7 +98,7 @@ function Flash({ onEnd }: { onEnd?: () => void }) {
     <Reanimated.View
       pointerEvents="none"
       style={style}
-      className="absolute inset-0 bg-primary/20"
+      className="absolute inset-0 bg-amber-400/35"
     />
   );
 }
