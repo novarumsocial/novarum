@@ -31,6 +31,7 @@ import {
   loadCanvasState,
 } from '../../utils/canvas';
 import { db, users } from '../../src/db';
+import { channelById, guildMemberByIds } from '../../src/db/prepared';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getConfig } from '../../utils/config';
@@ -104,7 +105,7 @@ export async function ringAs(user: SessionWithUser['user'], channelId: string, r
     return;
   }
 
-  const channel = await db.query.channels.findFirst({ where: { id: channelId } });
+  const channel = await channelById(channelId);
   if (!channel || !isDmChannel(channel)) return;
   if (!(await canAccessChannel(channel, user.id, true))) return;
 
@@ -384,9 +385,7 @@ export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).
 
       leaveFederatedVoice(session);
 
-      const channel = await db.query.channels.findFirst({
-        where: { id: message.channelId },
-      });
+      const channel = await channelById(message.channelId);
       if (!channel || !isCallChannel(channel)) return;
 
       if (!(await canAccessChannel(channel, session.userId, true))) return;
@@ -478,9 +477,7 @@ export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).
       return;
     }
 
-    const membership = await db.query.guildMembers.findFirst({
-      where: { guildId: message.guildId, userId: session.userId },
-    });
+    const membership = await guildMemberByIds(message.guildId, session.userId);
     if (!membership) return;
 
     ws.subscribe(`guildEvents:${message.guildId}`);

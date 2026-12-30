@@ -22,9 +22,9 @@ import {
   guilds as dbGuilds,
   guildInvites,
   guildMembers,
-  messages,
 } from '../../src/db';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { guildListRows } from '../../src/db/prepared';
+import { and, eq, sql } from 'drizzle-orm';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import {
   channelResponseSchema,
@@ -248,20 +248,7 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
   .get(
     '/list',
     async ({ server, session }) => {
-      const [memberships, readStates, pings] = await Promise.all([
-        db.query.guildMembers.findMany({
-          where: { userId: session.userId },
-          with: { guild: true },
-          orderBy: { position: 'asc' },
-        }),
-        db.query.channelReadStates.findMany({
-          where: { userId: session.userId },
-        }),
-        db.query.messagePings.findMany({
-          where: { userId: session.userId },
-          with: { message: true },
-        }),
-      ]);
+      const [memberships, allChannels, readStates, pings] = await guildListRows(session.userId);
       const readStateByChannel = new Map(readStates.map((state) => [state.channelId, state]));
       const unreadPingsByChannel = new Map<string, number>();
 
@@ -282,48 +269,16 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
         }
       }
 
-      const guildIds = memberships.map(({ guild }) => guild.id as string);
-      // the newest message of each of the user's channels, one indexed lookup each in a single query
-      const latest = db
-        .select({ id: messages.id, createdAt: messages.createdAt })
-        .from(messages)
-        .where(eq(messages.channelId, channels.id))
-        .orderBy(desc(messages.createdAt), desc(messages.id))
-        .limit(1)
-        .as('latest');
-      const [allChannels, latestMessages] = await Promise.all([
-        db.query.channels.findMany({
-          where: { guildId: { in: guildIds } },
-          orderBy: { position: 'asc' },
-        }),
-        db
-          .select({ channelId: channels.id, id: latest.id, createdAt: latest.createdAt })
-          .from(channels)
-          .innerJoin(
-            guildMembers,
-            and(eq(guildMembers.guildId, channels.guildId), eq(guildMembers.userId, session.userId))
-          )
-          .innerJoinLateral(latest, sql`true`),
-      ]);
-      const latestByChannel = new Map(
-        latestMessages.map((message) => [message.channelId, message])
-      );
-      const guildChannels = memberships.map(({ guild, role }) => ({
-        id: guild.id as string,
-        guild,
-        role,
-        channels: allChannels.filter((channel) => channel.guildId === guild.id),
-      }));
+      const channelsByGuild = Map.groupBy(allChannels, (channel) => channel.guildId);
 
       const missingReadStates = allChannels.flatMap((channel) => {
-        const latestMessage = latestByChannel.get(channel.id);
-        return latestMessage && !readStateByChannel.has(channel.id)
+        return channel.latest && !readStateByChannel.has(channel.id)
           ? [
               {
                 userId: session.userId,
                 channelId: channel.id,
-                lastReadCreatedAt: latestMessage.createdAt,
-                lastReadMessageId: latestMessage.id,
+                lastReadCreatedAt: channel.latest.createdAt,
+                lastReadMessageId: channel.latest.id,
               },
             ]
           : [];
@@ -333,7 +288,8 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
         await db.insert(channelReadStates).values(missingReadStates).onConflictDoNothing();
       }
 
-      const guilds = guildChannels.map(({ id, guild, role, channels }) => {
+      const guilds = memberships.map(({ guild, role }) => {
+        const id = guild.id as string;
         if (server && parseFederatedGuildId(id)) {
           void ensureFederatedGuildRealtimeBridge(server, id).catch(() => null);
         }
@@ -347,8 +303,8 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
             !parseFederatedGuildId(id) && (guild.ownerId === session.userId || role === 'ADMIN'),
           avatarUrl: guild.avatarUrl as string | null,
           description: guild.description as string | null,
-          channels: channels.map((channel) => {
-            const latestMessage = latestByChannel.get(channel.id);
+          channels: (channelsByGuild.get(id) ?? []).map((channel) => {
+            const { latest } = channel;
             const readState = readStateByChannel.get(channel.id);
 
             return {
@@ -358,17 +314,14 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
               position: channel.position,
               type: channel.type as 'TEXT' | 'VOICE',
               ownerOnly: channel.ownerOnly,
-              lastReadMessageId: readState?.lastReadMessageId ?? latestMessage?.id ?? null,
+              lastReadMessageId: readState?.lastReadMessageId ?? latest?.id ?? null,
               unread: Boolean(
-                latestMessage &&
+                latest &&
                 readState &&
-                isMessageAfter(
-                  { createdAt: latestMessage.createdAt, id: latestMessage.id },
-                  {
-                    createdAt: readState.lastReadCreatedAt,
-                    id: readState.lastReadMessageId,
-                  }
-                )
+                isMessageAfter(latest, {
+                  createdAt: readState.lastReadCreatedAt,
+                  id: readState.lastReadMessageId,
+                })
               ),
               mention: unreadPingsByChannel.get(channel.id) ?? 0,
             };

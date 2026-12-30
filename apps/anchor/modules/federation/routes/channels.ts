@@ -3,7 +3,7 @@ import Elysia from 'elysia';
 
 import { z } from 'zod';
 import { channelUsersResponseSchema } from '../../../src/db/zod';
-import { db } from '../../../src/db';
+import { guildRoster } from '../../../src/db/prepared';
 import { getConfig } from '../../../utils/config';
 import { genericResponseErrorSchema } from '../../../utils/genericResponseError';
 import { publicUser } from '../../../utils/publicUser';
@@ -34,10 +34,7 @@ export const channels = new Elysia()
       if (!access.ok) return status(access.status, { error: access.error });
       if (!access.channel.guildId) return { users: [] };
 
-      const members = await db.query.guildMembers.findMany({
-        where: { guildId: access.channel.guildId },
-        with: { user: true },
-      });
+      const members = await guildRoster(access.channel.guildId);
 
       return {
         users: members.map((member) => ({

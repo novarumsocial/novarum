@@ -15,6 +15,7 @@ import { db, emailOtps, localCredentials, sessions, signupInvites, users } from 
 import { publicUser, publicUserSchema } from '../../utils/publicUser';
 import { z } from 'zod';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
+import { credentialByUserId } from '../../src/db/prepared';
 import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
 import { createHmac, randomInt } from 'node:crypto';
 import { rateLimit } from 'elysia-rate-limit';
@@ -425,23 +426,10 @@ export const auth = new Elysia({ prefix: '/auth', tags: ['Auth'] })
         return status(401, { user: null });
       }
 
-      const user = await db.query.users.findFirst({
-        where: {
-          id: session.userId,
-        },
-      });
-      if (!user) {
-        return status(401, { user: null });
-      }
-
-      const credential = await db.query.localCredentials.findFirst({
-        where: {
-          userId: user.id,
-        },
-      });
+      const credential = await credentialByUserId(session.userId);
 
       return {
-        user: userResponse(user, credential?.email ?? null),
+        user: userResponse(session.user, credential?.email ?? null),
       };
     },
     {
