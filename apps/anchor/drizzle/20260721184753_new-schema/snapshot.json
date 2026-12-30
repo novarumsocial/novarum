@@ -1,1926 +1,1833 @@
 {
-  "version": "8",
+  "type": "diff",
+  "version": "10",
   "dialect": "postgres",
   "id": "d657c259-08b7-4454-a3ea-0e583860cbc9",
-  "prevIds": ["01e5110d-5f40-4292-b9c5-10028365ca14"],
-  "ddl": [
-    {
-      "isRlsEnabled": false,
-      "name": "attachment",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "channel_read_state",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "channel",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "emojis",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "federation_nonce",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "guild_invite",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "guild_member",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "guild",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "homeserver_keys",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "local_credential",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "message_ping",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "message",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "session",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "user",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "objectKey",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "filename",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "contentType",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "type": "bigint",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "size",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'PENDING'",
-      "generated": null,
-      "identity": null,
-      "name": "status",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "uploaderId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "channelId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "messageId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "userId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_read_state"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "channelId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_read_state"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "lastReadCreatedAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_read_state"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "lastReadMessageId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel_read_state"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "guildId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'TEXT'",
-      "generated": null,
-      "identity": null,
-      "name": "type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "position",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updatedAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "channel"
-    },
-    {
-      "type": "serial",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "emojis"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "emojis"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "unicode",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "emojis"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "url",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "emojis"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "emojis"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updatedAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "emojis"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "federation_nonce"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "nonce",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "federation_nonce"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "homeserver",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "federation_nonce"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "federation_nonce"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_invite"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "guildId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_invite"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "code",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_invite"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_invite"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "expiresAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_invite"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "creatorId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_invite"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "guildId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_member"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "userId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_member"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'MEMBER'",
-      "generated": null,
-      "identity": null,
-      "name": "role",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_member"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "joinedAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild_member"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "description",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "avatarUrl",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "ownerId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updatedAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild"
-    },
-    {
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "extAnchorDown",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guild"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "homeserver_keys"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "homeserver",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "homeserver_keys"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "publicKey",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "homeserver_keys"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "privateKeyFilename",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "homeserver_keys"
-    },
-    {
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "true",
-      "generated": null,
-      "identity": null,
-      "name": "active",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "homeserver_keys"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "homeserver_keys"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updatedAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "homeserver_keys"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "userId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "local_credential"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "email",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "local_credential"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "passwordHash",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "local_credential"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "messageId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "message_ping"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "userId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "message_ping"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "channelId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "authorId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "content",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "nonce",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "replyTo",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updatedAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "deletedAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "userId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
-      "type": "bytea",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "secretHash",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "expiresAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "username",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "homeserverName",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "displayName",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "avatarUrl",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "isBot",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "createdAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "updatedAt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'OFFLINE'",
-      "generated": null,
-      "identity": null,
-      "name": "status",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "uploaderId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "status",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+  "prevIds": [
+    "01e5110d-5f40-4292-b9c5-10028365ca14"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "message",
+        "message_authorId_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "attachment_uploaderId_status_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "channelId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "writes": [
+        "s|idx|public.message_authorId_idx",
+        "n|idx|public.message_authorId_idx",
+        "e|idx|public.message_authorId_idx",
+        "n|rel|public.message_authorId_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "attachment_channelId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "attachment"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "messageId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "reads": [
+        "e|tbl|public.message",
+        "n|sch|public",
+        "e|col|public.message.authorId"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "attachment_messageId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "attachment"
+      "sharedWrites": []
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "guildId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "position",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "message",
+        "message_channelId_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "channel_guildId_position_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "channel"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "createdAt",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "writes": [
+        "s|idx|public.message_channelId_idx",
+        "n|idx|public.message_channelId_idx",
+        "e|idx|public.message_channelId_idx",
+        "n|rel|public.message_channelId_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "federation_nonce_createdAt_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "federation_nonce"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "guildId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "reads": [
+        "e|tbl|public.message",
+        "n|sch|public",
+        "e|col|public.message.channelId"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "guild_invite_guildId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "guild_invite"
+      "sharedWrites": []
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "userId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "attachment",
+        "attachment_uploaderId_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "guild_member_userId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "guild_member"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "ownerId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "writes": [
+        "s|idx|public.attachment_uploaderId_idx",
+        "n|idx|public.attachment_uploaderId_idx",
+        "e|idx|public.attachment_uploaderId_idx",
+        "n|rel|public.attachment_uploaderId_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "guild_ownerId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "guild"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "userId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "reads": [
+        "e|tbl|public.attachment",
+        "n|sch|public",
+        "e|col|public.attachment.uploaderId"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "message_ping_userId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "message_ping"
+      "sharedWrites": []
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "channelId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "createdAt",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "channel",
+        "channel_guildId_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "message_channelId_createdAt_id_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "replyTo",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "writes": [
+        "s|idx|public.channel_guildId_idx",
+        "n|idx|public.channel_guildId_idx",
+        "e|idx|public.channel_guildId_idx",
+        "n|rel|public.channel_guildId_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "message_replyTo_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "message"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "userId",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "reads": [
+        "e|tbl|public.channel",
+        "n|sch|public",
+        "e|col|public.channel.guildId"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "session_userId_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "session"
+      "sharedWrites": []
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "expiresAt",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "channel_read_state",
+        "channel_read_state_channelId_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "session_expiresAt_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "session"
+      "writes": [
+        "s|idx|public.channel_read_state_channelId_idx",
+        "n|idx|public.channel_read_state_channelId_idx",
+        "e|idx|public.channel_read_state_channelId_idx",
+        "n|rel|public.channel_read_state_channelId_idx"
+      ],
+      "reads": [
+        "e|tbl|public.channel_read_state",
+        "n|sch|public",
+        "e|col|public.channel_read_state.channelId"
+      ],
+      "sharedWrites": []
     },
     {
-      "nameExplicit": false,
-      "columns": ["uploaderId"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "attachment_uploaderId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "attachment"
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "channel_read_state",
+        "channel_read_state_userId_idx"
+      ],
+      "writes": [
+        "s|idx|public.channel_read_state_userId_idx",
+        "n|idx|public.channel_read_state_userId_idx",
+        "e|idx|public.channel_read_state_userId_idx",
+        "n|rel|public.channel_read_state_userId_idx"
+      ],
+      "reads": [
+        "e|tbl|public.channel_read_state",
+        "n|sch|public",
+        "e|col|public.channel_read_state.userId"
+      ],
+      "sharedWrites": []
     },
     {
-      "nameExplicit": false,
-      "columns": ["channelId"],
-      "schemaTo": "public",
-      "tableTo": "channel",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "attachment_channelId_channel_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "attachment"
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "guild_invite",
+        "guild_invite_creatorId_idx"
+      ],
+      "writes": [
+        "s|idx|public.guild_invite_creatorId_idx",
+        "n|idx|public.guild_invite_creatorId_idx",
+        "e|idx|public.guild_invite_creatorId_idx",
+        "n|rel|public.guild_invite_creatorId_idx"
+      ],
+      "reads": [
+        "e|tbl|public.guild_invite",
+        "n|sch|public",
+        "e|col|public.guild_invite.creatorId"
+      ],
+      "sharedWrites": []
     },
     {
-      "nameExplicit": false,
-      "columns": ["messageId"],
-      "schemaTo": "public",
-      "tableTo": "message",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "attachment_messageId_message_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "attachment"
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "guild_member",
+        "guild_member_guildId_idx"
+      ],
+      "writes": [
+        "s|idx|public.guild_member_guildId_idx",
+        "n|idx|public.guild_member_guildId_idx",
+        "e|idx|public.guild_member_guildId_idx",
+        "n|rel|public.guild_member_guildId_idx"
+      ],
+      "reads": [
+        "e|tbl|public.guild_member",
+        "n|sch|public",
+        "e|col|public.guild_member.guildId"
+      ],
+      "sharedWrites": []
     },
     {
-      "nameExplicit": false,
-      "columns": ["userId"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "channel_read_state_userId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "channel_read_state"
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "local_credential",
+        "local_credential_userId_idx"
+      ],
+      "writes": [
+        "s|idx|public.local_credential_userId_idx",
+        "n|idx|public.local_credential_userId_idx",
+        "e|idx|public.local_credential_userId_idx",
+        "n|rel|public.local_credential_userId_idx"
+      ],
+      "reads": [
+        "e|tbl|public.local_credential",
+        "n|sch|public",
+        "e|col|public.local_credential.userId"
+      ],
+      "sharedWrites": []
     },
     {
-      "nameExplicit": false,
-      "columns": ["channelId"],
-      "schemaTo": "public",
-      "tableTo": "channel",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "channel_read_state_channelId_channel_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "channel_read_state"
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "message_ping",
+        "message_ping_messageId_idx"
+      ],
+      "writes": [
+        "s|idx|public.message_ping_messageId_idx",
+        "n|idx|public.message_ping_messageId_idx",
+        "e|idx|public.message_ping_messageId_idx",
+        "n|rel|public.message_ping_messageId_idx"
+      ],
+      "reads": [
+        "e|tbl|public.message_ping",
+        "n|sch|public",
+        "e|col|public.message_ping.messageId"
+      ],
+      "sharedWrites": []
     },
     {
-      "nameExplicit": false,
-      "columns": ["guildId"],
-      "schemaTo": "public",
-      "tableTo": "guild",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "channel_guildId_guild_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "channel"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "local_credential"
+      ],
+      "writes": [
+        "s|fk|public.local_credential.local_credential_userId_fkey",
+        "n|fk|public.local_credential.local_credential_userId_fkey",
+        "n|con|public.local_credential.local_credential_userId_fkey",
+        "s|fk|public.local_credential.local_credential_userId_user_id_fkey",
+        "n|fk|public.local_credential.local_credential_userId_user_id_fkey",
+        "n|con|public.local_credential.local_credential_userId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.local_credential",
+        "n|sch|public",
+        "e|col|public.local_credential.userId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["guildId"],
-      "schemaTo": "public",
-      "tableTo": "guild",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "guild_invite_guildId_guild_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "guild_invite"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "session"
+      ],
+      "writes": [
+        "s|fk|public.session.session_userId_fkey",
+        "n|fk|public.session.session_userId_fkey",
+        "n|con|public.session.session_userId_fkey",
+        "s|fk|public.session.session_userId_user_id_fkey",
+        "n|fk|public.session.session_userId_user_id_fkey",
+        "n|con|public.session.session_userId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public",
+        "e|col|public.session.userId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["creatorId"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "guild_invite_creatorId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "guild_invite"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "channel"
+      ],
+      "writes": [
+        "s|fk|public.channel.channel_guildId_fkey",
+        "n|fk|public.channel.channel_guildId_fkey",
+        "n|con|public.channel.channel_guildId_fkey",
+        "s|fk|public.channel.channel_guildId_guild_id_fkey",
+        "n|fk|public.channel.channel_guildId_guild_id_fkey",
+        "n|con|public.channel.channel_guildId_guild_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.channel",
+        "n|sch|public",
+        "e|col|public.channel.guildId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["guildId"],
-      "schemaTo": "public",
-      "tableTo": "guild",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "guild_member_guildId_guild_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "guild_member"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "guild"
+      ],
+      "writes": [
+        "s|fk|public.guild.guild_ownerId_fkey",
+        "n|fk|public.guild.guild_ownerId_fkey",
+        "n|con|public.guild.guild_ownerId_fkey",
+        "s|fk|public.guild.guild_ownerId_user_id_fkey",
+        "n|fk|public.guild.guild_ownerId_user_id_fkey",
+        "n|con|public.guild.guild_ownerId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guild",
+        "n|sch|public",
+        "e|col|public.guild.ownerId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["userId"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "guild_member_userId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "guild_member"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "guild_member"
+      ],
+      "writes": [
+        "s|fk|public.guild_member.guild_member_guildId_fkey",
+        "n|fk|public.guild_member.guild_member_guildId_fkey",
+        "n|con|public.guild_member.guild_member_guildId_fkey",
+        "s|fk|public.guild_member.guild_member_guildId_guild_id_fkey",
+        "n|fk|public.guild_member.guild_member_guildId_guild_id_fkey",
+        "n|con|public.guild_member.guild_member_guildId_guild_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guild_member",
+        "n|sch|public",
+        "e|col|public.guild_member.guildId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["ownerId"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "guild_ownerId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "guild"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "guild_member"
+      ],
+      "writes": [
+        "s|fk|public.guild_member.guild_member_userId_fkey",
+        "n|fk|public.guild_member.guild_member_userId_fkey",
+        "n|con|public.guild_member.guild_member_userId_fkey",
+        "s|fk|public.guild_member.guild_member_userId_user_id_fkey",
+        "n|fk|public.guild_member.guild_member_userId_user_id_fkey",
+        "n|con|public.guild_member.guild_member_userId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guild_member",
+        "n|sch|public",
+        "e|col|public.guild_member.userId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["userId"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "local_credential_userId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "local_credential"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "message"
+      ],
+      "writes": [
+        "s|fk|public.message.message_channelId_fkey",
+        "n|fk|public.message.message_channelId_fkey",
+        "n|con|public.message.message_channelId_fkey",
+        "s|fk|public.message.message_channelId_channel_id_fkey",
+        "n|fk|public.message.message_channelId_channel_id_fkey",
+        "n|con|public.message.message_channelId_channel_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public",
+        "e|col|public.message.channelId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["messageId"],
-      "schemaTo": "public",
-      "tableTo": "message",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "message_ping_messageId_message_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "message_ping"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "message"
+      ],
+      "writes": [
+        "s|fk|public.message.message_authorId_fkey",
+        "n|fk|public.message.message_authorId_fkey",
+        "n|con|public.message.message_authorId_fkey",
+        "s|fk|public.message.message_authorId_user_id_fkey",
+        "n|fk|public.message.message_authorId_user_id_fkey",
+        "n|con|public.message.message_authorId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public",
+        "e|col|public.message.authorId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["userId"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "message_ping_userId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "message_ping"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "guild_invite"
+      ],
+      "writes": [
+        "s|fk|public.guild_invite.guild_invite_guildId_fkey",
+        "n|fk|public.guild_invite.guild_invite_guildId_fkey",
+        "n|con|public.guild_invite.guild_invite_guildId_fkey",
+        "s|fk|public.guild_invite.guild_invite_guildId_guild_id_fkey",
+        "n|fk|public.guild_invite.guild_invite_guildId_guild_id_fkey",
+        "n|con|public.guild_invite.guild_invite_guildId_guild_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guild_invite",
+        "n|sch|public",
+        "e|col|public.guild_invite.guildId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["channelId"],
-      "schemaTo": "public",
-      "tableTo": "channel",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "message_channelId_channel_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "message"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "guild_invite"
+      ],
+      "writes": [
+        "s|fk|public.guild_invite.guild_invite_creatorId_fkey",
+        "n|fk|public.guild_invite.guild_invite_creatorId_fkey",
+        "n|con|public.guild_invite.guild_invite_creatorId_fkey",
+        "s|fk|public.guild_invite.guild_invite_creatorId_user_id_fkey",
+        "n|fk|public.guild_invite.guild_invite_creatorId_user_id_fkey",
+        "n|con|public.guild_invite.guild_invite_creatorId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guild_invite",
+        "n|sch|public",
+        "e|col|public.guild_invite.creatorId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["authorId"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "message_authorId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "message"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "attachment"
+      ],
+      "writes": [
+        "s|fk|public.attachment.attachment_uploaderId_fkey",
+        "n|fk|public.attachment.attachment_uploaderId_fkey",
+        "n|con|public.attachment.attachment_uploaderId_fkey",
+        "s|fk|public.attachment.attachment_uploaderId_user_id_fkey",
+        "n|fk|public.attachment.attachment_uploaderId_user_id_fkey",
+        "n|con|public.attachment.attachment_uploaderId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.attachment",
+        "n|sch|public",
+        "e|col|public.attachment.uploaderId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["replyTo"],
-      "schemaTo": "public",
-      "tableTo": "message",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
-      "name": "message_replyTo_message_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "message"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "attachment"
+      ],
+      "writes": [
+        "s|fk|public.attachment.attachment_channelId_fkey",
+        "n|fk|public.attachment.attachment_channelId_fkey",
+        "n|con|public.attachment.attachment_channelId_fkey",
+        "s|fk|public.attachment.attachment_channelId_channel_id_fkey",
+        "n|fk|public.attachment.attachment_channelId_channel_id_fkey",
+        "n|con|public.attachment.attachment_channelId_channel_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.attachment",
+        "n|sch|public",
+        "e|col|public.attachment.channelId"
+      ]
     },
     {
-      "nameExplicit": false,
-      "columns": ["userId"],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "session_userId_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "session"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "attachment"
+      ],
+      "writes": [
+        "s|fk|public.attachment.attachment_messageId_fkey",
+        "n|fk|public.attachment.attachment_messageId_fkey",
+        "n|con|public.attachment.attachment_messageId_fkey",
+        "s|fk|public.attachment.attachment_messageId_message_id_fkey",
+        "n|fk|public.attachment.attachment_messageId_message_id_fkey",
+        "n|con|public.attachment.attachment_messageId_message_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.attachment",
+        "n|sch|public",
+        "e|col|public.attachment.messageId"
+      ]
     },
     {
-      "columns": ["userId", "channelId"],
-      "nameExplicit": true,
-      "name": "channel_read_state_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "channel_read_state"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "channel_read_state"
+      ],
+      "writes": [
+        "s|fk|public.channel_read_state.channel_read_state_userId_fkey",
+        "n|fk|public.channel_read_state.channel_read_state_userId_fkey",
+        "n|con|public.channel_read_state.channel_read_state_userId_fkey",
+        "s|fk|public.channel_read_state.channel_read_state_userId_user_id_fkey",
+        "n|fk|public.channel_read_state.channel_read_state_userId_user_id_fkey",
+        "n|con|public.channel_read_state.channel_read_state_userId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.channel_read_state",
+        "n|sch|public",
+        "e|col|public.channel_read_state.userId"
+      ]
     },
     {
-      "columns": ["guildId", "userId"],
-      "nameExplicit": true,
-      "name": "guild_member_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "guild_member"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "channel_read_state"
+      ],
+      "writes": [
+        "s|fk|public.channel_read_state.channel_read_state_channelId_fkey",
+        "n|fk|public.channel_read_state.channel_read_state_channelId_fkey",
+        "n|con|public.channel_read_state.channel_read_state_channelId_fkey",
+        "s|fk|public.channel_read_state.channel_read_state_channelId_channel_id_fkey",
+        "n|fk|public.channel_read_state.channel_read_state_channelId_channel_id_fkey",
+        "n|con|public.channel_read_state.channel_read_state_channelId_channel_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.channel_read_state",
+        "n|sch|public",
+        "e|col|public.channel_read_state.channelId"
+      ]
     },
     {
-      "columns": ["messageId", "userId"],
-      "nameExplicit": true,
-      "name": "message_ping_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "message_ping"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "message_ping"
+      ],
+      "writes": [
+        "s|fk|public.message_ping.message_ping_messageId_fkey",
+        "n|fk|public.message_ping.message_ping_messageId_fkey",
+        "n|con|public.message_ping.message_ping_messageId_fkey",
+        "s|fk|public.message_ping.message_ping_messageId_message_id_fkey",
+        "n|fk|public.message_ping.message_ping_messageId_message_id_fkey",
+        "n|con|public.message_ping.message_ping_messageId_message_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.message_ping",
+        "n|sch|public",
+        "e|col|public.message_ping.messageId"
+      ]
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "attachment_pkey",
-      "schema": "public",
-      "table": "attachment",
-      "entityType": "pks"
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "message_ping"
+      ],
+      "writes": [
+        "s|fk|public.message_ping.message_ping_userId_fkey",
+        "n|fk|public.message_ping.message_ping_userId_fkey",
+        "n|con|public.message_ping.message_ping_userId_fkey",
+        "s|fk|public.message_ping.message_ping_userId_user_id_fkey",
+        "n|fk|public.message_ping.message_ping_userId_user_id_fkey",
+        "n|con|public.message_ping.message_ping_userId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.message_ping",
+        "n|sch|public",
+        "e|col|public.message_ping.userId"
+      ]
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "channel_pkey",
-      "schema": "public",
-      "table": "channel",
-      "entityType": "pks"
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "session",
+        "expiresAt"
+      ],
+      "writes": [
+        "s|col|public.session.expiresAt",
+        "n|col|public.session.expiresAt",
+        "e|col|public.session.expiresAt"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public"
+      ]
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "emojis_pkey",
-      "schema": "public",
-      "table": "emojis",
-      "entityType": "pks"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "session",
+        "createdAt"
+      ],
+      "writes": [
+        "s|colprop|public.session.createdAt.type",
+        "s|colprop|public.session.createdAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public",
+        "n|col|public.session.createdAt"
+      ],
+      "sqlHash": "8f9e647fddae7586"
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "federation_nonce_pkey",
-      "schema": "public",
-      "table": "federation_nonce",
-      "entityType": "pks"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "emojis",
+        "createdAt"
+      ],
+      "writes": [
+        "s|colprop|public.emojis.createdAt.type",
+        "s|colprop|public.emojis.createdAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.emojis",
+        "n|sch|public",
+        "n|col|public.emojis.createdAt"
+      ],
+      "sqlHash": "5fc97804c1b87f3f"
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "guild_invite_pkey",
-      "schema": "public",
-      "table": "guild_invite",
-      "entityType": "pks"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "federation_nonce",
+        "createdAt"
+      ],
+      "writes": [
+        "s|colprop|public.federation_nonce.createdAt.type",
+        "s|colprop|public.federation_nonce.createdAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.federation_nonce",
+        "n|sch|public",
+        "n|col|public.federation_nonce.createdAt"
+      ],
+      "sqlHash": "5440f8d1a3de9338"
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "guild_pkey",
-      "schema": "public",
-      "table": "guild",
-      "entityType": "pks"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "channel",
+        "createdAt"
+      ],
+      "writes": [
+        "s|colprop|public.channel.createdAt.type",
+        "s|colprop|public.channel.createdAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.channel",
+        "n|sch|public",
+        "n|col|public.channel.createdAt"
+      ],
+      "sqlHash": "f0beb73eb75e69bc"
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "homeserver_keys_pkey",
-      "schema": "public",
-      "table": "homeserver_keys",
-      "entityType": "pks"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "guild",
+        "createdAt"
+      ],
+      "writes": [
+        "s|colprop|public.guild.createdAt.type",
+        "s|colprop|public.guild.createdAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.guild",
+        "n|sch|public",
+        "n|col|public.guild.createdAt"
+      ],
+      "sqlHash": "89cb3fa51f357a5b"
     },
     {
-      "columns": ["userId"],
-      "nameExplicit": false,
-      "name": "local_credential_pkey",
-      "schema": "public",
-      "table": "local_credential",
-      "entityType": "pks"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "guild_member",
+        "joinedAt"
+      ],
+      "writes": [
+        "s|colprop|public.guild_member.joinedAt.type",
+        "s|colprop|public.guild_member.joinedAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.guild_member",
+        "n|sch|public",
+        "n|col|public.guild_member.joinedAt"
+      ],
+      "sqlHash": "b14ff9819528ecd7"
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "message_pkey",
-      "schema": "public",
-      "table": "message",
-      "entityType": "pks"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "guild_invite",
+        "createdAt"
+      ],
+      "writes": [
+        "s|colprop|public.guild_invite.createdAt.type",
+        "s|colprop|public.guild_invite.createdAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.guild_invite",
+        "n|sch|public",
+        "n|col|public.guild_invite.createdAt"
+      ],
+      "sqlHash": "dbb14886919a668f"
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "session_pkey",
-      "schema": "public",
-      "table": "session",
-      "entityType": "pks"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "homeserver_keys",
+        "createdAt"
+      ],
+      "writes": [
+        "s|colprop|public.homeserver_keys.createdAt.type",
+        "s|colprop|public.homeserver_keys.createdAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.homeserver_keys",
+        "n|sch|public",
+        "n|col|public.homeserver_keys.createdAt"
+      ],
+      "sqlHash": "0e0a00799cb64750"
     },
     {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "user_pkey",
-      "schema": "public",
-      "table": "user",
-      "entityType": "pks"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "channel_read_state",
+        "lastReadCreatedAt"
+      ],
+      "writes": [
+        "s|colprop|public.channel_read_state.lastReadCreatedAt.type",
+        "s|colprop|public.channel_read_state.lastReadCreatedAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.channel_read_state",
+        "n|sch|public",
+        "n|col|public.channel_read_state.lastReadCreatedAt"
+      ],
+      "sqlHash": "2c93274bf2e1d51a"
     },
     {
-      "nameExplicit": true,
-      "columns": ["guildId", "name"],
-      "nullsNotDistinct": false,
-      "name": "channel_guildId_name_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "channel"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "guild_invite",
+        "expiresAt"
+      ],
+      "writes": [
+        "s|colprop|public.guild_invite.expiresAt.type",
+        "s|colprop|public.guild_invite.expiresAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.guild_invite",
+        "n|sch|public",
+        "n|col|public.guild_invite.expiresAt"
+      ],
+      "sqlHash": "a239d5339128e86a"
     },
     {
-      "nameExplicit": true,
-      "columns": ["homeserver", "nonce"],
-      "nullsNotDistinct": false,
-      "name": "federation_nonce_homeserver_nonce_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "federation_nonce"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "attachment",
+        "createdAt"
+      ],
+      "writes": [
+        "s|colprop|public.attachment.createdAt.type",
+        "s|colprop|public.attachment.createdAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.attachment",
+        "n|sch|public",
+        "n|col|public.attachment.createdAt"
+      ],
+      "sqlHash": "2b5f487d8d44e6bf"
     },
     {
-      "nameExplicit": true,
-      "columns": ["authorId", "nonce"],
-      "nullsNotDistinct": false,
-      "name": "message_authorId_nonce_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "message"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "message",
+        "createdAt"
+      ],
+      "writes": [
+        "s|colprop|public.message.createdAt.type",
+        "s|colprop|public.message.createdAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public",
+        "n|col|public.message.createdAt"
+      ],
+      "sqlHash": "be786ad08a57176c"
     },
     {
-      "nameExplicit": true,
-      "columns": ["username", "homeserverName"],
-      "nullsNotDistinct": false,
-      "name": "user_username_homeserver_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "user"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user",
+        "createdAt"
+      ],
+      "writes": [
+        "s|colprop|public.user.createdAt.type",
+        "s|colprop|public.user.createdAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.user.createdAt"
+      ],
+      "sqlHash": "5f6f14e6c11272a7"
     },
     {
-      "nameExplicit": false,
-      "columns": ["objectKey"],
-      "nullsNotDistinct": false,
-      "name": "attachment_objectKey_key",
-      "schema": "public",
-      "table": "attachment",
-      "entityType": "uniques"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "message",
+        "deletedAt"
+      ],
+      "writes": [
+        "s|colprop|public.message.deletedAt.type",
+        "s|colprop|public.message.deletedAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public",
+        "n|col|public.message.deletedAt"
+      ],
+      "sqlHash": "25e9d2d2126aad21"
     },
     {
-      "nameExplicit": false,
-      "columns": ["unicode"],
-      "nullsNotDistinct": false,
-      "name": "emojis_unicode_key",
-      "schema": "public",
-      "table": "emojis",
-      "entityType": "uniques"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "emojis",
+        "updatedAt"
+      ],
+      "writes": [
+        "s|colprop|public.emojis.updatedAt.default",
+        "s|colprop|public.emojis.updatedAt.type"
+      ],
+      "reads": [
+        "n|tbl|public.emojis",
+        "n|sch|public",
+        "n|col|public.emojis.updatedAt"
+      ],
+      "sqlHash": "a6abed1614cc5269"
     },
     {
-      "nameExplicit": false,
-      "columns": ["code"],
-      "nullsNotDistinct": false,
-      "name": "guild_invite_code_key",
-      "schema": "public",
-      "table": "guild_invite",
-      "entityType": "uniques"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "channel",
+        "updatedAt"
+      ],
+      "writes": [
+        "s|colprop|public.channel.updatedAt.default",
+        "s|colprop|public.channel.updatedAt.type"
+      ],
+      "reads": [
+        "n|tbl|public.channel",
+        "n|sch|public",
+        "n|col|public.channel.updatedAt"
+      ],
+      "sqlHash": "f300f4fbe598d766"
     },
     {
-      "nameExplicit": false,
-      "columns": ["email"],
-      "nullsNotDistinct": false,
-      "name": "local_credential_email_key",
-      "schema": "public",
-      "table": "local_credential",
-      "entityType": "uniques"
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "homeserver_keys",
+        "updatedAt"
+      ],
+      "writes": [
+        "s|colprop|public.homeserver_keys.updatedAt.default",
+        "s|colprop|public.homeserver_keys.updatedAt.type"
+      ],
+      "reads": [
+        "n|tbl|public.homeserver_keys",
+        "n|sch|public",
+        "n|col|public.homeserver_keys.updatedAt"
+      ],
+      "sqlHash": "21008863bc7fdfe1"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "guild",
+        "updatedAt"
+      ],
+      "writes": [
+        "s|colprop|public.guild.updatedAt.default",
+        "s|colprop|public.guild.updatedAt.type"
+      ],
+      "reads": [
+        "n|tbl|public.guild",
+        "n|sch|public",
+        "n|col|public.guild.updatedAt"
+      ],
+      "sqlHash": "a9e86d532d2e2d62"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user",
+        "updatedAt"
+      ],
+      "writes": [
+        "s|colprop|public.user.updatedAt.type",
+        "s|colprop|public.user.updatedAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.user.updatedAt"
+      ],
+      "sqlHash": "f07deccb8b0984c3"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "attachment",
+        "size"
+      ],
+      "writes": [
+        "s|colprop|public.attachment.size.type",
+        "s|colprop|public.attachment.size.default"
+      ],
+      "reads": [
+        "n|tbl|public.attachment",
+        "n|sch|public",
+        "n|col|public.attachment.size"
+      ],
+      "sqlHash": "6f1391b2e8c45776"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "message",
+        "updatedAt"
+      ],
+      "writes": [
+        "s|colprop|public.message.updatedAt.default",
+        "s|colprop|public.message.updatedAt.type"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public",
+        "n|col|public.message.updatedAt"
+      ],
+      "sqlHash": "a78603e817bdc6c0"
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "user"
+      ],
+      "writes": [
+        "s|uq|public.user.user_username_homeserverName_key",
+        "n|uq|public.user.user_username_homeserverName_key",
+        "n|con|public.user.user_username_homeserverName_key",
+        "n|rel|public.user_username_homeserverName_key",
+        "s|uq|public.user.user_username_homeserver_unique",
+        "n|uq|public.user.user_username_homeserver_unique",
+        "n|con|public.user.user_username_homeserver_unique",
+        "n|rel|public.user_username_homeserver_unique"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public",
+        "e|col|public.user.username",
+        "e|col|public.user.homeserverName"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "channel"
+      ],
+      "writes": [
+        "s|uq|public.channel.channel_guildId_name_key",
+        "n|uq|public.channel.channel_guildId_name_key",
+        "n|con|public.channel.channel_guildId_name_key",
+        "n|rel|public.channel_guildId_name_key",
+        "s|uq|public.channel.channel_guildId_name_unique",
+        "n|uq|public.channel.channel_guildId_name_unique",
+        "n|con|public.channel.channel_guildId_name_unique",
+        "n|rel|public.channel_guildId_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.channel",
+        "n|sch|public",
+        "e|col|public.channel.guildId",
+        "e|col|public.channel.name"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "message"
+      ],
+      "writes": [
+        "s|uq|public.message.message_authorId_nonce_key",
+        "n|uq|public.message.message_authorId_nonce_key",
+        "n|con|public.message.message_authorId_nonce_key",
+        "n|rel|public.message_authorId_nonce_key",
+        "s|uq|public.message.message_authorId_nonce_unique",
+        "n|uq|public.message.message_authorId_nonce_unique",
+        "n|con|public.message.message_authorId_nonce_unique",
+        "n|rel|public.message_authorId_nonce_unique"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public",
+        "e|col|public.message.authorId",
+        "e|col|public.message.nonce"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "federation_nonce"
+      ],
+      "writes": [
+        "s|uq|public.federation_nonce.federation_nonce_nonce_key",
+        "n|uq|public.federation_nonce.federation_nonce_nonce_key",
+        "n|con|public.federation_nonce.federation_nonce_nonce_key",
+        "n|rel|public.federation_nonce_nonce_key",
+        "s|uq|public.federation_nonce.federation_nonce_homeserver_nonce_unique",
+        "n|uq|public.federation_nonce.federation_nonce_homeserver_nonce_unique",
+        "n|con|public.federation_nonce.federation_nonce_homeserver_nonce_unique",
+        "n|rel|public.federation_nonce_homeserver_nonce_unique"
+      ],
+      "reads": [
+        "n|tbl|public.federation_nonce",
+        "n|sch|public",
+        "e|col|public.federation_nonce.homeserver",
+        "e|col|public.federation_nonce.nonce"
+      ]
+    },
+    {
+      "statementType": "alter_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "federation_nonce"
+      ],
+      "writes": [
+        "s|uq|public.federation_nonce.federation_nonce_homeserver_nonce_unique"
+      ],
+      "reads": [
+        "n|tbl|public.federation_nonce",
+        "n|sch|public",
+        "n|col|public.federation_nonce.homeserver",
+        "n|col|public.federation_nonce.nonce",
+        "e|col|public.federation_nonce.nonce"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.federation_nonce.nonce"
+      ],
+      "sqlHash": "eb420116ae39345c"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "message",
+        "message_replyTo_idx"
+      ],
+      "writes": [
+        "s|idx|public.message_replyTo_idx",
+        "n|idx|public.message_replyTo_idx",
+        "e|idx|public.message_replyTo_idx",
+        "n|rel|public.message_replyTo_idx"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public",
+        "n|col|public.message.replyTo"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "session",
+        "session_expiresAt_idx"
+      ],
+      "writes": [
+        "s|idx|public.session_expiresAt_idx",
+        "n|idx|public.session_expiresAt_idx",
+        "e|idx|public.session_expiresAt_idx",
+        "n|rel|public.session_expiresAt_idx"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public",
+        "n|col|public.session.expiresAt"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "message"
+      ],
+      "writes": [
+        "s|fk|public.message.message_replyTo_message_id_fkey",
+        "n|fk|public.message.message_replyTo_message_id_fkey",
+        "e|fk|public.message.message_replyTo_message_id_fkey",
+        "n|con|public.message.message_replyTo_message_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public",
+        "n|tbl|public.message",
+        "n|sch|public",
+        "n|col|public.message.replyTo",
+        "n|col|public.message.id",
+        "e|uniqueness|public.message.id"
+      ]
     }
   ],
-  "renames": [
-    "public.channel.channel_guildId_name_key->public.channel.channel_guildId_name_unique",
-    "public.federation_nonce.federation_nonce_nonce_key->public.federation_nonce.federation_nonce_homeserver_nonce_unique",
-    "public.message.message_authorId_nonce_key->public.message.message_authorId_nonce_unique",
-    "public.user.user_username_homeserverName_key->public.user.user_username_homeserver_unique",
-    "public.attachment.attachment_uploaderId_fkey->public.attachment.attachment_uploaderId_user_id_fkey",
-    "public.attachment.attachment_channelId_fkey->public.attachment.attachment_channelId_channel_id_fkey",
-    "public.attachment.attachment_messageId_fkey->public.attachment.attachment_messageId_message_id_fkey",
-    "public.channel_read_state.channel_read_state_userId_fkey->public.channel_read_state.channel_read_state_userId_user_id_fkey",
-    "public.channel_read_state.channel_read_state_channelId_fkey->public.channel_read_state.channel_read_state_channelId_channel_id_fkey",
-    "public.channel.channel_guildId_fkey->public.channel.channel_guildId_guild_id_fkey",
-    "public.guild_invite.guild_invite_guildId_fkey->public.guild_invite.guild_invite_guildId_guild_id_fkey",
-    "public.guild_invite.guild_invite_creatorId_fkey->public.guild_invite.guild_invite_creatorId_user_id_fkey",
-    "public.guild_member.guild_member_guildId_fkey->public.guild_member.guild_member_guildId_guild_id_fkey",
-    "public.guild_member.guild_member_userId_fkey->public.guild_member.guild_member_userId_user_id_fkey",
-    "public.guild.guild_ownerId_fkey->public.guild.guild_ownerId_user_id_fkey",
-    "public.local_credential.local_credential_userId_fkey->public.local_credential.local_credential_userId_user_id_fkey",
-    "public.message_ping.message_ping_messageId_fkey->public.message_ping.message_ping_messageId_message_id_fkey",
-    "public.message_ping.message_ping_userId_fkey->public.message_ping.message_ping_userId_user_id_fkey",
-    "public.message.message_channelId_fkey->public.message.message_channelId_channel_id_fkey",
-    "public.message.message_authorId_fkey->public.message.message_authorId_user_id_fkey",
-    "public.session.session_userId_fkey->public.session.session_userId_user_id_fkey"
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "uniques\u0000[\"public\",\"channel\",\"channel_guildId_name_key\"]",
+      "set": {
+        "name": "channel_guildId_name_unique"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "uniques\u0000[\"public\",\"federation_nonce\",\"federation_nonce_nonce_key\"]",
+      "set": {
+        "name": "federation_nonce_homeserver_nonce_unique"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "uniques\u0000[\"public\",\"message\",\"message_authorId_nonce_key\"]",
+      "set": {
+        "name": "message_authorId_nonce_unique"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "uniques\u0000[\"public\",\"user\",\"user_username_homeserverName_key\"]",
+      "set": {
+        "name": "user_username_homeserver_unique"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"attachment\",\"attachment_uploaderId_fkey\"]",
+      "set": {
+        "name": "attachment_uploaderId_user_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"attachment\",\"attachment_channelId_fkey\"]",
+      "set": {
+        "name": "attachment_channelId_channel_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"attachment\",\"attachment_messageId_fkey\"]",
+      "set": {
+        "name": "attachment_messageId_message_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"channel_read_state\",\"channel_read_state_userId_fkey\"]",
+      "set": {
+        "name": "channel_read_state_userId_user_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"channel_read_state\",\"channel_read_state_channelId_fkey\"]",
+      "set": {
+        "name": "channel_read_state_channelId_channel_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"channel\",\"channel_guildId_fkey\"]",
+      "set": {
+        "name": "channel_guildId_guild_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"guild_invite\",\"guild_invite_guildId_fkey\"]",
+      "set": {
+        "name": "guild_invite_guildId_guild_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"guild_invite\",\"guild_invite_creatorId_fkey\"]",
+      "set": {
+        "name": "guild_invite_creatorId_user_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"guild_member\",\"guild_member_guildId_fkey\"]",
+      "set": {
+        "name": "guild_member_guildId_guild_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"guild_member\",\"guild_member_userId_fkey\"]",
+      "set": {
+        "name": "guild_member_userId_user_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"guild\",\"guild_ownerId_fkey\"]",
+      "set": {
+        "name": "guild_ownerId_user_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"local_credential\",\"local_credential_userId_fkey\"]",
+      "set": {
+        "name": "local_credential_userId_user_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"message_ping\",\"message_ping_messageId_fkey\"]",
+      "set": {
+        "name": "message_ping_messageId_message_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"message_ping\",\"message_ping_userId_fkey\"]",
+      "set": {
+        "name": "message_ping_userId_user_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"message\",\"message_channelId_fkey\"]",
+      "set": {
+        "name": "message_channelId_channel_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"message\",\"message_authorId_fkey\"]",
+      "set": {
+        "name": "message_authorId_user_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"session\",\"session_userId_fkey\"]",
+      "set": {
+        "name": "session_userId_user_id_fkey"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session",
+        "name": "expiresAt",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message",
+        "name": "message_replyTo_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "replyTo",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session",
+        "name": "session_expiresAt_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "expiresAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message",
+        "name": "message_replyTo_message_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "replyTo"
+        ],
+        "schemaTo": "public",
+        "tableTo": "message",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"attachment_uploaderId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"channel_guildId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"channel_read_state_channelId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"channel_read_state_userId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"guild_invite_creatorId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"guild_member_guildId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"local_credential_userId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"message_authorId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"message_channelId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"message_ping_messageId_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"session\",\"createdAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"emojis\",\"createdAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"federation_nonce\",\"createdAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"channel\",\"createdAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"guild\",\"createdAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"guild_member\",\"joinedAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"guild_invite\",\"createdAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"homeserver_keys\",\"createdAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"channel_read_state\",\"lastReadCreatedAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"guild_invite\",\"expiresAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"attachment\",\"createdAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"message\",\"createdAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user\",\"createdAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"message\",\"deletedAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"emojis\",\"updatedAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone",
+        "default": "now()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"channel\",\"updatedAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone",
+        "default": "now()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"homeserver_keys\",\"updatedAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone",
+        "default": "now()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"guild\",\"updatedAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone",
+        "default": "now()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user\",\"updatedAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"attachment\",\"size\"]",
+      "set": {
+        "type": "bigint"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"message\",\"updatedAt\"]",
+      "set": {
+        "type": "timestamp(3) with time zone",
+        "default": "now()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"local_credential\",\"local_credential_userId_user_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"session\",\"session_userId_user_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"channel\",\"channel_guildId_guild_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"guild\",\"guild_ownerId_user_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"guild_member\",\"guild_member_guildId_guild_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"guild_member\",\"guild_member_userId_user_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"message\",\"message_authorId_user_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"message\",\"message_channelId_channel_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"guild_invite\",\"guild_invite_creatorId_user_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"guild_invite\",\"guild_invite_guildId_guild_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"attachment\",\"attachment_channelId_channel_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"attachment\",\"attachment_messageId_message_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"attachment\",\"attachment_uploaderId_user_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"channel_read_state\",\"channel_read_state_channelId_channel_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"channel_read_state\",\"channel_read_state_userId_user_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"message_ping\",\"message_ping_messageId_message_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"message_ping\",\"message_ping_userId_user_id_fkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"local_credential\",\"local_credential_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"session\",\"session_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"user\",\"user_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"channel\",\"channel_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"guild\",\"guild_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"message\",\"message_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"guild_invite\",\"guild_invite_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"homeserver_keys\",\"homeserver_keys_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"federation_nonce\",\"federation_nonce_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"attachment\",\"attachment_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"emojis\",\"emojis_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"local_credential\",\"local_credential_email_key\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"guild_invite\",\"guild_invite_code_key\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"federation_nonce\",\"federation_nonce_homeserver_nonce_unique\"]",
+      "set": {
+        "columns": [
+          "homeserver",
+          "nonce"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"attachment\",\"attachment_objectKey_key\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"emojis\",\"emojis_unicode_key\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    }
   ]
 }
