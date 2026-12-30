@@ -191,10 +191,32 @@ function removeUserConnection(userId: string) {
   return false;
 }
 
+// no real message nests this far (the deepest is an array of strings); a hostile client can send
+// 20k-deep brackets, and outside production Elysia pretty-prints the rejected value while building
+// the validation error, which blows up memory. we walk only to the limit, so a deep payload is
+// rejected in a few steps before it ever reaches validation.
+const maxMessageDepth = 32;
+function tooDeep(value: unknown, max = maxMessageDepth) {
+  const stack: [unknown, number][] = [[value, 1]];
+  while (stack.length) {
+    const [node, depth] = stack.pop()!;
+    if (node === null || typeof node !== 'object') continue;
+    if (depth > max) return true;
+    for (const child of Object.values(node)) stack.push([child, depth + 1]);
+  }
+  return false;
+}
+
 export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).ws('/', {
   cookie: t.Cookie({
     [sessionCookieName]: t.Optional(t.String()),
   }),
+  // runs after JSON.parse, before body validation: swap an over-deep payload for a tiny value so
+  // validation rejects it cheaply and the socket stays open, as it already does in production. the
+  // cast is because the sentinel is intentionally not a valid message.
+  parse(_ws, message) {
+    if (tooDeep(message)) return { type: 'message.too.deep' } as never;
+  },
   body: t.Union([
     t.Object({
       type: t.Literal('subscribe.guild'),
