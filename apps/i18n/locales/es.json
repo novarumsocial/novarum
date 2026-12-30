@@ -1,1 +1,55 @@
-{}
+{
+  "language": "Español",
+  "common": {
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "close": "Cerrar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "remove": "Quitar",
+    "back": "Atrás",
+    "done": "Hecho",
+    "create": "Crear",
+    "confirm": "Confirmar",
+    "continue": "Continuar",
+    "next": "Siguiente",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "retry": "Reintentar",
+    "loading": "Cargando…",
+    "search": "Buscar",
+    "send": "Enviar",
+    "join": "Unirse",
+    "leave": "Salir",
+    "somethingWentWrong": "Algo ha ido mal"
+  },
+  "settings": {
+    "languageTime": {
+      "title": "Idioma y hora",
+      "description": "Establece tu idioma y cómo se ve la hora.",
+      "language": "Idioma",
+      "displayLanguage": "Idioma de la interfaz",
+      "selectLanguage": "Seleccionar idioma",
+      "timeFormat": "Formato de hora",
+      "auto": "Automático",
+      "autoExample": "Utilizar configuración del sistema",
+      "12hr": "12 horas",
+      "12hrExample": "Ejemplo: 3:30 PM",
+      "24hr": "24 horas",
+      "24hrExample": "Ejemplo: 15:30"
+    },
+    "nav": {
+      "title": "Ajustes",
+      "description": "Administra tu perfil, privacidad y configuración de la app.",
+      "you": "Tú",
+      "app": "App",
+      "thisComputer": "Este ordenador",
+      "account": "Cuenta",
+      "security": "Privacidad y seguridad",
+      "devices": "Dispositivos",
+      "appearance": "Apariencia",
+      "notifications": "Notificaciones",
+      "voice": "Voz y audio"
+    }
+  }
+}
