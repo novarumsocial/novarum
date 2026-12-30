@@ -3,6 +3,7 @@
 import {
   type AnyPgColumn,
   bigint,
+  bigserial,
   boolean,
   bytea,
   check,
@@ -17,7 +18,7 @@ import {
   timestamp,
   unique,
 } from 'drizzle-orm/pg-core';
-import { sql } from 'drizzle-orm';
+import { sql, type SQLWrapper } from 'drizzle-orm';
 import type { ActionRow, Command, Embed, MessageInteraction } from '../../utils/botSchemas';
 import type { SystemMessage } from '../../utils/systemMessage';
 
@@ -330,10 +331,29 @@ export const channelCanvases = pgTable('channel_canvas', {
   updatedAt: date('updatedAt').notNull().defaultNow(),
 });
 
+// the edits of a canvas, oldest first, encrypted in DMs. Anchor doesn't merge them: clients replace
+// the ones they have seen with a snapshot now and then.
+export const channelCanvasUpdates = pgTable(
+  'channel_canvas_update',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+
+    channelId: text('channelId')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+
+    update: text('update').notNull(),
+  },
+  (table) => [index('channel_canvas_update_channelId_id_idx').on(table.channelId, table.id)]
+);
+
 // how search sees a text: "Café" is "Cafe". Only the index stores this; foldAccents in
 // utils/messageSearch.ts does the same for the clients
 export const searchableText = (text: unknown) =>
   sql`translate(normalize(regexp_replace(normalize(coalesce(${text}, ''), NFD), '[\\u0300-\\u036f]', '', 'g'), NFC), 'øØłŁđĐ', 'oOlLdD')`;
+// ciphertext has no words to find, and would make the index about 1,000 times larger
+export const searchableContent = (content: SQLWrapper) =>
+  searchableText(sql`case when ${content} like 'e2ee1:%' then null else ${content} end`);
 
 export const messages = pgTable(
   'message',
@@ -395,7 +415,7 @@ export const messages = pgTable(
     // message search; queries have to repeat this exact expression to use it
     index('message_content_search_idx').using(
       'gin',
-      sql`to_tsvector('simple', ${searchableText(table.content)})`
+      sql`to_tsvector('simple', ${searchableContent(table.content)})`
     ),
   ]
 );
@@ -747,4 +767,72 @@ export const bots = pgTable(
     createdAt: date('createdAt').notNull().defaultNow(),
   },
   (table) => [index('bot_ownerId_idx').on(table.ownerId)]
+);
+
+// a user's public end-to-end encryption keys, signed by themselves (see utils/e2ee.ts)
+export const identityKeys = pgTable('identity_key', {
+  userId: text('userId')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+
+  bundle: text('bundle').notNull(),
+  fingerprint: text('fingerprint').notNull(),
+});
+
+// an account this user says they had before, signed with the keys both share (see utils/e2ee.ts)
+export const identityPorts = pgTable(
+  'identity_port',
+  {
+    userId: text('userId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+
+    from: text('from').notNull(),
+    signature: text('signature').notNull(),
+    createdAt: date('createdAt').notNull(),
+  },
+  (table) => [
+    primaryKey({ name: 'identity_port_pkey', columns: [table.userId, table.from] }),
+    index('identity_port_from_idx').on(table.from),
+  ]
+);
+
+// a key someone encrypts their messages in one channel with. Anchor only ever sees it wrapped.
+export const channelKeys = pgTable(
+  'channel_key',
+  {
+    id: text('id').primaryKey(),
+
+    channelId: text('channelId')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+
+    // the sender's identity when they made it, so it still verifies after they replace theirs
+    bundle: text('bundle').notNull(),
+    header: text('header').notNull(),
+    signature: text('signature').notNull(),
+
+    createdAt: date('createdAt').notNull().defaultNow(),
+  },
+  (table) => [index('channel_key_channelId_idx').on(table.channelId)]
+);
+
+// the same key wrapped for one member
+export const channelKeyShares = pgTable(
+  'channel_key_share',
+  {
+    keyId: text('keyId')
+      .notNull()
+      .references(() => channelKeys.id, { onDelete: 'cascade' }),
+
+    userId: text('userId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+
+    share: text('share').notNull(),
+  },
+  (table) => [
+    primaryKey({ name: 'channel_key_share_pkey', columns: [table.keyId, table.userId] }),
+    index('channel_key_share_userId_idx').on(table.userId),
+  ]
 );

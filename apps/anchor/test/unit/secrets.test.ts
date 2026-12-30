@@ -35,7 +35,9 @@ describe('secrets', () => {
   test('key directories are gitignored and no key material is committed', () => {
     expect(git('check-ignore', '-q', 'apps/anchor/keys/x').exitCode).toBe(0);
     expect(git('check-ignore', '-q', 'apps/anchor/test/.keys/x').exitCode).toBe(0);
-    expect(files.filter((f) => /\.(pem|key)$/.test(f) || /(^|\/)keys\//.test(f))).toEqual([]);
+    // modules/keys is the code behind the /keys routes
+    const others = files.filter((f) => !/^apps\/anchor\/modules\/keys\/\w+\.ts$/.test(f));
+    expect(others.filter((f) => /\.(pem|key)$/.test(f) || /(^|\/)keys\//.test(f))).toEqual([]);
   });
 
   test('test/config.toml only has placeholder values', async () => {

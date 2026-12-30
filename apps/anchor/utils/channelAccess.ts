@@ -1,5 +1,6 @@
 import { db } from '../src/db';
 import { findFriendship } from '../modules/friends/model';
+import { readEnvelope } from './e2ee';
 import { canManageGuild } from './guildRoles';
 
 type AccessibleChannel = { id: string; guildId: string | null; type: string };
@@ -36,6 +37,16 @@ export async function canSendInChannel(
   const guild = await db.query.guilds.findFirst({ where: { id: channel.guildId } });
   return !!guild && (await canManageGuild(guild, userId));
 }
+
+/** DMs and group chats are always encrypted, and guilds never are. */
+export const isEncryptedChannel = (channel: { guildId: string | null }) => !channel.guildId;
+
+/**
+ * Why a channel can't take this content, or null. In a guild, nobody could read an encrypted message.
+ * DMs also take readable ones: bots write in them too, and they have no keys.
+ */
+export const contentError = (channel: { guildId: string | null }, content: string | null) =>
+  !isEncryptedChannel(channel) && readEnvelope(content) ? "Guilds aren't encrypted" : null;
 
 // in guilds only the owner and ADMINs pin; in DMs every participant can
 export async function canPinInChannel(channel: { guildId: string | null }, userId: string) {

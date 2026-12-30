@@ -205,6 +205,13 @@ describe('upload and send', () => {
     expect(redirect.status).toBe(302);
     expect(redirect.headers.get('cache-control')).toBe('no-store');
     const file = await fetch(redirect.headers.get('location')!);
+    // clients that decrypt files ask for the storage link instead, with the same credential
+    const direct = `${anchor.url}${url.pathname}${url.search}&redirect=false`;
+    const link = await fetch(direct);
+    expect(link.headers.get('cache-control')).toBe('no-store');
+    const stored = await fetch(((await link.json()) as { url: string }).url);
+    expect(await stored.arrayBuffer()).toEqual(await file.clone().arrayBuffer());
+    expect((await fetch(direct.replace(/sig=[^&]+/, 'sig=nope'))).status).toBe(404);
     expect(Buffer.from(await file.arrayBuffer())).toEqual(data);
     expect(file.headers.get('content-disposition')).toContain('filename="a.txt"');
 

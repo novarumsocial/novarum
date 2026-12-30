@@ -138,14 +138,20 @@ export type RealtimeEvent =
         time: string;
       };
     }
-  // canvas events only go to sockets that opened that canvas (`canvas.join`); updates are base64 Yjs updates
+  // canvas events only go to sockets that opened that canvas (`canvas.join`); updates are Yjs updates,
+  // encrypted in DMs. `state` is what a canvas held before it was a list of them, in base64
   | {
       type: 'canvas.sync';
-      data: { channelId: string; state: string; writable: boolean };
+      data: {
+        channelId: string;
+        state: string | null;
+        updates: { id: number; update: string }[];
+        writable: boolean;
+      };
     }
   | {
       type: 'canvas.update';
-      data: { channelId: string; update: string };
+      data: { channelId: string; id: number; update: string };
     }
   | {
       // `hello` asks everyone already there to send their own presence back
@@ -236,6 +242,7 @@ export type DmChannel = {
     id: string;
     authorId: string;
     content: string | null;
+    nonce: string | null;
     attachmentCount: number;
     system: SystemMessage | null;
   } | null;

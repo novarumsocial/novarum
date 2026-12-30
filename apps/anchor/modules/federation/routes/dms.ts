@@ -233,6 +233,7 @@ export const dms = new Elysia()
           createdAt: message.createdAt.toISOString(),
           own: message.authorId === user.id,
           content: messagePreview(message.content),
+          nonce: message.nonce,
           attachmentCount: message.attachmentCount,
           system: message.system,
           author: message.author,

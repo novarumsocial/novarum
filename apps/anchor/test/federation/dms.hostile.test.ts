@@ -94,6 +94,8 @@ describe('/dms/latest from a host that predates previews', () => {
       id: 'm1',
       authorId: remoteId,
       content: `hi ${'y'.repeat(136)}…`,
+      // nor its nonce
+      nonce: null,
       attachmentCount: 3,
       system: null,
       // an older host doesn't name the author

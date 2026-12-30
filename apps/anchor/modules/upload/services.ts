@@ -113,7 +113,7 @@ async function requireUploadAccess(
 export const upload = new Elysia({ tags: ['Upload'] })
   .get(
     '/attachment/:id',
-    async ({ params, query, status }) => {
+    async ({ params, query, set, status }) => {
       const attachment = await db.query.attachments.findFirst({
         where: { id: params.id, status: 'ATTACHED' },
       });
@@ -127,11 +127,17 @@ export const upload = new Elysia({ tags: ['Upload'] })
         contentDisposition: `inline; filename="${safeAttachmentFilename(attachment.filename)}"`,
       });
 
+      // a script that follows a redirect from another origin loses its own, which storage refuses
+      if (query.redirect === 'false') {
+        set.headers['cache-control'] = 'no-store';
+        return { url };
+      }
       return noStoreRedirect(url);
     },
     {
-      query: attachmentQuery,
+      query: t.Composite([attachmentQuery, t.Object({ redirect: t.Optional(t.Literal('false')) })]),
       response: {
+        200: t.Object({ url: t.String() }),
         302: t.Void(),
         404: genericResponseErrorSchema,
       },

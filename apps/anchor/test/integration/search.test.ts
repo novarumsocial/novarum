@@ -325,6 +325,19 @@ describe('access', () => {
 });
 
 describe('input validation', () => {
+  test('encrypted messages are only found by who wrote them and when, not by their ciphertext', async () => {
+    const [a, b] = [await signup(anchor.url), await signup(anchor.url)];
+    await befriend(a, b);
+    const dmId = (await call(a, 'POST', '/dm', { userId: b.user.id })).body.id;
+    const envelope = `e2ee1:${'k'.repeat(22)}:hello-hello`;
+    await send(a, dmId, envelope);
+    await send(b, dmId, 'hello');
+    const find = async (q: string) => contents(await search(b, { channelId: dmId, q }));
+    expect(await find('hello')).toEqual(['hello']);
+    expect(await find('e2ee1')).toEqual([]);
+    expect(await find(`from:${a.user.username}`)).toEqual([envelope]);
+  });
+
   test('exactly one of guildId and channelId, a non-empty query, at most 200 characters (422)', async () => {
     const { owner, guild, channel } = await world();
     expect((await search(owner, { q: 'x' })).status).toBe(400);

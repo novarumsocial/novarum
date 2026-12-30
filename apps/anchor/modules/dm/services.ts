@@ -581,6 +581,7 @@ export async function latestMessages(channelIds: string[]) {
         displayName: users.displayName,
       },
       content: messages.content,
+      nonce: messages.nonce,
       system: messages.system,
       createdAt: messages.createdAt,
       attachmentCount: db.$count(attachments, eq(attachments.messageId, messages.id)),
@@ -660,6 +661,7 @@ async function buildDms(
                 id: message.id,
                 authorId: authorId ?? '',
                 content: messagePreview(message.content),
+                nonce: message.nonce ?? null,
                 attachmentCount: message.attachmentCount ?? 0,
                 system: message.system ?? null,
                 author: author
@@ -679,6 +681,7 @@ async function buildDms(
           id: message.id,
           authorId: message.authorId,
           content: messagePreview(message.content),
+          nonce: message.nonce,
           attachmentCount: message.attachmentCount,
           system: message.system,
           author: { username: message.author.username, displayName: message.author.displayName },
