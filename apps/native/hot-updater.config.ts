@@ -31,13 +31,16 @@ export default defineConfig({
       ios: [
         'app.config.ts',
         'assets/icon.png',
+        'assets/splash.png',
         'modules/*/expo-module.config.json',
         'modules/*/ios/**/*.{swift,m,mm,h,podspec}',
       ],
       android: [
         'app.config.ts',
         'assets/icon.png',
+        'assets/splash.png',
         'assets/adaptive-icon.png',
+        'assets/adaptive-background.png',
         'modules/*/expo-module.config.json',
         'modules/*/android/build.gradle',
         'modules/*/android/src/**/*',

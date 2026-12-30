@@ -39,7 +39,10 @@ const config: ExpoConfig = {
     package: 'me.novarum.mobile',
     // CI passes its run number, so every build installs as an update (the Capacitor app was 1)
     versionCode: Number(process.env.BUILD_NUMBER ?? 1),
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#0c090c' },
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      backgroundImage: './assets/adaptive-background.png',
+    },
     permissions: [
       'RECORD_AUDIO',
       'CAMERA',
@@ -65,7 +68,8 @@ const config: ExpoConfig = {
     'expo-router',
     [
       'expo-splash-screen',
-      { image: './assets/icon.png', imageWidth: 160, backgroundColor: '#0c090c' },
+      // the same logo size and dark `sidebar` color as InitialLoader, which takes over from it
+      { image: './assets/splash.png', imageWidth: 144, backgroundColor: '#120e12' },
     ],
     'expo-font',
     'expo-image-picker',
