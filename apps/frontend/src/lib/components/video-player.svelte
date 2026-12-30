@@ -3,6 +3,7 @@
   import '@videojs/html/video/skin';
   import type { Attachment } from '#lib/types/chat.ts';
   import { Download } from '@lucide/svelte';
+  import { downloadUrl } from '#lib/utils.ts';
   import { t } from '#lib/i18n.svelte.ts';
 
   let { attachment }: { attachment: Attachment } = $props();
@@ -63,7 +64,7 @@
 
 <a
   bind:this={download}
-  href={attachment.url}
+  href={downloadUrl(attachment.url)}
   target="_blank"
   rel="noreferrer"
   download={attachment.filename}

@@ -55,10 +55,11 @@ function signForCdn(presigned: string, expiresIn = 24 * 60 * 60) {
   return `${presigned}${presigned.includes('?') ? '&' : '?'}cdn_exp=${exp}&cdn_sig=${sig}`;
 }
 
-// A CDN in front of storage only earns its keep on downloads, and proxying uploads through it
-// inherits the proxy's request body size limit. Operators whose storage is directly reachable can
-// point uploads past it; everyone else keeps the download endpoint, which may be internal-only.
-export function uploadPresign(key: string, options?: S3FilePresignOptions) {
+// Uploads and "save this file" links skip a CDN in front of storage when storage is directly reachable:
+// a proxy limits the size of uploads, and a cache by path would answer with the headers of whoever asked
+// first, so a file someone viewed could never be saved. Everyone else keeps the download endpoint, which
+// without a CDN is storage itself.
+export function directPresign(key: string, options?: S3FilePresignOptions) {
   if (s3_upload_endpoint) {
     return storage.presign(key, { ...options, endpoint: s3_upload_endpoint });
   }

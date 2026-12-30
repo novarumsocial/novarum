@@ -81,8 +81,8 @@ const schema = z.object({
     s3_public_endpoint: z.string().min(1).optional(),
     // sign for s3_endpoint and swap the host to s3_public_endpoint in the url
     s3_public_host_rewrite: z.boolean().optional().default(false),
-    // browser-facing endpoint for upload PUTs; only set this if it is publicly reachable.
-    // defaults to the download endpoint, so uploads inherit any CDN in front of it.
+    // browser-facing endpoint for upload PUTs and for saving a file to disk; only set this if it is
+    // publicly reachable. defaults to the download endpoint, so both inherit any CDN in front of it.
     s3_upload_endpoint: z.string().min(1).optional(),
     // shared with a CDN that caches by path (like worker/), which then checks cdn_exp/cdn_sig
     // so cached files stop being served once their link expires.

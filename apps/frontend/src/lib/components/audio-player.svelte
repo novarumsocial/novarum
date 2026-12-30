@@ -4,7 +4,7 @@
   import type { Attachment } from '#lib/types/chat.ts';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Download } from '@lucide/svelte';
-  import { cn } from '#lib/utils.ts';
+  import { cn, downloadUrl } from '#lib/utils.ts';
   import { t } from '#lib/i18n.svelte.ts';
 
   let { attachment, hovered }: { attachment: Attachment; hovered: boolean } = $props();
@@ -39,7 +39,7 @@
   <div class="flex items-center gap-1.5 pr-1">
     <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{attachment.filename}</span>
     <Button
-      href={attachment.url}
+      href={downloadUrl(attachment.url)}
       target="_blank"
       rel="noreferrer"
       download={attachment.filename}

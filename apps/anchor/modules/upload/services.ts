@@ -12,7 +12,7 @@ import { randomString } from '../../utils/randomString';
 import {
   storage,
   publicPresign,
-  uploadPresign,
+  directPresign,
   noStoreRedirect,
 } from '../../utils/services/storage';
 import { requestSession, type SessionWithUser } from '../auth/provider';
@@ -28,6 +28,11 @@ import { maxInputPixels } from '../../utils/optimizeWebp';
 import { uploadQuotaExceeded } from '../../utils/uploadQuota';
 
 const attachmentQuery = t.Object({ exp: t.Numeric(), sig: t.String() });
+// browsers ignore <a download> for files on another origin, so the link asks for the header instead
+const attachmentFileQuery = t.Object({
+  ...attachmentQuery.properties,
+  download: t.Optional(t.Literal('1')),
+});
 
 // each decode can take a few hundred MB, so only a couple run at once and the rest wait their turn
 const maxConcurrentPreviews = 2;
@@ -121,16 +126,17 @@ export const upload = new Elysia({ tags: ['Upload'] })
         return status(404, { error: 'Attachment not found' });
       }
 
-      const url = publicPresign(attachment.objectKey, {
+      const presign = query.download ? directPresign : publicPresign;
+      const url = presign(attachment.objectKey, {
         method: 'GET',
         expiresIn: 5 * 60,
-        contentDisposition: `inline; filename="${safeAttachmentFilename(attachment.filename)}"`,
+        contentDisposition: `${query.download ? 'attachment' : 'inline'}; filename="${safeAttachmentFilename(attachment.filename)}"`,
       });
 
       return noStoreRedirect(url);
     },
     {
-      query: attachmentQuery,
+      query: attachmentFileQuery,
       response: {
         302: t.Void(),
         404: genericResponseErrorSchema,
@@ -283,7 +289,7 @@ export async function createPendingAttachment(input: {
 
   return {
     attachmentId,
-    uploadUrl: uploadPresign(objectKey, {
+    uploadUrl: directPresign(objectKey, {
       method: 'PUT',
       expiresIn: 5 * 60,
       type: input.contentType,

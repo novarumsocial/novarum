@@ -9,7 +9,7 @@
     FileSpreadsheet,
     FileText,
   } from '@lucide/svelte';
-  import { formatBytes } from '#lib/utils.ts';
+  import { downloadUrl, formatBytes } from '#lib/utils.ts';
   import { t } from '#lib/i18n.svelte.ts';
 
   let { attachment, onview }: { attachment: Attachment; onview: () => void } = $props();
@@ -35,7 +35,7 @@
   this={pdf ? 'button' : 'a'}
   {...pdf
     ? { type: 'button', onclick: onview }
-    : { href: attachment.url, target: '_blank', rel: 'noreferrer' }}
+    : { href: downloadUrl(attachment.url), target: '_blank', rel: 'noreferrer' }}
   aria-label={t(pdf ? 'chat.attachments.viewFile' : 'chat.attachments.downloadFile', {
     name: attachment.filename,
   })}

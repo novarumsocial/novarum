@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import sharp from 'sharp';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
 import { connect } from '../harness/db';
+import { s3Endpoint } from '../harness/env';
 import { signup } from '../harness/users';
 
 // needs Garage (test/compose.yml). Attachments are presigned PUTs straight to storage; the message send claims them.
@@ -439,6 +440,67 @@ describe('signed attachment urls', () => {
     expect(
       (await get(path, new URLSearchParams({ exp: params.get('exp')!, sig: 'bad' }))).status
     ).toBe(404);
+  });
+});
+
+describe('downloading an attachment', () => {
+  /** follows the attachment link by hand: where it redirects, and what storage answers there */
+  async function open(server: RunningAnchor, download?: string) {
+    const { owner, channelId } = await setup(server.url, server.databaseUrl);
+    const p = await uploaded(owner, channelId, Buffer.from('hello'), 'text/plain', 'my notes.txt');
+    const { message } = (await (await send(owner, channelId, [p.attachmentId])).json()) as any;
+    const link = new URL(message.attachments[0].url);
+    if (download !== undefined) link.searchParams.set('download', download);
+    const res = await fetch(`${server.url}${link.pathname}${link.search}`, { redirect: 'manual' });
+    return { res, link, location: res.headers.get('location') };
+  }
+
+  test('download=1 makes storage answer with an attachment header, the plain link stays inline', async () => {
+    const saved = await open(anchor, '1');
+    expect(saved.res.status).toBe(302);
+    const file = await fetch(saved.location!);
+    expect(file.status).toBe(200);
+    expect(file.headers.get('content-disposition')).toBe('attachment; filename="my notes.txt"');
+    expect(await file.text()).toBe('hello');
+
+    const viewed = await fetch((await open(anchor)).location!);
+    expect(viewed.headers.get('content-disposition')).toBe('inline; filename="my notes.txt"');
+  });
+
+  test('download=1 still needs a valid signature, and other values are 422', async () => {
+    const { link } = await open(anchor, '1');
+    link.searchParams.set('sig', 'bad');
+    const forged = await fetch(`${anchor.url}${link.pathname}${link.search}`, {
+      redirect: 'manual',
+    });
+    expect(forged.status).toBe(404);
+    expect((await open(anchor, 'attachment; filename="x.exe"')).res.status).toBe(422);
+  });
+
+  test('downloads go straight to storage when it is reachable, views keep using the cdn', async () => {
+    const direct = await spawnAnchor({
+      name: 'uploadsdirect',
+      s3: true,
+      config: {
+        files: {
+          cdn_signing_secret: 'test-cdn-secret',
+          s3_public_endpoint: 'http://cdn.test',
+          s3_upload_endpoint: s3Endpoint,
+        },
+      },
+    });
+    try {
+      const saved = new URL((await open(direct, '1')).location!);
+      expect(saved.origin).toBe(new URL(s3Endpoint).origin);
+      expect(saved.searchParams.has('cdn_sig')).toBe(false);
+      expect((await fetch(saved)).headers.get('content-disposition')).toStartWith('attachment;');
+
+      const viewed = new URL((await open(direct)).location!);
+      expect(viewed.host).toBe('cdn.test');
+      expect(viewed.searchParams.has('cdn_sig')).toBe(true);
+    } finally {
+      await direct.destroy();
+    }
   });
 });
 
