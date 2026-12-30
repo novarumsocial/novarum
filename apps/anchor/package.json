@@ -33,6 +33,7 @@
   "scripts": {
     "bench": "bun run benchmarks/run.ts",
     "bench:memory": "bun run benchmarks/memory.ts",
+    "bench:http": "bun run benchmarks/http-actions.ts",
     "bench:compare": "bun run benchmarks/compare.ts",
     "build": "bun build --compile --target bun --outfile ../../testing/server src/index.ts",
     "db:generate": "bunx --bun drizzle-kit generate",
