@@ -1,7 +1,6 @@
 import Elysia, { t } from 'elysia';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
-import { getAverageColor } from 'fast-average-color-node';
 import { bots, channelMembers, db, guildMembers, sessions, users } from '../../src/db';
 import { groupView, leaveGroup, membersOf } from '../dm/groups';
 import { dmResponseSchema } from '../../src/db/zod';
@@ -19,7 +18,7 @@ import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import { publicUser, publicUserSchema, userProfileSchema } from '../../utils/publicUser';
 import { publishRealtime } from '../../utils/publishRealtime';
 import { storage } from '../../utils/services/storage';
-import { avatarSize, processImage } from '../../utils/optimizeWebp';
+import { averageColor, avatarSize, processImage } from '../../utils/optimizeWebp';
 import { commandListSchema } from '../../utils/botSchemas';
 import type { RealtimeEvent } from '../../utils/types';
 import { hostRemoveBot, lookupBot, requestAddBot } from './membership';
@@ -211,15 +210,12 @@ export const developers = new Elysia({ prefix: '/developers/bots', tags: ['Bots'
       const buffer = await body.avatar.arrayBuffer();
       const image = await processImage(buffer, avatarSize);
       await storage.write(`avatars/${bot.userId}.webp`, image.data, { type: 'image/webp' });
-      const color = await getAverageColor(Buffer.from(buffer));
+      const color = await averageColor(buffer);
       const avatarUrl = new URL(
         `/user/avatar/${encodeURIComponent(bot.userId)}?v=${Date.now()}${image.animated ? '&animated=1' : ''}`,
         getConfig().server.base_url
       ).toString();
-      await db
-        .update(users)
-        .set({ avatarUrl, avatarColor: color.hex.toUpperCase() })
-        .where(eq(users.id, bot.userId));
+      await db.update(users).set({ avatarUrl, avatarColor: color }).where(eq(users.id, bot.userId));
       await publishProfile(server, bot.userId);
 
       return { bot: await botResponse((await findOwnBot(params.id, session.userId))!) };

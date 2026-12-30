@@ -16,10 +16,7 @@ import { publicUser, publicUserSchema } from '../../utils/publicUser';
 import { z } from 'zod';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
-import OTPEmail from '../../src/emails/otp';
-import { transporter } from '../../utils/services/email';
 import { createHmac, randomInt } from 'node:crypto';
-import { render } from 'react-email';
 import { rateLimit } from 'elysia-rate-limit';
 import {
   createTOTPKeyURI,
@@ -281,13 +278,8 @@ export const auth = new Elysia({ prefix: '/auth', tags: ['Auth'] })
         return status(401, { error: 'This verification request has expired. Sign in again.' });
       }
 
-      const html = await render(<OTPEmail otp={otp} intent="login" />);
-      await transporter.sendMail({
-        from: getConfig().email.from_email,
-        to: credential.email,
-        subject: '(novarum) sign-in verification code',
-        html,
-      });
+      const { sendOtpEmail } = await import('../../src/emails/send');
+      await sendOtpEmail(credential.email, otp, 'login');
 
       return { success: true, message: 'Verification code sent' };
     },
@@ -555,14 +547,8 @@ export const auth = new Elysia({ prefix: '/auth', tags: ['Auth'] })
           intent: 'PASSWORD_RESET',
         });
 
-        const html = await render(<OTPEmail otp={otp} intent="reset-password" />);
-
-        await transporter.sendMail({
-          from: getConfig().email.from_email,
-          to: email,
-          subject: '(novarum) password reset request',
-          html,
-        });
+        const { sendOtpEmail } = await import('../../src/emails/send');
+        await sendOtpEmail(email, otp, 'reset-password');
       }
 
       // prevents timing attacks by waiting a bit

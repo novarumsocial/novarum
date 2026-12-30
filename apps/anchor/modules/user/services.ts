@@ -11,13 +11,12 @@ import { getConfig } from '../../utils/config';
 import { userResponse, userResponseSchema } from '../auth/services';
 import { db, users } from '../../src/db';
 import { eq } from 'drizzle-orm';
-import { getAverageColor } from 'fast-average-color-node';
 import { z } from 'zod';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import { publicUser } from '../../utils/publicUser';
 import { publishRealtime } from '../../utils/publishRealtime';
 import type { RealtimeEvent } from '../../src';
-import { avatarSize, bannerSize, processImage } from '../../utils/optimizeWebp';
+import { averageColor, avatarSize, bannerSize, processImage } from '../../utils/optimizeWebp';
 
 const maxAvatarSize = getConfig().files.max_avatar_size * 1024 * 1024;
 const userPayloadResponseSchema = z.object({ user: userResponseSchema });
@@ -70,7 +69,7 @@ export const user = new Elysia({ prefix: '/user', tags: ['User'] })
         type: 'image/webp',
       });
 
-      const color = await getAverageColor(Buffer.from(avatarArrayBuffer));
+      const color = await averageColor(avatarArrayBuffer);
 
       const version = Date.now();
       const avatarUrl = new URL(
@@ -83,7 +82,7 @@ export const user = new Elysia({ prefix: '/user', tags: ['User'] })
         .update(users)
         .set({
           avatarUrl,
-          avatarColor: color.hex.toUpperCase(),
+          avatarColor: color,
         })
         .where(eq(users.id, session.user.id))
         .returning();

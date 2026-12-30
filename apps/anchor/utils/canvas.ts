@@ -1,6 +1,8 @@
-import * as Y from 'yjs';
 import { channelCanvases, db } from '../src/db';
 import { parseFederatedChannelId } from './federationIds';
+
+// yjs (~11 MB resident) only matters to channels that actually open a canvas, so it loads on demand.
+const loadY = () => import('yjs');
 
 // past this the canvas stops taking edits; plenty for text, and keeps one row from growing forever
 const maxStateBytes = 2 * 1024 * 1024;
@@ -18,13 +20,16 @@ export async function findCanvasChannel(channelId: string) {
 
 export async function loadCanvasState(channelId: string) {
   const canvas = await db.query.channelCanvases.findFirst({ where: { channelId } });
-  return canvas?.state ?? Y.encodeStateAsUpdate(new Y.Doc());
+  if (canvas?.state) return canvas.state;
+  const Y = await loadY();
+  return Y.encodeStateAsUpdate(new Y.Doc());
 }
 
 // false when the update is garbage or would make the canvas too big
 export function applyCanvasUpdate(channelId: string, update: Uint8Array, userId: string) {
   const applied = (queues.get(channelId) ?? Promise.resolve(true))
     .then(async () => {
+      const Y = await loadY();
       const doc = new Y.Doc();
       Y.applyUpdate(doc, await loadCanvasState(channelId));
       Y.applyUpdate(doc, update);

@@ -1,17 +1,30 @@
-import { RoomServiceClient, WebhookReceiver } from 'livekit-server-sdk';
+import type {
+  AccessToken as AccessTokenType,
+  RoomServiceClient as RoomServiceClientType,
+  WebhookReceiver as WebhookReceiverType,
+} from 'livekit-server-sdk';
 import { getConfig } from '../config';
 import type { VoicePresence } from '../types';
 
-export const livekitServiceClient = new RoomServiceClient(
-  getConfig().voice.livekit_url,
-  getConfig().voice.livekit_key,
-  getConfig().voice.livekit_secret
-);
+// livekit-server-sdk pulls in ~19 MB of protocol/crypto code and is only used for voice, so it (and
+// its clients) load on the first voice call instead of at boot. The voice-presence state below is
+// plain data and stays eager, since the realtime snapshot reads it on every socket open.
+let serviceClient: Promise<RoomServiceClientType> | undefined;
+export const livekitServiceClient = () =>
+  (serviceClient ??= import('livekit-server-sdk').then(({ RoomServiceClient }) => {
+    const { livekit_url, livekit_key, livekit_secret } = getConfig().voice;
+    return new RoomServiceClient(livekit_url, livekit_key, livekit_secret);
+  }));
 
-export const livekitWebhookReceiver = new WebhookReceiver(
-  getConfig().voice.livekit_key,
-  getConfig().voice.livekit_secret
-);
+let webhookReceiver: Promise<WebhookReceiverType> | undefined;
+export const livekitWebhookReceiver = () =>
+  (webhookReceiver ??= import('livekit-server-sdk').then(({ WebhookReceiver }) => {
+    const { livekit_key, livekit_secret } = getConfig().voice;
+    return new WebhookReceiver(livekit_key, livekit_secret);
+  }));
+
+export const loadAccessToken = (): Promise<typeof AccessTokenType> =>
+  import('livekit-server-sdk').then((m) => m.AccessToken);
 
 const voicePresenceByUser = new Map<string, VoicePresence>();
 

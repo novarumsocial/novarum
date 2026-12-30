@@ -173,21 +173,23 @@ const schema = z.object({
 
 export type Config = z.infer<typeof schema>;
 
-let proxyApplied = false;
+let loaded: { path: string; config: Config } | undefined;
 
+// read once per file, so editing it needs a restart: requests call this in loops (four times per attachment)
 export function getConfig() {
+  const path = process.env.ANCHOR_CONFIG ?? './config.toml';
+  if (loaded?.path === path) return loaded.config;
+
   // doing readfilesync so its not a pain to work with.
-  const config = schema.parse(
-    TOML.parse(readFileSync(process.env.ANCHOR_CONFIG ?? './config.toml').toString())
-  );
+  const config = schema.parse(TOML.parse(readFileSync(path).toString()));
   // pushes base url because we need that now (don't ask, s3 is black magic)
   config.files.s3_cors_origins.push(config.server.base_url);
 
-  if (config.network.proxy_url && !proxyApplied) {
+  if (config.network.proxy_url) {
     process.env.HTTP_PROXY = config.network.proxy_url;
     process.env.HTTPS_PROXY = config.network.proxy_url;
-    proxyApplied = true;
   }
 
+  loaded = { path, config };
   return config;
 }

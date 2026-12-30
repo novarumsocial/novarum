@@ -1,6 +1,7 @@
 import { randomString } from '../../utils/randomString';
 import { getConfig } from '../../utils/config';
 import { db, sessions, users } from '../../src/db';
+import { sessionWithUserById } from '../../src/db/prepared';
 import { eq } from 'drizzle-orm';
 
 export const sessionCookieName = 'session_token';
@@ -107,14 +108,7 @@ export async function deleteSessionToken(token: string): Promise<void> {
 export async function getSession(sessionId: string) {
   const now = new Date();
 
-  const session = await db.query.sessions.findFirst({
-    where: {
-      id: sessionId,
-    },
-    with: {
-      user: true,
-    },
-  });
+  const session = await sessionWithUserById(sessionId);
   if (!session) {
     return null;
   }

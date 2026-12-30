@@ -139,8 +139,8 @@ export async function unsubscribeUserFromGuild(
   if (voice?.guildId === guildId) {
     voiceSocketByUser.delete(user.id);
     removeVoicePresence(user.id);
-    void livekitServiceClient
-      .removeParticipant(`voice:${voice.channelId}`, user.id)
+    void livekitServiceClient()
+      .then((client) => client.removeParticipant(`voice:${voice.channelId}`, user.id))
       .catch(() => null);
     if (server) {
       await publishToChannel(

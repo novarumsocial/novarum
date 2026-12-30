@@ -1,5 +1,4 @@
 import crypto from 'node:crypto';
-import webpush from 'web-push';
 import { eq } from 'drizzle-orm';
 import { db, pushSubscriptions } from '../src/db';
 import { getConfig } from './config';
@@ -235,6 +234,7 @@ async function sendPush(
 ) {
   try {
     const vapid = await getVapidKeys();
+    const webpush = (await import('web-push')).default;
     const request = webpush.generateRequestDetails(
       {
         endpoint: subscription.endpoint,

@@ -1,6 +1,6 @@
 import { ring } from '../../dm/ringing';
 import Elysia from 'elysia';
-import { AccessToken } from 'livekit-server-sdk';
+
 import { z } from 'zod';
 import { channelUsersResponseSchema } from '../../../src/db/zod';
 import { db } from '../../../src/db';
@@ -8,7 +8,11 @@ import { getConfig } from '../../../utils/config';
 import { genericResponseErrorSchema } from '../../../utils/genericResponseError';
 import { publicUser } from '../../../utils/publicUser';
 import { publishToChannel } from '../../../utils/publishRealtime';
-import { removeVoicePresence, setVoicePresence } from '../../../utils/services/livekit';
+import {
+  loadAccessToken,
+  removeVoicePresence,
+  setVoicePresence,
+} from '../../../utils/services/livekit';
 import { getFederatedChannelAccess, isCallChannel, isDmChannel } from '../access';
 import { federationAuth } from '../plugin';
 import { federationErrors, okResponseSchema } from '../schemas';
@@ -79,6 +83,7 @@ export const channels = new Elysia()
       if (!isCallChannel(access.channel)) return status(404, { error: 'Channel not right' });
 
       const voiceConfig = getConfig().voice;
+      const AccessToken = await loadAccessToken();
       const token = new AccessToken(voiceConfig.livekit_key, voiceConfig.livekit_secret, {
         identity: access.user.id,
         name: access.user.displayName || access.user.username,

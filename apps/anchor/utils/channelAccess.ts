@@ -1,4 +1,5 @@
 import { db } from '../src/db';
+import { guildMemberByIds } from '../src/db/prepared';
 import { findFriendship } from '../modules/friends/model';
 import { canManageGuild } from './guildRoles';
 
@@ -9,10 +10,7 @@ type AccessibleChannel = { id: string; guildId: string | null; type: string };
 // the participants to still be friends.
 export async function canAccessChannel(channel: AccessibleChannel, userId: string, write = false) {
   if (channel.guildId) {
-    const membership = await db.query.guildMembers.findFirst({
-      where: { guildId: channel.guildId, userId },
-    });
-    return !!membership;
+    return !!(await guildMemberByIds(channel.guildId, userId));
   }
 
   const members = await db.query.channelMembers.findMany({ where: { channelId: channel.id } });

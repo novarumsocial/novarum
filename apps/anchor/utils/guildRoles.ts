@@ -1,10 +1,10 @@
-import { db } from '../src/db';
+import { guildMemberByIds } from '../src/db/prepared';
 
 // The guild owner and ADMIN members (today only bots added as ADMIN) manage channels and can post
 // in owner-only channels.
 export async function canManageGuild(guild: { id: string; ownerId: string }, userId: string) {
   if (guild.ownerId === userId) return true;
-  const member = await db.query.guildMembers.findFirst({ where: { guildId: guild.id, userId } });
+  const member = await guildMemberByIds(guild.id, userId);
   return member?.role === 'ADMIN';
 }
 

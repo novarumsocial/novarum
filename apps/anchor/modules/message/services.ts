@@ -11,6 +11,7 @@ import { discoverRemoteAnchor } from '../../utils/discovery';
 import { remoteSupports } from '../../utils/federationFeatures';
 import { attachmentPayload, maxAttachmentCount } from '../../utils/attachments';
 import { storage } from '../../utils/services/storage';
+import { loadSharp } from '../../utils/optimizeWebp';
 import { mentionHandles, mentionsEveryone } from '../../utils/mentions';
 import { canAccessChannel, canPinInChannel, canSendInChannel } from '../../utils/channelAccess';
 import { dmRecipients, notifyInBackground } from '../../utils/notify';
@@ -29,7 +30,6 @@ import {
 import { publicUser, publicUserSchema } from '../../utils/publicUser';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import { z } from 'zod';
-import sharp from 'sharp';
 import {
   attachmentResponseSchema,
   messageReactionSchema,
@@ -37,6 +37,7 @@ import {
   reactionEmojiSchema,
 } from '../../src/db/zod';
 import { latestMessages, messagesAfter, offsetAround } from './pages';
+import { channelById } from '../../src/db/prepared';
 import { reactionsFor, setReaction } from './reactions';
 import { messageExtras, messagePayload } from '../../utils/messagePayload';
 import { componentsSchema, embedsSchema } from '../../utils/botSchemas';
@@ -95,9 +96,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
       const after = messageCursorSchema.safeParse(query.after);
       if (!after.success) return status(400, { error: 'Invalid message cursor' });
 
-      const channel = await db.query.channels.findFirst({
-        where: { id: channelId },
-      });
+      const channel = await channelById(channelId);
       if (!channel) {
         return status(404, { error: 'Channel not found' });
       }
@@ -233,7 +232,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
       const remoteBody = { q: query.q, cursor: query.cursor, limit: query.limit };
 
       if (query.channelId) {
-        const channel = await db.query.channels.findFirst({ where: { id: query.channelId } });
+        const channel = await channelById(query.channelId);
         if (!channel) return status(404, { error: 'Channel not found' });
         if (!(await canAccessChannel(channel, session.userId))) {
           return status(403, { error: 'Forbidden' });
@@ -343,9 +342,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
         return status(400, { error: 'Only bots can send embeds or buttons' });
       }
 
-      const channel = await db.query.channels.findFirst({
-        where: { id: channelId },
-      });
+      const channel = await channelById(channelId);
       if (!channel) {
         return status(404, { error: 'Channel not found' });
       }
@@ -524,9 +521,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
       if ((embeds || components) && !session.user.isBot) {
         return status(400, { error: 'Only bots can send embeds or buttons' });
       }
-      const channel = await db.query.channels.findFirst({
-        where: { id: channelId },
-      });
+      const channel = await channelById(channelId);
       if (!channel) return status(404, { error: 'Channel not found' });
 
       if (!(await canAccessChannel(channel, session.userId)))
@@ -651,9 +646,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
     '/delete',
     async ({ body, session, status, server }) => {
       const { channelId, messageId } = body;
-      const channel = await db.query.channels.findFirst({
-        where: { id: channelId },
-      });
+      const channel = await channelById(channelId);
       if (!channel) return status(404, { error: 'Channel not found' });
 
       if (!(await canAccessChannel(channel, session.userId)))
@@ -713,7 +706,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
   .get(
     '/pins',
     async ({ query, session, status }) => {
-      const channel = await db.query.channels.findFirst({ where: { id: query.channelId } });
+      const channel = await channelById(query.channelId);
       if (!channel) return status(404, { error: 'Channel not found' });
       if (!(await canAccessChannel(channel, session.userId))) {
         return status(403, { error: 'Forbidden' });
@@ -760,7 +753,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
     '/pin',
     async ({ body, session, status, server }) => {
       const { channelId, messageId, pinned } = body;
-      const channel = await db.query.channels.findFirst({ where: { id: channelId } });
+      const channel = await channelById(channelId);
       if (!channel) return status(404, { error: 'Channel not found' });
       // like sending, pinning in a DM needs the participants to still be friends
       if (!(await canAccessChannel(channel, session.userId, true))) {
@@ -817,7 +810,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
     '/react',
     async ({ body, session, status, server }) => {
       const { channelId, messageId, emoji, add } = body;
-      const channel = await db.query.channels.findFirst({ where: { id: channelId } });
+      const channel = await channelById(channelId);
       if (!channel) return status(404, { error: 'Channel not found' });
 
       // like sending, reacting in a DM needs the participants to still be friends
@@ -1004,6 +997,7 @@ async function imageSize(attachment: { objectKey: string; contentType: string })
       .file(attachment.objectKey)
       .slice(0, 512 * 1024)
       .arrayBuffer();
+    const sharp = await loadSharp();
     const { autoOrient } = await sharp(head).metadata();
     return { width: autoOrient.width, height: autoOrient.height };
   } catch {

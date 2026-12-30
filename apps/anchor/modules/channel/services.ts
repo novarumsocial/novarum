@@ -8,11 +8,11 @@ import { parseFederatedChannelId, parseFederatedGuildId } from '../../utils/fede
 import { canAccessChannel } from '../../utils/channelAccess';
 import { callRemote, federationChannelPath, passThrough } from '../../utils/federationClient';
 import { getConfig } from '../../utils/config';
-import { AccessToken } from 'livekit-server-sdk';
 import {
   getVoicePresence,
   livekitServiceClient,
   livekitWebhookReceiver,
+  loadAccessToken,
   removeVoicePresence,
   setVoicePresence,
 } from '../../utils/services/livekit';
@@ -447,6 +447,7 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
         return status(401, { error: 'Unauthorized' });
       }
 
+      const AccessToken = await loadAccessToken();
       const token = new AccessToken(voiceConfig.livekit_key, voiceConfig.livekit_secret, {
         identity: session.userId,
         name: session.user.displayName || session.user.username,
@@ -560,7 +561,9 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
         return status(401, { error: 'Unauthorized' });
       }
 
-      const participants = await livekitServiceClient.listParticipants(`voice:${channel.id}`);
+      const participants = await (
+        await livekitServiceClient()
+      ).listParticipants(`voice:${channel.id}`);
 
       return {
         participants: participants.map((p) => ({
@@ -581,10 +584,9 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
   .post(
     '/livekit/webhook',
     async ({ request, headers, server }) => {
-      const event = await livekitWebhookReceiver.receive(
-        await request.text(),
-        headers.authorization ?? ''
-      );
+      const event = await (
+        await livekitWebhookReceiver()
+      ).receive(await request.text(), headers.authorization ?? '');
 
       const userId = event.participant?.identity;
       if (!userId) return { ok: true };
@@ -592,7 +594,7 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
       if (event.event === 'participant_left') {
         // a reconnect joins the new participant before the old one's leave arrives.
         const participants = event.room?.name
-          ? await livekitServiceClient.listParticipants(event.room.name).catch(() => [])
+          ? await (await livekitServiceClient()).listParticipants(event.room.name).catch(() => [])
           : [];
         if (participants.some((participant) => participant.identity === userId)) {
           return { ok: true };
@@ -631,7 +633,9 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
       if (!channel) return { ok: true };
       // a token stays valid for minutes after its holder was kicked, banned or left
       if (!(await canAccessChannel(channel, userId, true))) {
-        await livekitServiceClient
+        await (
+          await livekitServiceClient()
+        )
           .removeParticipant(event.room?.name ?? `voice:${channel.id}`, userId)
           .catch(() => null);
         return { ok: true };
