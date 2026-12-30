@@ -8,6 +8,7 @@ on:
     paths:
       - 'apps/mobile/**'
       - 'apps/frontend/**'
+      - 'apps/i18n/**'
       - '.github/workflows/mobile-development-release.yml'
 
 permissions:

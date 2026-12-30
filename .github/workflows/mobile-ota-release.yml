@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'apps/frontend/**'
+      - 'apps/i18n/**'
       - '.github/workflows/mobile-ota-release.yml'
   workflow_dispatch:
 

@@ -14,6 +14,7 @@ on:
     paths:
       - 'apps/electron/**'
       - 'apps/frontend/**'
+      - 'apps/i18n/**'
       - '.github/workflows/desktop-development-release.yml'
 
 permissions:

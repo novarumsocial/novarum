@@ -30,10 +30,16 @@ export function translate(
   return text.replace(/{{\s*(\w+)\s*}}/g, (match, name) => String(vars?.[name] ?? match));
 }
 
-/** Turns `{ '…/locales/en.json': catalog }` (from import.meta.glob or require.context) into `{ en: catalog }`. */
+/**
+ * Turns `{ '…/locales/en.json': catalog }` (from import.meta.glob or require.context) into `{ en: catalog }`.
+ * Weblate may name files `pt_BR.json`, but Intl only takes `pt-BR`.
+ */
 export function catalogsByLanguage(files: Record<string, Catalog>) {
   return Object.fromEntries(
-    Object.entries(files).map(([path, catalog]) => [path.replace(/^.*\/|\.json$/g, ''), catalog])
+    Object.entries(files).map(([path, catalog]) => [
+      path.replace(/^.*\/|\.json$/g, '').replaceAll('_', '-'),
+      catalog,
+    ])
   );
 }
 
