@@ -1617,6 +1617,10 @@
       "shareScreen": "Share your screen",
       "goLive": "Go live"
     },
+    "ongoing": {
+      "title": "In a call",
+      "description": "Tap to return to Novarum"
+    },
     "miniCall": {
       "returnToCall": "In a call in {{name}}. Return to the call"
     },

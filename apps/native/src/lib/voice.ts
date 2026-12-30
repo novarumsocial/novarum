@@ -28,6 +28,7 @@ import { settings } from './settings';
 import { playSound, setInCall } from './sounds';
 import { storage } from './storage';
 import { z } from 'zod';
+import { OngoingCall } from '../../modules/ongoing-call';
 
 // must run once before `Room` is used
 registerGlobals();
@@ -85,6 +86,10 @@ const replacesPublication = (publication: TrackPublication, participant: Partici
   [...participant.trackPublications.values()].some(
     (other) => other !== publication && other.source === publication.source
   );
+
+// Android stops the mic, the audio and the connection of a call in the background without this
+const keepCallRunning = () =>
+  OngoingCall?.start(t('voice.ongoing.title'), t('voice.ongoing.description'));
 
 const participantAudioKey = 'novarum:participant-audio';
 const selfAudioKey = 'novarum:self-audio';
@@ -245,6 +250,8 @@ export const useVoice = create<VoiceStore>((set, get) => {
 
     try {
       await room.localParticipant.setMicrophoneEnabled(enabled, microphoneCaptureOptions());
+      // the first call only gets the mic permission here
+      if (enabled && get().room === room) keepCallRunning();
     } catch {
       if (get().room === room && enabled) set({ selfMuted: true });
     }
@@ -727,6 +734,10 @@ export const useVoice = create<VoiceStore>((set, get) => {
 });
 
 useVoice.subscribe((s) => setInCall(s.channelId !== null));
+useVoice.subscribe((s, previous) => {
+  if (s.channelId && !previous.channelId) keepCallRunning();
+  if (!s.channelId && previous.channelId) OngoingCall?.stop();
+});
 
 // Same name as on the web, for code that runs outside React: `voice().join(channelId)`
 export const voice = useVoice.getState;
