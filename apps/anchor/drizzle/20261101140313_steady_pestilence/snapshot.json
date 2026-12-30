@@ -3,27 +3,17 @@
   "version": "10",
   "dialect": "postgres",
   "id": "594d9271-82e3-45b0-98e7-3da96bb872a7",
-  "prevIds": [
-    "0eb1decd-54bf-4ade-9e79-283865f8405e"
-  ],
+  "prevIds": ["0eb1decd-54bf-4ade-9e79-283865f8405e"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "channel",
-        "ownerOnly"
-      ],
+      "statementTarget": ["column", "public", "channel", "ownerOnly"],
       "writes": [
         "s|col|public.channel.ownerOnly",
         "n|col|public.channel.ownerOnly",
         "e|col|public.channel.ownerOnly"
       ],
-      "reads": [
-        "n|tbl|public.channel",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.channel", "n|sch|public"]
     }
   ],
   "deltas": [

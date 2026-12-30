@@ -3,27 +3,17 @@
   "version": "10",
   "dialect": "postgres",
   "id": "8add4884-ffd1-4625-a32b-d288e01e6feb",
-  "prevIds": [
-    "cd6d193b-e8f2-46d7-95a7-b583bec13688"
-  ],
+  "prevIds": ["cd6d193b-e8f2-46d7-95a7-b583bec13688"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "guild_member",
-        "position"
-      ],
+      "statementTarget": ["column", "public", "guild_member", "position"],
       "writes": [
         "s|col|public.guild_member.position",
         "n|col|public.guild_member.position",
         "e|col|public.guild_member.position"
       ],
-      "reads": [
-        "n|tbl|public.guild_member",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.guild_member", "n|sch|public"]
     }
   ],
   "deltas": [

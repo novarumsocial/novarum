@@ -3,44 +3,23 @@
   "version": "10",
   "dialect": "postgres",
   "id": "428dd0ae-4f60-46a6-9f49-f94900f3b8dc",
-  "prevIds": [
-    "eb0b4d0d-af31-41e5-85a1-52412a41ff65"
-  ],
+  "prevIds": ["eb0b4d0d-af31-41e5-85a1-52412a41ff65"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "user",
-        "speakingRingColor"
-      ],
+      "statementTarget": ["column", "public", "user", "speakingRingColor"],
       "writes": [
         "s|col|public.user.speakingRingColor",
         "n|col|public.user.speakingRingColor",
         "e|col|public.user.speakingRingColor"
       ],
-      "reads": [
-        "n|tbl|public.user",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.user", "n|sch|public"]
     },
     {
       "statementType": "alter_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "user",
-        "avatarColor"
-      ],
-      "writes": [
-        "s|colprop|public.user.avatarColor.default"
-      ],
-      "reads": [
-        "n|tbl|public.user",
-        "n|sch|public",
-        "n|col|public.user.avatarColor"
-      ],
+      "statementTarget": ["column", "public", "user", "avatarColor"],
+      "writes": ["s|colprop|public.user.avatarColor.default"],
+      "reads": ["n|tbl|public.user", "n|sch|public", "n|col|public.user.avatarColor"],
       "sqlHash": "10e685ca5d500747"
     }
   ],

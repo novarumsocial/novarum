@@ -3,45 +3,27 @@
   "version": "10",
   "dialect": "postgres",
   "id": "0eb1decd-54bf-4ade-9e79-283865f8405e",
-  "prevIds": [
-    "57f78606-5f37-4f0f-83d3-e2d899af8884"
-  ],
+  "prevIds": ["57f78606-5f37-4f0f-83d3-e2d899af8884"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "attachment",
-        "width"
-      ],
+      "statementTarget": ["column", "public", "attachment", "width"],
       "writes": [
         "s|col|public.attachment.width",
         "n|col|public.attachment.width",
         "e|col|public.attachment.width"
       ],
-      "reads": [
-        "n|tbl|public.attachment",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.attachment", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "attachment",
-        "height"
-      ],
+      "statementTarget": ["column", "public", "attachment", "height"],
       "writes": [
         "s|col|public.attachment.height",
         "n|col|public.attachment.height",
         "e|col|public.attachment.height"
       ],
-      "reads": [
-        "n|tbl|public.attachment",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.attachment", "n|sch|public"]
     }
   ],
   "deltas": [

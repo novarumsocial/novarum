@@ -3,27 +3,17 @@
   "version": "10",
   "dialect": "postgres",
   "id": "3a098d72-e154-4c5a-bb69-738708ab0346",
-  "prevIds": [
-    "d657c259-08b7-4454-a3ea-0e583860cbc9"
-  ],
+  "prevIds": ["d657c259-08b7-4454-a3ea-0e583860cbc9"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "user",
-        "isHomeserverAdmin"
-      ],
+      "statementTarget": ["column", "public", "user", "isHomeserverAdmin"],
       "writes": [
         "s|col|public.user.isHomeserverAdmin",
         "n|col|public.user.isHomeserverAdmin",
         "e|col|public.user.isHomeserverAdmin"
       ],
-      "reads": [
-        "n|tbl|public.user",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.user", "n|sch|public"]
     }
   ],
   "deltas": [

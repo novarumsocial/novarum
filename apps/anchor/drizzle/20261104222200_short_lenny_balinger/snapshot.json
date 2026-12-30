@@ -3,27 +3,17 @@
   "version": "10",
   "dialect": "postgres",
   "id": "e5a08146-3607-445d-9aa5-d64eabc3730e",
-  "prevIds": [
-    "06822d06-8389-429d-852d-0956522bf172"
-  ],
+  "prevIds": ["06822d06-8389-429d-852d-0956522bf172"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "local_credential",
-        "totpLastCounter"
-      ],
+      "statementTarget": ["column", "public", "local_credential", "totpLastCounter"],
       "writes": [
         "s|col|public.local_credential.totpLastCounter",
         "n|col|public.local_credential.totpLastCounter",
         "e|col|public.local_credential.totpLastCounter"
       ],
-      "reads": [
-        "n|tbl|public.local_credential",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.local_credential", "n|sch|public"]
     }
   ],
   "deltas": [

@@ -3,17 +3,11 @@
   "version": "10",
   "dialect": "postgres",
   "id": "c822bbb2-77e9-458e-834f-f795748f04c5",
-  "prevIds": [
-    "e5a08146-3607-445d-9aa5-d64eabc3730e"
-  ],
+  "prevIds": ["e5a08146-3607-445d-9aa5-d64eabc3730e"],
   "footprints": [
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel_canvas"
-      ],
+      "statementTarget": ["table", "public", "channel_canvas"],
       "writes": [
         "s|tbl|public.channel_canvas",
         "n|tbl|public.channel_canvas",
@@ -22,17 +16,11 @@
         "n|type|public.channel_canvas",
         "n|rel|public.channel_canvas_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel_canvas"
-      ],
+      "statementTarget": ["table", "public", "channel_canvas"],
       "writes": [
         "s|fk|public.channel_canvas.channel_canvas_channelId_channel_id_fkey",
         "n|fk|public.channel_canvas.channel_canvas_channelId_channel_id_fkey",
@@ -51,11 +39,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel_canvas"
-      ],
+      "statementTarget": ["table", "public", "channel_canvas"],
       "writes": [
         "s|fk|public.channel_canvas.channel_canvas_updatedById_user_id_fkey",
         "n|fk|public.channel_canvas.channel_canvas_updatedById_user_id_fkey",
@@ -154,14 +138,10 @@
         "table": "channel_canvas",
         "name": "channel_canvas_channelId_channel_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "channelId"
-        ],
+        "columns": ["channelId"],
         "schemaTo": "public",
         "tableTo": "channel",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -174,14 +154,10 @@
         "table": "channel_canvas",
         "name": "channel_canvas_updatedById_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "updatedById"
-        ],
+        "columns": ["updatedById"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "SET NULL",
         "entityType": "fks"
@@ -193,9 +169,7 @@
         "schema": "public",
         "table": "channel_canvas",
         "name": "channel_canvas_pkey",
-        "columns": [
-          "channelId"
-        ],
+        "columns": ["channelId"],
         "nameExplicit": false,
         "entityType": "pks"
       }

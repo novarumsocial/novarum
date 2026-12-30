@@ -3,17 +3,11 @@
   "version": "10",
   "dialect": "postgres",
   "id": "2dd3fc68-ff84-4d9b-b093-01b7f5d4e9f0",
-  "prevIds": [
-    "c822bbb2-77e9-458e-834f-f795748f04c5"
-  ],
+  "prevIds": ["c822bbb2-77e9-458e-834f-f795748f04c5"],
   "footprints": [
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "bot"
-      ],
+      "statementTarget": ["table", "public", "bot"],
       "writes": [
         "s|tbl|public.bot",
         "n|tbl|public.bot",
@@ -22,91 +16,52 @@
         "n|type|public.bot",
         "n|rel|public.bot_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "message",
-        "embeds"
-      ],
+      "statementTarget": ["column", "public", "message", "embeds"],
       "writes": [
         "s|col|public.message.embeds",
         "n|col|public.message.embeds",
         "e|col|public.message.embeds"
       ],
-      "reads": [
-        "n|tbl|public.message",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.message", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "message",
-        "components"
-      ],
+      "statementTarget": ["column", "public", "message", "components"],
       "writes": [
         "s|col|public.message.components",
         "n|col|public.message.components",
         "e|col|public.message.components"
       ],
-      "reads": [
-        "n|tbl|public.message",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.message", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "message",
-        "interaction"
-      ],
+      "statementTarget": ["column", "public", "message", "interaction"],
       "writes": [
         "s|col|public.message.interaction",
         "n|col|public.message.interaction",
         "e|col|public.message.interaction"
       ],
-      "reads": [
-        "n|tbl|public.message",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.message", "n|sch|public"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "bot",
-        "bot_ownerId_idx"
-      ],
+      "statementTarget": ["index", "public", "bot", "bot_ownerId_idx"],
       "writes": [
         "s|idx|public.bot_ownerId_idx",
         "n|idx|public.bot_ownerId_idx",
         "e|idx|public.bot_ownerId_idx",
         "n|rel|public.bot_ownerId_idx"
       ],
-      "reads": [
-        "n|tbl|public.bot",
-        "n|sch|public",
-        "n|col|public.bot.ownerId"
-      ]
+      "reads": ["n|tbl|public.bot", "n|sch|public", "n|col|public.bot.ownerId"]
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "bot"
-      ],
+      "statementTarget": ["table", "public", "bot"],
       "writes": [
         "s|fk|public.bot.bot_userId_user_id_fkey",
         "n|fk|public.bot.bot_userId_user_id_fkey",
@@ -125,11 +80,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "bot"
-      ],
+      "statementTarget": ["table", "public", "bot"],
       "writes": [
         "s|fk|public.bot.bot_ownerId_user_id_fkey",
         "n|fk|public.bot.bot_ownerId_user_id_fkey",
@@ -315,14 +266,10 @@
         "table": "bot",
         "name": "bot_userId_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "userId"
-        ],
+        "columns": ["userId"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -335,14 +282,10 @@
         "table": "bot",
         "name": "bot_ownerId_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "ownerId"
-        ],
+        "columns": ["ownerId"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -354,9 +297,7 @@
         "schema": "public",
         "table": "bot",
         "name": "bot_pkey",
-        "columns": [
-          "userId"
-        ],
+        "columns": ["userId"],
         "nameExplicit": false,
         "entityType": "pks"
       }

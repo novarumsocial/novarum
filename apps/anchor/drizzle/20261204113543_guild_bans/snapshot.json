@@ -3,17 +3,11 @@
   "version": "10",
   "dialect": "postgres",
   "id": "2b4b2fba-83f4-4ac9-ace9-2d3423be6397",
-  "prevIds": [
-    "acef1f2f-2883-455b-83ff-0978ebf11746"
-  ],
+  "prevIds": ["acef1f2f-2883-455b-83ff-0978ebf11746"],
   "footprints": [
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild_ban"
-      ],
+      "statementTarget": ["table", "public", "guild_ban"],
       "writes": [
         "s|tbl|public.guild_ban",
         "n|tbl|public.guild_ban",
@@ -22,17 +16,11 @@
         "n|type|public.guild_ban",
         "n|rel|public.guild_ban_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild_ban"
-      ],
+      "statementTarget": ["table", "public", "guild_ban"],
       "writes": [
         "s|fk|public.guild_ban.guild_ban_guildId_guild_id_fkey",
         "n|fk|public.guild_ban.guild_ban_guildId_guild_id_fkey",
@@ -51,11 +39,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild_ban"
-      ],
+      "statementTarget": ["table", "public", "guild_ban"],
       "writes": [
         "s|fk|public.guild_ban.guild_ban_userId_user_id_fkey",
         "n|fk|public.guild_ban.guild_ban_userId_user_id_fkey",
@@ -74,11 +58,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild_ban"
-      ],
+      "statementTarget": ["table", "public", "guild_ban"],
       "writes": [
         "s|fk|public.guild_ban.guild_ban_bannedById_user_id_fkey",
         "n|fk|public.guild_ban.guild_ban_bannedById_user_id_fkey",
@@ -193,14 +173,10 @@
         "table": "guild_ban",
         "name": "guild_ban_guildId_guild_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "guildId"
-        ],
+        "columns": ["guildId"],
         "schemaTo": "public",
         "tableTo": "guild",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -213,14 +189,10 @@
         "table": "guild_ban",
         "name": "guild_ban_userId_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "userId"
-        ],
+        "columns": ["userId"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -233,14 +205,10 @@
         "table": "guild_ban",
         "name": "guild_ban_bannedById_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "bannedById"
-        ],
+        "columns": ["bannedById"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "SET NULL",
         "entityType": "fks"
@@ -252,10 +220,7 @@
         "schema": "public",
         "table": "guild_ban",
         "name": "guild_ban_pkey",
-        "columns": [
-          "guildId",
-          "userId"
-        ],
+        "columns": ["guildId", "userId"],
         "nameExplicit": true,
         "entityType": "pks"
       }

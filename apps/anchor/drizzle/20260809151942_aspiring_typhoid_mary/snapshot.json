@@ -3,63 +3,38 @@
   "version": "10",
   "dialect": "postgres",
   "id": "eb0b4d0d-af31-41e5-85a1-52412a41ff65",
-  "prevIds": [
-    "6e8c0e7c-a36c-4cf9-98a2-1050419f7400"
-  ],
+  "prevIds": ["6e8c0e7c-a36c-4cf9-98a2-1050419f7400"],
   "footprints": [
     {
       "statementType": "create_enum",
-      "statementTarget": [
-        "enum",
-        "public",
-        "mfa_method"
-      ],
+      "statementTarget": ["enum", "public", "mfa_method"],
       "writes": [
         "s|enum|public.mfa_method",
         "n|enum|public.mfa_method",
         "e|enum|public.mfa_method",
         "n|type|public.mfa_method"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "local_credential",
-        "totpSecret"
-      ],
+      "statementTarget": ["column", "public", "local_credential", "totpSecret"],
       "writes": [
         "s|col|public.local_credential.totpSecret",
         "n|col|public.local_credential.totpSecret",
         "e|col|public.local_credential.totpSecret"
       ],
-      "reads": [
-        "n|tbl|public.local_credential",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.local_credential", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "local_credential",
-        "mfaOptions"
-      ],
+      "statementTarget": ["column", "public", "local_credential", "mfaOptions"],
       "writes": [
         "s|col|public.local_credential.mfaOptions",
         "n|col|public.local_credential.mfaOptions",
         "e|col|public.local_credential.mfaOptions"
       ],
-      "reads": [
-        "n|tbl|public.local_credential",
-        "n|sch|public",
-        "n|enum|public.mfa_method"
-      ]
+      "reads": ["n|tbl|public.local_credential", "n|sch|public", "n|enum|public.mfa_method"]
     }
   ],
   "deltas": [
@@ -68,10 +43,7 @@
       "row": {
         "schema": "public",
         "name": "mfa_method",
-        "values": [
-          "TOTP",
-          "EMAIL"
-        ],
+        "values": ["TOTP", "EMAIL"],
         "entityType": "enums"
       }
     },

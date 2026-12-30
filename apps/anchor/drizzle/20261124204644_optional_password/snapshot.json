@@ -3,21 +3,12 @@
   "version": "10",
   "dialect": "postgres",
   "id": "acef1f2f-2883-455b-83ff-0978ebf11746",
-  "prevIds": [
-    "ea4fe1f2-840e-4a21-a125-de625a2edd79"
-  ],
+  "prevIds": ["ea4fe1f2-840e-4a21-a125-de625a2edd79"],
   "footprints": [
     {
       "statementType": "alter_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "local_credential",
-        "passwordHash"
-      ],
-      "writes": [
-        "s|colprop|public.local_credential.passwordHash.notNull"
-      ],
+      "statementTarget": ["column", "public", "local_credential", "passwordHash"],
+      "writes": ["s|colprop|public.local_credential.passwordHash.notNull"],
       "reads": [
         "n|tbl|public.local_credential",
         "n|sch|public",

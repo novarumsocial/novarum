@@ -3,26 +3,13 @@
   "version": "10",
   "dialect": "postgres",
   "id": "0ec64894-a760-4988-bcd6-07836669ea1f",
-  "prevIds": [
-    "c301a866-c536-4ba9-a4e3-78441368461d"
-  ],
+  "prevIds": ["c301a866-c536-4ba9-a4e3-78441368461d"],
   "footprints": [
     {
       "statementType": "alter_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "message",
-        "content"
-      ],
-      "writes": [
-        "s|colprop|public.message.content.notNull"
-      ],
-      "reads": [
-        "n|tbl|public.message",
-        "n|sch|public",
-        "n|col|public.message.content"
-      ],
+      "statementTarget": ["column", "public", "message", "content"],
+      "writes": ["s|colprop|public.message.content.notNull"],
+      "reads": ["n|tbl|public.message", "n|sch|public", "n|col|public.message.content"],
       "sqlHash": "95b0248f1cdb9385"
     }
   ],

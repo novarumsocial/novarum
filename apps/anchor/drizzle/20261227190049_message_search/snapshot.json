@@ -3,28 +3,18 @@
   "version": "10",
   "dialect": "postgres",
   "id": "2a104ec5-e28a-4201-acef-982a6c0164e4",
-  "prevIds": [
-    "784ce3dc-63e5-4735-b1d4-0711c4605688"
-  ],
+  "prevIds": ["784ce3dc-63e5-4735-b1d4-0711c4605688"],
   "footprints": [
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "message",
-        "message_content_search_idx"
-      ],
+      "statementTarget": ["index", "public", "message", "message_content_search_idx"],
       "writes": [
         "s|idx|public.message_content_search_idx",
         "n|idx|public.message_content_search_idx",
         "e|idx|public.message_content_search_idx",
         "n|rel|public.message_content_search_idx"
       ],
-      "reads": [
-        "n|tbl|public.message",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.message", "n|sch|public"]
     }
   ],
   "deltas": [

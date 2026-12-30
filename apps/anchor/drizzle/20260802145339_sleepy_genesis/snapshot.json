@@ -3,17 +3,11 @@
   "version": "10",
   "dialect": "postgres",
   "id": "a5b12c18-10e8-47bf-a4bb-1a8f6adb7fd6",
-  "prevIds": [
-    "8add4884-ffd1-4625-a32b-d288e01e6feb"
-  ],
+  "prevIds": ["8add4884-ffd1-4625-a32b-d288e01e6feb"],
   "footprints": [
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "friend_relationship"
-      ],
+      "statementTarget": ["table", "public", "friend_relationship"],
       "writes": [
         "s|tbl|public.friend_relationship",
         "n|tbl|public.friend_relationship",
@@ -22,9 +16,7 @@
         "n|type|public.friend_relationship",
         "n|rel|public.friend_relationship_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_index",
@@ -68,11 +60,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "friend_relationship"
-      ],
+      "statementTarget": ["table", "public", "friend_relationship"],
       "writes": [
         "s|fk|public.friend_relationship.friend_relationship_userOneId_user_id_fkey",
         "n|fk|public.friend_relationship.friend_relationship_userOneId_user_id_fkey",
@@ -91,11 +79,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "friend_relationship"
-      ],
+      "statementTarget": ["table", "public", "friend_relationship"],
       "writes": [
         "s|fk|public.friend_relationship.friend_relationship_userTwoId_user_id_fkey",
         "n|fk|public.friend_relationship.friend_relationship_userTwoId_user_id_fkey",
@@ -114,11 +98,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "friend_relationship"
-      ],
+      "statementTarget": ["table", "public", "friend_relationship"],
       "writes": [
         "s|fk|public.friend_relationship.friend_relationship_requestedById_user_id_fkey",
         "n|fk|public.friend_relationship.friend_relationship_requestedById_user_id_fkey",
@@ -295,14 +275,10 @@
         "table": "friend_relationship",
         "name": "friend_relationship_userOneId_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "userOneId"
-        ],
+        "columns": ["userOneId"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -315,14 +291,10 @@
         "table": "friend_relationship",
         "name": "friend_relationship_userTwoId_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "userTwoId"
-        ],
+        "columns": ["userTwoId"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -335,14 +307,10 @@
         "table": "friend_relationship",
         "name": "friend_relationship_requestedById_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "requestedById"
-        ],
+        "columns": ["requestedById"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -354,10 +322,7 @@
         "schema": "public",
         "table": "friend_relationship",
         "name": "friend_relationship_pkey",
-        "columns": [
-          "userOneId",
-          "userTwoId"
-        ],
+        "columns": ["userOneId", "userTwoId"],
         "nameExplicit": true,
         "entityType": "pks"
       }

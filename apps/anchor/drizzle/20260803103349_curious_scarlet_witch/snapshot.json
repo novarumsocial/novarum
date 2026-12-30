@@ -3,107 +3,61 @@
   "version": "10",
   "dialect": "postgres",
   "id": "1ddb2ae0-e209-4618-b129-05cbeaead795",
-  "prevIds": [
-    "a5b12c18-10e8-47bf-a4bb-1a8f6adb7fd6"
-  ],
+  "prevIds": ["a5b12c18-10e8-47bf-a4bb-1a8f6adb7fd6"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "friend_relationship",
-        "syncPending"
-      ],
+      "statementTarget": ["column", "public", "friend_relationship", "syncPending"],
       "writes": [
         "s|col|public.friend_relationship.syncPending",
         "n|col|public.friend_relationship.syncPending",
         "e|col|public.friend_relationship.syncPending"
       ],
-      "reads": [
-        "n|tbl|public.friend_relationship",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.friend_relationship", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "friend_relationship",
-        "version"
-      ],
+      "statementTarget": ["column", "public", "friend_relationship", "version"],
       "writes": [
         "s|col|public.friend_relationship.version",
         "n|col|public.friend_relationship.version",
         "e|col|public.friend_relationship.version"
       ],
-      "reads": [
-        "n|tbl|public.friend_relationship",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.friend_relationship", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "friend_relationship",
-        "lastCommandId"
-      ],
+      "statementTarget": ["column", "public", "friend_relationship", "lastCommandId"],
       "writes": [
         "s|col|public.friend_relationship.lastCommandId",
         "n|col|public.friend_relationship.lastCommandId",
         "e|col|public.friend_relationship.lastCommandId"
       ],
-      "reads": [
-        "n|tbl|public.friend_relationship",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.friend_relationship", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "friend_relationship",
-        "acceptCommandId"
-      ],
+      "statementTarget": ["column", "public", "friend_relationship", "acceptCommandId"],
       "writes": [
         "s|col|public.friend_relationship.acceptCommandId",
         "n|col|public.friend_relationship.acceptCommandId",
         "e|col|public.friend_relationship.acceptCommandId"
       ],
-      "reads": [
-        "n|tbl|public.friend_relationship",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.friend_relationship", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "friend_relationship",
-        "updatedAt"
-      ],
+      "statementTarget": ["column", "public", "friend_relationship", "updatedAt"],
       "writes": [
         "s|col|public.friend_relationship.updatedAt",
         "n|col|public.friend_relationship.updatedAt",
         "e|col|public.friend_relationship.updatedAt"
       ],
-      "reads": [
-        "n|tbl|public.friend_relationship",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.friend_relationship", "n|sch|public"]
     },
     {
       "statementType": "add_check",
-      "statementTarget": [
-        "table",
-        "public",
-        "friend_relationship"
-      ],
+      "statementTarget": ["table", "public", "friend_relationship"],
       "writes": [
         "s|ck|public.friend_relationship.friend_relationship_distinct_users",
         "n|ck|public.friend_relationship.friend_relationship_distinct_users",
@@ -119,11 +73,7 @@
     },
     {
       "statementType": "add_check",
-      "statementTarget": [
-        "table",
-        "public",
-        "friend_relationship"
-      ],
+      "statementTarget": ["table", "public", "friend_relationship"],
       "writes": [
         "s|ck|public.friend_relationship.friend_relationship_ordered_users",
         "n|ck|public.friend_relationship.friend_relationship_ordered_users",
@@ -139,11 +89,7 @@
     },
     {
       "statementType": "add_check",
-      "statementTarget": [
-        "table",
-        "public",
-        "friend_relationship"
-      ],
+      "statementTarget": ["table", "public", "friend_relationship"],
       "writes": [
         "s|ck|public.friend_relationship.friend_relationship_requested_by_participant",
         "n|ck|public.friend_relationship.friend_relationship_requested_by_participant",
@@ -160,11 +106,7 @@
     },
     {
       "statementType": "add_check",
-      "statementTarget": [
-        "table",
-        "public",
-        "friend_relationship"
-      ],
+      "statementTarget": ["table", "public", "friend_relationship"],
       "writes": [
         "s|ck|public.friend_relationship.friend_relationship_status_check",
         "n|ck|public.friend_relationship.friend_relationship_status_check",

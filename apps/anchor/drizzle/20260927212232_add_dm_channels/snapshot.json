@@ -3,17 +3,11 @@
   "version": "10",
   "dialect": "postgres",
   "id": "aa7b25a8-864f-45ee-b90f-32d6f8d9fbae",
-  "prevIds": [
-    "428dd0ae-4f60-46a6-9f49-f94900f3b8dc"
-  ],
+  "prevIds": ["428dd0ae-4f60-46a6-9f49-f94900f3b8dc"],
   "footprints": [
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel_member"
-      ],
+      "statementTarget": ["table", "public", "channel_member"],
       "writes": [
         "s|tbl|public.channel_member",
         "n|tbl|public.channel_member",
@@ -22,71 +16,35 @@
         "n|type|public.channel_member",
         "n|rel|public.channel_member_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "channel",
-        "dmKey"
-      ],
+      "statementTarget": ["column", "public", "channel", "dmKey"],
       "writes": [
         "s|col|public.channel.dmKey",
         "n|col|public.channel.dmKey",
         "e|col|public.channel.dmKey"
       ],
-      "reads": [
-        "n|tbl|public.channel",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.channel", "n|sch|public"]
     },
     {
       "statementType": "alter_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "channel",
-        "guildId"
-      ],
-      "writes": [
-        "s|colprop|public.channel.guildId.notNull"
-      ],
-      "reads": [
-        "n|tbl|public.channel",
-        "n|sch|public",
-        "n|col|public.channel.guildId"
-      ],
+      "statementTarget": ["column", "public", "channel", "guildId"],
+      "writes": ["s|colprop|public.channel.guildId.notNull"],
+      "reads": ["n|tbl|public.channel", "n|sch|public", "n|col|public.channel.guildId"],
       "sqlHash": "7adf7c7748ffc785"
     },
     {
       "statementType": "alter_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "channel",
-        "position"
-      ],
-      "writes": [
-        "s|colprop|public.channel.position.default"
-      ],
-      "reads": [
-        "n|tbl|public.channel",
-        "n|sch|public",
-        "n|col|public.channel.position"
-      ],
+      "statementTarget": ["column", "public", "channel", "position"],
+      "writes": ["s|colprop|public.channel.position.default"],
+      "reads": ["n|tbl|public.channel", "n|sch|public", "n|col|public.channel.position"],
       "sqlHash": "f59318e6305359f7"
     },
     {
       "statementType": "add_unique",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel"
-      ],
+      "statementTarget": ["table", "public", "channel"],
       "writes": [
         "s|uq|public.channel.channel_dmKey_key",
         "n|uq|public.channel.channel_dmKey_key",
@@ -94,39 +52,22 @@
         "n|con|public.channel.channel_dmKey_key",
         "n|rel|public.channel_dmKey_key"
       ],
-      "reads": [
-        "n|tbl|public.channel",
-        "n|sch|public",
-        "n|col|public.channel.dmKey"
-      ]
+      "reads": ["n|tbl|public.channel", "n|sch|public", "n|col|public.channel.dmKey"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "channel_member",
-        "channel_member_userId_idx"
-      ],
+      "statementTarget": ["index", "public", "channel_member", "channel_member_userId_idx"],
       "writes": [
         "s|idx|public.channel_member_userId_idx",
         "n|idx|public.channel_member_userId_idx",
         "e|idx|public.channel_member_userId_idx",
         "n|rel|public.channel_member_userId_idx"
       ],
-      "reads": [
-        "n|tbl|public.channel_member",
-        "n|sch|public",
-        "n|col|public.channel_member.userId"
-      ]
+      "reads": ["n|tbl|public.channel_member", "n|sch|public", "n|col|public.channel_member.userId"]
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel_member"
-      ],
+      "statementTarget": ["table", "public", "channel_member"],
       "writes": [
         "s|fk|public.channel_member.channel_member_channelId_channel_id_fkey",
         "n|fk|public.channel_member.channel_member_channelId_channel_id_fkey",
@@ -145,11 +86,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel_member"
-      ],
+      "statementTarget": ["table", "public", "channel_member"],
       "writes": [
         "s|fk|public.channel_member.channel_member_userId_user_id_fkey",
         "n|fk|public.channel_member.channel_member_userId_user_id_fkey",
@@ -168,11 +105,7 @@
     },
     {
       "statementType": "add_check",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel"
-      ],
+      "statementTarget": ["table", "public", "channel"],
       "writes": [
         "s|ck|public.channel.channel_guild_or_dm_check",
         "n|ck|public.channel.channel_guild_or_dm_check",
@@ -307,14 +240,10 @@
         "table": "channel_member",
         "name": "channel_member_channelId_channel_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "channelId"
-        ],
+        "columns": ["channelId"],
         "schemaTo": "public",
         "tableTo": "channel",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -327,14 +256,10 @@
         "table": "channel_member",
         "name": "channel_member_userId_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "userId"
-        ],
+        "columns": ["userId"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -346,10 +271,7 @@
         "schema": "public",
         "table": "channel_member",
         "name": "channel_member_pkey",
-        "columns": [
-          "channelId",
-          "userId"
-        ],
+        "columns": ["channelId", "userId"],
         "nameExplicit": true,
         "entityType": "pks"
       }
@@ -361,9 +283,7 @@
         "table": "channel",
         "name": "channel_dmKey_key",
         "nameExplicit": false,
-        "columns": [
-          "dmKey"
-        ],
+        "columns": ["dmKey"],
         "nullsNotDistinct": false,
         "entityType": "uniques"
       }

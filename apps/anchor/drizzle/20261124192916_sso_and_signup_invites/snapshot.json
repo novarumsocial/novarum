@@ -3,17 +3,11 @@
   "version": "10",
   "dialect": "postgres",
   "id": "ea4fe1f2-840e-4a21-a125-de625a2edd79",
-  "prevIds": [
-    "24813169-015e-41f3-a576-efe8bb1d02a1"
-  ],
+  "prevIds": ["24813169-015e-41f3-a576-efe8bb1d02a1"],
   "footprints": [
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "signup_invite"
-      ],
+      "statementTarget": ["table", "public", "signup_invite"],
       "writes": [
         "s|tbl|public.signup_invite",
         "n|tbl|public.signup_invite",
@@ -22,17 +16,11 @@
         "n|type|public.signup_invite",
         "n|rel|public.signup_invite_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "sso_flow"
-      ],
+      "statementTarget": ["table", "public", "sso_flow"],
       "writes": [
         "s|tbl|public.sso_flow",
         "n|tbl|public.sso_flow",
@@ -42,17 +30,11 @@
         "n|rel|public.sso_flow_pkey",
         "n|rel|public.sso_flow_code_key"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "sso_identity"
-      ],
+      "statementTarget": ["table", "public", "sso_identity"],
       "writes": [
         "s|tbl|public.sso_identity",
         "n|tbl|public.sso_identity",
@@ -62,17 +44,11 @@
         "n|rel|public.sso_identity_pkey",
         "n|rel|public.sso_identity_user_provider_unique"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "sso_flow"
-      ],
+      "statementTarget": ["table", "public", "sso_flow"],
       "writes": [
         "s|fk|public.sso_flow.sso_flow_linkUserId_user_id_fkey",
         "n|fk|public.sso_flow.sso_flow_linkUserId_user_id_fkey",
@@ -91,11 +67,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "sso_identity"
-      ],
+      "statementTarget": ["table", "public", "sso_identity"],
       "writes": [
         "s|fk|public.sso_identity.sso_identity_userId_user_id_fkey",
         "n|fk|public.sso_identity.sso_identity_userId_user_id_fkey",
@@ -516,14 +488,10 @@
         "table": "sso_flow",
         "name": "sso_flow_linkUserId_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "linkUserId"
-        ],
+        "columns": ["linkUserId"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -536,14 +504,10 @@
         "table": "sso_identity",
         "name": "sso_identity_userId_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "userId"
-        ],
+        "columns": ["userId"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -555,10 +519,7 @@
         "schema": "public",
         "table": "sso_identity",
         "name": "sso_identity_pkey",
-        "columns": [
-          "provider",
-          "subject"
-        ],
+        "columns": ["provider", "subject"],
         "nameExplicit": false,
         "entityType": "pks"
       }
@@ -569,9 +530,7 @@
         "schema": "public",
         "table": "signup_invite",
         "name": "signup_invite_pkey",
-        "columns": [
-          "code"
-        ],
+        "columns": ["code"],
         "nameExplicit": false,
         "entityType": "pks"
       }
@@ -582,9 +541,7 @@
         "schema": "public",
         "table": "sso_flow",
         "name": "sso_flow_pkey",
-        "columns": [
-          "id"
-        ],
+        "columns": ["id"],
         "nameExplicit": false,
         "entityType": "pks"
       }
@@ -596,10 +553,7 @@
         "table": "sso_identity",
         "name": "sso_identity_user_provider_unique",
         "nameExplicit": true,
-        "columns": [
-          "userId",
-          "provider"
-        ],
+        "columns": ["userId", "provider"],
         "nullsNotDistinct": false,
         "entityType": "uniques"
       }
@@ -611,9 +565,7 @@
         "table": "sso_flow",
         "name": "sso_flow_code_key",
         "nameExplicit": false,
-        "columns": [
-          "code"
-        ],
+        "columns": ["code"],
         "nullsNotDistinct": false,
         "entityType": "uniques"
       }

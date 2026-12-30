@@ -3,36 +3,21 @@
   "version": "10",
   "dialect": "postgres",
   "id": "784ce3dc-63e5-4735-b1d4-0711c4605688",
-  "prevIds": [
-    "9bcb1ff4-677d-4fd7-bb36-30a6d8c45856"
-  ],
+  "prevIds": ["9bcb1ff4-677d-4fd7-bb36-30a6d8c45856"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "message",
-        "pinnedAt"
-      ],
+      "statementTarget": ["column", "public", "message", "pinnedAt"],
       "writes": [
         "s|col|public.message.pinnedAt",
         "n|col|public.message.pinnedAt",
         "e|col|public.message.pinnedAt"
       ],
-      "reads": [
-        "n|tbl|public.message",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.message", "n|sch|public"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "message",
-        "message_channelId_pinnedAt_idx"
-      ],
+      "statementTarget": ["index", "public", "message", "message_channelId_pinnedAt_idx"],
       "writes": [
         "s|idx|public.message_channelId_pinnedAt_idx",
         "n|idx|public.message_channelId_pinnedAt_idx",

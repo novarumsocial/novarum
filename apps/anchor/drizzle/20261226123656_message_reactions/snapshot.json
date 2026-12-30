@@ -3,17 +3,11 @@
   "version": "10",
   "dialect": "postgres",
   "id": "9bcb1ff4-677d-4fd7-bb36-30a6d8c45856",
-  "prevIds": [
-    "c03bc65a-33ca-49dc-ab2d-9696ffae0c21"
-  ],
+  "prevIds": ["c03bc65a-33ca-49dc-ab2d-9696ffae0c21"],
   "footprints": [
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "message_reaction"
-      ],
+      "statementTarget": ["table", "public", "message_reaction"],
       "writes": [
         "s|tbl|public.message_reaction",
         "n|tbl|public.message_reaction",
@@ -22,18 +16,11 @@
         "n|type|public.message_reaction",
         "n|rel|public.message_reaction_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "message_reaction",
-        "message_reaction_userId_idx"
-      ],
+      "statementTarget": ["index", "public", "message_reaction", "message_reaction_userId_idx"],
       "writes": [
         "s|idx|public.message_reaction_userId_idx",
         "n|idx|public.message_reaction_userId_idx",
@@ -48,11 +35,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "message_reaction"
-      ],
+      "statementTarget": ["table", "public", "message_reaction"],
       "writes": [
         "s|fk|public.message_reaction.message_reaction_messageId_message_id_fkey",
         "n|fk|public.message_reaction.message_reaction_messageId_message_id_fkey",
@@ -71,11 +54,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "message_reaction"
-      ],
+      "statementTarget": ["table", "public", "message_reaction"],
       "writes": [
         "s|fk|public.message_reaction.message_reaction_userId_user_id_fkey",
         "n|fk|public.message_reaction.message_reaction_userId_user_id_fkey",
@@ -197,14 +176,10 @@
         "table": "message_reaction",
         "name": "message_reaction_messageId_message_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "messageId"
-        ],
+        "columns": ["messageId"],
         "schemaTo": "public",
         "tableTo": "message",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -217,14 +192,10 @@
         "table": "message_reaction",
         "name": "message_reaction_userId_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "userId"
-        ],
+        "columns": ["userId"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -236,11 +207,7 @@
         "schema": "public",
         "table": "message_reaction",
         "name": "message_reaction_pkey",
-        "columns": [
-          "messageId",
-          "emoji",
-          "userId"
-        ],
+        "columns": ["messageId", "emoji", "userId"],
         "nameExplicit": true,
         "entityType": "pks"
       }

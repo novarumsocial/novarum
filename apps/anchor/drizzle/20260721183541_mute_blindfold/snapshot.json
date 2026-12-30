@@ -3,17 +3,11 @@
   "version": "10",
   "dialect": "postgres",
   "id": "01e5110d-5f40-4292-b9c5-10028365ca14",
-  "prevIds": [
-    "00000000-0000-0000-0000-000000000000"
-  ],
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
   "footprints": [
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "attachment"
-      ],
+      "statementTarget": ["table", "public", "attachment"],
       "writes": [
         "s|tbl|public.attachment",
         "n|tbl|public.attachment",
@@ -23,17 +17,11 @@
         "n|rel|public.attachment_pkey",
         "n|rel|public.attachment_objectKey_key"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel"
-      ],
+      "statementTarget": ["table", "public", "channel"],
       "writes": [
         "s|tbl|public.channel",
         "n|tbl|public.channel",
@@ -43,17 +31,11 @@
         "n|rel|public.channel_pkey",
         "n|rel|public.channel_guildId_name_key"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel_read_state"
-      ],
+      "statementTarget": ["table", "public", "channel_read_state"],
       "writes": [
         "s|tbl|public.channel_read_state",
         "n|tbl|public.channel_read_state",
@@ -62,17 +44,11 @@
         "n|type|public.channel_read_state",
         "n|rel|public.channel_read_state_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "emojis"
-      ],
+      "statementTarget": ["table", "public", "emojis"],
       "writes": [
         "s|tbl|public.emojis",
         "n|tbl|public.emojis",
@@ -82,17 +58,11 @@
         "n|rel|public.emojis_pkey",
         "n|rel|public.emojis_unicode_key"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "federation_nonce"
-      ],
+      "statementTarget": ["table", "public", "federation_nonce"],
       "writes": [
         "s|tbl|public.federation_nonce",
         "n|tbl|public.federation_nonce",
@@ -102,17 +72,11 @@
         "n|rel|public.federation_nonce_pkey",
         "n|rel|public.federation_nonce_nonce_key"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild"
-      ],
+      "statementTarget": ["table", "public", "guild"],
       "writes": [
         "s|tbl|public.guild",
         "n|tbl|public.guild",
@@ -121,17 +85,11 @@
         "n|type|public.guild",
         "n|rel|public.guild_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild_invite"
-      ],
+      "statementTarget": ["table", "public", "guild_invite"],
       "writes": [
         "s|tbl|public.guild_invite",
         "n|tbl|public.guild_invite",
@@ -141,17 +99,11 @@
         "n|rel|public.guild_invite_pkey",
         "n|rel|public.guild_invite_code_key"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild_member"
-      ],
+      "statementTarget": ["table", "public", "guild_member"],
       "writes": [
         "s|tbl|public.guild_member",
         "n|tbl|public.guild_member",
@@ -160,17 +112,11 @@
         "n|type|public.guild_member",
         "n|rel|public.guild_member_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "homeserver_keys"
-      ],
+      "statementTarget": ["table", "public", "homeserver_keys"],
       "writes": [
         "s|tbl|public.homeserver_keys",
         "n|tbl|public.homeserver_keys",
@@ -179,17 +125,11 @@
         "n|type|public.homeserver_keys",
         "n|rel|public.homeserver_keys_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "local_credential"
-      ],
+      "statementTarget": ["table", "public", "local_credential"],
       "writes": [
         "s|tbl|public.local_credential",
         "n|tbl|public.local_credential",
@@ -199,17 +139,11 @@
         "n|rel|public.local_credential_pkey",
         "n|rel|public.local_credential_email_key"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "message"
-      ],
+      "statementTarget": ["table", "public", "message"],
       "writes": [
         "s|tbl|public.message",
         "n|tbl|public.message",
@@ -219,17 +153,11 @@
         "n|rel|public.message_pkey",
         "n|rel|public.message_authorId_nonce_key"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "message_ping"
-      ],
+      "statementTarget": ["table", "public", "message_ping"],
       "writes": [
         "s|tbl|public.message_ping",
         "n|tbl|public.message_ping",
@@ -238,17 +166,11 @@
         "n|type|public.message_ping",
         "n|rel|public.message_ping_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "session"
-      ],
+      "statementTarget": ["table", "public", "session"],
       "writes": [
         "s|tbl|public.session",
         "n|tbl|public.session",
@@ -257,17 +179,11 @@
         "n|type|public.session",
         "n|rel|public.session_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "user"
-      ],
+      "statementTarget": ["table", "public", "user"],
       "writes": [
         "s|tbl|public.user",
         "n|tbl|public.user",
@@ -277,78 +193,44 @@
         "n|rel|public.user_pkey",
         "n|rel|public.user_username_homeserverName_key"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "attachment",
-        "attachment_channelId_idx"
-      ],
+      "statementTarget": ["index", "public", "attachment", "attachment_channelId_idx"],
       "writes": [
         "s|idx|public.attachment_channelId_idx",
         "n|idx|public.attachment_channelId_idx",
         "e|idx|public.attachment_channelId_idx",
         "n|rel|public.attachment_channelId_idx"
       ],
-      "reads": [
-        "n|tbl|public.attachment",
-        "n|sch|public",
-        "n|col|public.attachment.channelId"
-      ]
+      "reads": ["n|tbl|public.attachment", "n|sch|public", "n|col|public.attachment.channelId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "attachment",
-        "attachment_messageId_idx"
-      ],
+      "statementTarget": ["index", "public", "attachment", "attachment_messageId_idx"],
       "writes": [
         "s|idx|public.attachment_messageId_idx",
         "n|idx|public.attachment_messageId_idx",
         "e|idx|public.attachment_messageId_idx",
         "n|rel|public.attachment_messageId_idx"
       ],
-      "reads": [
-        "n|tbl|public.attachment",
-        "n|sch|public",
-        "n|col|public.attachment.messageId"
-      ]
+      "reads": ["n|tbl|public.attachment", "n|sch|public", "n|col|public.attachment.messageId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "attachment",
-        "attachment_uploaderId_idx"
-      ],
+      "statementTarget": ["index", "public", "attachment", "attachment_uploaderId_idx"],
       "writes": [
         "s|idx|public.attachment_uploaderId_idx",
         "n|idx|public.attachment_uploaderId_idx",
         "e|idx|public.attachment_uploaderId_idx",
         "n|rel|public.attachment_uploaderId_idx"
       ],
-      "reads": [
-        "n|tbl|public.attachment",
-        "n|sch|public",
-        "n|col|public.attachment.uploaderId"
-      ]
+      "reads": ["n|tbl|public.attachment", "n|sch|public", "n|col|public.attachment.uploaderId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "attachment",
-        "attachment_uploaderId_status_idx"
-      ],
+      "statementTarget": ["index", "public", "attachment", "attachment_uploaderId_status_idx"],
       "writes": [
         "s|idx|public.attachment_uploaderId_status_idx",
         "n|idx|public.attachment_uploaderId_status_idx",
@@ -364,32 +246,18 @@
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "channel",
-        "channel_guildId_idx"
-      ],
+      "statementTarget": ["index", "public", "channel", "channel_guildId_idx"],
       "writes": [
         "s|idx|public.channel_guildId_idx",
         "n|idx|public.channel_guildId_idx",
         "e|idx|public.channel_guildId_idx",
         "n|rel|public.channel_guildId_idx"
       ],
-      "reads": [
-        "n|tbl|public.channel",
-        "n|sch|public",
-        "n|col|public.channel.guildId"
-      ]
+      "reads": ["n|tbl|public.channel", "n|sch|public", "n|col|public.channel.guildId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "channel",
-        "channel_guildId_position_idx"
-      ],
+      "statementTarget": ["index", "public", "channel", "channel_guildId_position_idx"],
       "writes": [
         "s|idx|public.channel_guildId_position_idx",
         "n|idx|public.channel_guildId_position_idx",
@@ -425,12 +293,7 @@
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "channel_read_state",
-        "channel_read_state_userId_idx"
-      ],
+      "statementTarget": ["index", "public", "channel_read_state", "channel_read_state_userId_idx"],
       "writes": [
         "s|idx|public.channel_read_state_userId_idx",
         "n|idx|public.channel_read_state_userId_idx",
@@ -445,12 +308,7 @@
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "federation_nonce",
-        "federation_nonce_createdAt_idx"
-      ],
+      "statementTarget": ["index", "public", "federation_nonce", "federation_nonce_createdAt_idx"],
       "writes": [
         "s|idx|public.federation_nonce_createdAt_idx",
         "n|idx|public.federation_nonce_createdAt_idx",
@@ -465,112 +323,62 @@
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "guild_invite",
-        "guild_invite_creatorId_idx"
-      ],
+      "statementTarget": ["index", "public", "guild_invite", "guild_invite_creatorId_idx"],
       "writes": [
         "s|idx|public.guild_invite_creatorId_idx",
         "n|idx|public.guild_invite_creatorId_idx",
         "e|idx|public.guild_invite_creatorId_idx",
         "n|rel|public.guild_invite_creatorId_idx"
       ],
-      "reads": [
-        "n|tbl|public.guild_invite",
-        "n|sch|public",
-        "n|col|public.guild_invite.creatorId"
-      ]
+      "reads": ["n|tbl|public.guild_invite", "n|sch|public", "n|col|public.guild_invite.creatorId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "guild_invite",
-        "guild_invite_guildId_idx"
-      ],
+      "statementTarget": ["index", "public", "guild_invite", "guild_invite_guildId_idx"],
       "writes": [
         "s|idx|public.guild_invite_guildId_idx",
         "n|idx|public.guild_invite_guildId_idx",
         "e|idx|public.guild_invite_guildId_idx",
         "n|rel|public.guild_invite_guildId_idx"
       ],
-      "reads": [
-        "n|tbl|public.guild_invite",
-        "n|sch|public",
-        "n|col|public.guild_invite.guildId"
-      ]
+      "reads": ["n|tbl|public.guild_invite", "n|sch|public", "n|col|public.guild_invite.guildId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "guild_member",
-        "guild_member_guildId_idx"
-      ],
+      "statementTarget": ["index", "public", "guild_member", "guild_member_guildId_idx"],
       "writes": [
         "s|idx|public.guild_member_guildId_idx",
         "n|idx|public.guild_member_guildId_idx",
         "e|idx|public.guild_member_guildId_idx",
         "n|rel|public.guild_member_guildId_idx"
       ],
-      "reads": [
-        "n|tbl|public.guild_member",
-        "n|sch|public",
-        "n|col|public.guild_member.guildId"
-      ]
+      "reads": ["n|tbl|public.guild_member", "n|sch|public", "n|col|public.guild_member.guildId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "guild_member",
-        "guild_member_userId_idx"
-      ],
+      "statementTarget": ["index", "public", "guild_member", "guild_member_userId_idx"],
       "writes": [
         "s|idx|public.guild_member_userId_idx",
         "n|idx|public.guild_member_userId_idx",
         "e|idx|public.guild_member_userId_idx",
         "n|rel|public.guild_member_userId_idx"
       ],
-      "reads": [
-        "n|tbl|public.guild_member",
-        "n|sch|public",
-        "n|col|public.guild_member.userId"
-      ]
+      "reads": ["n|tbl|public.guild_member", "n|sch|public", "n|col|public.guild_member.userId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "guild",
-        "guild_ownerId_idx"
-      ],
+      "statementTarget": ["index", "public", "guild", "guild_ownerId_idx"],
       "writes": [
         "s|idx|public.guild_ownerId_idx",
         "n|idx|public.guild_ownerId_idx",
         "e|idx|public.guild_ownerId_idx",
         "n|rel|public.guild_ownerId_idx"
       ],
-      "reads": [
-        "n|tbl|public.guild",
-        "n|sch|public",
-        "n|col|public.guild.ownerId"
-      ]
+      "reads": ["n|tbl|public.guild", "n|sch|public", "n|col|public.guild.ownerId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "local_credential",
-        "local_credential_userId_idx"
-      ],
+      "statementTarget": ["index", "public", "local_credential", "local_credential_userId_idx"],
       "writes": [
         "s|idx|public.local_credential_userId_idx",
         "n|idx|public.local_credential_userId_idx",
@@ -585,32 +393,18 @@
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "message",
-        "message_authorId_idx"
-      ],
+      "statementTarget": ["index", "public", "message", "message_authorId_idx"],
       "writes": [
         "s|idx|public.message_authorId_idx",
         "n|idx|public.message_authorId_idx",
         "e|idx|public.message_authorId_idx",
         "n|rel|public.message_authorId_idx"
       ],
-      "reads": [
-        "n|tbl|public.message",
-        "n|sch|public",
-        "n|col|public.message.authorId"
-      ]
+      "reads": ["n|tbl|public.message", "n|sch|public", "n|col|public.message.authorId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "message",
-        "message_channelId_createdAt_id_idx"
-      ],
+      "statementTarget": ["index", "public", "message", "message_channelId_createdAt_id_idx"],
       "writes": [
         "s|idx|public.message_channelId_createdAt_id_idx",
         "n|idx|public.message_channelId_createdAt_id_idx",
@@ -627,91 +421,51 @@
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "message",
-        "message_channelId_idx"
-      ],
+      "statementTarget": ["index", "public", "message", "message_channelId_idx"],
       "writes": [
         "s|idx|public.message_channelId_idx",
         "n|idx|public.message_channelId_idx",
         "e|idx|public.message_channelId_idx",
         "n|rel|public.message_channelId_idx"
       ],
-      "reads": [
-        "n|tbl|public.message",
-        "n|sch|public",
-        "n|col|public.message.channelId"
-      ]
+      "reads": ["n|tbl|public.message", "n|sch|public", "n|col|public.message.channelId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "message_ping",
-        "message_ping_messageId_idx"
-      ],
+      "statementTarget": ["index", "public", "message_ping", "message_ping_messageId_idx"],
       "writes": [
         "s|idx|public.message_ping_messageId_idx",
         "n|idx|public.message_ping_messageId_idx",
         "e|idx|public.message_ping_messageId_idx",
         "n|rel|public.message_ping_messageId_idx"
       ],
-      "reads": [
-        "n|tbl|public.message_ping",
-        "n|sch|public",
-        "n|col|public.message_ping.messageId"
-      ]
+      "reads": ["n|tbl|public.message_ping", "n|sch|public", "n|col|public.message_ping.messageId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "message_ping",
-        "message_ping_userId_idx"
-      ],
+      "statementTarget": ["index", "public", "message_ping", "message_ping_userId_idx"],
       "writes": [
         "s|idx|public.message_ping_userId_idx",
         "n|idx|public.message_ping_userId_idx",
         "e|idx|public.message_ping_userId_idx",
         "n|rel|public.message_ping_userId_idx"
       ],
-      "reads": [
-        "n|tbl|public.message_ping",
-        "n|sch|public",
-        "n|col|public.message_ping.userId"
-      ]
+      "reads": ["n|tbl|public.message_ping", "n|sch|public", "n|col|public.message_ping.userId"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "session",
-        "session_userId_idx"
-      ],
+      "statementTarget": ["index", "public", "session", "session_userId_idx"],
       "writes": [
         "s|idx|public.session_userId_idx",
         "n|idx|public.session_userId_idx",
         "e|idx|public.session_userId_idx",
         "n|rel|public.session_userId_idx"
       ],
-      "reads": [
-        "n|tbl|public.session",
-        "n|sch|public",
-        "n|col|public.session.userId"
-      ]
+      "reads": ["n|tbl|public.session", "n|sch|public", "n|col|public.session.userId"]
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "local_credential"
-      ],
+      "statementTarget": ["table", "public", "local_credential"],
       "writes": [
         "s|fk|public.local_credential.local_credential_userId_fkey",
         "n|fk|public.local_credential.local_credential_userId_fkey",
@@ -730,11 +484,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "session"
-      ],
+      "statementTarget": ["table", "public", "session"],
       "writes": [
         "s|fk|public.session.session_userId_fkey",
         "n|fk|public.session.session_userId_fkey",
@@ -753,11 +503,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel"
-      ],
+      "statementTarget": ["table", "public", "channel"],
       "writes": [
         "s|fk|public.channel.channel_guildId_fkey",
         "n|fk|public.channel.channel_guildId_fkey",
@@ -776,11 +522,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild"
-      ],
+      "statementTarget": ["table", "public", "guild"],
       "writes": [
         "s|fk|public.guild.guild_ownerId_fkey",
         "n|fk|public.guild.guild_ownerId_fkey",
@@ -799,11 +541,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild_member"
-      ],
+      "statementTarget": ["table", "public", "guild_member"],
       "writes": [
         "s|fk|public.guild_member.guild_member_guildId_fkey",
         "n|fk|public.guild_member.guild_member_guildId_fkey",
@@ -822,11 +560,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild_member"
-      ],
+      "statementTarget": ["table", "public", "guild_member"],
       "writes": [
         "s|fk|public.guild_member.guild_member_userId_fkey",
         "n|fk|public.guild_member.guild_member_userId_fkey",
@@ -845,11 +579,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "message"
-      ],
+      "statementTarget": ["table", "public", "message"],
       "writes": [
         "s|fk|public.message.message_authorId_fkey",
         "n|fk|public.message.message_authorId_fkey",
@@ -868,11 +598,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "message"
-      ],
+      "statementTarget": ["table", "public", "message"],
       "writes": [
         "s|fk|public.message.message_channelId_fkey",
         "n|fk|public.message.message_channelId_fkey",
@@ -891,11 +617,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild_invite"
-      ],
+      "statementTarget": ["table", "public", "guild_invite"],
       "writes": [
         "s|fk|public.guild_invite.guild_invite_creatorId_fkey",
         "n|fk|public.guild_invite.guild_invite_creatorId_fkey",
@@ -914,11 +636,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "guild_invite"
-      ],
+      "statementTarget": ["table", "public", "guild_invite"],
       "writes": [
         "s|fk|public.guild_invite.guild_invite_guildId_fkey",
         "n|fk|public.guild_invite.guild_invite_guildId_fkey",
@@ -937,11 +655,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "attachment"
-      ],
+      "statementTarget": ["table", "public", "attachment"],
       "writes": [
         "s|fk|public.attachment.attachment_channelId_fkey",
         "n|fk|public.attachment.attachment_channelId_fkey",
@@ -960,11 +674,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "attachment"
-      ],
+      "statementTarget": ["table", "public", "attachment"],
       "writes": [
         "s|fk|public.attachment.attachment_messageId_fkey",
         "n|fk|public.attachment.attachment_messageId_fkey",
@@ -983,11 +693,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "attachment"
-      ],
+      "statementTarget": ["table", "public", "attachment"],
       "writes": [
         "s|fk|public.attachment.attachment_uploaderId_fkey",
         "n|fk|public.attachment.attachment_uploaderId_fkey",
@@ -1006,11 +712,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel_read_state"
-      ],
+      "statementTarget": ["table", "public", "channel_read_state"],
       "writes": [
         "s|fk|public.channel_read_state.channel_read_state_channelId_fkey",
         "n|fk|public.channel_read_state.channel_read_state_channelId_fkey",
@@ -1029,11 +731,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel_read_state"
-      ],
+      "statementTarget": ["table", "public", "channel_read_state"],
       "writes": [
         "s|fk|public.channel_read_state.channel_read_state_userId_fkey",
         "n|fk|public.channel_read_state.channel_read_state_userId_fkey",
@@ -1052,11 +750,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "message_ping"
-      ],
+      "statementTarget": ["table", "public", "message_ping"],
       "writes": [
         "s|fk|public.message_ping.message_ping_messageId_fkey",
         "n|fk|public.message_ping.message_ping_messageId_fkey",
@@ -1075,11 +769,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "message_ping"
-      ],
+      "statementTarget": ["table", "public", "message_ping"],
       "writes": [
         "s|fk|public.message_ping.message_ping_userId_fkey",
         "n|fk|public.message_ping.message_ping_userId_fkey",
@@ -2714,14 +2404,10 @@
       "table": "local_credential",
       "name": "local_credential_userId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "userId"
-      ],
+      "columns": ["userId"],
       "schemaTo": "public",
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2731,14 +2417,10 @@
       "table": "session",
       "name": "session_userId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "userId"
-      ],
+      "columns": ["userId"],
       "schemaTo": "public",
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2748,14 +2430,10 @@
       "table": "channel",
       "name": "channel_guildId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "guildId"
-      ],
+      "columns": ["guildId"],
       "schemaTo": "public",
       "tableTo": "guild",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2765,14 +2443,10 @@
       "table": "guild",
       "name": "guild_ownerId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "ownerId"
-      ],
+      "columns": ["ownerId"],
       "schemaTo": "public",
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "entityType": "fks"
@@ -2782,14 +2456,10 @@
       "table": "guild_member",
       "name": "guild_member_guildId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "guildId"
-      ],
+      "columns": ["guildId"],
       "schemaTo": "public",
       "tableTo": "guild",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2799,14 +2469,10 @@
       "table": "guild_member",
       "name": "guild_member_userId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "userId"
-      ],
+      "columns": ["userId"],
       "schemaTo": "public",
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2816,14 +2482,10 @@
       "table": "message",
       "name": "message_authorId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "authorId"
-      ],
+      "columns": ["authorId"],
       "schemaTo": "public",
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "entityType": "fks"
@@ -2833,14 +2495,10 @@
       "table": "message",
       "name": "message_channelId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "channelId"
-      ],
+      "columns": ["channelId"],
       "schemaTo": "public",
       "tableTo": "channel",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2850,14 +2508,10 @@
       "table": "guild_invite",
       "name": "guild_invite_creatorId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "creatorId"
-      ],
+      "columns": ["creatorId"],
       "schemaTo": "public",
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "entityType": "fks"
@@ -2867,14 +2521,10 @@
       "table": "guild_invite",
       "name": "guild_invite_guildId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "guildId"
-      ],
+      "columns": ["guildId"],
       "schemaTo": "public",
       "tableTo": "guild",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2884,14 +2534,10 @@
       "table": "attachment",
       "name": "attachment_channelId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "channelId"
-      ],
+      "columns": ["channelId"],
       "schemaTo": "public",
       "tableTo": "channel",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2901,14 +2547,10 @@
       "table": "attachment",
       "name": "attachment_messageId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "messageId"
-      ],
+      "columns": ["messageId"],
       "schemaTo": "public",
       "tableTo": "message",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2918,14 +2560,10 @@
       "table": "attachment",
       "name": "attachment_uploaderId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "uploaderId"
-      ],
+      "columns": ["uploaderId"],
       "schemaTo": "public",
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "entityType": "fks"
@@ -2935,14 +2573,10 @@
       "table": "channel_read_state",
       "name": "channel_read_state_channelId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "channelId"
-      ],
+      "columns": ["channelId"],
       "schemaTo": "public",
       "tableTo": "channel",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2952,14 +2586,10 @@
       "table": "channel_read_state",
       "name": "channel_read_state_userId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "userId"
-      ],
+      "columns": ["userId"],
       "schemaTo": "public",
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2969,14 +2599,10 @@
       "table": "message_ping",
       "name": "message_ping_messageId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "messageId"
-      ],
+      "columns": ["messageId"],
       "schemaTo": "public",
       "tableTo": "message",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -2986,14 +2612,10 @@
       "table": "message_ping",
       "name": "message_ping_userId_fkey",
       "nameExplicit": true,
-      "columns": [
-        "userId"
-      ],
+      "columns": ["userId"],
       "schemaTo": "public",
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -3002,9 +2624,7 @@
       "schema": "public",
       "table": "local_credential",
       "name": "local_credential_pkey",
-      "columns": [
-        "userId"
-      ],
+      "columns": ["userId"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3012,9 +2632,7 @@
       "schema": "public",
       "table": "session",
       "name": "session_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3022,9 +2640,7 @@
       "schema": "public",
       "table": "user",
       "name": "user_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3032,9 +2648,7 @@
       "schema": "public",
       "table": "channel",
       "name": "channel_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3042,9 +2656,7 @@
       "schema": "public",
       "table": "guild",
       "name": "guild_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3052,10 +2664,7 @@
       "schema": "public",
       "table": "guild_member",
       "name": "guild_member_pkey",
-      "columns": [
-        "guildId",
-        "userId"
-      ],
+      "columns": ["guildId", "userId"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3063,9 +2672,7 @@
       "schema": "public",
       "table": "message",
       "name": "message_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3073,9 +2680,7 @@
       "schema": "public",
       "table": "guild_invite",
       "name": "guild_invite_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3083,9 +2688,7 @@
       "schema": "public",
       "table": "homeserver_keys",
       "name": "homeserver_keys_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3093,9 +2696,7 @@
       "schema": "public",
       "table": "federation_nonce",
       "name": "federation_nonce_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3103,9 +2704,7 @@
       "schema": "public",
       "table": "attachment",
       "name": "attachment_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3113,10 +2712,7 @@
       "schema": "public",
       "table": "channel_read_state",
       "name": "channel_read_state_pkey",
-      "columns": [
-        "userId",
-        "channelId"
-      ],
+      "columns": ["userId", "channelId"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3124,9 +2720,7 @@
       "schema": "public",
       "table": "emojis",
       "name": "emojis_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3134,10 +2728,7 @@
       "schema": "public",
       "table": "message_ping",
       "name": "message_ping_pkey",
-      "columns": [
-        "messageId",
-        "userId"
-      ],
+      "columns": ["messageId", "userId"],
       "nameExplicit": true,
       "entityType": "pks"
     },
@@ -3146,9 +2737,7 @@
       "table": "local_credential",
       "name": "local_credential_email_key",
       "nameExplicit": true,
-      "columns": [
-        "email"
-      ],
+      "columns": ["email"],
       "nullsNotDistinct": false,
       "entityType": "uniques"
     },
@@ -3157,10 +2746,7 @@
       "table": "user",
       "name": "user_username_homeserverName_key",
       "nameExplicit": true,
-      "columns": [
-        "username",
-        "homeserverName"
-      ],
+      "columns": ["username", "homeserverName"],
       "nullsNotDistinct": false,
       "entityType": "uniques"
     },
@@ -3169,10 +2755,7 @@
       "table": "channel",
       "name": "channel_guildId_name_key",
       "nameExplicit": true,
-      "columns": [
-        "guildId",
-        "name"
-      ],
+      "columns": ["guildId", "name"],
       "nullsNotDistinct": false,
       "entityType": "uniques"
     },
@@ -3181,10 +2764,7 @@
       "table": "message",
       "name": "message_authorId_nonce_key",
       "nameExplicit": true,
-      "columns": [
-        "authorId",
-        "nonce"
-      ],
+      "columns": ["authorId", "nonce"],
       "nullsNotDistinct": false,
       "entityType": "uniques"
     },
@@ -3193,9 +2773,7 @@
       "table": "guild_invite",
       "name": "guild_invite_code_key",
       "nameExplicit": true,
-      "columns": [
-        "code"
-      ],
+      "columns": ["code"],
       "nullsNotDistinct": false,
       "entityType": "uniques"
     },
@@ -3204,9 +2782,7 @@
       "table": "federation_nonce",
       "name": "federation_nonce_nonce_key",
       "nameExplicit": true,
-      "columns": [
-        "nonce"
-      ],
+      "columns": ["nonce"],
       "nullsNotDistinct": false,
       "entityType": "uniques"
     },
@@ -3215,9 +2791,7 @@
       "table": "attachment",
       "name": "attachment_objectKey_key",
       "nameExplicit": true,
-      "columns": [
-        "objectKey"
-      ],
+      "columns": ["objectKey"],
       "nullsNotDistinct": false,
       "entityType": "uniques"
     },
@@ -3226,9 +2800,7 @@
       "table": "emojis",
       "name": "emojis_unicode_key",
       "nameExplicit": true,
-      "columns": [
-        "unicode"
-      ],
+      "columns": ["unicode"],
       "nullsNotDistinct": false,
       "entityType": "uniques"
     }

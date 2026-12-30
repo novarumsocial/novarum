@@ -3,71 +3,41 @@
   "version": "10",
   "dialect": "postgres",
   "id": "24813169-015e-41f3-a576-efe8bb1d02a1",
-  "prevIds": [
-    "2dd3fc68-ff84-4d9b-b093-01b7f5d4e9f0"
-  ],
+  "prevIds": ["2dd3fc68-ff84-4d9b-b093-01b7f5d4e9f0"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "channel",
-        "ownerId"
-      ],
+      "statementTarget": ["column", "public", "channel", "ownerId"],
       "writes": [
         "s|col|public.channel.ownerId",
         "n|col|public.channel.ownerId",
         "e|col|public.channel.ownerId"
       ],
-      "reads": [
-        "n|tbl|public.channel",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.channel", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "channel",
-        "iconUrl"
-      ],
+      "statementTarget": ["column", "public", "channel", "iconUrl"],
       "writes": [
         "s|col|public.channel.iconUrl",
         "n|col|public.channel.iconUrl",
         "e|col|public.channel.iconUrl"
       ],
-      "reads": [
-        "n|tbl|public.channel",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.channel", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "message",
-        "system"
-      ],
+      "statementTarget": ["column", "public", "message", "system"],
       "writes": [
         "s|col|public.message.system",
         "n|col|public.message.system",
         "e|col|public.message.system"
       ],
-      "reads": [
-        "n|tbl|public.message",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.message", "n|sch|public"]
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "channel"
-      ],
+      "statementTarget": ["table", "public", "channel"],
       "writes": [
         "s|fk|public.channel.channel_ownerId_user_id_fkey",
         "n|fk|public.channel.channel_ownerId_user_id_fkey",
@@ -141,14 +111,10 @@
         "table": "channel",
         "name": "channel_ownerId_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "ownerId"
-        ],
+        "columns": ["ownerId"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "SET NULL",
         "entityType": "fks"

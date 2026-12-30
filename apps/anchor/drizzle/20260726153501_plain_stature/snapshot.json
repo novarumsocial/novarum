@@ -3,27 +3,17 @@
   "version": "10",
   "dialect": "postgres",
   "id": "f2d189b0-515b-4ab5-ab29-f13c2a87e8b3",
-  "prevIds": [
-    "3a098d72-e154-4c5a-bb69-738708ab0346"
-  ],
+  "prevIds": ["3a098d72-e154-4c5a-bb69-738708ab0346"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "user",
-        "bannerUrl"
-      ],
+      "statementTarget": ["column", "public", "user", "bannerUrl"],
       "writes": [
         "s|col|public.user.bannerUrl",
         "n|col|public.user.bannerUrl",
         "e|col|public.user.bannerUrl"
       ],
-      "reads": [
-        "n|tbl|public.user",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.user", "n|sch|public"]
     }
   ],
   "deltas": [

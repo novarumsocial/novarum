@@ -3,27 +3,13 @@
   "version": "10",
   "dialect": "postgres",
   "id": "6e8c0e7c-a36c-4cf9-98a2-1050419f7400",
-  "prevIds": [
-    "48ec654f-cd23-4924-8065-b010088f13cc"
-  ],
+  "prevIds": ["48ec654f-cd23-4924-8065-b010088f13cc"],
   "footprints": [
     {
       "statementType": "alter_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "email_otps",
-        "otp"
-      ],
-      "writes": [
-        "s|colprop|public.email_otps.otp.type",
-        "s|colprop|public.email_otps.otp.default"
-      ],
-      "reads": [
-        "n|tbl|public.email_otps",
-        "n|sch|public",
-        "n|col|public.email_otps.otp"
-      ],
+      "statementTarget": ["column", "public", "email_otps", "otp"],
+      "writes": ["s|colprop|public.email_otps.otp.type", "s|colprop|public.email_otps.otp.default"],
+      "reads": ["n|tbl|public.email_otps", "n|sch|public", "n|col|public.email_otps.otp"],
       "sqlHash": "8a2dfb97ea2aea3e"
     }
   ],
