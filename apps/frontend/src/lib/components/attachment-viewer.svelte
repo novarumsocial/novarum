@@ -234,6 +234,8 @@
           {@render action(t('chat.attachments.download'), Download, {
             href: downloadUrl(attachment.url),
             download: attachment.filename,
+            target: '_blank',
+            rel: 'noreferrer',
           })}
           {@render action(t('common.close'), X, { onclick: () => (open = false) })}
         </div>
