@@ -48,7 +48,12 @@
         <li><a href="#installation">Installation</a></li>
       </ul>
     </li>
-    <li><a href="#contributing">Contributing</a></li>
+    <li>
+      <a href="#contributing">Contributing</a>
+      <ul>
+        <li><a href="#translating">Translating</a></li>
+      </ul>
+    </li>
     <li><a href="#license">License</a></li>
   </ol>
 </details>
@@ -96,6 +101,10 @@ If you want to run your own Anchor (the Novarum backend), check out the [guide](
 ## Contributing
 
 Please do! There's no roadmap at the moment, but check out the issues or fix any nitpicks you have with the server or the client.
+
+### Translating
+
+Help translate Novarum on [Hosted Weblate](https://hosted.weblate.org/engage/novarum/). No coding needed, and helps out a lot!
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
