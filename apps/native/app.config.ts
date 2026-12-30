@@ -32,6 +32,16 @@ const config: ExpoConfig = {
       UIBackgroundModes: ['audio', 'voip'],
       NSCameraUsageDescription: 'Send photos and join video calls',
       NSMicrophoneUsageDescription: 'Talk in voice channels and calls',
+      // "Open in Novarum" in the share sheet. A share extension needs an App Group, so a signed build
+      CFBundleDocumentTypes: [
+        {
+          CFBundleTypeName: 'File',
+          CFBundleTypeRole: 'Viewer',
+          LSHandlerRank: 'Alternate',
+          LSItemContentTypes: ['public.data'],
+        },
+      ],
+      LSSupportsOpeningDocumentsInPlace: false, // hands over a copy
     },
     associatedDomains: ['applinks:app.novarum.me'],
   },
@@ -84,6 +94,18 @@ const config: ExpoConfig = {
     'expo-audio',
     'expo-notifications',
     'expo-unified-push',
+    // Novarum in Android's share sheet (see src/app/(app)/guilds/share.tsx)
+    [
+      'expo-sharing',
+      {
+        android: {
+          enabled: true,
+          singleShareMimeTypes: ['*/*'],
+          multipleShareMimeTypes: ['*/*'],
+        },
+      },
+    ],
+    './plugins/share-intents.ts',
     // OTA updates (see hot-updater.config.ts); the channel is what CI deploys `main` to
     ['@hot-updater/expo', { channel: 'production' }],
     // the foreground service Android needs for screen share (MediaProjection)

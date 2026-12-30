@@ -69,6 +69,7 @@ import {
   type TypingInput,
 } from '@/lib/chat-state';
 import { useDms } from '@/lib/dms';
+import { useDraftVersions } from '@/lib/drafts';
 import { formatDate } from '@/lib/format-date';
 import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -307,6 +308,7 @@ export function ChatArea({
   const selfHandle = useSession((s) => s.user?.handle.toLowerCase());
   const typing = useChat((s) => s.typingByChannel[channel.id] ?? noTyping);
   const canSend = useChat(selectCanSendInCurrentChannel);
+  const draftVersion = useDraftVersions((s) => s[channel.id] ?? 0);
   // after a jump far back, the newest messages aren't below: they have to be loaded
   const hasNewer = useChat((s) => s.hasNewerMessages(channel.id));
   const wasDetached = useRef(false);
@@ -893,6 +895,7 @@ export function ChatArea({
 
         {canSend ? (
           <MessageInput
+            key={draftVersion}
             channelId={channel.id}
             editing={editing ? { id: editing.id, content: editing.content ?? '' } : null}
             onSaveEdit={async (content) => {

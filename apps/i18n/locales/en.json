@@ -1499,6 +1499,18 @@
       "loadMore": "Load more"
     }
   },
+  "share": {
+    "title": "Share to",
+    "search": "Search people and channels",
+    "showAll": "Show all {{count}} conversations",
+    "reading": "Getting it ready…",
+    "failedTitle": "Nothing to share",
+    "failedBody": "Novarum could not read what the other app shared. Try sharing it again.",
+    "someFailed_one": "{{count}} file could not be read",
+    "someFailed_other": "{{count}} files could not be read",
+    "textCut": "The shared text was cut to {{max}} characters.",
+    "empty": "You have no conversations or channels to share to yet."
+  },
   "canvas": {
     "title": "Canvas",
     "open": "Open canvas",

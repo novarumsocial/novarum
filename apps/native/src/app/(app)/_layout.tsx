@@ -5,6 +5,7 @@ import { InitialLoader } from '@/components/initial-loader';
 import { chat } from '@/lib/chat-state';
 import { friends } from '@/lib/friends';
 import { dms } from '@/lib/dms';
+import { useIncomingShare } from '@/lib/incoming-share';
 import { notificationSettings } from '@/lib/notification-settings';
 import { setBadgeCount } from '@/lib/notifications';
 import { syncPush, watchNotificationTaps } from '@/lib/push';
@@ -49,7 +50,8 @@ export default function AppLayout() {
         notificationSettings().load(),
       ]);
       if (!(await signedIn)) {
-        if (!cancelled) router.replace('/login');
+        // dismissTo: opened over the login screen, go back to that one instead of stacking a second one
+        if (!cancelled) router.dismissTo('/login');
         return;
       }
 
@@ -81,6 +83,11 @@ export default function AppLayout() {
     pushSynced.current = true;
     void syncPush();
   }, [booting, pushNotifications]);
+
+  // a share that had to wait for you to sign in; otherwise its screen is already open
+  useEffect(() => {
+    if (!booting && useIncomingShare.getState().share) router.navigate('/guilds/share');
+  }, [booting]);
 
   // navigate (not push): expo-router already opens the same link when it launched or resumed the app
   useEffect(() => watchNotificationTaps((url) => router.navigate(url as Href)), []);
