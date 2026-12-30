@@ -25,6 +25,7 @@
     Monitor,
     RefreshCw,
     Download,
+    Heart,
     RotateCw,
   } from '@lucide/svelte';
   import { anchor } from '#lib/anchor.svelte.ts';
@@ -780,7 +781,7 @@
                   <Tabs.Trigger
                     value={page.id}
                     data-page={page.id}
-                    class="min-h-9 shrink-0 justify-start gap-2.5 rounded-full border-0 px-3 py-1.5 text-muted-foreground hover:text-foreground data-active:bg-background! dark:data-active:bg-primary/40! data-active:text-foreground data-active:[&>svg]:text-link sm:w-full"
+                    class="min-h-9 shrink-0 justify-start gap-2.5 rounded-full border-0 px-3 py-1.5 text-muted-foreground hover:text-foreground data-active:bg-background! dark:data-active:bg-primary/40! data-active:text-foreground data-active:[&>svg]:text-link focus-visible:ring-0 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:w-full"
                   >
                     <page.icon class="size-4" />
                     {page.title}
@@ -791,7 +792,37 @@
           {/each}
         </div>
 
-        <div class="hidden flex-col gap-0.5 px-2 text-[11px] text-muted-foreground sm:flex">
+        <a
+          href="https://novarum.me/donate"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group hidden items-center gap-3 rounded-xl bg-primary/15 p-2.5 transition-all duration-300 ease-standard outline-none hover:rounded-4xl hover:bg-primary/25 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.97] sm:flex dark:bg-primary/30 dark:hover:bg-primary/45"
+        >
+          <span class="grid size-10 shrink-0 place-items-center *:col-start-1 *:row-start-1">
+            <span
+              class="shape-cookie size-full bg-primary transition-transform duration-500 ease-standard group-hover:rotate-180 motion-reduce:transition-none"
+            ></span>
+            <Heart
+              class="z-10 size-4 fill-current text-primary-foreground transition-transform duration-300 ease-standard group-hover:scale-125"
+            />
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold">{t('settings.nav.donate')}</span>
+            <span class="block text-xs text-muted-foreground">{t('settings.nav.donateHint')}</span>
+          </span>
+        </a>
+        <Button
+          variant="destructive"
+          class="hidden w-full sm:inline-flex"
+          disabled={logoutLoading}
+          onclick={requestLogout}
+        >
+          <LogOut class="size-4" />
+          {confirmLogout ? t('settings.nav.logOutConfirm') : t('settings.nav.logOut')}
+        </Button>
+        <div
+          class="hidden flex-wrap items-baseline justify-between gap-x-2 px-1 text-[10px] text-muted-foreground sm:flex"
+        >
           <p>
             {t('settings.nav.versions', {
               version: frontendVersion,
@@ -806,15 +837,6 @@
             class="w-fit font-mono underline">{gitCommit}</a
           >
         </div>
-        <Button
-          variant="destructive"
-          class="hidden w-full sm:inline-flex"
-          disabled={logoutLoading}
-          onclick={requestLogout}
-        >
-          <LogOut class="size-4" />
-          {confirmLogout ? t('settings.nav.logOutConfirm') : t('settings.nav.logOut')}
-        </Button>
       </nav>
 
       <div class="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-8">
@@ -1625,6 +1647,13 @@
                     {/each}
                   </Select.Content>
                 </Select.Root>
+                <a
+                  href="https://hosted.weblate.org/engage/novarum/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-2.5 block w-fit text-xs text-link hover:underline"
+                  >{t('settings.languageTime.helpTranslate')}</a
+                >
               </SettingsRow>
             </SettingsGroup>
 

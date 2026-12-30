@@ -123,6 +123,7 @@
   --font-heading: 'IBM Plex Sans Variable', sans-serif;
   --shadow-edge: 0 3px 0 color-mix(in oklab, var(--card), var(--background) 45%);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --animate-message-flash: message-flash 1.5s ease-out;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);

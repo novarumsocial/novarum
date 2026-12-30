@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Bot, Phone, Plus, Users, X, IdCardLanyard } from '@lucide/svelte';
+  import { Bot, Heart, Phone, Plus, Users, X, IdCardLanyard } from '@lucide/svelte';
   import { goto } from '$app/navigation';
   import { dms, dmDisplay, dmPath, dmPreviewText } from '#lib/dms.svelte.ts';
   import { friends } from '#lib/friends.svelte.ts';
@@ -59,6 +59,17 @@
       <Bot class="size-4 shrink-0" />
       <span class="flex-1 truncate">{t('dm.sidebar.developers')}</span>
     </button>
+    <a
+      class="group {itemClass(false)}"
+      href="https://novarum.me/donate"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <Heart
+        class="size-4 shrink-0 transition-all duration-300 ease-standard group-hover:scale-115 group-hover:fill-current group-hover:text-link"
+      />
+      <span class="flex-1 truncate">{t('settings.nav.donate')}</span>
+    </a>
     {#if device.isComputer}
       <Separator class="mt-3" />
     {/if}

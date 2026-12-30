@@ -6,6 +6,7 @@ import {
   Bell,
   ChevronRight,
   Download,
+  Heart,
   Languages,
   LogOut,
   Palette,
@@ -27,6 +28,7 @@ import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
 import { getAnchorInfo } from '@/lib/api';
 import { useT } from '@/lib/i18n';
+import { openLink } from '@/lib/navigation';
 import { session, useSession } from '@/lib/session';
 
 const groups: { label: string; pages: { href: string; title: string; icon: LucideIcon }[] }[] = [
@@ -137,6 +139,14 @@ export default function Settings() {
       ))}
 
       <SettingsGroup>
+        <Pressable
+          accessibilityRole="link"
+          className={row}
+          onPress={() => openLink('https://novarum.me/donate')}
+        >
+          <Icon as={Heart} size={18} className="text-muted-foreground" />
+          <Text className="flex-1 text-base">{t('settings.nav.donate')}</Text>
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           className={row}
