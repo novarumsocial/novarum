@@ -58,8 +58,10 @@ export function serverAuth(homeServer: () => string) {
     info: null,
     loading: false,
   });
+  // a form store changes as a whole, so without this typing in any other field would refetch too
+  const typed = $derived(homeServer());
   $effect(() => {
-    const server = homeServer();
+    const server = typed;
     state.loading = !!server.trim();
     const timer = setTimeout(() => {
       getAnchorInfo(server)
