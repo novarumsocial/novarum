@@ -99,7 +99,7 @@ function Flash({ onEnd }: { onEnd?: () => void }) {
     <Reanimated.View
       pointerEvents="none"
       style={style}
-      className="absolute inset-0 bg-amber-400/35"
+      className="absolute inset-0 rounded-xl bg-amber-400/35"
     />
   );
 }
@@ -128,7 +128,7 @@ function ImageTile({
       accessibilityLabel={t('chat.attachments.viewFile', { name: attachment.filename })}
       onPress={onPress}
       className={cn(
-        'overflow-hidden border border-border bg-muted/30 active:opacity-80',
+        'overflow-hidden rounded-xl border border-border bg-muted/30 active:opacity-80',
         !single && 'aspect-square w-full'
       )}
       style={
@@ -168,10 +168,10 @@ function FileTile({ attachment, onPress }: { attachment: Attachment; onPress: ()
         name: attachment.filename,
       })}
       onPress={onPress}
-      className="min-h-14 w-full flex-row items-center gap-3 border border-input bg-background p-2 active:bg-accent"
+      className="min-h-14 w-full flex-row items-center gap-3 rounded-xl border border-border bg-card/60 p-2.5 active:bg-card"
     >
-      <View className="size-10 items-center justify-center bg-muted">
-        <Icon as={FileText} size={18} className="text-primary" />
+      <View className="size-10 items-center justify-center rounded-lg bg-primary/10">
+        <Icon as={FileText} size={18} className="text-link" />
       </View>
       <View className="min-w-0 flex-1">
         <Text className="text-sm font-medium" numberOfLines={2}>
@@ -210,8 +210,8 @@ function Reactions({
           onPress={() => onToggle(reaction)}
           hitSlop={4}
           className={cn(
-            'h-8 flex-row items-center gap-1 border px-2 active:opacity-70',
-            reaction.me ? 'border-primary/60 bg-primary/15' : 'border-border bg-muted/30'
+            'h-8 flex-row items-center gap-1.5 rounded-lg border px-2 active:opacity-70',
+            reaction.me ? 'border-primary bg-primary/25' : 'border-border bg-muted/30'
           )}
         >
           <Text className="text-base leading-5">{reaction.emoji}</Text>
@@ -227,7 +227,7 @@ function Reactions({
         accessibilityLabel={t('chat.message.addReactionLabel')}
         onPress={onAdd}
         hitSlop={4}
-        className="h-8 items-center justify-center border border-border px-2 active:bg-accent"
+        className="h-8 items-center justify-center rounded-lg px-2 active:bg-accent"
       >
         <Icon as={SmilePlus} size={16} className="text-muted-foreground" />
       </Pressable>
@@ -345,7 +345,7 @@ function MessageMenu({
         />
       )}
       {own && (
-        <View className="mt-2 border-t border-border pt-2">
+        <View className="mx-2 mt-2 border-t border-border pt-2">
           <SheetItem
             icon={Trash2}
             label={t('chat.message.sheet.deleteMessage')}
@@ -519,14 +519,17 @@ export const Message = memo(function Message({
           onLongPress={openMenu}
           delayLongPress={300}
           className={cn(
-            'flex-row gap-3 px-3 py-0.5',
-            selfMentioned && 'bg-amber-400/10',
+            'mx-1 flex-row gap-3 rounded-xl px-2 py-0.5',
+            selfMentioned && 'bg-primary/10',
             // the row stays lit while its action sheet is up or it is being edited, so it's clear which one it is
-            (menuOpen || editing) && 'bg-muted/60'
+            (menuOpen || editing) && 'bg-muted'
           )}
         >
           {selfMentioned && (
-            <View className="absolute inset-y-0 left-0 w-0.5 bg-amber-400" pointerEvents="none" />
+            <View
+              className="absolute inset-y-1.5 left-0 w-1 rounded-full bg-primary"
+              pointerEvents="none"
+            />
           )}
           {flash && <Flash onEnd={onFlashEnd} />}
 
@@ -536,7 +539,7 @@ export const Message = memo(function Message({
                 <Icon
                   as={Pin}
                   size={12}
-                  className="text-primary/70"
+                  className="text-link/70"
                   accessibilityLabel={t('chat.message.pinned')}
                 />
               )}
@@ -555,7 +558,7 @@ export const Message = memo(function Message({
           <View className="min-w-0 flex-1">
             {message.interaction && (
               <View className="mb-0.5 flex-row items-center gap-1">
-                <Icon as={SquareSlash} size={12} className="text-primary/70" />
+                <Icon as={SquareSlash} size={12} className="text-link/70" />
                 <Text
                   className="shrink text-[11px] leading-4 text-muted-foreground"
                   numberOfLines={1}
@@ -583,7 +586,7 @@ export const Message = memo(function Message({
                   <Icon
                     as={Pin}
                     size={12}
-                    className="self-center text-primary/70"
+                    className="self-center text-link/70"
                     accessibilityLabel={t('chat.message.pinned')}
                   />
                 )}
@@ -596,9 +599,9 @@ export const Message = memo(function Message({
                 accessibilityLabel={t('chat.message.goToReply')}
                 onPress={() => goto(chat().messagePath(message.replyTo!))}
                 hitSlop={{ top: 6, bottom: 6 }}
-                className="mt-1 mb-0.5 min-h-8 max-w-full flex-row items-center gap-1.5 self-start border-l-2 border-primary/60 py-1 pr-2 pl-2 active:bg-muted/40"
+                className="mt-1 mb-1 min-h-8 max-w-full flex-row items-center gap-1.5 self-start rounded-lg bg-muted/60 px-2 py-1 active:bg-muted"
               >
-                <Icon as={Reply} size={14} className="text-muted-foreground" />
+                <Icon as={Reply} size={14} className="text-link" />
                 {repliedMessage ? (
                   <>
                     <Text className="text-sm leading-5 font-medium text-foreground/90">

@@ -8,7 +8,7 @@ export function BotBadge({ className }: { className?: string }) {
   const t = useT();
   return (
     <View
-      className={cn('h-4 shrink-0 justify-center bg-primary px-1', className)}
+      className={cn('h-4 shrink-0 justify-center rounded bg-primary px-1', className)}
       accessibilityLabel={t('chat.botBadge.label')}
     >
       <Text className="text-[10px] font-semibold leading-3 text-primary-foreground">

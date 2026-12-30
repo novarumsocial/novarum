@@ -10,7 +10,6 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { VoiceTileView } from '@/components/voice-tile';
-import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n';
 import { fitTiles, type VoiceTile } from '@/lib/voice-layout';
@@ -35,7 +34,6 @@ export function VoiceStage({
   onExitSpotlight: () => void;
 }) {
   const t = useT();
-  const circleIcons = useSettings((s) => s.circleIcons);
   // Measured on the padding-free wrapper below, so this is exactly the area tiles may use.
   const [stage, setStage] = useState<Size>({ width: 0, height: 0 });
   const [spotlightSize, setSpotlightSize] = useState<Size>({ width: 0, height: 0 });
@@ -78,9 +76,8 @@ export function VoiceStage({
               {rest.length > 0 && (
                 <Pressable
                   className={cn(
-                    'absolute z-10 h-7 flex-row items-center gap-1.5 bg-black/60 px-2 active:bg-black/75',
-                    sideStrip ? 'right-2 top-2' : 'bottom-2 right-2',
-                    circleIcons && 'rounded-full'
+                    'absolute z-10 h-8 flex-row items-center gap-1.5 rounded-full bg-black/60 px-2.5 active:bg-black/75',
+                    sideStrip ? 'right-2 top-2' : 'bottom-2 right-2'
                   )}
                   accessibilityLabel={
                     stripCollapsed

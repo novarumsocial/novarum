@@ -215,7 +215,7 @@ export default function InvitePage() {
         centered={false}
         footer={
           <>
-            <Text className="text-xs text-muted-foreground">{t('invite.startOwn')}</Text>
+            <Text className="text-sm text-muted-foreground">{t('invite.startOwn')}</Text>
             {register}
           </>
         }
@@ -233,7 +233,7 @@ export default function InvitePage() {
       description={t('invite.invitedHint')}
       footer={
         <>
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             {t('invite.notServer', { server: homeServer })}
           </Text>
           <TextLink onPress={() => router.push(loginHref)}>{t('invite.differentAccount')}</TextLink>
@@ -241,7 +241,7 @@ export default function InvitePage() {
       }
     >
       <View className="gap-5">
-        <View className="flex-row items-center gap-4 border border-border bg-muted/30 px-4 py-3">
+        <View className="flex-row items-center gap-4 rounded-2xl bg-muted/60 px-4 py-3">
           <Avatar
             src={invite.guild.avatarUrl}
             name={invite.guild.name}

@@ -36,7 +36,7 @@ export default function Appearance() {
         />
         <SettingsSwitchRow
           title={t('settings.appearance.roundIcons')}
-          description={t('settings.appearance.roundIconsDescription')}
+          description={t('settings.appearance.fullCirclesDescription')}
           value={circleIcons}
           onValueChange={(value) => update({ circleIcons: value })}
         />

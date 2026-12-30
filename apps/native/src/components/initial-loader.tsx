@@ -31,7 +31,7 @@ export function InitialLoader({ finished = false }: { finished?: boolean }) {
 
   return (
     <View
-      className="flex-1 items-center justify-center overflow-hidden bg-background px-6"
+      className="flex-1 items-center justify-center overflow-hidden bg-sidebar px-6"
       accessibilityRole="progressbar"
       accessibilityLabel={finished ? t('loader.ready') : t('loader.loadingGuilds')}
     >
@@ -50,7 +50,7 @@ export function InitialLoader({ finished = false }: { finished?: boolean }) {
           <Animated.View style={sunStyle}>
             <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24">
               <Path
-                fill={colors.primary}
+                fill={colors.foreground}
                 d="M7 12a1 1 0 0 0 2 0 3 3 0 0 1 6 0 1 1 0 0 0 2 0 5 5 0 0 0-10 0Zm4-7a1 1 0 0 0 2 0V4a1 1 0 0 0-2 0Zm7 7a1 1 0 0 0 1 1h1a1 1 0 0 0 0-2h-1a1 1 0 0 0-1 1ZM3 12a1 1 0 0 0 1 1h1a1 1 0 0 0 0-2H4a1 1 0 0 0-1 1Zm2.636-6.364a1 1 0 0 0 0 1.414l.707.707a1 1 0 0 0 1.414-1.414l-.707-.707a1 1 0 0 0-1.414 0Zm11.314 0-.707.707a1 1 0 1 0 1.414 1.414l.707-.707a1 1 0 1 0-1.414-1.414Z"
               />
             </Svg>
@@ -64,13 +64,13 @@ export function InitialLoader({ finished = false }: { finished?: boolean }) {
           pointerEvents="none"
         >
           <Path
-            fill={colors.primary}
+            fill={colors.foreground}
             d="M2 15a1 1 0 0 0 0 2h20a1 1 0 0 0 0-2Zm4 4a1 1 0 0 0 0 2h12a1 1 0 0 0 0-2Z"
           />
         </Svg>
       </View>
 
-      <Text className="mt-8 text-xl font-semibold tracking-tight">novarum</Text>
+      <Text className="mt-8 text-3xl font-semibold tracking-tight">novarum</Text>
     </View>
   );
 }

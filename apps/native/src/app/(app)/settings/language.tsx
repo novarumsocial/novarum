@@ -64,7 +64,7 @@ export default function Language() {
         ))}
         <Text
           accessibilityRole="link"
-          className="self-start px-4 py-3 text-xs text-primary"
+          className="self-start px-4 py-3 text-xs text-link"
           onPress={() => openLink('https://hosted.weblate.org/engage/novarum/')}
         >
           {t('settings.languageTime.helpTranslate')}

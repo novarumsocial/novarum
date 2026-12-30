@@ -377,14 +377,15 @@ export function MessageInput({
       {commandResults.length > 0 && (
         <ScrollView
           keyboardShouldPersistTaps="always"
-          className="mb-2 max-h-64 border border-border bg-popover"
+          className="mb-2 max-h-64 rounded-2xl border border-border bg-popover"
+          contentContainerClassName="p-1.5"
         >
           {commandResults.map((result) => (
             <Pressable
               accessibilityRole="button"
               key={`${result.entry.bot.userId}:${result.command.name}`}
               onPress={() => void pickCommand(result)}
-              className="min-h-12 flex-row items-center gap-2.5 px-3 active:bg-accent"
+              className="min-h-12 flex-row items-center gap-2.5 rounded-xl px-2 active:bg-accent"
             >
               <Avatar
                 src={result.entry.bot.avatarUrl}
@@ -409,14 +410,15 @@ export function MessageInput({
       {(mentionResults.length > 0 || emojiMatches.length > 0) && (
         <ScrollView
           keyboardShouldPersistTaps="always"
-          className="mb-2 max-h-56 border border-border bg-popover"
+          className="mb-2 max-h-56 rounded-2xl border border-border bg-popover"
+          contentContainerClassName="p-1.5"
         >
           {mentionResults.map((result) => (
             <Pressable
               accessibilityRole="button"
               key={result.id}
               onPress={() => insertMention(result.handle)}
-              className="min-h-12 flex-row items-center gap-2.5 px-3 active:bg-accent"
+              className="min-h-12 flex-row items-center gap-2.5 rounded-xl px-2 active:bg-accent"
             >
               {result.member && (
                 <Avatar
@@ -439,7 +441,7 @@ export function MessageInput({
               accessibilityRole="button"
               key={emoji.unicode}
               onPress={() => insertEmoji(emoji)}
-              className="min-h-12 flex-row items-center gap-2.5 px-3 active:bg-accent"
+              className="min-h-12 flex-row items-center gap-2.5 rounded-xl px-2 active:bg-accent"
             >
               <Image
                 source={{ uri: emoji.url }}
@@ -452,7 +454,12 @@ export function MessageInput({
         </ScrollView>
       )}
 
-      <View className={cn('border bg-card', focused ? 'border-primary/60' : 'border-border')}>
+      <View
+        className={cn(
+          'overflow-hidden rounded-2xl border bg-card',
+          focused ? 'border-primary' : 'border-border'
+        )}
+      >
         {context ? <View className="border-b border-border/60">{context}</View> : null}
         {files.length > 0 && (
           <ScrollView
@@ -467,7 +474,7 @@ export function MessageInput({
                 return (
                   <View
                     key={file.uri}
-                    className="size-20 overflow-hidden border border-border bg-background"
+                    className="size-20 overflow-hidden rounded-xl border border-border bg-background"
                   >
                     {file.mimeType.startsWith('image/') ? (
                       <Image
@@ -481,13 +488,13 @@ export function MessageInput({
                       />
                     ) : (
                       <View className="flex-1 items-center justify-center gap-1.5 px-2 pb-4">
-                        <Icon as={FileText} size={20} className="text-primary" />
+                        <Icon as={FileText} size={20} className="text-link" />
                         <Text className="w-full text-center text-xs font-medium" numberOfLines={1}>
                           {file.name}
                         </Text>
                       </View>
                     )}
-                    <View className="absolute bottom-1 left-1 bg-background/80 px-1 py-px">
+                    <View className="absolute bottom-1 left-1 rounded-md bg-background/80 px-1 py-px">
                       <Text className="text-xs text-muted-foreground">
                         {formatBytes(file.size)}
                       </Text>
@@ -499,7 +506,7 @@ export function MessageInput({
                       hitSlop={10}
                       onPress={() => setFiles(files.filter((item) => item !== file))}
                       className={cn(
-                        'absolute top-0 right-0 size-8 items-center justify-center bg-background/80',
+                        'absolute top-1 right-1 size-7 items-center justify-center rounded-lg bg-background/80',
                         sending && 'opacity-40'
                       )}
                     >
@@ -554,7 +561,7 @@ export function MessageInput({
             onBlur={() => setFocused(false)}
             placeholder={placeholder ?? t('chat.input.placeholder')}
             accessibilityLabel={placeholder ?? t('chat.input.placeholder')}
-            className="max-h-40 min-h-11 flex-1 border-0 bg-transparent px-1 py-2.5 text-base"
+            className="max-h-40 min-h-11 flex-1 border-0 px-1 py-2.5 text-base dark:bg-transparent"
           />
           <Button
             variant="ghost"
@@ -571,7 +578,7 @@ export function MessageInput({
                 remaining <= 0
                   ? 'text-destructive'
                   : remaining <= 50
-                    ? 'text-amber-500'
+                    ? 'text-warning'
                     : 'text-muted-foreground'
               )}
               accessibilityLabel={t('chat.input.charactersLeftCount', { remaining })}
@@ -583,6 +590,7 @@ export function MessageInput({
             size="icon"
             variant={canSend ? 'default' : 'ghost'}
             disabled={!canSend}
+            className="rounded-xl"
             accessibilityLabel={editing ? t('chat.input.saveEdit') : t('chat.input.sendMessage')}
             onPress={handleSend}
           >

@@ -21,13 +21,13 @@ export function SettingsGroup({
     <View className="gap-2.5">
       {title ? (
         <View>
-          <Text className="text-sm font-medium">{title}</Text>
+          <Text className="text-base font-semibold">{title}</Text>
           {description ? (
             <Text className="text-xs text-muted-foreground">{description}</Text>
           ) : null}
         </View>
       ) : null}
-      <View className="bg-card">
+      <View className="overflow-hidden rounded-leaf bg-card">
         {rows.map((row, i) => (
           <View key={i}>
             {i > 0 && <Separator className="bg-border/60" />}

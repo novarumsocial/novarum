@@ -16,9 +16,9 @@ export default function Members() {
     s.list.find((dm) => dm.id === activeChannel && dm.type === 'GROUP_DM')
   );
   return (
-    <View className="flex-1 bg-sidebar">
+    <View className="flex-1 bg-background">
       <ScreenHeader>
-        <Text role="heading" className="text-base font-semibold">
+        <Text role="heading" className="text-lg font-semibold">
           {t('members.title')}
         </Text>
       </ScreenHeader>

@@ -56,12 +56,12 @@ const registerSchema = (t: ReturnType<typeof useT>) =>
       message: t('auth.validation.passwordMismatch'),
     });
 
-const Required = () => <Text className="text-sm font-medium text-destructive">*</Text>;
+const Required = () => <Text className="text-xs font-medium text-destructive">*</Text>;
 
 const Ok = ({ children }: { children: string }) => (
   <View className="flex-row items-center gap-1">
-    <Icon as={CircleCheck} size={12} className="text-emerald-400" />
-    <Text className="text-xs text-emerald-400">{children}</Text>
+    <Icon as={CircleCheck} size={12} className="text-success" />
+    <Text className="text-xs text-success">{children}</Text>
   </View>
 );
 
@@ -134,37 +134,37 @@ export default function Register() {
   return (
     <AuthCard
       title={t('auth.register.title')}
-      description={t('auth.register.subtitle')}
+      description={t('auth.register.formSubtitle')}
       footer={
         <>
-          <Text className="text-xs text-muted-foreground">{t('auth.register.haveAccount')}</Text>
+          <Text className="text-sm text-muted-foreground">{t('auth.register.haveAccount')}</Text>
           <TextLink onPress={() => router.replace(`/login${query}` as Href)}>
-            {t('auth.register.signIn')}
+            {t('auth.register.logIn')}
           </TextLink>
         </>
       }
     >
       <View className="gap-4">
+        {passwordSignup && (
+          <AuthField
+            control={control}
+            name="username"
+            label={
+              <>
+                {t('auth.fields.username')} <Required />
+              </>
+            }
+            icon={AtSign}
+            placeholder={t('auth.register.usernamePlaceholder')}
+            autoComplete="username-new"
+            textContentType="username"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="next"
+            onSubmitEditing={() => setFocus('homeserver')}
+          />
+        )}
         <View className="gap-2">
-          {passwordSignup && (
-            <AuthField
-              control={control}
-              name="username"
-              label={
-                <>
-                  {t('auth.fields.username')} <Required />
-                </>
-              }
-              icon={AtSign}
-              placeholder={t('auth.register.usernamePlaceholder')}
-              autoComplete="username-new"
-              textContentType="username"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="next"
-              onSubmitEditing={() => setFocus('homeserver')}
-            />
-          )}
           <AuthField
             control={control}
             name="homeserver"
@@ -204,7 +204,7 @@ export default function Register() {
               label={
                 <>
                   {t('auth.register.displayName')}{' '}
-                  <Text className="text-sm text-muted-foreground">
+                  <Text className="text-xs text-muted-foreground">
                     {t('auth.register.optional')}
                   </Text>
                 </>

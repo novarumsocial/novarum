@@ -10,7 +10,7 @@ const N = 20;
 
 // green most of the bar, yellow when getting loud, red when too loud
 const barColor = (i: number) =>
-  i / (N - 1) < 0.7 ? 'bg-green-500' : i / (N - 1) < 0.9 ? 'bg-yellow-400' : 'bg-red-500';
+  i / (N - 1) < 0.7 ? 'bg-success' : i / (N - 1) < 0.9 ? 'bg-warning' : 'bg-destructive';
 
 export function MicLevelMeter({ track }: { track: LocalAudioTrack | null }) {
   const level = useTrackVolume(track ?? undefined);

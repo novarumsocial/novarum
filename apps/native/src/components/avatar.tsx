@@ -7,6 +7,10 @@ import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 import { Text } from './ui/text';
 
+// avatars and server icons are squircle-like unless "Round icons" is on
+export const useIconRadius = () =>
+  useSettings((s) => (s.circleIcons ? 'rounded-full' : 'rounded-icon'));
+
 export function Avatar({
   src,
   name,
@@ -25,7 +29,7 @@ export function Avatar({
   // the initial's size, for big avatars
   textClassName?: string;
 }) {
-  const circleIcons = useSettings((s) => s.circleIcons);
+  const radius = useIconRadius();
   const [failed, setFailed] = useState(false);
   const imageRef = useRef<Image>(null);
 
@@ -42,7 +46,7 @@ export function Avatar({
       accessibilityLabel={name}
       className={cn(
         'size-10 shrink-0 items-center justify-center overflow-hidden bg-primary/20',
-        circleIcons && 'rounded-full',
+        radius,
         className
       )}
       style={bgColor ? { backgroundColor: bgColor } : undefined}
@@ -58,7 +62,7 @@ export function Avatar({
           style={{ width: '100%', height: '100%' }}
         />
       ) : (
-        <Text className={cn('font-bold text-white', textClassName)}>
+        <Text className={cn('font-semibold', bgColor && 'text-white', textClassName)}>
           {fallback || name.charAt(0).toUpperCase() || '?'}
         </Text>
       )}

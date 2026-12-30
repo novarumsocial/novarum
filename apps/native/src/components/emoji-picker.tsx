@@ -76,7 +76,7 @@ export function EmojiPicker({
                   accessibilityRole="button"
                   accessibilityLabel={emoji.name}
                   onPress={() => pick(fromUnicode(emoji.unicode))}
-                  className="size-12 items-center justify-center active:bg-accent"
+                  className="size-12 items-center justify-center rounded-xl active:bg-accent"
                 >
                   <Image
                     source={{ uri: emoji.url }}
@@ -91,7 +91,7 @@ export function EmojiPicker({
                   accessibilityRole="button"
                   accessibilityLabel={emoji}
                   onPress={() => pick(emoji)}
-                  className="size-12 items-center justify-center active:bg-accent"
+                  className="size-12 items-center justify-center rounded-xl active:bg-accent"
                 >
                   <Text className="text-2xl">{emoji}</Text>
                 </Pressable>

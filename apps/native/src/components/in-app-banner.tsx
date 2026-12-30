@@ -26,8 +26,8 @@ export function InAppBanner() {
         dismiss();
         banner.onClick?.();
       }}
-      style={{ paddingTop: insets.top + 8 }}
-      className="absolute inset-x-0 top-0 z-50 border-b border-border bg-popover px-4 pb-3"
+      style={{ top: insets.top + 8 }}
+      className="absolute inset-x-3 z-50 rounded-2xl border border-border bg-popover px-4 py-3 shadow-lg active:opacity-90"
     >
       <Text className="font-semibold" numberOfLines={1}>
         {banner.title}

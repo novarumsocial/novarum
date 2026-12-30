@@ -45,11 +45,11 @@ function Slider({ value, onCommit }: { value: number; onCommit: (value: number) 
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         className="h-11 justify-center"
       >
-        <View className="h-1 bg-muted">
-          <View className="h-1 bg-primary" style={{ width: `${shown * 100}%` }} />
+        <View className="h-1.5 overflow-hidden rounded-full bg-muted">
+          <View className="h-1.5 bg-primary" style={{ width: `${shown * 100}%` }} />
         </View>
         <View
-          className="absolute size-5 -translate-x-2.5 bg-primary"
+          className="absolute size-5 -translate-x-2.5 rounded-full bg-primary"
           style={{ left: `${shown * 100}%` }}
         />
       </View>

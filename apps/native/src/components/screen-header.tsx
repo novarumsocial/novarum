@@ -18,7 +18,7 @@ export function ScreenHeader({ children, actions }: { children: ReactNode; actio
 
   return (
     <View className="border-b border-border bg-background" style={{ paddingTop: insets.top }}>
-      <View className="min-h-[52px] flex-row items-center gap-1 pr-1">
+      <View className="min-h-14 flex-row items-center gap-0.5 px-1">
         <Button
           variant="ghost"
           size="icon"

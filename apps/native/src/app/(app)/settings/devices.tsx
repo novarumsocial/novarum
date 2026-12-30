@@ -14,7 +14,7 @@ import { anchor } from '@/lib/anchor';
 import { formatDate } from '@/lib/format-date';
 import { useT } from '@/lib/i18n';
 import { disablePush } from '@/lib/push';
-import { settings, useSettings } from '@/lib/settings';
+import { settings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 
 type Device = {
@@ -34,7 +34,6 @@ function addedLabel(createdAt: string, t: ReturnType<typeof useT>) {
 
 export default function Devices() {
   const t = useT();
-  const circleIcons = useSettings((s) => s.circleIcons);
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -117,12 +116,7 @@ export default function Devices() {
           </View>
         ) : unifiedPushDevices.length === 0 ? (
           <View className="flex-row items-start gap-3 px-4 py-3.5">
-            <View
-              className={cn(
-                'size-9 items-center justify-center border border-dashed border-muted-foreground/30',
-                circleIcons && 'rounded-full'
-              )}
-            >
+            <View className="size-10 items-center justify-center rounded-xl border border-dashed border-muted-foreground/30">
               <Icon as={Smartphone} size={16} className="text-muted-foreground" />
             </View>
             <View className="min-w-0 flex-1">
@@ -151,12 +145,7 @@ export default function Devices() {
                 layout={LinearTransition.duration(160)}
                 className="flex-row items-center gap-3 px-4 py-3.5"
               >
-                <View
-                  className={cn(
-                    'size-9 items-center justify-center bg-muted',
-                    circleIcons && 'rounded-full'
-                  )}
-                >
+                <View className="size-10 items-center justify-center rounded-xl bg-muted">
                   <Icon as={Smartphone} size={16} className="text-muted-foreground" />
                 </View>
                 <View className="min-w-0 flex-1">
@@ -165,7 +154,7 @@ export default function Devices() {
                       {device.host}
                     </Text>
                     {device.current && (
-                      <View className="bg-primary/30 px-1.5 py-0.5">
+                      <View className="rounded-full bg-primary/30 px-2 py-0.5">
                         <Text className="text-[11px] font-medium text-foreground">
                           {t('settings.devices.thisDevice')}
                         </Text>

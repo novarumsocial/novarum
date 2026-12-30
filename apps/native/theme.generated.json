@@ -1,167 +1,162 @@
 {
   "background": {
-    "light": "#fcf9fc",
-    "dark": "#0c090c",
-    "alpha": 1
+    "light": "#fdfbfd",
+    "dark": "#1d171d"
   },
   "foreground": {
-    "light": "#0c090c",
-    "dark": "#fafafa",
-    "alpha": 1
+    "light": "#251c24",
+    "dark": "#eee9ee"
   },
   "card": {
-    "light": "#f8f3f8",
-    "dark": "#1d161e",
-    "alpha": 1
+    "light": "#f7f3f6",
+    "dark": "#282027"
   },
   "card-foreground": {
-    "light": "#0c090c",
-    "dark": "#fafafa",
-    "alpha": 1
+    "light": "#251c24",
+    "dark": "#eee9ee"
   },
   "popover": {
-    "light": "#f8f3f8",
-    "dark": "#1d161e",
-    "alpha": 1
+    "light": "#fefdfe",
+    "dark": "#2a2129"
   },
   "popover-foreground": {
-    "light": "#0c090c",
-    "dark": "#fafafa",
-    "alpha": 1
+    "light": "#251c24",
+    "dark": "#eee9ee"
   },
   "primary": {
-    "light": "#005f78",
-    "dark": "#005f78",
-    "alpha": 1
+    "light": "#704464",
+    "dark": "#7f5272"
   },
   "primary-foreground": {
-    "light": "#ecfeff",
-    "dark": "#ecfeff",
-    "alpha": 1
+    "light": "#fffafc",
+    "dark": "#fbf7fa"
   },
   "secondary": {
-    "light": "#ebebef",
-    "dark": "#27272a",
-    "alpha": 1
+    "light": "#ece6eb",
+    "dark": "#362d35"
   },
   "secondary-foreground": {
-    "light": "#171717",
-    "dark": "#fafafa",
-    "alpha": 1
+    "light": "#251c24",
+    "dark": "#eee9ee"
   },
   "muted": {
-    "light": "#eee9ef",
-    "dark": "#2a212c",
-    "alpha": 1
+    "light": "#efeaef",
+    "dark": "#332a32"
   },
   "muted-foreground": {
-    "light": "#5b525c",
-    "dark": "#a89ea9",
-    "alpha": 1
+    "light": "#655964",
+    "dark": "#ada2ac"
   },
   "accent": {
-    "light": "#eee9ef",
-    "dark": "#2a212c",
-    "alpha": 1
+    "light": "#ede6ec",
+    "dark": "#392f38"
   },
   "accent-foreground": {
-    "light": "#171717",
-    "dark": "#fafafa",
-    "alpha": 1
+    "light": "#251c24",
+    "dark": "#eee9ee"
   },
   "destructive": {
-    "light": "#d33842",
-    "dark": "#ff6467",
-    "alpha": 1
+    "light": "#c52a38",
+    "dark": "#f0777a"
   },
   "destructive-foreground": {
-    "light": "#ecfeff",
-    "dark": "#0c090c",
-    "alpha": 1
+    "light": "#fff9f9",
+    "dark": "#1d0c0c"
+  },
+  "success": {
+    "light": "#0b7643",
+    "dark": "#59d38c"
+  },
+  "warning": {
+    "light": "#915c08",
+    "dark": "#f1bf4e"
   },
   "border": {
-    "light": "#e3e0e3",
-    "dark": "#242224",
-    "alpha": 0.1
+    "light": "#e4e2e3",
+    "dark": "#342e33"
   },
   "input": {
-    "light": "#d6d4d6",
-    "dark": "#302e30",
-    "alpha": 0.15
+    "light": "#d7d5d7",
+    "dark": "#3f3a3f"
   },
   "ring": {
-    "light": "#79697b",
-    "dark": "#79697b",
-    "alpha": 1
+    "light": "#704464",
+    "dark": "#aa85a1"
   },
   "chart-1": {
-    "light": "#594c5b",
-    "dark": "#d7d0d7",
-    "alpha": 1
+    "light": "#704464",
+    "dark": "#7f5272"
   },
   "chart-2": {
-    "light": "#79697b",
-    "dark": "#79697b",
-    "alpha": 1
+    "light": "#6b487a",
+    "dark": "#c9afd9"
   },
   "chart-3": {
-    "light": "#a99fab",
-    "dark": "#594c5b",
-    "alpha": 1
+    "light": "#a4754e",
+    "dark": "#d9af7f"
   },
   "chart-4": {
-    "light": "#c9c1ca",
-    "dark": "#463947",
-    "alpha": 1
+    "light": "#4c759f",
+    "dark": "#91acd8"
   },
   "chart-5": {
-    "light": "#e0dce1",
-    "dark": "#2a212c",
-    "alpha": 1
+    "light": "#42815a",
+    "dark": "#88c99e"
   },
   "sidebar": {
-    "light": "#f8f3f8",
-    "dark": "#1d161e",
-    "alpha": 1
+    "light": "#f3edf2",
+    "dark": "#120e12"
   },
   "sidebar-foreground": {
-    "light": "#0c090c",
-    "dark": "#fafafa",
-    "alpha": 1
+    "light": "#251c24",
+    "dark": "#eee9ee"
   },
   "sidebar-primary": {
-    "light": "#006686",
-    "dark": "#00b8db",
-    "alpha": 1
-  },
-  "link": {
-    "light": "#006686",
-    "dark": "#4db4cc",
-    "alpha": 1
+    "light": "#704464",
+    "dark": "#7f5272"
   },
   "sidebar-primary-foreground": {
-    "light": "#ecfeff",
-    "dark": "#053345",
-    "alpha": 1
+    "light": "#fffafc",
+    "dark": "#fbf7fa"
   },
   "sidebar-accent": {
-    "light": "#eee9ef",
-    "dark": "#2a212c",
-    "alpha": 1
+    "light": "#e9e1e8",
+    "dark": "#251e24"
   },
   "sidebar-accent-foreground": {
-    "light": "#0c090c",
-    "dark": "#fafafa",
-    "alpha": 1
+    "light": "#251c24",
+    "dark": "#eee9ee"
   },
   "sidebar-border": {
-    "light": "#e3e0e3",
-    "dark": "#242224",
-    "alpha": 0.1
+    "light": "#e4e2e3",
+    "dark": "#342e33"
   },
   "sidebar-ring": {
-    "light": "#79697b",
-    "dark": "#79697b",
-    "alpha": 1
+    "light": "#704464",
+    "dark": "#aa85a1"
+  },
+  "link": {
+    "light": "#6b487a",
+    "dark": "#c9afd9"
+  },
+  "dawn-high": {
+    "light": "#e4dae6",
+    "dark": "#120e12"
+  },
+  "dawn-mid": {
+    "light": "#f0e6ed",
+    "dark": "#1f161e"
+  },
+  "dawn-low": {
+    "light": "#ede0eb",
+    "dark": "#30212c"
+  },
+  "dawn-glow": {
+    "light": "#bf9fbd",
+    "dark": "#835a75"
+  },
+  "dawn-water": {
+    "light": "#e4dae5",
+    "dark": "#161016"
   }
 }

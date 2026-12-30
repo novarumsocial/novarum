@@ -40,13 +40,13 @@ function convert(value: string, background?: string) {
     channel(mix(b, under?.b ?? 0)),
   ];
   const hex = `#${[R, G, B].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-  return { channels: `${R} ${G} ${B}`, hex, alpha: Math.round(alpha * 100) / 100 };
+  return { channels: `${R} ${G} ${B}`, hex };
 }
 
 const light = tokens(block(':root'));
 const dark = new Map(tokens(block('.dark')).map((t) => [t.name, t.value]));
 
-const theme: Record<string, { light: string; dark: string; alpha: number }> = {};
+const theme: Record<string, { light: string; dark: string }> = {};
 const lightVars: string[] = [];
 const darkVars: string[] = [];
 
@@ -57,7 +57,7 @@ for (const { name, value } of light) {
   const l = convert(value, lightBackground);
   const d = convert(dark.get(name) ?? value, darkBackground);
   if (!l || !d) continue;
-  theme[name] = { light: l.hex, dark: d.hex, alpha: l.alpha };
+  theme[name] = { light: l.hex, dark: d.hex };
   lightVars.push(`    --${name}: ${l.channels};`);
   if (dark.has(name)) darkVars.push(`    --${name}: ${d.channels};`);
 }

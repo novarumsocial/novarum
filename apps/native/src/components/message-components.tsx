@@ -12,8 +12,12 @@ import { interactions, useInteractions } from '@/lib/bots';
 const looks = {
   primary: { variant: 'default' },
   secondary: { variant: 'secondary' },
-  success: { variant: 'default', className: 'bg-emerald-600' },
-  danger: { variant: 'destructive' },
+  success: { variant: 'default', className: 'bg-success', text: 'text-background' },
+  danger: {
+    variant: 'default',
+    className: 'bg-destructive',
+    text: 'text-destructive-foreground',
+  },
   link: { variant: 'outline' },
 } as const;
 
@@ -64,9 +68,7 @@ export function MessageComponents({
                 }
               >
                 {busy && <Spinner />}
-                <Text className={button.style === 'success' ? 'text-white' : undefined}>
-                  {button.label}
-                </Text>
+                <Text className={'text' in look ? look.text : undefined}>{button.label}</Text>
               </Button>
             );
           })}

@@ -128,7 +128,7 @@ export function Markdown({
       }
       if (block.type === 'quote') {
         return (
-          <View key={index} className="border-l-[3px] border-muted-foreground/40 pl-3">
+          <View key={index} className="border-l-[3px] border-primary/50 pl-3">
             {render(block.children, end)}
           </View>
         );
@@ -136,7 +136,7 @@ export function Markdown({
       if (block.type === 'code') {
         return (
           <View key={index} className="my-1">
-            <ScrollView horizontal className="rounded-md border border-border bg-muted">
+            <ScrollView horizontal className="rounded-xl border border-border bg-muted">
               <Text className="px-3 py-2 font-mono text-[13px] leading-5 text-foreground/90">
                 {block.text}
               </Text>

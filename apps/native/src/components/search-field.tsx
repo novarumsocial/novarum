@@ -23,14 +23,16 @@ export function SearchField({
 }) {
   const t = useT();
   return (
-    <View className={cn('min-h-11 flex-row items-center gap-2 bg-muted px-3', className)}>
+    <View
+      className={cn('min-h-11 flex-row items-center gap-2 rounded-xl bg-muted px-3', className)}
+    >
       <Icon as={Search} size={16} className="text-muted-foreground" />
       <Input
         placeholder={placeholder}
         accessibilityLabel={placeholder}
         value={value}
         onChangeText={onChangeText}
-        className="min-w-0 flex-1 border-0 bg-transparent px-0"
+        className="min-w-0 flex-1 border-0 px-0 dark:bg-transparent"
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"

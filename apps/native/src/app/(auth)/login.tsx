@@ -10,7 +10,6 @@ import {
   Eye,
   EyeOff,
   Lock,
-  LogIn,
   Mail,
   Server,
   Smartphone,
@@ -74,8 +73,8 @@ function OtpInput({
         <View
           key={i}
           className={cn(
-            'size-11 items-center justify-center border border-input bg-background',
-            focused && i === Math.min(value.length, 5) && 'border-primary'
+            'size-11 items-center justify-center rounded-md border border-input bg-background/60',
+            focused && i === Math.min(value.length, 5) && 'border-ring'
           )}
         >
           <Text className="font-mono">{value[i] ?? ''}</Text>
@@ -236,13 +235,13 @@ export default function Login() {
         mfaChallenge ? (
           <Pressable onPress={restartLogin} hitSlop={14} className="flex-row items-center gap-1.5">
             <Icon as={ArrowLeft} size={14} className="text-muted-foreground" />
-            <Text className="text-xs text-muted-foreground">{t('auth.login.backToSignIn')}</Text>
+            <Text className="text-sm text-muted-foreground">{t('auth.login.backToSignIn')}</Text>
           </Pressable>
         ) : (
           <>
-            <Text className="text-xs text-muted-foreground">{t('auth.login.noAccount')}</Text>
+            <Text className="text-sm text-muted-foreground">{t('auth.login.noAccount')}</Text>
             <TextLink onPress={() => router.push(`/register${query}` as Href)}>
-              {t('auth.login.register')}
+              {t('auth.login.signUp')}
             </TextLink>
           </>
         )
@@ -251,14 +250,14 @@ export default function Login() {
       {mfaChallenge ? (
         <View className="gap-5">
           {showLoginOptions ? (
-            <View className="gap-1 border border-border bg-background/40 p-2">
+            <View className="gap-1 rounded-lg border border-border bg-muted/50 p-2">
               <Text className="px-2 pt-1 text-xs font-medium text-muted-foreground">
                 {t('auth.login.chooseMethod')}
               </Text>
               {mfaMethods.includes('TOTP') && (
                 <Pressable
                   onPress={() => selectMfaMethod('TOTP')}
-                  className="flex-row items-center gap-3 px-3 py-2.5 active:bg-accent"
+                  className="min-h-12 flex-row items-center gap-3 rounded-lg px-3 py-2.5 active:bg-accent"
                 >
                   <Icon as={Smartphone} size={16} />
                   <View>
@@ -272,7 +271,7 @@ export default function Login() {
               {mfaMethods.includes('EMAIL') && (
                 <Pressable
                   onPress={() => selectMfaMethod('EMAIL')}
-                  className="flex-row items-center gap-3 px-3 py-2.5 active:bg-accent"
+                  className="min-h-12 flex-row items-center gap-3 rounded-lg px-3 py-2.5 active:bg-accent"
                 >
                   <Icon as={Mail} size={16} />
                   <View>
@@ -285,8 +284,8 @@ export default function Login() {
               )}
             </View>
           ) : mfaMethod === 'EMAIL' && !emailSent ? (
-            <View className="items-center gap-3 border border-border bg-background/40 p-4">
-              <Icon as={Mail} size={24} className="text-primary" />
+            <View className="items-center gap-3 rounded-lg border border-border bg-muted/50 p-4">
+              <Icon as={Mail} size={24} className="text-link" />
               <Text className="text-center text-sm text-muted-foreground">
                 {t('auth.login.emailReadyShort')}
               </Text>
@@ -451,8 +450,7 @@ export default function Login() {
             <ButtonLabel
               loading={loading}
               loadingText={t('auth.login.signingIn')}
-              text={t('auth.login.signIn')}
-              icon={LogIn}
+              text={t('auth.login.submit')}
             />
           </Button>
 

@@ -43,7 +43,7 @@ export function EditChannelDialog({
         name: channel?.label || channel?.name || t('channel.edit.fallbackName'),
       })}
     >
-      <View className="gap-4 px-4 pt-3 pb-2">
+      <View className="gap-4 px-5 pt-1 pb-2">
         <View className="gap-1.5">
           <Text className="text-xs font-medium">{t('channel.create.name')}</Text>
           <Input

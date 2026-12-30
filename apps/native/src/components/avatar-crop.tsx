@@ -8,6 +8,8 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { useIconRadius } from './avatar';
 import { Button } from './ui/button';
 import { Spinner } from './ui/spinner';
 import { Text } from './ui/text';
@@ -38,6 +40,7 @@ export function AvatarCrop({
   const t = useT();
   const { width: screenWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const iconRadius = useIconRadius();
   const [saving, setSaving] = useState(false);
 
   const frameW = Math.min(screenWidth - 32, 420);
@@ -144,7 +147,10 @@ export function AvatarCrop({
           <View className="flex-1 items-center justify-center">
             <GestureDetector gesture={gesture}>
               <View
-                className="items-center justify-center overflow-hidden bg-muted"
+                className={cn(
+                  'items-center justify-center overflow-hidden bg-muted',
+                  outputWidth === outputHeight ? iconRadius : 'rounded-2xl'
+                )}
                 style={{ width: frameW, height: frameH }}
               >
                 {image && (

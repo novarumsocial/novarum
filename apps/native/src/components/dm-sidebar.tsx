@@ -8,7 +8,7 @@ import { Bell, Hash, LogOut, Phone, SquarePen, Volume2, X } from 'lucide-react-n
 import { useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Avatar } from '@/components/avatar';
+import { Avatar, useIconRadius } from '@/components/avatar';
 import { NewDmDialog } from '@/components/new-dm-dialog';
 import { NotificationMenu } from '@/components/notification-menu';
 import { SearchField } from '@/components/search-field';
@@ -25,13 +25,12 @@ import { friends, useFriends } from '@/lib/friends';
 import type { PublicUser } from 'anchor/public-user';
 import { goto } from '@/lib/navigation';
 import { useNotificationSettings } from '@/lib/notification-settings';
-import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 
 export function DmSidebar() {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const circleIcons = useSettings((s) => s.circleIcons);
+  const iconRadius = useIconRadius();
   const list = useDms((s) => s.list);
   const pending = useDms((s) => s.pending);
   const loading = useDms((s) => s.loading);
@@ -140,23 +139,21 @@ export function DmSidebar() {
           setMenuEntry(entry);
           setMenu('actions');
         }}
-        className="min-h-16 flex-row items-center gap-3 bg-sidebar px-3 active:bg-accent"
+        className="mx-1 min-h-16 flex-row items-center gap-3 rounded-2xl px-2 active:bg-sidebar-accent"
       >
         <View>
           <Avatar src={avatarUrl} name={name} bgColor={avatarColor} className="size-10" />
           {other && friends().isOnline(other.userId) && (
-            <View
-              className={cn(
-                'absolute -right-0.5 -bottom-0.5 size-3.5 border-2 border-sidebar bg-emerald-500',
-                circleIcons && 'rounded-full'
-              )}
-            />
+            <View className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 border-sidebar bg-success" />
           )}
         </View>
         <View className="min-w-0 flex-1">
           <Text
             numberOfLines={1}
-            className={cn('text-base text-sidebar-foreground', unread && 'font-semibold')}
+            className={cn(
+              'text-base text-sidebar-foreground',
+              unread ? 'font-semibold' : 'font-medium'
+            )}
           >
             {name}
           </Text>
@@ -192,22 +189,19 @@ export function DmSidebar() {
           <Icon
             as={Phone}
             size={14}
-            className="text-green-500"
+            className="text-success"
             accessibilityLabel={t('dm.sidebar.inCall')}
           />
         ) : null}
-        {unread && <View className="size-2.5 rounded-full bg-sidebar-primary" />}
+        {unread && <View className="size-2.5 rounded-full bg-primary" />}
       </Pressable>
     );
   };
 
   return (
     <View className="flex-1 bg-sidebar">
-      <View
-        className="shrink-0 gap-2 border-b border-border px-3 pb-3"
-        style={{ paddingTop: insets.top + 10 }}
-      >
-        <Text role="heading" className="px-1 text-lg font-bold text-sidebar-foreground">
+      <View className="shrink-0 gap-2 px-3 pb-2" style={{ paddingTop: insets.top + 10 }}>
+        <Text role="heading" className="px-1 text-lg font-semibold text-sidebar-foreground">
           {t('dm.sidebar.messages')}
         </Text>
         <SearchField placeholder={t('dm.sidebar.search')} value={query} onChangeText={setQuery} />
@@ -217,7 +211,7 @@ export function DmSidebar() {
         data={shownDms}
         keyExtractor={(entry) => entry.id}
         renderItem={({ item }) => row(item)}
-        extraData={[voiceStates, circleIcons]}
+        extraData={voiceStates}
         refreshing={loading}
         onRefresh={() => void dms().load()}
         contentContainerStyle={{ paddingTop: 4, paddingBottom: 96 }}
@@ -227,7 +221,7 @@ export function DmSidebar() {
           needle ? (
             <>
               {channelResults.length > 0 && (
-                <Text className="px-4 pt-2 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                <Text className="px-4 pt-2 pb-1 text-[13px] font-semibold text-muted-foreground">
                   {t('dm.sidebar.channels')}
                 </Text>
               )}
@@ -243,9 +237,9 @@ export function DmSidebar() {
                     setQuery('');
                     goto(guildPath(server.id, channel.id));
                   }}
-                  className="min-h-14 flex-row items-center gap-3 px-3 active:bg-accent"
+                  className="mx-1 min-h-14 flex-row items-center gap-3 rounded-2xl px-2 active:bg-sidebar-accent"
                 >
-                  <View className="size-10 items-center justify-center bg-muted">
+                  <View className="size-10 items-center justify-center rounded-xl bg-muted">
                     <Icon
                       as={channel.type === 'VOICE' ? Volume2 : Hash}
                       size={18}
@@ -263,7 +257,7 @@ export function DmSidebar() {
                 </Pressable>
               ))}
               {shownDms.length > 0 && (
-                <Text className="px-4 pt-3 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                <Text className="px-4 pt-3 pb-1 text-[13px] font-semibold text-muted-foreground">
                   {t('guild.sidebar.directMessages')}
                 </Text>
               )}
@@ -278,12 +272,10 @@ export function DmSidebar() {
                 accessibilityLabel={t('dm.sidebar.loadingFrom', { homeserver })}
                 className="min-h-16 flex-row items-center gap-3 px-3"
               >
-                <View
-                  className={cn('size-10 animate-pulse bg-muted', circleIcons && 'rounded-full')}
-                />
+                <View className={cn('size-10 animate-pulse bg-muted', iconRadius)} />
                 <View className="flex-1 gap-2">
-                  <View className="h-3.5 w-28 animate-pulse bg-muted" />
-                  <View className="h-3 w-40 animate-pulse bg-muted/70" />
+                  <View className="h-3.5 w-28 animate-pulse rounded-full bg-muted" />
+                  <View className="h-3 w-40 animate-pulse rounded-full bg-muted/70" />
                 </View>
               </View>
             ))}
@@ -305,10 +297,7 @@ export function DmSidebar() {
         accessibilityRole="button"
         accessibilityLabel={t('dm.new.titleNative')}
         onPress={() => setNewDmOpen(true)}
-        className={cn(
-          'absolute right-4 bottom-4 size-14 items-center justify-center bg-primary shadow-lg active:opacity-80',
-          circleIcons && 'rounded-full'
-        )}
+        className="absolute right-4 bottom-4 size-14 items-center justify-center rounded-2xl bg-primary shadow-lg active:scale-[0.97] active:opacity-90"
         style={{ elevation: 6 }}
       >
         <Icon as={SquarePen} size={22} className="text-primary-foreground" />

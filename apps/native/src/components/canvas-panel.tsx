@@ -94,7 +94,7 @@ const outboundSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('link'), url: z.string() }),
 ]);
 
-// the theme colors the editor page needs, as CSS colors (`border` is see-through)
+// the theme colors the editor page needs, as CSS colors
 const editorTokens = [
   'background',
   'foreground',
@@ -105,18 +105,7 @@ const editorTokens = [
   'link',
 ] as const;
 const editorColors = (scheme: 'light' | 'dark') =>
-  Object.fromEntries(
-    editorTokens.map((token) => {
-      const { alpha, [scheme]: hex } = theme[token];
-      const alphaHex =
-        alpha < 1
-          ? Math.round(alpha * 255)
-              .toString(16)
-              .padStart(2, '0')
-          : '';
-      return [token, `${hex}${alphaHex}`];
-    })
-  );
+  Object.fromEntries(editorTokens.map((token) => [token, theme[token][scheme]]));
 
 type EditorState = { synced: boolean; writable: boolean; active: CanvasTool[]; peers: Peer[] };
 const initialState: EditorState = { synced: false, writable: false, active: [], peers: [] };
@@ -326,9 +315,9 @@ export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose
         />
         {!state.synced && (
           <View className="absolute inset-0 gap-2 bg-background p-4">
-            <View className="h-5 w-1/2 animate-pulse bg-muted" />
-            <View className="h-3 w-3/4 animate-pulse bg-muted/70" />
-            <View className="h-3 w-2/3 animate-pulse bg-muted/70" />
+            <View className="h-5 w-1/2 animate-pulse rounded-full bg-muted" />
+            <View className="h-3 w-3/4 animate-pulse rounded-full bg-muted/70" />
+            <View className="h-3 w-2/3 animate-pulse rounded-full bg-muted/70" />
           </View>
         )}
       </View>

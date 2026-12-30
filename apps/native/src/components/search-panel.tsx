@@ -106,7 +106,7 @@ export function SearchPanel({
           autoFocus
         />
         {suggestions.length ? (
-          <View className="border border-border bg-popover">
+          <View className="rounded-2xl border border-border bg-popover p-1.5">
             {suggestions.map((suggestion) => {
               const detail = suggestion.hint
                 ? t(`chat.search.hint.${suggestion.hint}`)
@@ -117,7 +117,7 @@ export function SearchPanel({
                   accessibilityRole="button"
                   accessibilityLabel={`${suggestion.label} ${detail}`}
                   onPress={() => setText(applySearchSuggestion(text, suggestion))}
-                  className="min-h-11 flex-row items-center gap-2 px-3 active:bg-accent"
+                  className="min-h-11 flex-row items-center gap-2 rounded-xl px-2 active:bg-accent"
                 >
                   <Text className="font-medium">{suggestion.label}</Text>
                   <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
@@ -189,7 +189,7 @@ export function SearchPanel({
                 accessibilityRole="button"
                 accessibilityLabel={`${name}: ${item.content ?? ''}`}
                 onPress={() => open(item)}
-                className="flex-row gap-3 px-3 py-3 active:bg-accent"
+                className="flex-row gap-3 px-3 py-3 active:bg-muted"
               >
                 <Avatar
                   src={item.author.avatarUrl}

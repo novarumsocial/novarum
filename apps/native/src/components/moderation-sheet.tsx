@@ -52,7 +52,7 @@ export function ModerationSheet() {
 
   return (
     <Sheet open={!!pending} onClose={close} title={copy.title} subtitle={copy.description}>
-      <View className="gap-3 px-4 pt-3 pb-2">
+      <View className="gap-3 px-5 pt-1 pb-2">
         {pending?.kind === 'ban' && (
           <Input
             sheet

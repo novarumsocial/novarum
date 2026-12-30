@@ -81,7 +81,7 @@ export function CreateChannelDialog({
           : t('channel.create.descriptionServer')
       }
     >
-      <View className="gap-4 px-4 pt-3 pb-2">
+      <View className="gap-4 px-5 pt-1 pb-2">
         <View className="gap-1.5">
           <Text className="text-xs font-medium">{t('channel.create.name')}</Text>
           <Input
@@ -112,11 +112,14 @@ export function CreateChannelDialog({
                 key={value}
                 onPress={() => setType(value)}
                 className={cn(
-                  'min-h-11 flex-1 flex-row items-center gap-2 border border-border bg-background px-3 active:bg-accent',
-                  type === value && 'border-primary bg-primary/10'
+                  'min-h-12 flex-1 flex-row items-center gap-2 rounded-xl border border-border px-3 active:bg-accent',
+                  type === value && 'border-primary bg-primary/15'
                 )}
               >
-                <Icon as={icon} className="text-muted-foreground" />
+                <Icon
+                  as={icon}
+                  className={type === value ? 'text-link' : 'text-muted-foreground'}
+                />
                 <Text className="text-sm">{t(label)}</Text>
               </Pressable>
             ))}

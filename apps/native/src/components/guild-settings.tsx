@@ -3,7 +3,6 @@
 // and Bans tabs are sections here. Name and description can't be changed yet, so they show as plain text, and
 // the member list (with Kick and Ban on long-press) lives on the Members screen only.
 import * as ImagePicker from 'expo-image-picker';
-import { Camera } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { z } from 'zod';
@@ -11,18 +10,16 @@ import { Avatar } from '@/components/avatar';
 import { BotBadge } from '@/components/bot-badge';
 import { Button } from '@/components/ui/button';
 import { AvatarCrop } from '@/components/avatar-crop';
-import { Icon } from '@/components/ui/icon';
+import { CameraBadge } from '@/components/camera-badge';
 import { Input } from '@/components/ui/input';
 import { SettingsGroup, SettingsPage } from '@/components/settings-group';
 import { SettingsRow } from '@/components/settings-row';
-import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
 import { chat, useChat } from '@/lib/chat-state';
 import { addBotToGuild, parseBotHandle, removeBotFromGuild } from '@/lib/bots';
 import { useT } from '@/lib/i18n';
 import { listBans, unban, type GuildBan } from '@/lib/moderation';
-import { useSettings } from '@/lib/settings';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import type { Server } from '@/lib/types/chat';
@@ -32,7 +29,6 @@ type Picture = { uri: string; width: number; height: number };
 
 export function GuildSettings({ server }: { server: Server }) {
   const t = useT();
-  const circleIcons = useSettings((s) => s.circleIcons);
   const members = useChat((s) => s.members);
   const bots = members.filter((member) => member.isBot);
   const [botHandle, setBotHandle] = useState('');
@@ -140,15 +136,15 @@ export function GuildSettings({ server }: { server: Server }) {
             accessibilityLabel={t('guild.settings.changePictureNative')}
             disabled={uploading}
             onPress={selectPicture}
-            className={cn(
-              'size-20 items-center justify-center overflow-hidden',
-              circleIcons && 'rounded-full'
-            )}
+            className="size-20 active:opacity-80"
           >
-            <Avatar src={server.avatarUrl} name={server.name} className="size-20" />
-            <View className="absolute inset-0 items-center justify-center bg-black/40">
-              {uploading ? <Spinner /> : <Icon as={Camera} size={22} className="text-white" />}
-            </View>
+            <Avatar
+              src={server.avatarUrl}
+              name={server.name}
+              className="size-20"
+              textClassName="text-2xl"
+            />
+            <CameraBadge busy={uploading} className="border-background" />
           </Pressable>
           <View className="flex-1 gap-1">
             <Text className="text-base font-medium">{t('guild.settings.pictureNative')}</Text>
@@ -208,7 +204,7 @@ export function GuildSettings({ server }: { server: Server }) {
                 'text-sm',
                 botMessage
                   ? botMessage.ok
-                    ? 'text-emerald-500'
+                    ? 'text-success'
                     : 'text-destructive'
                   : 'text-muted-foreground'
               )}

@@ -46,7 +46,7 @@ export function JoinServerDialog({ open, onClose }: { open: boolean; onClose: ()
       title={t('guild.join.title')}
       subtitle={t('guild.join.subtitle')}
     >
-      <View className="gap-3 px-4 pt-3 pb-2">
+      <View className="gap-3 px-5 pt-1 pb-2">
         <Input
           sheet
           value={text}

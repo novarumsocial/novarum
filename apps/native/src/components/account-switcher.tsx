@@ -33,7 +33,7 @@ export function AccountSwitcher({ open, onClose }: { open: boolean; onClose: () 
               accessibilityRole="button"
               disabled={active}
               onPress={() => switchTo(account.homeServer)}
-              className={`min-h-14 flex-1 flex-row items-center gap-3 px-4 ${active ? 'bg-accent/50' : 'active:bg-accent'}`}
+              className={`mx-2 min-h-14 flex-1 flex-row items-center gap-3 rounded-xl px-3 ${active ? 'bg-accent/50' : 'active:bg-accent'}`}
             >
               <Avatar
                 src={account.avatarUrl}
@@ -49,14 +49,14 @@ export function AccountSwitcher({ open, onClose }: { open: boolean; onClose: () 
                   {account.homeServer}
                 </Text>
               </View>
-              {active && <Icon as={Check} size={18} className="text-primary" />}
+              {active && <Icon as={Check} size={18} className="text-link" />}
             </Pressable>
             {!active && (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('settings.accounts.forget', { server: account.homeServer })}
                 onPress={() => session().forget(account.homeServer)}
-                className="h-14 w-12 items-center justify-center active:bg-accent"
+                className="mr-2 h-14 w-12 items-center justify-center rounded-xl active:bg-accent"
               >
                 <Icon as={X} size={16} className="text-muted-foreground" />
               </Pressable>
@@ -70,7 +70,7 @@ export function AccountSwitcher({ open, onClose }: { open: boolean; onClose: () 
           onClose();
           router.push('/login?add=1');
         }}
-        className="min-h-14 flex-row items-center gap-3 px-4 active:bg-accent"
+        className="mx-2 min-h-14 flex-row items-center gap-3 rounded-xl px-3 active:bg-accent"
       >
         <View className="size-9 items-center justify-center">
           <Icon as={Plus} size={18} className="text-muted-foreground" />

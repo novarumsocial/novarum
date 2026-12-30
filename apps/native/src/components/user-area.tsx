@@ -32,17 +32,16 @@ import { useFriends } from '@/lib/friends';
 import { useT } from '@/lib/i18n';
 import { goto } from '@/lib/navigation';
 import type { SessionUser } from '@/lib/session';
-import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 import { selectConnected, selectConnecting, useVoice, voice } from '@/lib/voice';
 
 const tiers = [
-  { max: 60, icon: Signal, text: 'text-emerald-400' },
-  { max: 120, icon: SignalHigh, text: 'text-lime-400' },
-  { max: 200, icon: SignalMedium, text: 'text-amber-400' },
-  { max: Infinity, icon: SignalLow, text: 'text-rose-400' },
+  { max: 60, icon: Signal, text: 'text-success' },
+  { max: 120, icon: SignalHigh, text: 'text-success' },
+  { max: 200, icon: SignalMedium, text: 'text-warning' },
+  { max: Infinity, icon: SignalLow, text: 'text-destructive' },
 ];
-const connectingTier = { icon: SignalZero, text: 'text-amber-400' };
+const connectingTier = { icon: SignalZero, text: 'text-warning' };
 
 function CallButton({
   label,
@@ -57,7 +56,6 @@ function CallButton({
   danger?: boolean;
   onPress: () => void;
 }) {
-  const circleIcons = useSettings((s) => s.circleIcons);
   return (
     <Pressable
       accessibilityRole="button"
@@ -65,15 +63,20 @@ function CallButton({
       accessibilityState={active === undefined ? undefined : { selected: active }}
       onPress={onPress}
       className={cn(
-        'size-12 items-center justify-center',
-        danger ? 'bg-rose-600 active:opacity-80' : active ? 'bg-rose-500/15' : 'active:bg-accent',
-        circleIcons && 'rounded-full'
+        'size-12 items-center justify-center rounded-full',
+        danger
+          ? 'bg-destructive active:opacity-80'
+          : active
+            ? 'bg-destructive/15'
+            : 'active:bg-foreground/10'
       )}
     >
       <Icon
         as={icon}
         size={20}
-        className={danger ? 'text-white' : active ? 'text-rose-400' : 'text-foreground'}
+        className={
+          danger ? 'text-destructive-foreground' : active ? 'text-destructive' : 'text-foreground'
+        }
       />
     </Pressable>
   );
@@ -129,7 +132,7 @@ function CallRow({
   const name = voiceChannelName ?? t('userArea.voiceChannel');
 
   return (
-    <View className="flex-row items-center gap-1 border-b border-border px-2 py-1.5">
+    <View className="mx-2 mb-1 flex-row items-center gap-1 rounded-2xl bg-sidebar-accent p-1">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -146,7 +149,7 @@ function CallRow({
             numberOfLines={1}
             className={cn(
               'text-sm font-semibold',
-              connecting || reconnecting ? 'text-amber-400' : 'text-emerald-400'
+              connecting || reconnecting ? 'text-warning' : 'text-success'
             )}
           >
             {status}
@@ -217,13 +220,18 @@ function Tab({
       accessibilityState={{ selected: !!active }}
       onPress={onPress}
       onLongPress={onLongPress}
-      className="min-h-14 flex-1 items-center justify-center gap-0.5 active:opacity-70"
+      className="min-h-16 flex-1 items-center justify-center gap-1 active:opacity-70"
     >
-      <View>
+      <View
+        className={cn(
+          'h-8 w-16 items-center justify-center rounded-full',
+          active && 'bg-background dark:bg-primary/40'
+        )}
+      >
         {children}
         {badge ? (
-          <View className="absolute -top-1.5 -right-3 h-5 min-w-5 items-center justify-center rounded-full bg-sidebar-primary px-1">
-            <Text className="text-xs leading-none font-bold text-sidebar-primary-foreground">
+          <View className="absolute -top-1 right-2 h-5 min-w-5 items-center justify-center rounded-full border-2 border-sidebar bg-destructive px-1">
+            <Text className="text-[10px] leading-none font-bold text-destructive-foreground">
               {badge > 99 ? '99+' : badge}
             </Text>
           </View>
@@ -258,21 +266,17 @@ export const UserArea = memo(function UserArea({
   const connected = useVoice(selectConnected);
   const connecting = useVoice(selectConnecting);
   const requests = useFriends((s) => s.incoming.length);
-  const circleIcons = useSettings((s) => s.circleIcons);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const name = user.displayName || user.username;
 
   return (
-    <View
-      className="shrink-0 border-t border-border bg-sidebar"
-      style={{ paddingBottom: insets.bottom }}
-    >
+    <View className="shrink-0 bg-sidebar pt-1" style={{ paddingBottom: insets.bottom }}>
       {(connected || connecting) && (
         <CallRow user={user} voiceChannelName={voiceChannelName} onLeaveVoice={onLeaveVoice} />
       )}
       <View role="tablist" className="flex-row">
         <Tab label={t('userArea.messages')} active onPress={onMessages}>
-          <Icon as={MessageCircle} size={22} className="text-foreground" />
+          <Icon as={MessageCircle} size={22} className="text-link" />
         </Tab>
         <Tab label={t('userArea.friends')} badge={requests} onPress={() => goto('/guilds/friends')}>
           <Icon as={Users} size={22} className="text-muted-foreground" />
@@ -283,12 +287,7 @@ export const UserArea = memo(function UserArea({
           onPress={() => router.push('/settings')}
           onLongPress={() => setSwitcherOpen(true)}
         >
-          <Avatar
-            src={user.avatarUrl}
-            name={name}
-            bgColor={user.avatarColor}
-            className={cn('size-6', circleIcons && 'rounded-full')}
-          />
+          <Avatar src={user.avatarUrl} name={name} bgColor={user.avatarColor} className="size-6" />
         </Tab>
       </View>
 
