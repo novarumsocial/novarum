@@ -5,8 +5,12 @@ import { mock } from 'bun:test';
 // bun process see the real thing again.
 const dbPath = '../../src/db';
 const real = { ...(await import(dbPath)) };
+// builds its queries from `db` when it loads, which a stub can't do, so stubbed tests keep the real one
+const preparedPath = '../../src/db/prepared';
+const prepared = { ...(await import(preparedPath)) };
 
 export function mockDb(db: unknown) {
+  mock.module(preparedPath, () => prepared);
   mock.module(dbPath, () => ({ ...real, db }));
 }
 
