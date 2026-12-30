@@ -390,7 +390,7 @@
     {#if channel.type !== 'VOICE'}
       <!-- with the member list open on a wide screen, the box sits above it instead -->
       <SearchBox
-        placeholder={chat.activeServer ? 'Search guild' : 'Search'}
+        placeholder={chat.activeServer ? t('chat.search.guild') : t('common.search')}
         class={cn(
           'w-32 transition-[width] focus-within:w-56 sm:w-44 sm:focus-within:w-64',
           chat.route.kind === 'guild' && settings.value.showMemberList && 'lg:hidden'
@@ -622,14 +622,14 @@
         <div
           class="flex h-9 shrink-0 items-center gap-2 border-t border-border bg-muted/40 px-3 text-xs text-muted-foreground sm:px-4"
         >
-          You're viewing older messages
+          {t('chat.chatArea.viewingOlder')}
           <Button
             variant="secondary"
             size="xs"
             class="ml-auto"
             onclick={() => chat.showLatest(channel.id)}
           >
-            Jump to latest
+            {t('chat.chatArea.jumpToLatest')}
           </Button>
         </div>
       {/if}

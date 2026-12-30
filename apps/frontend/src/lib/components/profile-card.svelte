@@ -236,7 +236,7 @@
           onclick={() => session.user && void dms.open(session.user.id)}
         >
           <MessageCircle class="size-4" />
-          Message
+          {t('members.menu.message')}
         </Button>
       </div>
     {:else if user.username && friendStatus === 'FRIEND' && !device.isComputer}

@@ -45,7 +45,10 @@
 <aside class="flex size-full w-56 flex-col bg-sidebar">
   <div class="h-12 shrink-0 border-b border-border p-2">
     <!-- below lg the member list is a drawer, so the channel header keeps the box -->
-    <SearchBox placeholder="Search {server.name}" class="hidden lg:block" />
+    <SearchBox
+      placeholder={t('chat.search.server', { name: server.name })}
+      class="hidden lg:block"
+    />
   </div>
   <div class="flex-1 space-y-2 overflow-y-auto px-3 py-3">
     <div class="flex items-center gap-1 text-xs font-semibold text-muted-foreground">

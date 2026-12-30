@@ -1,9 +1,10 @@
 <script lang="ts">
   import { Hash, Paperclip, Search, X } from '@lucide/svelte';
-  import { highlightMatches, searchWords } from 'anchor/message-search';
+  import { exampleSearchFilters, highlightMatches, searchWords } from 'anchor/message-search';
   import { Button } from '#lib/components/ui/button/index.js';
   import { chat } from '#lib/chat-state.svelte.ts';
   import { formatDate } from '#lib/formatDate.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import Avatar from './avatar.svelte';
 
   type Result = NonNullable<
@@ -45,7 +46,7 @@
     loading = false;
     if (result.error || !result.data) {
       const value = result.error?.value as { error?: string } | undefined;
-      error = value?.error ?? 'Search failed';
+      error = value?.error ?? t('chat.search.failed');
       if (!cursor) {
         results = [];
         total = 0;
@@ -75,28 +76,30 @@
 
 <aside
   class="absolute inset-0 z-20 flex min-h-0 flex-col bg-background md:static md:w-md md:shrink-0 md:border-l md:border-border"
-  aria-label="Search results"
+  aria-label={t('chat.search.results')}
 >
   <div class="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
     <Search class="size-4 text-muted-foreground" />
     <span class="truncate text-sm font-semibold text-foreground">
       {loading && !results.length
-        ? 'Searching…'
-        : `${total.toLocaleString()} result${total === 1 ? '' : 's'}`}
+        ? t('chat.search.searching')
+        : t('chat.search.resultCount', { count: total, total: total.toLocaleString() })}
       {#if results.length}
-        <span class="text-xs font-normal text-muted-foreground">in {took} ms</span>
+        <span class="text-xs font-normal text-muted-foreground"
+          >{t('chat.search.took', { ms: took })}</span
+        >
       {/if}
     </span>
     <div class="flex-1"></div>
     {#if guildId}
-      <div class="flex items-center gap-0.5" role="group" aria-label="Search in">
+      <div class="flex items-center gap-0.5" role="group" aria-label={t('chat.search.scope')}>
         <Button
           variant={wholeGuild ? 'secondary' : 'ghost'}
           size="xs"
           aria-pressed={wholeGuild}
           onclick={() => (wholeGuild = true)}
         >
-          Guild
+          {t('chat.search.wholeGuild')}
         </Button>
         <Button
           variant={wholeGuild ? 'ghost' : 'secondary'}
@@ -108,7 +111,7 @@
         </Button>
       </div>
     {/if}
-    <Button variant="ghost" size="icon-sm" onclick={onClose} aria-label="Close search">
+    <Button variant="ghost" size="icon-sm" onclick={onClose} aria-label={t('chat.search.close')}>
       <X class="size-4" />
     </Button>
   </div>
@@ -126,12 +129,14 @@
         {/each}
       </div>
     {:else if !results.length}
+      <!-- without the variable the placeholder stays in the text, so the filters can go there as code -->
+      {@const [before, after] = t('chat.search.emptyHint').split('{{filters}}')}
       <div class="p-4 text-sm text-muted-foreground">
-        <p class="font-medium text-foreground">No messages found</p>
+        <p class="font-medium text-foreground">{t('chat.search.empty')}</p>
         <p class="mt-1">
-          Try other words, or filters like <code>from:alice</code>, <code>has:link</code>,
-          <code>has:attachment</code>, <code>before:2026-01-31</code>,
-          <code>after:2026-01-01</code>.
+          {before}{#each exampleSearchFilters as filter, index (filter)}{index ? ', ' : ''}<code
+              >{filter}</code
+            >{/each}{after}
         </p>
       </div>
     {:else}
@@ -193,7 +198,7 @@
             disabled={loading}
             onclick={() => run(nextCursor)}
           >
-            {loading ? 'Loading…' : 'Load more'}
+            {loading ? t('common.loading') : t('chat.search.loadMore')}
           </Button>
         </div>
       {/if}

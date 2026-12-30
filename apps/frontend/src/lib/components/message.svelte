@@ -109,7 +109,7 @@
             hideFromShift: true,
           },
           {
-            label: () => 'Add Reaction',
+            label: () => t('chat.message.addReaction'),
             icon: SmilePlus,
             variant: 'default',
             hideFromShift: true,
@@ -142,7 +142,7 @@
           ...(chat.canPinInCurrentChannel
             ? [
                 {
-                  label: () => (message.pinned ? 'Unpin Message' : 'Pin Message'),
+                  label: () => t(message.pinned ? 'chat.message.unpin' : 'chat.message.pin'),
                   icon: message.pinned ? PinOff : Pin,
                   variant: 'default' as const,
                   hideFromShift: true,
@@ -293,7 +293,9 @@
   function reactors(reaction: Reaction) {
     const names = reaction.users.map((user) => user.displayName || user.username);
     const others = reaction.count - names.length;
-    return others > 0 ? `${names.join(', ')} and ${others} more` : names.join(', ');
+    return others > 0
+      ? t('chat.message.reactorsMore', { names: names.join(', '), count: others })
+      : names.join(', ');
   }
 
   async function saveEdit() {
@@ -370,7 +372,7 @@
         {:else}
           <div class="flex w-9 shrink-0 justify-center pt-1">
             {#if message.pinned}
-              <Pin class="size-3 text-primary/70" aria-label="Pinned" />
+              <Pin class="size-3 text-primary/70" aria-label={t('chat.message.pinned')} />
             {/if}
           </div>
         {/if}
@@ -402,7 +404,10 @@
               {#if message.author.isBot}<BotBadge class="self-center" />{/if}
               <span class="text-[11px] text-muted-foreground">{formatTime(message.timestamp)}</span>
               {#if message.pinned}
-                <Pin class="size-3 self-center text-primary/70" aria-label="Pinned" />
+                <Pin
+                  class="size-3 self-center text-primary/70"
+                  aria-label={t('chat.message.pinned')}
+                />
               {/if}
             </div>
           {/if}
@@ -498,7 +503,7 @@
               >
                 <img
                   src={embed.image.url}
-                  alt="Open original"
+                  alt={t('chat.attachments.openOriginal')}
                   loading="lazy"
                   decoding="async"
                   referrerpolicy="no-referrer"
@@ -531,7 +536,11 @@
               <ButtonGroup.Root>
                 <ReactionPicker bind:open={pickerOpen} onPick={(emoji) => react(emoji, true)}>
                   {#snippet trigger({ props })}
-                    <Button {...props} variant="ghost" size="icon-xs" aria-label="Add reaction"
+                    <Button
+                      {...props}
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={t('chat.message.addReactionLabel')}
                       ><SmilePlus class="size-3" /></Button
                     >
                   {/snippet}
@@ -690,7 +699,7 @@
                     {...props}
                     variant="ghost"
                     size="icon-xs"
-                    aria-label="Add reaction"
+                    aria-label={t('chat.message.addReactionLabel')}
                     class="text-muted-foreground"><SmilePlus class="size-3.5" /></Button
                   >
                 {/snippet}

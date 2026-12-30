@@ -196,6 +196,7 @@ function Reactions({
   onToggle: (reaction: Reaction) => void;
   onAdd: () => void;
 }) {
+  const t = useT();
   return (
     <View className="mt-1.5 flex-row flex-wrap gap-1">
       {reactions.map((reaction) => (
@@ -223,7 +224,7 @@ function Reactions({
       ))}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Add reaction"
+        accessibilityLabel={t('chat.message.addReactionLabel')}
         onPress={onAdd}
         hitSlop={4}
         className="h-8 items-center justify-center border border-border px-2 active:bg-accent"
@@ -289,7 +290,13 @@ function MessageMenu({
       {!localOnly && (
         <SheetItem icon={Reply} label={t('chat.message.reply')} onPress={then(onReply)} />
       )}
-      {!localOnly && <SheetItem icon={SmilePlus} label="Add reaction" onPress={then(onReact)} />}
+      {!localOnly && (
+        <SheetItem
+          icon={SmilePlus}
+          label={t('chat.message.addReactionLabel')}
+          onPress={then(onReact)}
+        />
+      )}
       {own && text && !localOnly && (
         <SheetItem
           icon={Pencil}
@@ -307,11 +314,15 @@ function MessageMenu({
       {!localOnly && canPin && channelId && (
         <SheetItem
           icon={message.pinned ? PinOff : Pin}
-          label={message.pinned ? 'Unpin message' : 'Pin message'}
+          label={t(message.pinned ? 'chat.message.sheet.unpin' : 'chat.message.sheet.pin')}
           onPress={then(() =>
             chat()
               .setPinned(channelId, message.id, !message.pinned)
-              .then(() => toast(message.pinned ? 'Message unpinned' : 'Message pinned'))
+              .then(() =>
+                toast(
+                  t(message.pinned ? 'chat.message.messageUnpinned' : 'chat.message.messagePinned')
+                )
+              )
               .catch((error: Error) => toast(error.message, { tone: 'error' }))
           )}
         />
@@ -427,7 +438,7 @@ export const Message = memo(function Message({
   const react = (emoji: string, add: boolean) =>
     chat()
       .react(channelId, message.id, emoji, add)
-      .catch(() => toast('Could not react to the message', { tone: 'error' }));
+      .catch(() => toast(t('chat.state.reactFailed'), { tone: 'error' }));
 
   const openMenu = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -522,7 +533,12 @@ export const Message = memo(function Message({
           {grouped ? (
             <View className="w-9 shrink-0 items-center pt-1.5">
               {message.pinned && (
-                <Icon as={Pin} size={12} className="text-primary/70" accessibilityLabel="Pinned" />
+                <Icon
+                  as={Pin}
+                  size={12}
+                  className="text-primary/70"
+                  accessibilityLabel={t('chat.message.pinned')}
+                />
               )}
             </View>
           ) : (
@@ -568,7 +584,7 @@ export const Message = memo(function Message({
                     as={Pin}
                     size={12}
                     className="self-center text-primary/70"
-                    accessibilityLabel="Pinned"
+                    accessibilityLabel={t('chat.message.pinned')}
                   />
                 )}
               </View>
@@ -638,7 +654,7 @@ export const Message = memo(function Message({
                   <ImageTile
                     attachment={{
                       id: embed.image.url,
-                      filename: 'linked image',
+                      filename: t('chat.attachments.linkedImage'),
                       previewUrl: embed.image.url,
                     }}
                     single

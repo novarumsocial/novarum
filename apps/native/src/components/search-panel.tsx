@@ -4,6 +4,7 @@
 import { Hash, Paperclip } from 'lucide-react-native';
 import {
   applySearchSuggestion,
+  exampleSearchFilters,
   highlightMatches,
   searchSuggestions,
   searchWords,
@@ -18,6 +19,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { chat, useChat } from '@/lib/chat-state';
 import { formatDate } from '@/lib/format-date';
+import { useT } from '@/lib/i18n';
 
 type Result = NonNullable<
   Awaited<ReturnType<ReturnType<typeof chat>['searchMessages']>>['data']
@@ -32,6 +34,7 @@ export function SearchPanel({
   channel: { id: string; name: string };
   onClose: () => void;
 }) {
+  const t = useT();
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [wholeGuild, setWholeGuild] = useState(true);
@@ -60,7 +63,7 @@ export function SearchPanel({
     setLoading(false);
     if (result.error || !result.data) {
       const value = result.error?.value as { error?: string } | undefined;
-      setError(value?.error ?? 'Search failed');
+      setError(value?.error ?? t('chat.search.failed'));
       if (!cursor) setResults([]);
       return;
     }
@@ -98,26 +101,31 @@ export function SearchPanel({
         <SearchField
           value={text}
           onChangeText={setText}
-          placeholder={guildId ? 'Search guild' : 'Search'}
+          placeholder={guildId ? t('chat.search.guild') : t('common.search')}
           onSubmitEditing={() => setQuery(text.trim())}
           autoFocus
         />
         {suggestions.length ? (
           <View className="border border-border bg-popover">
-            {suggestions.map((suggestion) => (
-              <Pressable
-                key={suggestion.value}
-                accessibilityRole="button"
-                accessibilityLabel={`${suggestion.label} ${suggestion.detail}`}
-                onPress={() => setText(applySearchSuggestion(text, suggestion))}
-                className="min-h-11 flex-row items-center gap-2 px-3 active:bg-accent"
-              >
-                <Text className="font-medium">{suggestion.label}</Text>
-                <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
-                  {suggestion.detail}
-                </Text>
-              </Pressable>
-            ))}
+            {suggestions.map((suggestion) => {
+              const detail = suggestion.hint
+                ? t(`chat.search.hint.${suggestion.hint}`)
+                : (suggestion.detail ?? '');
+              return (
+                <Pressable
+                  key={suggestion.value}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${suggestion.label} ${detail}`}
+                  onPress={() => setText(applySearchSuggestion(text, suggestion))}
+                  className="min-h-11 flex-row items-center gap-2 px-3 active:bg-accent"
+                >
+                  <Text className="font-medium">{suggestion.label}</Text>
+                  <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
+                    {detail}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         ) : null}
         {guildId ? (
@@ -128,7 +136,7 @@ export function SearchPanel({
               accessibilityState={{ selected: wholeGuild }}
               onPress={() => setWholeGuild(true)}
             >
-              <Text>Guild</Text>
+              <Text>{t('chat.search.wholeGuild')}</Text>
             </Button>
             <Button
               variant={wholeGuild ? 'ghost' : 'secondary'}
@@ -144,8 +152,7 @@ export function SearchPanel({
 
       {!query ? (
         <Text className="p-4 text-sm text-muted-foreground">
-          Search messages. Filters: from:alice, has:link, has:attachment, before:2026-01-31,
-          after:2026-01-01.
+          {t('chat.search.intro', { filters: exampleSearchFilters.join(', ') })}
         </Text>
       ) : error ? (
         <Text className="p-4 text-sm text-destructive">{error}</Text>
@@ -155,10 +162,9 @@ export function SearchPanel({
         </View>
       ) : !results.length ? (
         <View className="p-4">
-          <Text className="font-medium">No messages found</Text>
+          <Text className="font-medium">{t('chat.search.empty')}</Text>
           <Text className="mt-1 text-sm text-muted-foreground">
-            Try other words, or filters like from:alice, has:link, has:attachment,
-            before:2026-01-31, after:2026-01-01.
+            {t('chat.search.emptyHint', { filters: exampleSearchFilters.join(', ') })}
           </Text>
         </View>
       ) : (
@@ -168,7 +174,11 @@ export function SearchPanel({
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <Text className="px-3 pt-3 pb-1 text-xs text-muted-foreground">
-              {total.toLocaleString()} result{total === 1 ? '' : 's'} in {took} ms
+              {t('chat.search.resultCountTook', {
+                count: total,
+                total: total.toLocaleString(),
+                ms: took,
+              })}
             </Text>
           }
           ItemSeparatorComponent={() => <View className="h-px bg-border" />}
@@ -231,7 +241,7 @@ export function SearchPanel({
             nextCursor ? (
               <View className="p-3">
                 <Button variant="outline" disabled={loading} onPress={() => run(nextCursor)}>
-                  <Text>{loading ? 'Loading…' : 'Load more'}</Text>
+                  <Text>{loading ? t('common.loading') : t('chat.search.loadMore')}</Text>
                 </Button>
               </View>
             ) : null

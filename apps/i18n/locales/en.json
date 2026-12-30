@@ -1276,7 +1276,9 @@
       "couldNotSave": "Could not save the file",
       "couldNotShare": "Could not share the file",
       "saveToPhotos": "Save to photos",
-      "share": "Share"
+      "share": "Share",
+      "openOriginal": "Open original",
+      "linkedImage": "linked image"
     },
     "message": {
       "copyText": "Copy Text",
@@ -1304,13 +1306,24 @@
         "copyText": "Copy text",
         "copyLink": "Copy message link",
         "copyId": "Copy message ID",
-        "deleteMessage": "Delete message"
+        "deleteMessage": "Delete message",
+        "pin": "Pin message",
+        "unpin": "Unpin message"
       },
       "deleteConfirmTitle": "Delete message?",
       "deleteConfirmBody": "This cannot be undone.",
       "deleteFailed": "Could not delete the message",
       "longPressHint": "Long press for message actions",
-      "goToReply": "Go to the replied message"
+      "goToReply": "Go to the replied message",
+      "addReaction": "Add Reaction",
+      "addReactionLabel": "Add reaction",
+      "pin": "Pin Message",
+      "unpin": "Unpin Message",
+      "pinned": "Pinned",
+      "messagePinned": "Message pinned",
+      "messageUnpinned": "Message unpinned",
+      "reactorsMore_one": "{{names}} and {{count}} more",
+      "reactorsMore_other": "{{names}} and {{count}} more"
     },
     "markdown": {
       "spoiler": "Spoiler",
@@ -1357,7 +1370,8 @@
       "tip": "Tip: swipe a message left to reply, or long-press it for more.",
       "showMembers": "{{name}}, show members",
       "openProfile": "{{name}}, open profile",
-      "showTopic": "{{name}}, show topic"
+      "showTopic": "{{name}}, show topic",
+      "viewingOlder": "You're viewing older messages"
     },
     "input": {
       "placeholder": "Send a message",
@@ -1406,7 +1420,11 @@
       "couldNotPrepare": "Could not prepare {{name}} for upload",
       "uploadFailed": "Upload failed",
       "deleteFailed": "Failed to delete message",
-      "editFailed": "Failed to edit message"
+      "editFailed": "Failed to edit message",
+      "reactFailed": "Could not react to the message",
+      "loadPinsFailed": "Failed to load pinned messages",
+      "pinFailed": "Failed to pin message",
+      "unpinFailed": "Failed to unpin message"
     },
     "openSettings": "Settings",
     "audio": {
@@ -1420,10 +1438,46 @@
     },
     "emoji": {
       "title": "Emoji",
-      "search": "Search emoji"
+      "search": "Search emoji",
+      "reactWith": "React with {{emoji}}"
     },
     "searchField": {
       "clear": "Clear search"
+    },
+    "pins": {
+      "title": "Pinned messages",
+      "empty": "No pinned messages yet.",
+      "jumpHint": "Jumps to the message"
+    },
+    "search": {
+      "guild": "Search guild",
+      "server": "Search {{name}}",
+      "messages": "Search messages",
+      "shortcut": "Search messages (Ctrl+K)",
+      "filters": "Search filters",
+      "options": "Search options",
+      "hint": {
+        "user": "user",
+        "has": "link, image or attachment",
+        "date": "date",
+        "today": "today",
+        "weekAgo": "a week ago"
+      },
+      "results": "Search results",
+      "searching": "Searching…",
+      "resultCount_one": "{{total}} result",
+      "resultCount_other": "{{total}} results",
+      "took": "in {{ms}} ms",
+      "resultCountTook_one": "{{total}} result in {{ms}} ms",
+      "resultCountTook_other": "{{total}} results in {{ms}} ms",
+      "scope": "Search in",
+      "wholeGuild": "Guild",
+      "close": "Close search",
+      "failed": "Search failed",
+      "empty": "No messages found",
+      "emptyHint": "Try other words, or filters like {{filters}}.",
+      "intro": "Search messages. Filters: {{filters}}.",
+      "loadMore": "Load more"
     }
   },
   "canvas": {

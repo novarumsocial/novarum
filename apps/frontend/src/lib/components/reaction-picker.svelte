@@ -4,6 +4,7 @@
   import { Input } from '#lib/components/ui/input/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import { realtime } from '#lib/realtime.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import EmojiText from './emoji-text.svelte';
 
   let {
@@ -48,8 +49,8 @@
   <Popover.Content class="w-64 gap-2 p-2" align="end">
     <Input
       bind:value={query}
-      placeholder="Search emoji"
-      aria-label="Search emoji"
+      placeholder={t('chat.emoji.search')}
+      aria-label={t('chat.emoji.search')}
       class="h-7 text-xs"
       onkeydown={(event) => {
         if (event.key === 'Enter' && results[0]) pick(glyph(results[0].unicode));
@@ -69,7 +70,7 @@
             <img src={emoji.url} alt={glyph(emoji.unicode)} class="size-5 object-contain" />
           </Button>
         {:else}
-          <p class="col-span-8 py-2 text-center text-muted-foreground">No emoji found</p>
+          <p class="col-span-8 py-2 text-center text-muted-foreground">{t('chat.input.noEmoji')}</p>
         {/each}
       {:else}
         {#each quickEmojis as emoji (emoji)}
@@ -78,7 +79,7 @@
             size="icon-xs"
             role="option"
             aria-selected="false"
-            aria-label={`React with ${emoji}`}
+            aria-label={t('chat.emoji.reactWith', { emoji })}
             class="text-base"
             onclick={() => pick(emoji)}
           >

@@ -11,10 +11,12 @@ import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { chat, selectCanPinInCurrentChannel, useChat } from '@/lib/chat-state';
 import { formatDate, formatTime } from '@/lib/format-date';
+import { useT } from '@/lib/i18n';
 import { goto } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 
 export function PinsButton({ channelId }: { channelId: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pins = useChat((state) => state.pinsByChannel[channelId]);
@@ -38,19 +40,19 @@ export function PinsButton({ channelId }: { channelId: string }) {
       <Button
         variant={open ? 'secondary' : 'ghost'}
         size="icon"
-        accessibilityLabel="Pinned messages"
+        accessibilityLabel={t('chat.pins.title')}
         onPress={() => setOpen(true)}
       >
         <Icon as={Pin} size={20} />
       </Button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Pinned messages">
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('chat.pins.title')}>
         {error ? (
           <Text className="px-4 py-6 text-center text-muted-foreground">{error}</Text>
         ) : !pins ? (
-          <Text className="px-4 py-6 text-center text-muted-foreground">Loading…</Text>
+          <Text className="px-4 py-6 text-center text-muted-foreground">{t('common.loading')}</Text>
         ) : !pins.length ? (
           <Text className="px-4 py-6 text-center text-muted-foreground">
-            No pinned messages yet.
+            {t('chat.pins.empty')}
           </Text>
         ) : (
           pins.map((pin) => (
@@ -63,7 +65,7 @@ export function PinsButton({ channelId }: { channelId: string }) {
               />
               <Pressable
                 accessibilityRole="button"
-                accessibilityHint="Jumps to the message"
+                accessibilityHint={t('chat.pins.jumpHint')}
                 onPress={() => jump(pin.id)}
                 className="min-w-0 flex-1 active:opacity-70"
               >
@@ -79,7 +81,7 @@ export function PinsButton({ channelId }: { channelId: string }) {
                   <Markdown content={pin.content} inline />
                 ) : (
                   <Text className="text-sm text-muted-foreground italic">
-                    {pin.attachments.length} attachment{pin.attachments.length === 1 ? '' : 's'}
+                    {t('chat.attachments.count', { count: pin.attachments.length })}
                   </Text>
                 )}
               </Pressable>
@@ -87,7 +89,7 @@ export function PinsButton({ channelId }: { channelId: string }) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  accessibilityLabel="Unpin message"
+                  accessibilityLabel={t('chat.message.sheet.unpin')}
                   onPress={() =>
                     chat()
                       .setPinned(channelId, pin.id, false)

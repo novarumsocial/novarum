@@ -529,7 +529,7 @@ export function ChatArea({
               <Button
                 variant={searchOpen ? 'secondary' : 'ghost'}
                 size="icon"
-                accessibilityLabel={searchOpen ? 'Close search' : 'Search messages'}
+                accessibilityLabel={t(searchOpen ? 'chat.search.close' : 'chat.search.messages')}
                 accessibilityState={{ selected: searchOpen }}
                 onPress={() => {
                   setSearchOpen((open) => !open);

@@ -619,7 +619,7 @@ class ChatState {
       if (sendToGuildsIfFederatedServerDown(result.error)) return;
 
       console.error('Failed to react', result.error ?? result.data);
-      throw new Error('Failed to react');
+      throw new Error(t('chat.state.reactFailed'));
     }
 
     const reactions = result.data.reactions.map(reactionFromInput);
@@ -670,7 +670,7 @@ class ChatState {
     if (result.error || !result.data || 'error' in result.data) {
       if (sendToGuildsIfFederatedServerDown(result.error)) return;
       console.error('Failed to load pinned messages', result.error ?? result.data);
-      throw new Error('Failed to load pinned messages');
+      throw new Error(t('chat.state.loadPinsFailed'));
     }
     this.pinsByChannel = {
       ...this.pinsByChannel,
@@ -684,7 +684,7 @@ class ChatState {
       if (sendToGuildsIfFederatedServerDown(result.error)) return;
       throw new Error(
         apiErrorSchema.safeParse(result.error?.value).data?.error ??
-          `Failed to ${pinned ? 'pin' : 'unpin'} message`
+          t(pinned ? 'chat.state.pinFailed' : 'chat.state.unpinFailed')
       );
     }
     if (pinned) this.addPin(result.data.message);

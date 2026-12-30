@@ -69,13 +69,19 @@ export function parseSearchQuery(raw: string) {
   return { ok: true as const, query };
 }
 
-export type SearchSuggestion = { label: string; detail: string; value: string };
+// `hint` is a `chat.search.hint` string in apps/i18n; `detail` is shown as it is
+export type SearchSuggestion = {
+  label: string;
+  value: string;
+  detail?: string;
+  hint?: 'user' | 'has' | 'date' | 'today' | 'weekAgo';
+};
 
 const filterHints: SearchSuggestion[] = [
-  { label: 'from:', detail: 'user', value: 'from:' },
-  { label: 'has:', detail: 'link, image or attachment', value: 'has:' },
-  { label: 'before:', detail: 'date', value: 'before:' },
-  { label: 'after:', detail: 'date', value: 'after:' },
+  { label: 'from:', hint: 'user', value: 'from:' },
+  { label: 'has:', hint: 'has', value: 'has:' },
+  { label: 'before:', hint: 'date', value: 'before:' },
+  { label: 'after:', hint: 'date', value: 'after:' },
 ];
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -116,17 +122,17 @@ export function searchSuggestions(
   if (key === 'has') {
     return hasValues
       .filter((has) => has.startsWith(value))
-      .map((has) => ({ label: has, detail: '', value: `has:${has} ` }));
+      .map((has) => ({ label: has, value: `has:${has} ` }));
   }
   if (key === 'before' || key === 'after') {
     const days = [
-      { detail: 'today', date: today },
-      { detail: 'a week ago', date: new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000) },
+      { hint: 'today' as const, date: today },
+      { hint: 'weekAgo' as const, date: new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000) },
     ];
     return days
-      .map(({ detail, date }) => ({
+      .map(({ hint, date }) => ({
         label: isoDay(date),
-        detail,
+        hint,
         value: `${key}:${isoDay(date)} `,
       }))
       .filter((day) => day.label.startsWith(value) && day.label !== value);
@@ -137,6 +143,14 @@ export function searchSuggestions(
 /** `raw` with its last word swapped for a picked suggestion. */
 export const applySearchSuggestion = (raw: string, suggestion: SearchSuggestion) =>
   raw.replace(/\S*$/, suggestion.value);
+
+export const exampleSearchFilters = [
+  'from:alice',
+  'has:link',
+  'has:attachment',
+  'before:2026-01-31',
+  'after:2026-01-01',
+];
 
 /** The words a result is highlighted with: what's left of the query after its filters. */
 export const searchWords = (raw: string) =>
