@@ -1,7 +1,7 @@
 {
   "ios": {
     "engine": "hot-updater/interface@1",
-    "hash": "d89c6c22f04e94660df381547feab74cc51de8a0637a8edae1da959febe13f65",
+    "hash": "1428e3d03db9f8bbc9c6db0c000ce4b0f549e024886c30fb8fcfbfdfab58715e",
     "sources": [
       {
         "type": "contents",
@@ -306,13 +306,6 @@
       },
       {
         "type": "contents",
-        "id": "dependency:mic-modes",
-        "contents": "mic-modes@",
-        "reasons": ["native-dependency"],
-        "hash": "7b15675c192cbf796530b54368156e2b928fc9ff3e7d3264adf0261446c436ed"
-      },
-      {
-        "type": "contents",
         "id": "dependency:react-native-gesture-handler",
         "contents": "react-native-gesture-handler@2.32.0",
         "reasons": ["native-dependency"],
@@ -397,18 +390,6 @@
       },
       {
         "type": "file",
-        "filePath": "app.config.ts",
-        "reasons": ["extra-source"],
-        "hash": "cf857812fd78c33d9de31fe313016f95fc5368b5235c8939cf87fa0abd2c10b0"
-      },
-      {
-        "type": "file",
-        "filePath": "assets/icon.png",
-        "reasons": ["extra-source"],
-        "hash": "e24cd279af32cf3ecdf254737d7b0c6f262e7bfed78884831fbb9772bda4532f"
-      },
-      {
-        "type": "file",
         "filePath": "modules/incoming-call/expo-module.config.json",
         "reasons": ["extra-source"],
         "hash": "16b1acdcc0653bb7d7518b520a775fb9d6e84f93c2e0e31eba5eaddee6842218"
@@ -418,24 +399,12 @@
         "filePath": "modules/mic-modes/expo-module.config.json",
         "reasons": ["extra-source"],
         "hash": "4f768213c96da43b0fba0a19608381e0197f56212038fb732e63b3440a3c785c"
-      },
-      {
-        "type": "file",
-        "filePath": "modules/mic-modes/ios/MicModes.podspec",
-        "reasons": ["extra-source"],
-        "hash": "1d5dd36bdd0b7c5bfd64b0f00736cbdeb5d31099260fe9d0174550033ed35d39"
-      },
-      {
-        "type": "file",
-        "filePath": "modules/mic-modes/ios/MicModesModule.swift",
-        "reasons": ["extra-source"],
-        "hash": "52eb09457231fed13f6265ef4c641e4e6b54c15c1404398e58fa27041b807c37"
       }
     ]
   },
   "android": {
     "engine": "hot-updater/interface@1",
-    "hash": "a5009a57adc8e656a01e54a78005198cedf5af59a4791ab605f5f0efde258cf8",
+    "hash": "17f4339a48af1c19d2bc9e17c5b366e3f5e3f9f5bff4c78df0a47401b33d474c",
     "sources": [
       {
         "type": "contents",
@@ -838,24 +807,6 @@
       },
       {
         "type": "file",
-        "filePath": "app.config.ts",
-        "reasons": ["extra-source"],
-        "hash": "cf857812fd78c33d9de31fe313016f95fc5368b5235c8939cf87fa0abd2c10b0"
-      },
-      {
-        "type": "file",
-        "filePath": "assets/adaptive-icon.png",
-        "reasons": ["extra-source"],
-        "hash": "e24cd279af32cf3ecdf254737d7b0c6f262e7bfed78884831fbb9772bda4532f"
-      },
-      {
-        "type": "file",
-        "filePath": "assets/icon.png",
-        "reasons": ["extra-source"],
-        "hash": "e24cd279af32cf3ecdf254737d7b0c6f262e7bfed78884831fbb9772bda4532f"
-      },
-      {
-        "type": "file",
         "filePath": "modules/incoming-call/android/build.gradle",
         "reasons": ["extra-source"],
         "hash": "1624dbe809dc1cbf88c67fcc3f38a701bcc6c46f63943a0d0c05cefb88c8f3cd"
@@ -913,16 +864,8 @@
   "inputs": {
     "adapter": "expo",
     "extraSources": {
-      "ios": [
-        "app.config.ts",
-        "assets/icon.png",
-        "modules/*/expo-module.config.json",
-        "modules/*/ios/**/*.{swift,m,mm,h,podspec}"
-      ],
+      "ios": ["modules/*/expo-module.config.json", "modules/*/ios/**/*.{swift,m,mm,h,podspec}"],
       "android": [
-        "app.config.ts",
-        "assets/icon.png",
-        "assets/adaptive-icon.png",
         "modules/*/expo-module.config.json",
         "modules/*/android/build.gradle",
         "modules/*/android/src/**/*"

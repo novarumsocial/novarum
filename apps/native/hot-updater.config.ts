@@ -26,18 +26,11 @@ export default defineConfig({
   // a bundle only reaches builds with the same native code; CI rebuilds the APK/IPA when this changes
   updateStrategy: 'fingerprint',
   fingerprint: {
-    // the fingerprint only sees npm native deps; also track our config plugins/permissions, local modules and icons
+    // the fingerprint only sees npm native deps; also track our local modules. Leave out app.config.ts and icons, or
+    // every release would need a reinstall: bump `nativeVersion` when JS relies on a new permission or config plugin
     extraSources: {
-      ios: [
-        'app.config.ts',
-        'assets/icon.png',
-        'modules/*/expo-module.config.json',
-        'modules/*/ios/**/*.{swift,m,mm,h,podspec}',
-      ],
+      ios: ['modules/*/expo-module.config.json', 'modules/*/ios/**/*.{swift,m,mm,h,podspec}'],
       android: [
-        'app.config.ts',
-        'assets/icon.png',
-        'assets/adaptive-icon.png',
         'modules/*/expo-module.config.json',
         'modules/*/android/build.gradle',
         'modules/*/android/src/**/*',
