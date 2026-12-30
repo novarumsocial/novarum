@@ -208,6 +208,8 @@
       "matchSystemDescription": "Use your phone's light or dark setting.",
       "darkMode": "Dark mode",
       "darkModeDescription": "Use the dark color scheme.",
+      "systemAccent": "Use system color",
+      "systemAccentDescription": "Match the accent color of your phone.",
       "accentColor": "Accent color",
       "accentColorDescription": "Tints the whole app.",
       "accentPresets": "Accent color presets",

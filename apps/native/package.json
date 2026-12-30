@@ -16,6 +16,7 @@
     "@elysia/eden": "^1.4.10",
     "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
     "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
+    "@expo/ui": "~57.0.25",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@hookform/resolvers": "^5.9.1",
     "@hot-updater/expo": "^1.1.17",

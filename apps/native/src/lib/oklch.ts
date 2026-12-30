@@ -3,7 +3,7 @@
 import { modeOklch, modeRgb, parse, useMode as registerMode } from 'culori/fn';
 import { z } from 'zod';
 
-registerMode(modeOklch);
+const toOklch = registerMode(modeOklch);
 const toRgb = registerMode(modeRgb);
 
 const colorSchema = z.object({
@@ -25,6 +25,9 @@ const read = (css: string, hue: number) =>
       )
     )
   );
+
+// null for greys, which have no hue
+export const hueOf = (css: string) => toOklch(parse(css))?.h ?? null;
 
 // React Native gets "R G B" with no alpha, so a see-through token (the dark theme's white-at-10% borders) is
 // blended over the background here; otherwise it would come out solid white

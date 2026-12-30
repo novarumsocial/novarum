@@ -1,13 +1,14 @@
 // Port of the "appearance" tab of apps/frontend/src/lib/components/settings-dialog.svelte
 // (Custom CSS is web-only; "Compact mode" is a disabled stub on the web, so it is hidden.) Native additions:
-// "Match system" follows the phone's theme, and "Show member list" only shows where there is room for the
-// member column (on phones members open as their own screen).
+// "Match system" follows the phone's theme, "Use system color" follows Android's Material You accent, and "Show
+// member list" only shows where there is room for the member column (on phones members open as their own screen).
 import { useWindowDimensions } from 'react-native';
 import { AccentPicker } from '@/components/accent-picker';
 import { SettingsGroup, SettingsPage } from '@/components/settings-group';
 import { SettingsRow, SettingsSwitchRow } from '@/components/settings-row';
 import { useT } from '@/lib/i18n';
 import { useSettings } from '@/lib/settings';
+import { useSystemAccent } from '@/lib/theme';
 
 export default function Appearance() {
   const t = useT();
@@ -17,6 +18,7 @@ export default function Appearance() {
   const showMemberList = useSettings((s) => s.showMemberList);
   const developerMode = useSettings((s) => s.developerMode);
   const update = useSettings((s) => s.update);
+  const systemAccent = useSystemAccent();
   const { width } = useWindowDimensions();
 
   return (
@@ -35,13 +37,23 @@ export default function Appearance() {
           disabled={followSystemTheme}
           onValueChange={(value) => update({ darkMode: value })}
         />
-        <SettingsRow
-          title={t('settings.appearance.accentColor')}
-          description={t('settings.appearance.accentColorDescription')}
-          stacked
-        >
-          <AccentPicker />
-        </SettingsRow>
+        {systemAccent.available && (
+          <SettingsSwitchRow
+            title={t('settings.appearance.systemAccent')}
+            description={t('settings.appearance.systemAccentDescription')}
+            value={systemAccent.hue !== null}
+            onValueChange={(value) => update({ systemAccent: value })}
+          />
+        )}
+        {systemAccent.hue === null && (
+          <SettingsRow
+            title={t('settings.appearance.accentColor')}
+            description={t('settings.appearance.accentColorDescription')}
+            stacked
+          >
+            <AccentPicker />
+          </SettingsRow>
+        )}
         <SettingsSwitchRow
           title={t('settings.appearance.roundIcons')}
           description={t('settings.appearance.fullCirclesDescription')}

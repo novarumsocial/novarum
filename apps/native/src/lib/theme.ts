@@ -2,9 +2,12 @@
 // (set once, in the root layout) and `useThemeColors` is for places that can't take a class: icon colors
 // in props, placeholder text, native switch tracks, ...
 import { useColorScheme, vars } from 'nativewind';
+import { AppState } from 'react-native';
+import { create } from 'zustand';
 import theme from '../../theme.generated.json';
-import { convert } from './oklch';
+import { convert, hueOf } from './oklch';
 import { useSettings } from './settings';
+import { systemAccentColor } from './system-accent';
 
 type Token = keyof typeof theme;
 type Scheme = 'light' | 'dark';
@@ -33,10 +36,31 @@ export function palette(scheme: Scheme, hue: number) {
   return built;
 }
 
+// 8 less because `primary` sits 8 degrees past the hue, and it's the one that should match the system
+function readSystemHue() {
+  const color = systemAccentColor();
+  const hue = color ? hueOf(color) : null;
+  return hue === null ? null : Math.round(hue + 352) % 360;
+}
+
+const useSystemHue = create(() => ({ hue: readSystemHue() }));
+// the wallpaper may have changed while the app was in the background
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') useSystemHue.setState({ hue: readSystemHue() });
+});
+
+/** `available` is false on iOS, before Android 12 and when the system color is grey */
+export function useSystemAccent() {
+  const hue = useSystemHue((s) => s.hue);
+  const enabled = useSettings((s) => s.systemAccent);
+  return { available: hue !== null, hue: enabled ? hue : null };
+}
+
 function usePalette() {
   const { colorScheme } = useColorScheme();
   const accentHue = useSettings((s) => s.accentHue);
-  return palette(colorScheme ?? 'dark', accentHue);
+  const { hue } = useSystemAccent();
+  return palette(colorScheme ?? 'dark', hue ?? accentHue);
 }
 
 export const useThemeColors = () => usePalette().colors;

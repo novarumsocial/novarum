@@ -23,6 +23,8 @@ const settingsSchema = z.object({
   circleIcons: z.boolean().default(false),
   darkMode: z.boolean().default(true),
   accentHue: z.number().default(330),
+  // native-only: Android's Material You color instead of `accentHue`
+  systemAccent: z.boolean().default(false),
   followSystemTheme: z.boolean().default(false),
   noiseCancellation: z.boolean().default(true),
   voiceEchoCancellation: z.boolean().default(true),
