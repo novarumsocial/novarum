@@ -404,7 +404,7 @@
 
       <div
         bind:this={panel}
-        class="flex min-w-0 flex-1 overflow-hidden bg-background md:m-2 md:rounded-3xl md:shadow-sm md:ring-1 md:ring-border"
+        class="flex min-w-0 flex-1 overflow-hidden bg-background md:m-2 md:painted-corners"
       >
         {#if chat.route.kind === 'home'}
           <FriendsHome onOpenNavigation={() => (mobileNavigationOpen = true)} />
@@ -485,7 +485,7 @@
       {#if showMembers}
         <div
           bind:this={membersPanel}
-          class="fixed inset-y-0 right-0 z-40 w-60 overflow-hidden rounded-l-3xl transition-transform lg:static lg:z-auto lg:my-2 lg:mr-2 lg:translate-x-0 lg:rounded-3xl lg:shadow-sm lg:ring-1 lg:ring-border {settings
+          class="fixed inset-y-0 right-0 z-40 w-60 overflow-hidden rounded-l-3xl transition-transform lg:z-auto lg:my-2 lg:mr-2 lg:translate-x-0 lg:rounded-none lg:painted-corners {settings
             .value.showMemberList
             ? ''
             : 'lg:hidden'}"
