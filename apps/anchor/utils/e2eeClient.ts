@@ -39,7 +39,7 @@ type Member = {
 };
 // someone in a channel who has an identity we can encrypt for
 type Reader = Member & { fingerprint: string };
-type Moved = { requests: number; dms: number };
+type Moved = { requests: number; dms: number; guilds: number };
 type SharedKey = { id: string; bundle: string; header: string; signature: string };
 type FoundIdentity = { handle: string; bundle: string; ports: Port[] };
 
@@ -133,6 +133,7 @@ export function describeMove(result: MoveResult, t: Translate) {
   const moved = [
     ...(result.requests ? [t('encryption.move.requests', { count: result.requests })] : []),
     ...(result.dms ? [t('encryption.move.chats', { count: result.dms })] : []),
+    ...(result.guilds ? [t('encryption.move.servers', { count: result.guilds })] : []),
   ];
   return moved.length
     ? t('encryption.move.moved', { moved: moved.join(', ') })
@@ -325,7 +326,7 @@ export class E2eeClient {
 
   /**
    * Moves an account from another homeserver here: this account takes over its key, and signs with it
-   * that they are the same person. Friends and chats then follow from every homeserver we
+   * that they are the same person. Friends, chats and servers then follow from every homeserver we
    * know of, and from `homeservers`. The old homeserver isn't needed.
    */
   async port(from: string, recoveryKey: string, homeservers: string[] = []) {

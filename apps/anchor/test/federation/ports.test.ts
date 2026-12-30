@@ -9,12 +9,13 @@ import {
   start,
   stop,
 } from '../harness/federation';
-import { call, list, nonce, send } from '../harness/chat';
+import { call, createGuild, join, list, nonce, send } from '../harness/chat';
 import {
   closePg,
   fakeSend,
   fakeUser,
   fedChannelId,
+  fedGuildId,
   friendList,
   idOf,
   listHas,
@@ -101,6 +102,8 @@ test('someone who leaves a living homeserver is told where else to ask', async (
   const before = await publishIdentity(al, seed);
   await makeFriends(al, bea);
   await makeFriends(al, cleo);
+  const { guild } = await createGuild(cleo);
+  await join(cleo, guild.id, al);
 
   const moved = await signup('b');
   // Bea is on the new homeserver, so that part needs nobody else
@@ -110,7 +113,7 @@ test('someone who leaves a living homeserver is told where else to ask', async (
     from: before.handle,
     homeserver: hostA,
   });
-  expect(body).toEqual({ requests: 1, dms: 0, homeservers: [hostB] });
+  expect(body).toEqual({ requests: 1, dms: 0, guilds: 1, homeservers: [hostB] });
   await acceptAgain(moved, cleo);
   expect((await friendList(al)).accepted).toHaveLength(0);
 });
@@ -160,7 +163,7 @@ test('a homeserver that is asked cannot make friends in our name', async () => {
     acceptedAt: time,
   });
   const answer = async (friends: object[]) => {
-    const json = { friends, dms: [], groups: [], homeservers: [] };
+    const json = { friends, dms: [], groups: [], guilds: [], homeservers: [] };
     await fake.respond(2, 'POST /federation/port', { json });
     return call(moved, 'POST', '/keys/port/send', { from, homeserver });
   };
@@ -171,7 +174,7 @@ test('a homeserver that is asked cannot make friends in our name', async () => {
   ]);
   expect({ status, body }).toEqual({
     status: 200,
-    body: { requests: 0, dms: 0, homeservers: [] },
+    body: { requests: 0, dms: 0, guilds: 0, homeservers: [] },
   });
   expect((await friendList(moved)).accepted).toEqual([]);
   // so high that nothing could replace it, or too many at once
@@ -215,15 +218,21 @@ test('checking moves stops at the first one that is not signed, and after a few'
 });
 
 // Last, because the others remember for a while that C was down. C goes away for good, and its user
-// moves to A with their recovery key alone. Bea on B is a friend whose homeserver hosts their DM and a
-// group; Al is a friend on A itself.
-test('friends and chats follow someone whose homeserver died', async () => {
+// moves to A with their recovery key alone. Bea on B is a friend whose homeserver hosts their DM, a
+// group and a guild; Al is a friend on A itself.
+test('friends, chats and servers follow someone whose homeserver died', async () => {
   const [ana, al, bea] = [await signup('c'), await signup('a'), await signup('b')];
   const seed = createSeed();
   const before = await publishIdentity(ana, seed);
   const beaKeys = await publishIdentity(bea);
   await makeFriends(ana, bea);
   await makeFriends(ana, al);
+
+  const { guild, channel } = await createGuild(bea);
+  const { invite } = (await call(bea, 'POST', `/guilds/${guild.id}/invites`, {})).body;
+  await call(ana, 'POST', '/invite/accept', { code: invite.code, homeserver: hostB });
+  const banned = await createGuild(bea);
+  await call(bea, 'PUT', `/guilds/${banned.guild.id}/bans/${await idOf(bea, ana)}`, {});
 
   const dmId = (await call(bea, 'POST', '/dm', { userId: await idOf(bea, ana) })).body.id;
   const group = (await call(bea, 'POST', '/dm/group', { userIds: [await idOf(bea, ana)] })).body.id;
@@ -248,7 +257,7 @@ test('friends and chats follow someone whose homeserver died', async () => {
   expect((await sendTo(hostC)).status).toBe(502);
   expect((await sendTo(hostA)).status).toBe(400);
   expect((await sendTo('169.254.169.254')).status).toBe(502);
-  const answer = { requests: 1, dms: 2, homeservers: [] };
+  const answer = { requests: 1, dms: 2, guilds: 1, homeservers: [] };
   expect((await sendTo(hostB)).body).toEqual(answer);
   expect((await sendTo(hostB)).body).toEqual(answer);
 
@@ -285,6 +294,13 @@ test('friends and chats follow someone whose homeserver died', async () => {
   expect(await readLatest(identity)).toBe('welcome back');
   expect((await send(moved, shadow, 'thanks')).status).toBe(200);
   expect((await send(moved, fedChannelId(hostB, group), 'hi group')).status).toBe(200);
+  expect((await send(moved, fedChannelId(hostB, channel.id), 'hi guild')).status).toBe(200);
+
+  const { guilds } = (await call(moved, 'GET', '/guilds/list')).body;
+  expect(guilds.map((g: any) => g.id)).toEqual([fedGuildId(hostB, guild.id)]);
+  const again = (await call(bea, 'POST', `/guilds/${banned.guild.id}/invites`, {})).body.invite;
+  const rejoin = { code: again.code, homeserver: hostB };
+  expect((await call(moved, 'POST', '/invite/accept', rejoin)).status).toBe(403);
 
   // Bea's homeserver has the proof to show her client
   const { username } = moved.user;

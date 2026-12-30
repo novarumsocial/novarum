@@ -7,6 +7,8 @@ import {
   channels,
   db,
   friendRelationships,
+  guildBans,
+  guildMoves,
   type users,
 } from '../../src/db';
 import { getConfig } from '../../utils/config';
@@ -17,16 +19,24 @@ import {
   userHandle,
   type Port,
 } from '../../utils/e2ee';
-import { makeFederatedChannelId, parseFederatedChannelId } from '../../utils/federationIds';
+import {
+  makeFederatedChannelId,
+  parseFederatedChannelId,
+  parseFederatedGuildId,
+} from '../../utils/federationIds';
 import {
   federationUserPayload,
   federationUserSchema,
   upsertFederatedUser,
 } from '../../utils/federationPayload';
-import { ensureFederatedDmRealtimeBridge } from '../../utils/federationRealtime';
+import {
+  ensureFederatedDmRealtimeBridge,
+  ensureFederatedGuildRealtimeBridge,
+} from '../../utils/federationRealtime';
 import { publicUser } from '../../utils/publicUser';
 import { publishRealtime } from '../../utils/publishRealtime';
 import { randomString } from '../../utils/randomString';
+import { addMember } from '../bots/membership';
 import {
   acceptGroupSync,
   groupState,
@@ -35,6 +45,7 @@ import {
   membersOf,
 } from '../dm/groups';
 import { upsertDmShadow } from '../dm/services';
+import { guildSnapshot } from '../federation/routes/invites';
 import { stopFollowingDm } from '../federation/routes/realtime';
 import {
   applyFriendSnapshot,
@@ -43,6 +54,8 @@ import {
   snapshotFor,
   syncFriendship,
 } from '../friends/model';
+import { hostRemoveMember, isBanned } from '../guilds/membership';
+import { persistFederatedInviteSnapshot } from '../invite/services';
 import { identitiesOf, saveIdentity } from './model';
 
 // Moving an account to another homeserver. The new account signs, with the keys of the old one,
@@ -139,6 +152,7 @@ export async function acceptPort(server: Server | null, to: User, bundle: string
     .onConflictDoNothing();
   await moveFriends(server, from, to);
   await moveDms(server, from, to);
+  await moveGuilds(server, from, to);
   return { ok: true as const, homeservers };
 }
 
@@ -160,19 +174,23 @@ const dmsOf = async (userId: string) =>
   (await db.query.channelMembers.findMany({ where: { userId }, with: { channel: true } })).map(
     ({ channel }) => channel
   );
+const guildsOf = (userId: string) =>
+  db.query.guildMembers.findMany({ where: { userId }, with: { guild: true } });
 
 async function homeserversOf(userId: string) {
-  const [friendships, dms] = await Promise.all([
+  const [friendships, dms, memberships] = await Promise.all([
     // also the ones that ended, since a first move may not have reached everyone
     db.query.friendRelationships.findMany({
       where: { OR: [{ userOneId: userId }, { userTwoId: userId }] },
       with: { userOne: true, userTwo: true },
     }),
     dmsOf(userId),
+    guildsOf(userId),
   ]);
   const homeservers = [
     ...friendships.flatMap(({ userOne, userTwo }) => [userOne.homeserver, userTwo.homeserver]),
     ...dms.flatMap(({ id }) => parseFederatedChannelId(id)?.homeserver ?? []),
+    ...memberships.flatMap(({ guildId }) => parseFederatedGuildId(guildId)?.homeserver ?? []),
   ];
   return [...new Set(homeservers.map((name) => name.toLowerCase()))]
     .filter((homeserver) => !ours({ homeserver }))
@@ -277,16 +295,54 @@ async function moveDms(server: Server | null, from: User, to: User) {
   }
 }
 
+async function moveGuilds(server: Server | null, from: User, to: User) {
+  // moving is no way around a ban
+  const bans = await db.query.guildBans.findMany({ where: { userId: from.id } });
+  if (bans.length) {
+    await db
+      .insert(guildBans)
+      .values(bans.map((ban) => ({ ...ban, userId: to.id })))
+      .onConflictDoNothing();
+  }
+
+  for (const { guild, role } of await guildsOf(from.id)) {
+    if (parseFederatedGuildId(guild.id) || (await isBanned(guild.id, to.id))) continue;
+    // owners are always local, so an old account here keeps its guilds and the new one runs them too
+    const isOwner = guild.ownerId === from.id;
+    const move = { guildId: guild.id, fromId: from.id, toId: to.id };
+    // only once, or whoever kept the statement could bring the new one back after it is kicked
+    if (isOwner && (await db.query.guildMoves.findFirst({ where: move }))) continue;
+    const joined = await db.query.guildMembers.findFirst({
+      where: { guildId: guild.id, userId: to.id },
+    });
+    if (!joined) {
+      await addMember(guild.id, to.id, isOwner || role === 'ADMIN' ? 'ADMIN' : 'MEMBER');
+      if (server) {
+        publishRealtime(server, `guildEvents:${guild.id}`, {
+          type: 'member.joined',
+          data: {
+            guildId: guild.id,
+            user: { ...publicUser(to), status: to.status as 'ONLINE' | 'OFFLINE' },
+          },
+        });
+      }
+    }
+    if (isOwner) await db.insert(guildMoves).values(move).onConflictDoNothing();
+    else await hostRemoveMember(server, guild.id, from);
+  }
+}
+
 // ---- telling the new homeserver what its user has here ------------------------------------------
 
 // each one costs whoever receives it a few queries
-const maxMoved = { friends: 1000, dms: 1000, groups: 200, homeservers: 200 };
+const maxMoved = { friends: 1000, dms: 1000, groups: 200, guilds: 200, homeservers: 200 };
 export const portStateSchema = z.object({
   friends: z.array(friendSnapshotSchema).max(maxMoved.friends),
   dms: z
     .array(z.object({ id: z.string().min(1).max(64), friend: federationUserSchema }))
     .max(maxMoved.dms),
   groups: z.array(groupSyncSchema).max(maxMoved.groups),
+  guilds: z.array(z.unknown()).max(maxMoved.guilds),
   homeservers: z.array(z.string().max(255)).max(maxMoved.homeservers),
 });
 
@@ -316,10 +372,14 @@ export async function portState(
     }
   }
 
+  const guilds = (await guildsOf(user.id)).filter(({ guildId }) => !parseFederatedGuildId(guildId));
   return {
     friends: friends.slice(0, maxMoved.friends),
     dms: dms.slice(0, maxMoved.dms),
     groups: groups.slice(0, maxMoved.groups),
+    guilds: await Promise.all(
+      guilds.slice(0, maxMoved.guilds).map(({ guild }) => guildSnapshot(guild))
+    ),
   };
 }
 
@@ -332,7 +392,7 @@ export async function adoptState(
 ) {
   // a homeserver only speaks for its own users
   const theirs = (friend: { homeserver: string }) => friend.homeserver.toLowerCase() === homeserver;
-  const moved = { requests: 0, dms: 0 };
+  const moved = { requests: 0, dms: 0, guilds: 0 };
 
   for (const snapshot of state.friends.filter(({ remoteUser }) => theirs(remoteUser))) {
     // only our user can accept a friend, so new ones arrive as requests
@@ -348,6 +408,12 @@ export async function adoptState(
   }
   for (const group of state.groups) {
     if ((await acceptGroupSync(server, homeserver, group, user.id)).ok) moved.dms++;
+  }
+  for (const guild of state.guilds) {
+    const joined = await persistFederatedInviteSnapshot({ userId: user.id }, homeserver, guild);
+    if (!joined) continue;
+    if (server) void ensureFederatedGuildRealtimeBridge(server, joined.guildId).catch(() => null);
+    moved.guilds++;
   }
   return moved;
 }

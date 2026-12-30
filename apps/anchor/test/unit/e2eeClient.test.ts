@@ -320,7 +320,7 @@ describe('moving to another account', () => {
       homeserver: 'dead.test',
       error: 'Could not reach remote homeserver',
     });
-    expect(results).toContainEqual({ homeserver: 'typed.test', requests: 1, dms: 0 });
+    expect(results).toContainEqual({ homeserver: 'typed.test', requests: 1, dms: 0, guilds: 0 });
   });
 
   test('a mistyped key or handle changes nothing', async () => {

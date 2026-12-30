@@ -478,6 +478,53 @@ describe('moving an account', () => {
     expect(await friendsOf(friend)).toEqual([moved.user.id]);
   });
 
+  test('servers follow with their role, owned ones are shared, and bans come along', async () => {
+    const { old, moved, friend, seed, from } = await people();
+    const [theirs, banned, own] = [
+      await createGuild(friend),
+      await createGuild(friend),
+      await createGuild(old),
+    ];
+    await join(friend, theirs.guild.id, old);
+    await join(friend, banned.guild.id, old);
+    await call(friend, 'PUT', `/guilds/${banned.guild.id}/bans/${old.user.id}`, {});
+
+    expect((await port(moved, seed, from)).res.status).toBe(200);
+    const guilds = async (user: typeof old) =>
+      (await call(user, 'GET', '/guilds/list')).body.guilds.map((guild: any) => guild.id).sort();
+    expect(await guilds(moved)).toEqual([theirs.guild.id, own.guild.id].sort());
+    expect(await guilds(old)).toEqual([own.guild.id]);
+    expect((await send(moved, theirs.channel.id, 'hi')).status).toBe(200);
+
+    const { invite } = (await call(friend, 'POST', `/guilds/${banned.guild.id}/invites`, {})).body;
+    expect((await call(moved, 'POST', '/invite/accept', { code: invite.code })).status).toBe(403);
+    const db = connect(anchor.databaseUrl);
+    const roles =
+      await db`SELECT "guildId", role FROM guild_member WHERE "userId" = ${moved.user.id}`;
+    expect(Object.fromEntries(roles.map((row: any) => [row.guildId, row.role]))).toEqual({
+      [theirs.guild.id]: 'MEMBER',
+      [own.guild.id]: 'ADMIN',
+    });
+    await db.close();
+  });
+
+  test('an owned server is shared once, so replaying the move brings nobody back', async () => {
+    const { old, moved, seed, from } = await people();
+    const { guild } = await createGuild(old);
+    const { body } = await port(moved, seed, from);
+    const isIn = async () =>
+      (await call(moved, 'GET', '/guilds/list')).body.guilds.some((g: any) => g.id === guild.id);
+    expect(await isIn()).toBe(true);
+
+    await call(old, 'DELETE', `/guilds/${guild.id}/members/${moved.user.id}`);
+    expect(await isIn()).toBe(false);
+    expect((await call(moved, 'POST', '/keys/port', body)).status).toBe(200);
+    expect(await isIn()).toBe(false);
+    // the owner can still let them in
+    await join(old, guild.id, moved);
+    expect(await isIn()).toBe(true);
+  });
+
   test('a group handed over during the move stays with its new owner', async () => {
     const { old, moved, friend, seed, from } = await people();
     await befriend(old, friend);
