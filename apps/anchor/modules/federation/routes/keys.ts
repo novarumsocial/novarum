@@ -3,14 +3,19 @@ import { z } from 'zod';
 import { db } from '../../../src/db';
 import { getConfig } from '../../../utils/config';
 import { genericResponseErrorSchema } from '../../../utils/genericResponseError';
-import { publishedIdentitySchema } from '../../../utils/federationPayload';
+import { portSchema, userHandle } from '../../../utils/e2ee';
+import { publishedIdentitySchema, upsertFederatedUser } from '../../../utils/federationPayload';
 import { rateLimiter } from '../../../utils/rateLimit';
-import { keyActions, publishedIdentity, type KeyAction } from '../../keys/model';
+import { bundleSchema, keyActions, publishedIdentity, type KeyAction } from '../../keys/model';
+import { acceptPort, portState, portStateSchema } from '../../keys/ports';
 import { getFederatedChannelAccess } from '../access';
 import { federationAuth } from '../plugin';
 import { federationErrors } from '../schemas';
 
 const allowShare = rateLimiter(30);
+const allowPort = rateLimiter(10);
+const allowPortsFrom = rateLimiter(60);
+const portBodySchema = z.object({ bundle: bundleSchema, port: portSchema });
 
 export const keys = new Elysia()
   .use(federationAuth)
@@ -28,6 +33,32 @@ export const keys = new Elysia()
       response: {
         200: publishedIdentitySchema,
         404: genericResponseErrorSchema,
+      },
+    }
+  )
+  // someone moved to the remote homeserver, and wants what they have here to follow them
+  .post(
+    '/port',
+    async ({ payload, origin, remoteUser, server, status }) => {
+      const input = portBodySchema.safeParse(payload);
+      if (!input.success) return status(400, { error: 'Invalid port' });
+      if (!allowPortsFrom(origin.homeserver) || !allowPort(userHandle(remoteUser))) {
+        return status(429, { error: 'Too many requests, try again in a minute' });
+      }
+
+      const user = await upsertFederatedUser(remoteUser);
+      const accepted = await acceptPort(server, user, input.data.bundle, input.data.port);
+      if (!accepted.ok) return status(accepted.status, { error: accepted.error });
+      return { ...(await portState(user)), homeservers: accepted.homeservers };
+    },
+    {
+      federatedUser: true,
+      response: {
+        200: portStateSchema,
+        ...federationErrors,
+        403: genericResponseErrorSchema,
+        409: genericResponseErrorSchema,
+        429: genericResponseErrorSchema,
       },
     }
   )

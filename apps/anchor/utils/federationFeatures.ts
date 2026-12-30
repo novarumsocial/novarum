@@ -15,6 +15,8 @@ export const federationFeatures = [
   'message-offset-pages',
   // end-to-end encryption: identities, channel keys and messages longer than a plain one may be
   'e2ee',
+  // moving an account to another homeserver (/federation/port)
+  'identity-port',
 ] as const;
 
 export type FederationFeature = (typeof federationFeatures)[number];
