@@ -285,9 +285,22 @@
     if (!scrollContainer || loading || olderLoading) return;
     captureAnchor();
     olderLoading = true;
+    const count = messages.length;
     await chat.loadOlderMessages(channel.id);
     olderLoading = false;
+    if (messages.length > count) void fillView();
   }
+
+  // a tall window can fit a whole page, which leaves nothing to scroll to load the next one
+  async function fillView() {
+    await tick();
+    if (!scrollContainer || scrollContainer.scrollHeight > scrollContainer.clientHeight) return;
+    if (chat.hasMoreMessages(channel.id)) void loadOlder();
+  }
+
+  $effect(() => {
+    if (!loading && channel.id) void fillView();
+  });
 </script>
 
 <svelte:window onkeydown={(event) => event.key === 'Escape' && (unreadBoundary = null)} />
@@ -529,41 +542,43 @@
                 {@render skeletonRows(5)}
               </div>
             {:else}
-              <div class="mb-4 flex max-w-md flex-col items-start gap-3 select-none">
-                {#if channel.type === 'DM'}
-                  <Avatar
-                    src={channel.avatarUrl}
-                    name={channel.name}
-                    class="size-20 text-3xl"
-                    bgColor={channel.avatarColor}
-                  />
-                {:else}
-                  <span
-                    class="shape-cookie flex size-24 items-center justify-center bg-primary text-primary-foreground"
-                  >
-                    <Hash class="size-9" />
-                  </span>
-                {/if}
-                <div>
-                  <h2 class="text-2xl font-semibold text-foreground">
-                    {channel.group
-                      ? t('chat.chatArea.welcomeGroup', { name: channel.name })
-                      : channel.type === 'DM'
-                        ? channel.name
-                        : t('chat.chatArea.welcomeChannel', { name: channel.name })}
-                  </h2>
-                  <p class="mt-1 text-sm text-muted-foreground">
-                    {t(
-                      channel.group
-                        ? 'chat.chatArea.groupStart'
+              {#if chat.reachedStart(channel.id)}
+                <div class="mb-4 flex max-w-md flex-col items-start gap-3 select-none">
+                  {#if channel.type === 'DM'}
+                    <Avatar
+                      src={channel.avatarUrl}
+                      name={channel.name}
+                      class="size-20 text-3xl"
+                      bgColor={channel.avatarColor}
+                    />
+                  {:else}
+                    <span
+                      class="shape-cookie flex size-24 items-center justify-center bg-primary text-primary-foreground"
+                    >
+                      <Hash class="size-9" />
+                    </span>
+                  {/if}
+                  <div>
+                    <h2 class="text-2xl font-semibold text-foreground">
+                      {channel.group
+                        ? t('chat.chatArea.welcomeGroup', { name: channel.name })
                         : channel.type === 'DM'
-                          ? 'chat.chatArea.dmStart'
-                          : 'chat.chatArea.channelStart',
-                      { name: channel.name }
-                    )}
-                  </p>
+                          ? channel.name
+                          : t('chat.chatArea.welcomeChannel', { name: channel.name })}
+                    </h2>
+                    <p class="mt-1 text-sm text-muted-foreground">
+                      {t(
+                        channel.group
+                          ? 'chat.chatArea.groupStart'
+                          : channel.type === 'DM'
+                            ? 'chat.chatArea.dmStart'
+                            : 'chat.chatArea.channelStart',
+                        { name: channel.name }
+                      )}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              {/if}
               {#if messages.length > 0 || channelPending.length > 0}
                 <div>
                   {#each messages as msg, i (msg.id)}

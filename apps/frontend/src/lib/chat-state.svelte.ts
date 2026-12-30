@@ -1,3 +1,4 @@
+import { SvelteMap } from 'svelte/reactivity';
 import { page } from '$app/state';
 import { goto } from '$app/navigation';
 import { anchor } from '#lib/anchor.svelte.ts';
@@ -254,7 +255,7 @@ class ChatState {
   private loadedChannel: string | null = null;
   private lastTypingByChannel = new Map<string, number>();
   private nextCursorByChannel = new Map<string, number>();
-  private hasMoreByChannel = new Map<string, boolean>();
+  private hasMoreByChannel = new SvelteMap<string, boolean>();
   // set while a channel shows an older part of its history (after a jump): where the newer messages continue
   private newerCursorByChannel = $state<Record<string, string | null>>({});
   // counts full loads, so a page asked for before one isn't added to what it loaded
@@ -1044,6 +1045,11 @@ class ChatState {
 
   hasMoreMessages(channelId: string) {
     return this.hasMoreByChannel.get(channelId) ?? false;
+  }
+
+  // the first message ever is loaded; false while that isn't known yet
+  reachedStart(channelId: string) {
+    return this.hasMoreByChannel.get(channelId) === false;
   }
 
   async onTyping() {
