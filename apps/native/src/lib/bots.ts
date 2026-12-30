@@ -55,6 +55,7 @@ export const useInteractions = create<InteractionsState>((set, get) => ({
   },
 
   async runCommand(channelId, entry, name, options) {
+    await chat().showLatest(channelId);
     const { data, error } = await anchor().client.interactions.post({
       channelId,
       type: 'command',

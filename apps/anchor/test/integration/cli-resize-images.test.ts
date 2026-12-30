@@ -47,7 +47,12 @@ const runCli = async () => {
   });
   expect(await proc.exited).toBe(0);
 };
-const upload = (user: Awaited<ReturnType<typeof signup>>, path: string, field: string, file: File) => {
+const upload = (
+  user: Awaited<ReturnType<typeof signup>>,
+  path: string,
+  field: string,
+  file: File
+) => {
   const form = new FormData();
   form.set(field, file);
   return user.fetch(path, { method: 'POST', body: form });
@@ -58,7 +63,9 @@ test('resize-images shrinks stored avatars, banners and guild icons and bumps th
   const small = await signup(anchor.url);
   await upload(big, '/user/avatar', 'avatar', await pngFile(64));
   await upload(big, '/user/banner', 'banner', await pngFile(64));
-  const smallAvatar = (await (await upload(small, '/user/avatar', 'avatar', await pngFile(64))).json()) as any;
+  const smallAvatar = (await (
+    await upload(small, '/user/avatar', 'avatar', await pngFile(64))
+  ).json()) as any;
   const { guild } = await createGuild(big);
   await upload(big, `/guilds/${guild.id}/avatar`, 'avatar', await pngFile(64));
 

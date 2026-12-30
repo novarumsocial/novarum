@@ -24,6 +24,9 @@
     "apps/*",
     "bot-demo"
   ],
+  "overrides": {
+    "bun-types": "1.5.0"
+  },
   "trustedDependencies": [
     "electron"
   ]

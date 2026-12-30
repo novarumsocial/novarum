@@ -330,6 +330,11 @@ export const channelCanvases = pgTable('channel_canvas', {
   updatedAt: date('updatedAt').notNull().defaultNow(),
 });
 
+// how search sees a text: "Café" is "Cafe". Only the index stores this; foldAccents in
+// utils/messageSearch.ts does the same for the clients
+export const searchableText = (text: unknown) =>
+  sql`translate(normalize(regexp_replace(normalize(coalesce(${text}, ''), NFD), '[\\u0300-\\u036f]', '', 'g'), NFC), 'øØłŁđĐ', 'oOlLdD')`;
+
 export const messages = pgTable(
   'message',
   {
@@ -367,19 +372,31 @@ export const messages = pgTable(
     // only bots can send these
     embeds: jsonb('embeds').$type<Embed[]>(),
     components: jsonb('components').$type<ActionRow[]>(),
+    // made by us from the links in the content; clients get them after the embeds
+    linkPreviews: jsonb('linkPreviews').$type<Embed[]>(),
     // set when a bot sent this in answer to a slash command
     interaction: jsonb('interaction').$type<MessageInteraction>(),
     // written by the homeserver itself, like "Ana added Leo" or a call
     system: jsonb('system').$type<SystemMessage>(),
+
+    pinnedAt: date('pinnedAt'),
   },
   (table) => [
     unique('message_authorId_nonce_unique').on(table.authorId, table.nonce),
+
+    index('message_channelId_pinnedAt_idx').on(table.channelId, table.pinnedAt),
 
     index('message_channelId_createdAt_id_idx').on(table.channelId, table.createdAt, table.id),
 
     // added because replyTo is now a foreign key and will commonly
     // be used when resolving replies.
     index('message_replyTo_idx').on(table.replyTo),
+
+    // message search; queries have to repeat this exact expression to use it
+    index('message_content_search_idx').using(
+      'gin',
+      sql`to_tsvector('simple', ${searchableText(table.content)})`
+    ),
   ]
 );
 
@@ -405,6 +422,35 @@ export const messagePings = pgTable(
     }),
 
     index('message_ping_userId_idx').on(table.userId),
+  ]
+);
+
+export const messageReactions = pgTable(
+  'message_reaction',
+  {
+    messageId: text('messageId')
+      .notNull()
+      .references(() => messages.id, {
+        onDelete: 'cascade',
+      }),
+
+    userId: text('userId')
+      .notNull()
+      .references(() => users.id, {
+        onDelete: 'cascade',
+      }),
+
+    emoji: text('emoji').notNull(),
+
+    createdAt: date('createdAt').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      name: 'message_reaction_pkey',
+      columns: [table.messageId, table.emoji, table.userId],
+    }),
+
+    index('message_reaction_userId_idx').on(table.userId),
   ]
 );
 

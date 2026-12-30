@@ -11,11 +11,15 @@ export function SearchField({
   onChangeText,
   placeholder,
   className,
+  onSubmitEditing,
+  autoFocus,
 }: {
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
   className?: string;
+  onSubmitEditing?: () => void;
+  autoFocus?: boolean;
 }) {
   const t = useT();
   return (
@@ -30,6 +34,8 @@ export function SearchField({
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
+        onSubmitEditing={onSubmitEditing}
+        autoFocus={autoFocus}
       />
       {value ? (
         <Pressable

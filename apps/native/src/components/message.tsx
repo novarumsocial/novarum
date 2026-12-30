@@ -3,6 +3,7 @@
 // happens in the composer (chat-area), like the reply bar, not inside the scrolling list.
 // Rows stay cheap to mount (a channel opens with ~20 of them at once): the swipe is a JS PanResponder with a
 // core Animated value instead of a native gesture handler and Reanimated hooks per row.
+import { isDirectImage } from 'anchor/bot-schemas';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
@@ -15,7 +16,10 @@ import {
   IdCardLanyard,
   Link,
   Pencil,
+  Pin,
+  PinOff,
   Reply,
+  SmilePlus,
   Trash2,
 } from 'lucide-react-native';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
@@ -30,6 +34,7 @@ import Reanimated, {
 import { Avatar } from '@/components/avatar';
 import { AudioPlayer } from '@/components/audio-player';
 import { BotBadge } from '@/components/bot-badge';
+import { EmojiPicker } from '@/components/emoji-picker';
 import { MessageComponents } from '@/components/message-components';
 import { MessageEmbed } from '@/components/message-embed';
 import { openAttachmentViewer, openFileWith } from '@/components/attachment-viewer';
@@ -42,14 +47,14 @@ import { Spinner } from '@/components/ui/spinner';
 import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
 import { VideoPlayer } from '@/components/video-player';
-import { chat, selectActiveChannel, useChat } from '@/lib/chat-state';
+import { chat, selectActiveChannel, selectCanPinInCurrentChannel, useChat } from '@/lib/chat-state';
 import { formatDate, formatTime } from '@/lib/format-date';
 import { t as translate, useT } from '@/lib/i18n';
-import { goto } from '@/lib/navigation';
+import { goto, openLink } from '@/lib/navigation';
 import { useSession } from '@/lib/session';
 import { useSettings } from '@/lib/settings';
 import { toast } from '@/lib/toast';
-import type { Attachment, Message as ChatMessage } from '@/lib/types/chat';
+import type { Attachment, Message as ChatMessage, Reaction } from '@/lib/types/chat';
 import { cn, formatBytes, mentionsEveryone } from '@/lib/utils';
 
 // where shared message links point (the same host the app opens as a deep link)
@@ -94,7 +99,7 @@ function Flash({ onEnd }: { onEnd?: () => void }) {
     <Reanimated.View
       pointerEvents="none"
       style={style}
-      className="absolute inset-0 bg-primary/20"
+      className="absolute inset-0 bg-amber-400/35"
     />
   );
 }
@@ -104,7 +109,7 @@ function ImageTile({
   single,
   onPress,
 }: {
-  attachment: Attachment;
+  attachment: Pick<Attachment, 'id' | 'filename' | 'previewUrl' | 'width' | 'height'>;
   single: boolean;
   onPress: () => void;
 }) {
@@ -181,12 +186,61 @@ function FileTile({ attachment, onPress }: { attachment: Attachment; onPress: ()
   );
 }
 
+// the reactions under a message: tap one to add or take back yours, the last chip adds a new one
+function Reactions({
+  reactions,
+  onToggle,
+  onAdd,
+}: {
+  reactions: Reaction[];
+  onToggle: (reaction: Reaction) => void;
+  onAdd: () => void;
+}) {
+  return (
+    <View className="mt-1.5 flex-row flex-wrap gap-1">
+      {reactions.map((reaction) => (
+        <Pressable
+          key={reaction.emoji}
+          accessibilityRole="button"
+          accessibilityState={{ selected: reaction.me }}
+          accessibilityLabel={`${reaction.emoji} ${reaction.count}, ${reaction.users
+            .map((user) => user.displayName || user.username)
+            .join(', ')}`}
+          onPress={() => onToggle(reaction)}
+          hitSlop={4}
+          className={cn(
+            'h-8 flex-row items-center gap-1 border px-2 active:opacity-70',
+            reaction.me ? 'border-primary/60 bg-primary/15' : 'border-border bg-muted/30'
+          )}
+        >
+          <Text className="text-base leading-5">{reaction.emoji}</Text>
+          <Text
+            className={cn('text-sm', reaction.me ? 'text-foreground' : 'text-muted-foreground')}
+          >
+            {reaction.count}
+          </Text>
+        </Pressable>
+      ))}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add reaction"
+        onPress={onAdd}
+        hitSlop={4}
+        className="h-8 items-center justify-center border border-border px-2 active:bg-accent"
+      >
+        <Icon as={SmilePlus} size={16} className="text-muted-foreground" />
+      </Pressable>
+    </View>
+  );
+}
+
 function MessageMenu({
   message,
   own,
   open,
   onClose,
   onReply,
+  onReact,
   onDelete,
 }: {
   message: ChatMessage;
@@ -194,10 +248,13 @@ function MessageMenu({
   open: boolean;
   onClose: () => void;
   onReply: () => void;
+  onReact: () => void;
   onDelete: () => void;
 }) {
   const t = useT();
   const developerMode = useSettings((s) => s.developerMode);
+  const canPin = useChat(selectCanPinInCurrentChannel);
+  const channelId = useChat(selectActiveChannel);
   // run the action once the sheet has started closing
   const then = (action: () => void) => () => {
     onClose();
@@ -232,6 +289,7 @@ function MessageMenu({
       {!localOnly && (
         <SheetItem icon={Reply} label={t('chat.message.reply')} onPress={then(onReply)} />
       )}
+      {!localOnly && <SheetItem icon={SmilePlus} label="Add reaction" onPress={then(onReact)} />}
       {own && text && !localOnly && (
         <SheetItem
           icon={Pencil}
@@ -246,6 +304,18 @@ function MessageMenu({
           onPress={copy(message.content, t('chat.message.textCopied'))}
         />
       ) : null}
+      {!localOnly && canPin && channelId && (
+        <SheetItem
+          icon={message.pinned ? PinOff : Pin}
+          label={message.pinned ? 'Unpin message' : 'Pin message'}
+          onPress={then(() =>
+            chat()
+              .setPinned(channelId, message.id, !message.pinned)
+              .then(() => toast(message.pinned ? 'Message unpinned' : 'Message pinned'))
+              .catch((error: Error) => toast(error.message, { tone: 'error' }))
+          )}
+        />
+      )}
       {!localOnly && (
         <SheetItem
           icon={Link}
@@ -303,6 +373,7 @@ export const Message = memo(function Message({
   const editing = useChat((s) => s.editingMessage && s.editingMessageId === message.id);
   const [menuMounted, setMenuMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   // user ids are per server, so a message from a federated guild or DM carries the remote one
   const isMe = (author?: { username: string; server: string }) =>
     !!author && `@${author.username}:${author.server}`.toLowerCase() === selfHandle;
@@ -352,6 +423,11 @@ export const Message = memo(function Message({
         },
       },
     ]);
+
+  const react = (emoji: string, add: boolean) =>
+    chat()
+      .react(channelId, message.id, emoji, add)
+      .catch(() => toast('Could not react to the message', { tone: 'error' }));
 
   const openMenu = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -444,7 +520,11 @@ export const Message = memo(function Message({
           {flash && <Flash onEnd={onFlashEnd} />}
 
           {grouped ? (
-            <View className="w-9 shrink-0" />
+            <View className="w-9 shrink-0 items-center pt-1.5">
+              {message.pinned && (
+                <Icon as={Pin} size={12} className="text-primary/70" accessibilityLabel="Pinned" />
+              )}
+            </View>
           ) : (
             <ProfileCard user={message.author} className="self-start">
               <Avatar
@@ -483,6 +563,14 @@ export const Message = memo(function Message({
                 </ProfileCard>
                 {message.author.isBot && <BotBadge className="self-center" />}
                 <Text className="text-xs text-muted-foreground">{stamp(message.timestamp)}</Text>
+                {message.pinned && (
+                  <Icon
+                    as={Pin}
+                    size={12}
+                    className="self-center text-primary/70"
+                    accessibilityLabel="Pinned"
+                  />
+                )}
               </View>
             )}
 
@@ -544,9 +632,23 @@ export const Message = memo(function Message({
                 </Text>
               </View>
             )}
-            {message.embeds.map((embed, index) => (
-              <MessageEmbed key={index} embed={embed} />
-            ))}
+            {message.embeds.map((embed, index) =>
+              isDirectImage(embed) ? (
+                <View key={`${index}:${embed.image.url}`} className="mt-2">
+                  <ImageTile
+                    attachment={{
+                      id: embed.image.url,
+                      filename: 'linked image',
+                      previewUrl: embed.image.url,
+                    }}
+                    single
+                    onPress={() => openLink(embed.url)}
+                  />
+                </View>
+              ) : (
+                <MessageEmbed key={index} embed={embed} />
+              )
+            )}
             {message.components.length > 0 && (
               <MessageComponents
                 rows={message.components}
@@ -613,6 +715,17 @@ export const Message = memo(function Message({
                 ))}
               </View>
             )}
+
+            {message.reactions.length > 0 && !localOnly && (
+              <Reactions
+                reactions={message.reactions}
+                onToggle={(reaction) => {
+                  void Haptics.selectionAsync();
+                  void react(reaction.emoji, !reaction.me);
+                }}
+                onAdd={() => setPickerOpen(true)}
+              />
+            )}
           </View>
         </Pressable>
       </Animated.View>
@@ -624,7 +737,16 @@ export const Message = memo(function Message({
           open={menuOpen}
           onClose={() => setMenuOpen(false)}
           onReply={reply}
+          onReact={() => setPickerOpen(true)}
           onDelete={confirmDelete}
+        />
+      )}
+      {/* mounted only while open, like the composer's: an always-mounted sheet per row is too heavy */}
+      {pickerOpen && (
+        <EmojiPicker
+          open
+          onClose={() => setPickerOpen(false)}
+          onPick={(emoji) => react(emoji, true)}
         />
       )}
     </View>

@@ -153,6 +153,7 @@ class InteractionsState {
     name: string,
     options: { name: string; value: OptionValue }[]
   ) {
+    await chat.showLatest(channelId);
     const { data, error } = await anchor.client.interactions.post({
       channelId,
       type: 'command',

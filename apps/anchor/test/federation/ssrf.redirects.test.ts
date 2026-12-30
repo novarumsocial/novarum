@@ -76,7 +76,9 @@ describe('D. discovery', () => {
         ok: false,
         error: expect.stringMatching(/redirect/i),
       });
-      expect((await fake.requests(1)).map((r) => r.path)).toEqual(['/.well-known/anchor/info']);
+      // by name only: anchors with friend syncs left pending by other suites keep retrying the fake's ip
+      const requests = (await fake.requests(1)).filter((r) => r.host === 'evil.test');
+      expect(requests.map((r) => r.path)).toEqual(['/.well-known/anchor/info']);
       expect(await strayTraffic(expected)).toEqual(noStray);
     }
   });

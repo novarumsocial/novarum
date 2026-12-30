@@ -196,8 +196,10 @@ export const dm = new Elysia({ prefix: '/dm', tags: ['DM'] })
     '/',
     async ({ body, session, server, status }) => {
       const target = await db.query.users.findFirst({ where: { id: body.userId } });
-      if (!target || target.isBot || target.id === session.userId) {
-        return status(404, { error: 'User not found' });
+      if (!target || target.isBot) return status(404, { error: 'User not found' });
+      if (target.id === session.userId) {
+        const { channel, joinedAt } = await openLocalDm(target.id, target.id);
+        return dmResponse(channel, joinedAt, [target]);
       }
 
       const friendship = await findFriendship(session.userId, target.id);
@@ -594,7 +596,9 @@ async function dmMembershipsOf(userId: string) {
     where: { userId },
     with: { channel: { with: { members: { with: { user: true } } } } },
   });
-  return memberships.filter((m) => m.channel.members.length > 1);
+  return memberships.filter(
+    (m) => m.channel.members.length > 1 || m.channel.dmKey === `${userId}:${userId}`
+  );
 }
 
 // latest messages come from our db, or from `homeserver` when the DMs are hosted there.
@@ -691,7 +695,11 @@ async function buildDms(
         ...dmResponse(
           channel,
           joinedAt,
-          channel.members.filter((m) => m.userId !== session.userId).map((m) => m.user)
+          // a DM with yourself lists you as the other person
+          (channel.members.length > 1
+            ? channel.members.filter((m) => m.userId !== session.userId)
+            : channel.members
+          ).map((m) => m.user)
         ),
         lastMessageAt: latest ? latest.createdAt.toISOString() : null,
         lastMessage: latest?.preview ?? null,

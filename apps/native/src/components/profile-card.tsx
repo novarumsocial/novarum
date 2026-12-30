@@ -50,7 +50,6 @@ export function ProfileSheet({
   const friendshipUserId = useFriends((s) => s.userIdFor(user.username, user.server));
   const busyUserIds = useFriends((s) => s.busyUserIds);
   const name = user.displayName || user.username;
-  const isSelf = user.username === self?.username && user.server === self?.homeserver;
   const busy =
     busyUserIds.includes(user.userId) ||
     (!!friendshipUserId && busyUserIds.includes(friendshipUserId));
@@ -142,7 +141,7 @@ export function ProfileSheet({
           </View>
         ) : null}
 
-        {!isSelf && (
+        {!!user.userId && (
           <View className="mt-4 flex-row gap-2">
             {user.userId && (
               <Button className="flex-1" onPress={message}>

@@ -234,6 +234,18 @@ const guildRoutes: Route[] = [
     expected: [401, 403, 200, 200],
   },
   {
+    key: 'GET /message/search',
+    method: 'GET',
+    path: (fx) => `/message/search?guildId=${fx.guild.id}&q=member`,
+    expected: [401, 403, 200, 200],
+  },
+  {
+    key: 'GET /message/search (channel)',
+    method: 'GET',
+    path: (fx) => `/message/search?channelId=${fx.channel.id}&q=member`,
+    expected: [401, 403, 200, 200],
+  },
+  {
     key: 'POST /message/send',
     method: 'POST',
     path: () => '/message/send',
@@ -257,6 +269,33 @@ const guildRoutes: Route[] = [
     method: 'POST',
     path: () => '/message/delete',
     body: async (fx) => ({ channelId: fx.channel.id, messageId: (await fx.ownerMessage()).id }),
+    expected: [401, 403, 403, 200],
+  },
+  // any member reacts to anyone's message
+  {
+    key: 'POST /message/react',
+    method: 'POST',
+    path: () => '/message/react',
+    body: async (fx) => ({
+      channelId: fx.channel.id,
+      messageId: (await fx.ownerMessage()).id,
+      emoji: '👍',
+      add: true,
+    }),
+    expected: [401, 403, 200, 200],
+  },
+  {
+    key: 'GET /message/pins',
+    method: 'GET',
+    path: (fx) => `/message/pins?channelId=${fx.channel.id}`,
+    expected: [401, 403, 200, 200],
+  },
+  // only the owner and admins pin, even a message the member wrote
+  {
+    key: 'POST /message/pin',
+    method: 'POST',
+    path: () => '/message/pin',
+    body: (fx) => ({ channelId: fx.channel.id, messageId: fx.memberMessage.id, pinned: true }),
     expected: [401, 403, 403, 200],
   },
   {
@@ -369,7 +408,7 @@ describe('guild routes: anonymous / non-member / member / owner', () => {
     const keys = Object.entries(doc.paths)
       .filter(([path]) => /^\/(guilds|channel|message|invite)\//.test(path))
       .flatMap(([path, methods]) => Object.keys(methods).map((m) => `${m.toUpperCase()} ${path}`));
-    const known = new Set([...guildRoutes.map((r) => r.key), ...covered]);
+    const known = new Set([...guildRoutes.map((r) => r.key.replace(/ \(.*\)$/, '')), ...covered]);
     expect(keys.filter((k) => !known.has(k))).toEqual([]);
     expect([...known].filter((k) => !keys.includes(k))).toEqual([]);
   });
@@ -439,11 +478,39 @@ describe('dm channel routes: anonymous / outsider / participant / ex-friend', ()
       expected: [401, 403, 200, 200],
     },
     {
+      name: 'GET /message/search',
+      request: (fx) => ({ method: 'GET', path: `/message/search?channelId=${fx.dmId}&q=hello` }),
+      expected: [401, 403, 200, 200],
+    },
+    {
       name: 'POST /message/send',
       request: (fx) => ({
         method: 'POST',
         path: '/message/send',
         body: { channelId: fx.dmId, content: 'x', nonce: `n${Math.random()}` },
+      }),
+      expected: [401, 403, 200, 403],
+    },
+    {
+      name: 'GET /message/pins',
+      request: (fx) => ({ method: 'GET', path: `/message/pins?channelId=${fx.dmId}` }),
+      expected: [401, 403, 200, 200],
+    },
+    {
+      name: 'POST /message/pin',
+      request: (fx) => ({
+        method: 'POST',
+        path: '/message/pin',
+        body: { channelId: fx.dmId, messageId: fx.message.id, pinned: true },
+      }),
+      expected: [401, 403, 200, 403],
+    },
+    {
+      name: 'POST /message/react',
+      request: (fx) => ({
+        method: 'POST',
+        path: '/message/react',
+        body: { channelId: fx.dmId, messageId: fx.message.id, emoji: '👍', add: true },
       }),
       expected: [401, 403, 200, 403],
     },
@@ -502,7 +569,7 @@ describe('dm channel routes: anonymous / outsider / participant / ex-friend', ()
     });
   }
 
-  test('POST /dm: anonymous 401, non-friend 403, friend 200', async () => {
+  test('POST /dm: anonymous 401, non-friend 403, friend and self 200', async () => {
     const [a, friend, stranger] = await Promise.all([
       signup(anchor.url),
       signup(anchor.url),
@@ -513,6 +580,7 @@ describe('dm channel routes: anonymous / outsider / participant / ex-friend', ()
     expect((await open(anonymous(anchor.url), friend.user.id)).status).toBe(401);
     expect((await open(a, stranger.user.id)).status).toBe(403);
     expect((await open(a, friend.user.id)).status).toBe(200);
+    expect((await open(a, a.user.id)).status).toBe(200);
   });
 
   test('GET /dm: the lastMessage preview reaches participants (ex-friends too) and nobody else', async () => {

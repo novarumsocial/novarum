@@ -30,7 +30,7 @@
 
 ## Other apps
 
-- `apps/electron` (desktop shell around the frontend), `apps/mobile` (Capacitor wrapper), `apps/native` (Expo/React Native rewrite, see `NATIVE_APP_PLAN.md`), `apps/landing` (Astro), and `worker` (Cloudflare Worker).
+- `apps/electron` (desktop shell around the frontend), `apps/mobile` (Capacitor wrapper), `apps/native` (Expo/React Native rewrite, see `NATIVE_APP_PLAN.md`), `apps/landing` (Astro), and `worker` (Cloudflare Workers: the file CDN, and `src/link-preview.ts` with its own `wrangler.link-preview.toml`).
 
 ## Formatting
 

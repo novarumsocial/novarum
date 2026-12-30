@@ -33,6 +33,11 @@ const allowList = [
     includes: 'fetch(',
     reason: 'operator CLI fetching avatars stored on our own storage',
   },
+  {
+    file: 'utils/linkPreviews.ts',
+    includes: 'await fetch(',
+    reason: "the operator's own link preview worker, which contacts the linked site for us",
+  },
 ];
 
 // today's code violates the policy here (TESTING_PLAN §0). each is a test.failing that goes red

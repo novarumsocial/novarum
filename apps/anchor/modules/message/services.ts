@@ -1,24 +1,56 @@
 import Elysia, { t } from 'elysia';
 import { requestSession } from '../auth/provider';
 import { publishToChannel } from '../../utils/publishRealtime';
-import { parseFederatedChannelId } from '../../utils/federationIds';
+import {
+  makeFederatedChannelId,
+  parseFederatedChannelId,
+  parseFederatedGuildId,
+} from '../../utils/federationIds';
 import { callRemote, federationChannelPath, passThrough } from '../../utils/federationClient';
 import { discoverRemoteAnchor } from '../../utils/discovery';
 import { remoteSupports } from '../../utils/federationFeatures';
 import { attachmentPayload, maxAttachmentCount } from '../../utils/attachments';
 import { storage } from '../../utils/services/storage';
 import { mentionHandles, mentionsEveryone } from '../../utils/mentions';
-import { canAccessChannel, canSendInChannel } from '../../utils/channelAccess';
+import { canAccessChannel, canPinInChannel, canSendInChannel } from '../../utils/channelAccess';
 import { dmRecipients, notifyInBackground } from '../../utils/notify';
+import { previewLinksInBackground } from '../../utils/linkPreviews';
 import { db } from '../../src/db';
-import { createMessage, deleteMessage, editMessage, pingedUserIds } from './store';
+import {
+  createMessage,
+  deleteMessage,
+  editMessage,
+  maxPinsPerChannel,
+  pinCount,
+  pingedUserIds,
+  pinnedMessages,
+  setMessagePinned,
+} from './store';
 import { publicUser, publicUserSchema } from '../../utils/publicUser';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import { z } from 'zod';
 import sharp from 'sharp';
-import { attachmentResponseSchema, messageResponseBaseSchema } from '../../src/db/zod';
-import { messageExtras } from '../../utils/messagePayload';
+import {
+  attachmentResponseSchema,
+  messageReactionSchema,
+  messageResponseBaseSchema,
+  reactionEmojiSchema,
+} from '../../src/db/zod';
+import { latestMessages, messagesAfter, offsetAround } from './pages';
+import { reactionsFor, setReaction } from './reactions';
+import { messageExtras, messagePayload } from '../../utils/messagePayload';
 import { componentsSchema, embedsSchema } from '../../utils/botSchemas';
+import { messageCursorSchema } from '../../utils/messageCursor';
+import { maxSearchQueryLength, parseSearchQuery } from '../../utils/messageSearch';
+import {
+  allowSearch,
+  defaultSearchPageSize,
+  isEmptySearch,
+  maxSearchPageSize,
+  searchMessages,
+  searchResponseSchema,
+} from './search';
+import type { MessageEventData } from '../../utils/types';
 
 export const maxMessageLength = 4000;
 // a remote channel is walked page by page on every list, so a host that never stops paging is cut off here
@@ -31,13 +63,22 @@ const messageSchema = messageResponseBaseSchema.extend({
   attachments: z.array(attachmentResponseSchema),
   author: publicUserSchema,
 });
-const messageListResponseSchema = z.object({ messages: z.array(messageSchema) });
+const messageListResponseSchema = z.object({
+  messages: z.array(messageSchema),
+  // how many newer messages the page skipped; not known for an `after` page
+  offset: z.number().int().min(0).optional(),
+  // give it back as `after` for the messages after this page; null when it ends at the newest one
+  newerCursor: z.string().nullable(),
+});
 const federatedMessageListResponseSchema = z.object({
   messages: z.array(messageSchema).max(remotePageSize),
   nextCursor: z.string().nullable(),
+  offset: z.number().int().min(0).optional(),
 });
 const messageResponseSchema = z.object({ message: messageSchema });
+const pinListResponseSchema = z.object({ messages: z.array(messageSchema) });
 const successResponseSchema = z.object({ success: z.boolean() });
+const reactionsResponseSchema = z.object({ reactions: z.array(messageReactionSchema) });
 
 export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
   .resolve(async ({ cookie, request, status }) => {
@@ -50,7 +91,9 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
   .get(
     '/list',
     async ({ query, session, status }) => {
-      const { channelId, amount, cursor } = query;
+      const { channelId, amount, cursor, around } = query;
+      const after = messageCursorSchema.safeParse(query.after);
+      if (!after.success) return status(400, { error: 'Invalid message cursor' });
 
       const channel = await db.query.channels.findFirst({
         where: { id: channelId },
@@ -70,13 +113,18 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
         const toLocal = (messages: z.infer<typeof messageSchema>[]) =>
           messages.map((message) => mapFederatedMessage(message, channel.id, channel.guildId));
 
-        if (remoteSupports(remote, 'message-offset-pages')) {
+        if (query.after || remoteSupports(remote, 'message-offset-pages')) {
           const page = await fetchRemoteMessagePage(federatedChannel, session, {
             limit: amount,
-            offset: cursor,
+            // a host that doesn't know `around` ignores it and sends the page at `offset`
+            ...(query.after ? { cursor: query.after } : { offset: cursor, around }),
           });
           if (!page.ok) return status(page.status, page.error);
-          return { messages: toLocal(page.data.messages) };
+          return {
+            messages: toLocal(page.data.messages),
+            offset: query.after ? undefined : (page.data.offset ?? cursor),
+            newerCursor: page.data.nextCursor,
+          };
         }
 
         // older hosts only page oldest first, so we walk everything and cut out the page asked for
@@ -108,22 +156,23 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
         const end = remoteMessages.length - cursor;
         return {
           messages: toLocal(remoteMessages.slice(Math.max(0, end - amount), Math.max(0, end))),
+          offset: cursor,
+          newerCursor: null,
         };
       }
 
-      const messages = await db.query.messages.findMany({
-        where: { channelId },
-        orderBy: { createdAt: 'desc' },
-        with: {
-          author: true,
-          attachments: true,
-        },
-        limit: amount,
-        offset: cursor,
-      });
-      messages.reverse();
+      const offset = around ? await offsetAround(channelId, around, amount) : cursor;
+      const { messages, nextCursor } = after.data
+        ? await messagesAfter(channelId, amount, after.data)
+        : await latestMessages(channelId, amount, offset);
+      const reactions = await reactionsFor(
+        messages.map((message) => message.id),
+        session.userId
+      );
 
       return {
+        offset: after.data ? undefined : offset,
+        newerCursor: nextCursor,
         messages: messages.map((message) => {
           const edit = messageEdited(message);
           return {
@@ -144,6 +193,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
                 : message.createdAt,
             author: publicUser(message.author),
             ...messageExtras(message),
+            reactions: reactions.get(message.id) ?? [],
           };
         }),
       };
@@ -153,12 +203,131 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
         channelId: t.String(),
         cursor: t.Integer({ minimum: 0 }),
         amount: t.Integer({ minimum: 20, maximum: 100, default: 50 }),
+        // a page with this message in its middle, instead of `cursor`
+        around: t.Optional(t.String()),
+        // the page after an earlier one, from its `newerCursor`
+        after: t.Optional(t.String({ maxLength: 512 })),
       }),
       response: {
         200: messageListResponseSchema,
+        400: genericResponseErrorSchema,
         401: genericResponseErrorSchema,
         403: genericResponseErrorSchema,
         404: genericResponseErrorSchema,
+        502: genericResponseErrorSchema,
+      },
+    }
+  )
+  .get(
+    '/search',
+    async ({ query, session, status }) => {
+      if (!allowSearch(session.userId)) {
+        return status(429, { error: 'Too many searches, try again in a minute' });
+      }
+      const parsed = parseSearchQuery(query.q);
+      if (!parsed.ok) return status(400, { error: parsed.error });
+      if (isEmptySearch(parsed.query)) return status(400, { error: 'Nothing to search for' });
+      if (!query.channelId === !query.guildId) {
+        return status(400, { error: 'Search either a channel or a guild' });
+      }
+      const remoteBody = { q: query.q, cursor: query.cursor, limit: query.limit };
+
+      if (query.channelId) {
+        const channel = await db.query.channels.findFirst({ where: { id: query.channelId } });
+        if (!channel) return status(404, { error: 'Channel not found' });
+        if (!(await canAccessChannel(channel, session.userId))) {
+          return status(403, { error: 'Forbidden' });
+        }
+
+        const federatedChannel = parseFederatedChannelId(channel.id);
+        if (federatedChannel) {
+          const found = await callRemote(
+            federatedChannel.homeserver,
+            federationChannelPath(federatedChannel, 'messages/search'),
+            session,
+            remoteBody,
+            remoteSearchOptions
+          );
+          if (!found.ok) return status(found.status, found.error);
+          return {
+            ...found.data,
+            messages: found.data.messages.map((message) => ({
+              ...mapFederatedMessage(message, channel.id, channel.guildId),
+              channelName: channel.name,
+            })),
+          };
+        }
+
+        const cursor = messageCursorSchema.safeParse(query.cursor);
+        if (!cursor.success) return status(400, { error: 'Invalid search cursor' });
+        return searchMessages(session.userId, [channel.id], parsed.query, cursor.data, query.limit);
+      }
+
+      const guildId = query.guildId!;
+      const membership = await db.query.guildMembers.findFirst({
+        where: { guildId, userId: session.userId },
+      });
+      if (!membership) {
+        const guild = await db.query.guilds.findFirst({ where: { id: guildId } });
+        return guild
+          ? status(403, { error: 'Forbidden' })
+          : status(404, { error: 'Guild not found' });
+      }
+
+      // our copy of a federated guild has no messages: its host searches and checks access
+      const federatedGuild = parseFederatedGuildId(guildId);
+      if (federatedGuild) {
+        const found = await callRemote(
+          federatedGuild.homeserver,
+          `/federation/guilds/${encodeURIComponent(federatedGuild.id)}/messages/search`,
+          session,
+          remoteBody,
+          remoteSearchOptions
+        );
+        if (!found.ok) return status(found.status, found.error);
+        return {
+          ...found.data,
+          messages: found.data.messages.map((message) => ({
+            ...mapFederatedMessage(
+              message,
+              makeFederatedChannelId(federatedGuild.homeserver, message.channelId),
+              guildId
+            ),
+            channelName: message.channelName,
+          })),
+        };
+      }
+
+      const cursor = messageCursorSchema.safeParse(query.cursor);
+      if (!cursor.success) return status(400, { error: 'Invalid search cursor' });
+      const channels = await db.query.channels.findMany({ where: { guildId } });
+      return searchMessages(
+        session.userId,
+        channels.map((channel) => channel.id),
+        parsed.query,
+        cursor.data,
+        query.limit
+      );
+    },
+    {
+      query: t.Object({
+        q: t.String({ maxLength: maxSearchQueryLength }),
+        channelId: t.Optional(t.String()),
+        guildId: t.Optional(t.String()),
+        cursor: t.Optional(t.String({ maxLength: 512 })),
+        limit: t.Integer({
+          minimum: 1,
+          maximum: maxSearchPageSize,
+          default: defaultSearchPageSize,
+        }),
+      }),
+      response: {
+        200: searchResponseSchema,
+        400: genericResponseErrorSchema,
+        401: genericResponseErrorSchema,
+        403: genericResponseErrorSchema,
+        404: genericResponseErrorSchema,
+        429: genericResponseErrorSchema,
         502: genericResponseErrorSchema,
       },
     }
@@ -204,10 +373,12 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
         if (!sent.ok) return status(sent.status, sent.error);
 
         const mappedMessage = mapFederatedMessage(sent.data.message, channel.id, channel.guildId);
+        // events carry no reactions: `me` in them is about whoever asked
+        const { reactions: _, ...eventMessage } = mappedMessage;
         if (server) {
           await publishToChannel(server, channel, {
             type: 'message.created',
-            data: mappedMessage,
+            data: eventMessage,
           });
         }
 
@@ -256,6 +427,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
                 : priorMsg.createdAt,
             author: publicUser(session.user),
             ...messageExtras(priorMsg),
+            reactions: (await reactionsFor([priorMsg.id], session.userId)).get(priorMsg.id) ?? [],
           },
         };
       }
@@ -311,13 +483,14 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
           data: responseMessage,
         });
       }
+      previewLinksInBackground(server, channel, message);
       notifyInBackground(
         { ...message, author: session.user },
         channel,
         channel.guildId ? pingRecipients : dmRecipients(channel.id)
       );
 
-      return { message: responseMessage };
+      return { message: { ...responseMessage, reactions: [] } };
     },
     {
       body: z.object({
@@ -378,10 +551,12 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
         if (!edited.ok) return status(edited.status, edited.error);
 
         const mappedMessage = mapFederatedMessage(edited.data.message, channel.id, channel.guildId);
+        // events carry no reactions: `me` in them is about whoever asked
+        const { reactions: _, ...eventMessage } = mappedMessage;
         if (server) {
           await publishToChannel(server, channel, {
             type: 'message.updated',
-            data: mappedMessage,
+            data: eventMessage,
           });
         }
 
@@ -443,6 +618,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
           data: responseMessage,
         });
       }
+      previewLinksInBackground(server, channel, updated);
       // anyone already pinged by the original message was already notified
       notifyInBackground(
         { ...updated, author: session.user },
@@ -450,7 +626,8 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
         pingRecipients.filter((recipient) => !alreadyPinged.has(recipient.userId))
       );
 
-      return { message: responseMessage };
+      const reactions = await reactionsFor([updated.id], session.userId);
+      return { message: { ...responseMessage, reactions: reactions.get(updated.id) ?? [] } };
     },
     {
       body: z.object({
@@ -532,12 +709,262 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
         502: genericResponseErrorSchema,
       },
     }
+  )
+  .get(
+    '/pins',
+    async ({ query, session, status }) => {
+      const channel = await db.query.channels.findFirst({ where: { id: query.channelId } });
+      if (!channel) return status(404, { error: 'Channel not found' });
+      if (!(await canAccessChannel(channel, session.userId))) {
+        return status(403, { error: 'Forbidden' });
+      }
+
+      const federatedChannel = parseFederatedChannelId(channel.id);
+      if (federatedChannel) {
+        const pins = await callRemote(
+          federatedChannel.homeserver,
+          federationChannelPath(federatedChannel, 'messages/pins'),
+          session,
+          {},
+          {
+            response: pinListResponseSchema,
+            forward: passThrough(401, 403, 404),
+            errors: {
+              failed: 'Remote pins failed',
+              invalid: 'Remote pins returned an invalid response',
+            },
+          }
+        );
+        if (!pins.ok) return status(pins.status, pins.error);
+        return {
+          messages: pins.data.messages.map((message) =>
+            mapFederatedMessage(message, channel.id, channel.guildId)
+          ),
+        };
+      }
+
+      return { messages: await pinnedMessagePayloads(channel, session.userId) };
+    },
+    {
+      query: z.object({ channelId: z.string() }),
+      response: {
+        200: pinListResponseSchema,
+        401: genericResponseErrorSchema,
+        403: genericResponseErrorSchema,
+        404: genericResponseErrorSchema,
+        502: genericResponseErrorSchema,
+      },
+    }
+  )
+  .post(
+    '/pin',
+    async ({ body, session, status, server }) => {
+      const { channelId, messageId, pinned } = body;
+      const channel = await db.query.channels.findFirst({ where: { id: channelId } });
+      if (!channel) return status(404, { error: 'Channel not found' });
+      // like sending, pinning in a DM needs the participants to still be friends
+      if (!(await canAccessChannel(channel, session.userId, true))) {
+        return status(403, { error: 'Forbidden' });
+      }
+
+      const federatedChannel = parseFederatedChannelId(channelId);
+      if (federatedChannel) {
+        const changed = await callRemote(
+          federatedChannel.homeserver,
+          federationChannelPath(federatedChannel, 'messages/pin'),
+          session,
+          { messageId, pinned },
+          {
+            response: messageResponseSchema,
+            forward: passThrough(400, 401, 403, 404),
+            errors: {
+              failed: 'Remote pin failed',
+              invalid: 'Remote pin returned an invalid response',
+            },
+          }
+        );
+        if (!changed.ok) return status(changed.status, changed.error);
+
+        const mappedMessage = mapFederatedMessage(
+          changed.data.message,
+          channel.id,
+          channel.guildId
+        );
+        // events carry no reactions: `me` in them is about whoever asked
+        const { reactions: _, ...eventMessage } = mappedMessage;
+        if (server) await publishPin(server, channel, eventMessage);
+        return { message: mappedMessage };
+      }
+
+      const changed = await changePin(server, channel, session.userId, messageId, pinned);
+      if (!changed.ok) return status(changed.status, { error: changed.error });
+      return { message: changed.message };
+    },
+    {
+      body: z.object({ channelId: z.string(), messageId: z.string(), pinned: z.boolean() }),
+      response: {
+        200: messageResponseSchema,
+        400: genericResponseErrorSchema,
+        401: genericResponseErrorSchema,
+        403: genericResponseErrorSchema,
+        404: genericResponseErrorSchema,
+        502: genericResponseErrorSchema,
+      },
+    }
+  )
+  // adds (`add: true`) or removes the caller's reaction; asking for what is already so is fine
+  .post(
+    '/react',
+    async ({ body, session, status, server }) => {
+      const { channelId, messageId, emoji, add } = body;
+      const channel = await db.query.channels.findFirst({ where: { id: channelId } });
+      if (!channel) return status(404, { error: 'Channel not found' });
+
+      // like sending, reacting in a DM needs the participants to still be friends
+      if (!(await canAccessChannel(channel, session.userId, true)))
+        return status(403, { error: 'Forbidden' });
+
+      const federatedChannel = parseFederatedChannelId(channelId);
+      if (federatedChannel) {
+        // the host announces it, and our bridge to it passes that on to our clients
+        const reacted = await callRemote(
+          federatedChannel.homeserver,
+          federationChannelPath(federatedChannel, 'messages/react'),
+          session,
+          { messageId, emoji, add },
+          {
+            response: reactionsResponseSchema,
+            forward: passThrough(400, 401, 403, 404),
+            errors: {
+              failed: 'Remote reaction failed',
+              invalid: 'Remote reaction returned an invalid response',
+            },
+          }
+        );
+        if (!reacted.ok) return status(reacted.status, reacted.error);
+        return reacted.data;
+      }
+
+      const reacted = await setReaction({
+        channel,
+        messageId,
+        user: session.user,
+        emoji,
+        add,
+        server,
+      });
+      if (!reacted.ok) return status(reacted.status, { error: reacted.error });
+      return { reactions: reacted.reactions };
+    },
+    {
+      body: z.object({
+        channelId: z.string(),
+        messageId: z.string(),
+        emoji: reactionEmojiSchema,
+        add: z.boolean(),
+      }),
+      response: {
+        200: reactionsResponseSchema,
+        400: genericResponseErrorSchema,
+        401: genericResponseErrorSchema,
+        403: genericResponseErrorSchema,
+        404: genericResponseErrorSchema,
+        502: genericResponseErrorSchema,
+      },
+    }
   );
+
+const remoteSearchOptions = {
+  response: searchResponseSchema,
+  forward: passThrough(400, 401, 403, 404, 429),
+  errors: { failed: 'Remote search failed', invalid: 'Remote search returned an invalid response' },
+};
+
+type Publisher = Parameters<typeof publishToChannel>[0];
+
+export async function pinnedMessagePayloads(
+  channel: { id: string; guildId: string | null },
+  viewerId: string
+) {
+  const pins = await pinnedMessages(channel.id);
+  const reactions = await reactionsFor(
+    pins.map((message) => message.id),
+    viewerId
+  );
+  return pins.map((message) => ({
+    ...messagePayload(
+      { ...message, attachments: message.attachments as Parameters<typeof attachmentPayload>[0][] },
+      channel,
+      message.author
+    ),
+    reactions: reactions.get(message.id) ?? [],
+  }));
+}
+
+const publishPin = (
+  server: Publisher,
+  channel: { id: string; guildId: string | null },
+  message: MessageEventData
+) =>
+  publishToChannel(
+    server,
+    channel,
+    message.pinned
+      ? { type: 'message.pinned', data: message }
+      : {
+          type: 'message.unpinned',
+          data: { id: message.id, channelId: channel.id, guildId: channel.guildId },
+        }
+  );
+
+/** Pins or unpins a message for someone who can already read `channel`, and tells the channel. */
+export async function changePin(
+  server: Publisher | null | undefined,
+  channel: { id: string; guildId: string | null },
+  userId: string,
+  messageId: string,
+  pinned: boolean
+) {
+  if (!(await canPinInChannel(channel, userId))) {
+    return {
+      ok: false as const,
+      status: 403 as const,
+      error: 'Only the guild owner and admins can pin messages',
+    };
+  }
+  const existing = await db.query.messages.findFirst({
+    where: { id: messageId, channelId: channel.id },
+    with: { author: true, attachments: true },
+  });
+  if (!existing) return { ok: false as const, status: 404 as const, error: 'Message not found' };
+  if (pinned && !existing.pinnedAt && (await pinCount(channel.id)) >= maxPinsPerChannel) {
+    return {
+      ok: false as const,
+      status: 400 as const,
+      error: `A channel can have at most ${maxPinsPerChannel} pinned messages`,
+    };
+  }
+
+  // pinning twice keeps the first pin time and tells nobody
+  const unchanged = pinned === !!existing.pinnedAt;
+  const updated = unchanged ? existing : await setMessagePinned(existing.id, pinned);
+  const message = messagePayload(
+    { ...updated, attachments: existing.attachments as Parameters<typeof attachmentPayload>[0][] },
+    channel,
+    existing.author
+  );
+  if (server && !unchanged) await publishPin(server, channel, message);
+  const reactions = await reactionsFor([message.id], userId);
+  return {
+    ok: true as const,
+    message: { ...message, reactions: reactions.get(message.id) ?? [] },
+  };
+}
 
 function fetchRemoteMessagePage(
   channel: { homeserver: string; id: string },
   session: Parameters<typeof callRemote>[2],
-  page: { limit: number; cursor?: string; offset?: number }
+  page: { limit: number; cursor?: string; offset?: number; around?: string }
 ) {
   return callRemote(channel.homeserver, federationChannelPath(channel, 'messages'), session, page, {
     response: federatedMessageListResponseSchema,
