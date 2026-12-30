@@ -1304,6 +1304,18 @@
               >
                 <Switch id="circle-icons" bind:checked={settings.value.circleIcons} />
               </SettingsRow>
+              {#if settings.value.circleIcons}
+                <SettingsRow
+                  title={t('settings.appearance.keepSquaredGuildIcons')}
+                  description={t('settings.appearance.keepSquaredGuildIconsDescription')}
+                  id="keep-squared-guild-icons"
+                >
+                  <Switch
+                    id="keep-squared-guild-icons"
+                    bind:checked={settings.value.keepSquaredGuildIcons}
+                  />
+                </SettingsRow>
+              {/if}
             </SettingsGroup>
 
             <SettingsGroup title={t('settings.appearance.layout')}>

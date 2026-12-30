@@ -15,6 +15,7 @@ export default function Appearance() {
   const darkMode = useSettings((s) => s.darkMode);
   const followSystemTheme = useSettings((s) => s.followSystemTheme);
   const circleIcons = useSettings((s) => s.circleIcons);
+  const keepSquaredGuildIcons = useSettings((s) => s.keepSquaredGuildIcons);
   const showMemberList = useSettings((s) => s.showMemberList);
   const developerMode = useSettings((s) => s.developerMode);
   const update = useSettings((s) => s.update);
@@ -60,6 +61,14 @@ export default function Appearance() {
           value={circleIcons}
           onValueChange={(value) => update({ circleIcons: value })}
         />
+        {circleIcons && (
+          <SettingsSwitchRow
+            title={t('settings.appearance.keepSquaredGuildIcons')}
+            description={t('settings.appearance.keepSquaredGuildIconsDescription')}
+            value={keepSquaredGuildIcons}
+            onValueChange={(value) => update({ keepSquaredGuildIcons: value })}
+          />
+        )}
       </SettingsGroup>
 
       {width >= 1024 && (

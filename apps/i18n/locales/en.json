@@ -227,6 +227,8 @@
       "roundIcons": "Round icons",
       "roundIconsDescription": "Show avatars and server icons as circles instead of squares.",
       "fullCirclesDescription": "Show avatars and server icons as full circles.",
+      "keepSquaredGuildIcons": "Keep squared guild icons",
+      "keepSquaredGuildIconsDescription": "Keep server icons squared while avatars become circles.",
       "layout": "Layout",
       "showMemberList": "Show member list",
       "showMemberListDescription": "Display the member sidebar in channels.",

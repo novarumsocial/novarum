@@ -25,6 +25,7 @@ export function AvatarCrop({
   actionLabel,
   outputWidth = 512,
   outputHeight = 512,
+  guild = false,
 }: {
   // the picked picture; `null` keeps the modal closed
   image: { uri: string; width: number; height: number } | null;
@@ -36,11 +37,12 @@ export function AvatarCrop({
   actionLabel?: string;
   outputWidth?: number;
   outputHeight?: number;
+  guild?: boolean;
 }) {
   const t = useT();
   const { width: screenWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const iconRadius = useIconRadius();
+  const iconRadius = useIconRadius(guild);
   const [saving, setSaving] = useState(false);
 
   const frameW = Math.min(screenWidth - 32, 420);

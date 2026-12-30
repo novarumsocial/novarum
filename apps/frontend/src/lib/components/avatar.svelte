@@ -8,6 +8,7 @@
     focused = false,
     fallback,
     bgColor,
+    guild = false,
   }: {
     src?: string | null;
     name: string;
@@ -15,6 +16,7 @@
     focused?: boolean;
     fallback?: string;
     bgColor?: string | null;
+    guild?: boolean;
   } = $props();
 
   let failed = $state(false);
@@ -30,7 +32,7 @@
 <div
   class="flex shrink-0 items-center justify-center overflow-hidden rounded-icon font-semibold select-none {bgColor
     ? 'text-white'
-    : 'bg-primary/20 text-foreground'} {className}"
+    : 'bg-primary/20 text-foreground'} {guild ? 'guild-icon' : ''} {className}"
   style:background-color={bgColor || undefined}
   role="img"
   aria-label={name}

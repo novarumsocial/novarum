@@ -52,6 +52,7 @@
   --dawn-water: oklch(0.9 0.018 calc(var(--hue) - 5));
   --radius: 0.75rem;
   --icon-radius: 32%;
+  --guild-icon-radius: 32%;
 }
 
 .dark {
@@ -102,6 +103,7 @@
   :root {
     --radius: 1rem;
     --icon-radius: 50%;
+    --guild-icon-radius: 50%;
   }
 
   *,
@@ -119,6 +121,11 @@
 /* "Round icons" setting: `rounded-icon` is a squircle by default, a circle when it's on */
 :root[data-round-icons='true'] {
   --icon-radius: 50%;
+}
+
+:root[data-round-icons='true'][data-keep-squared-guild-icons='true'] .guild-icon {
+  border-radius: var(--guild-icon-radius);
+  corner-shape: squircle;
 }
 
 @theme inline {

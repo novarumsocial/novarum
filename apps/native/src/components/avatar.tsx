@@ -8,8 +8,10 @@ import { cn } from '@/lib/utils';
 import { Text } from './ui/text';
 
 // avatars and server icons are squircle-like unless "Round icons" is on
-export const useIconRadius = () =>
-  useSettings((s) => (s.circleIcons ? 'rounded-full' : 'rounded-icon'));
+export const useIconRadius = (guild = false) =>
+  useSettings((s) =>
+    s.circleIcons && !(guild && s.keepSquaredGuildIcons) ? 'rounded-full' : 'rounded-icon'
+  );
 
 export function Avatar({
   src,
@@ -19,6 +21,7 @@ export function Avatar({
   fallback,
   bgColor,
   textClassName,
+  guild = false,
 }: {
   src?: string | null;
   name: string;
@@ -28,8 +31,9 @@ export function Avatar({
   bgColor?: string | null;
   // the initial's size, for big avatars
   textClassName?: string;
+  guild?: boolean;
 }) {
-  const radius = useIconRadius();
+  const radius = useIconRadius(guild);
   const [failed, setFailed] = useState(false);
   const imageRef = useRef<Image>(null);
 

@@ -72,7 +72,7 @@
     <form method="POST" class="space-y-4" onsubmit={handleSubmit}>
       <div class="flex flex-col items-center gap-3">
         <div
-          class="flex size-20 items-center justify-center rounded-icon bg-primary font-heading text-2xl font-semibold text-primary-foreground select-none"
+          class="flex size-20 items-center justify-center rounded-icon guild-icon bg-primary font-heading text-2xl font-semibold text-primary-foreground select-none"
         >
           {initials(name) || 'N'}
         </div>

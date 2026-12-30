@@ -141,6 +141,7 @@ export function GuildSettings({ server }: { server: Server }) {
             <Avatar
               src={server.avatarUrl}
               name={server.name}
+              guild
               className="size-20"
               textClassName="text-2xl"
             />
@@ -292,6 +293,7 @@ export function GuildSettings({ server }: { server: Server }) {
           setCrop(null);
           void uploadPicture(uri, 'image/png');
         }}
+        guild
         title={t('guild.settings.cropTitleNative')}
         description={t('guild.settings.cropDescriptionNative')}
         actionLabel={t('guild.settings.usePictureNative')}

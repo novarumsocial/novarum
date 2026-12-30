@@ -23,7 +23,7 @@ const initials = (name: string) =>
 
 export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
-  const iconRadius = useIconRadius();
+  const iconRadius = useIconRadius(true);
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

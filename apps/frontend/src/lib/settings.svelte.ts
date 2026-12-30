@@ -40,6 +40,7 @@ type Settings = {
   showMemberList: boolean;
   sidebarDirection: SidebarDirection;
   circleIcons: boolean;
+  keepSquaredGuildIcons: boolean;
   roundedBorders: boolean;
   darkMode: boolean;
   accentHue: number;
@@ -71,6 +72,7 @@ const defaults: Settings = {
   showMemberList: true,
   sidebarDirection: 'left',
   circleIcons: false,
+  keepSquaredGuildIcons: false,
   roundedBorders: false,
   darkMode: true,
   accentHue: 330,

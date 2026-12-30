@@ -246,6 +246,7 @@ export default function InvitePage() {
             src={invite.guild.avatarUrl}
             name={invite.guild.name}
             fallback={initialsFor(invite.guild.name)}
+            guild
           />
           <View className="min-w-0 flex-1">
             <Text className="font-medium" numberOfLines={1}>

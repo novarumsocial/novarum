@@ -209,8 +209,8 @@
         <Tabs.Content value="server" class="sm:h-full sm:overflow-y-auto sm:pr-1">
           <div class="space-y-5 pb-1">
             <div class="flex items-center gap-4">
-              <div class="group relative size-16 shrink-0 overflow-hidden rounded-icon">
-                <Avatar src={server.avatarUrl} name={server.name} class="size-16 text-lg" />
+              <div class="group relative size-16 shrink-0 overflow-hidden rounded-icon guild-icon">
+                <Avatar src={server.avatarUrl} name={server.name} class="size-16 text-lg" guild />
 
                 <input
                   bind:this={fileInput}

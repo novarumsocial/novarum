@@ -21,6 +21,7 @@ const settingsSchema = z.object({
   showOnlineStatus: z.boolean().default(true),
   showMemberList: z.boolean().default(true),
   circleIcons: z.boolean().default(false),
+  keepSquaredGuildIcons: z.boolean().default(false),
   darkMode: z.boolean().default(true),
   accentHue: z.number().default(330),
   // native-only: Android's Material You color instead of `accentHue`

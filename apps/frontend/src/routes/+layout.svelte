@@ -32,6 +32,7 @@
     }
     root.style.setProperty('--hue', String(settings.value.accentHue));
     root.dataset.roundIcons = String(settings.value.circleIcons);
+    root.dataset.keepSquaredGuildIcons = String(settings.value.keepSquaredGuildIcons);
   });
 </script>
 

@@ -230,7 +230,7 @@
       <Card.Content class="space-y-5">
         <div class="flex items-center gap-4 rounded-2xl bg-muted/60 px-4 py-3">
           <div
-            class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-icon bg-primary/20 text-link select-none"
+            class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-icon guild-icon bg-primary/20 text-link select-none"
           >
             {#if invite?.guild.avatarUrl}
               <img src={invite?.guild.avatarUrl} alt={invite?.guild.name} />

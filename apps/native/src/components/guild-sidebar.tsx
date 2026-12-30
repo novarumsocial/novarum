@@ -162,6 +162,7 @@ export const GuildSidebar = memo(function GuildSidebar({
                   src={server.avatarUrl}
                   name={server.name}
                   fallback={server.initials}
+                  guild
                   className={cn(
                     'size-10',
                     active ? 'bg-primary' : 'bg-sidebar-accent',
@@ -258,6 +259,7 @@ export const GuildSidebar = memo(function GuildSidebar({
               src={server.avatarUrl}
               name={server.name}
               fallback={server.initials}
+              guild
               className="size-9 bg-sidebar-accent"
               textClassName="text-sm"
             />

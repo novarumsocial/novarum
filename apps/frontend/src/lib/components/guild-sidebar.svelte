@@ -182,6 +182,7 @@
                 src={server.avatarUrl}
                 name={server.name}
                 fallback={server.initials}
+                guild
                 class="size-8 shrink-0 text-xs font-semibold {activeId === server.id
                   ? 'bg-primary! text-primary-foreground!'
                   : 'bg-sidebar-accent! text-sidebar-foreground!'}"
