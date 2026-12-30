@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
 import { signup } from '../harness/users';
 import { call, createGuild, join, send } from '../harness/chat';
+import { connect } from '../harness/realtime';
 import { connect as pg } from '../harness/db';
 import { z } from 'zod';
 
@@ -100,6 +101,32 @@ describe('create', () => {
         mention: 0,
       }),
     ]);
+  });
+
+  test('it is encrypted only when asked to, and says so everywhere', async () => {
+    const [owner, joiner] = await Promise.all([signup(anchor.url), signup(anchor.url)]);
+    const events = await connect(owner);
+    const joined = await connect(joiner);
+    for (const encrypted of [true, false, undefined]) {
+      const res = await call(owner, 'POST', '/guilds/create', { name: 'g', encrypted });
+      const { id } = res.body.guild;
+      const expected = { id, encrypted: !!encrypted };
+      expect(res.body.guild).toMatchObject(expected);
+      await join(owner, id, joiner);
+      for (const [user, ws] of [
+        [owner, events],
+        [joiner, joined],
+      ] as const) {
+        const event = await ws.waitFor('guild.created', (e) => e.data.id === id);
+        expect(event.data).toMatchObject(expected);
+        const { guilds } = (await call(user, 'GET', '/guilds/list')).body;
+        expect(guilds.find((guild: any) => guild.id === id)).toMatchObject(expected);
+      }
+    }
+    events.close();
+    joined.close();
+    const invalid = { name: 'g', encrypted: 'yes' };
+    expect((await call(owner, 'POST', '/guilds/create', invalid)).status).toBe(422);
   });
 
   test('the owner is listed with the OWNER role', async () => {

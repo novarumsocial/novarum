@@ -52,7 +52,13 @@ async function guildFixture() {
   const memberBot = await createBot(owner);
   await addBot(owner, guild.id, memberBot.bot);
   const ownerIdentity = await publishIdentity(owner);
+  // only an encrypted guild has channel keys
+  const sealed = await createGuild(owner, 'sealed', true);
+  const sealedCode = await join(owner, sealed.guild.id, member);
   const fx = {
+    ownerKey: (await shareKey(owner, ownerIdentity, sealed.channel.id)).body,
+    sealed: sealed.channel,
+    sealedCode,
     ownerBundle: ownerIdentity.public.bundle,
     ownerPort: signPort(ownerIdentity, '@before:gone.test'),
     memberBot,
@@ -289,6 +295,34 @@ const guildRoutes: Route[] = [
     }),
     expected: [401, 403, 200, 200],
   },
+  {
+    key: 'GET /keys/channel/{id}/members',
+    method: 'GET',
+    path: (fx) => `/keys/channel/${fx.sealed.id}/members`,
+    expected: [401, 403, 200, 200],
+  },
+  {
+    key: 'POST /keys/channel/{id}/identities',
+    method: 'POST',
+    path: (fx) => `/keys/channel/${fx.channel.id}/identities`,
+    body: () => ({ handles: [] }),
+    expected: [401, 403, 200, 200],
+  },
+  {
+    key: 'POST /keys/channel/{id}/open',
+    method: 'POST',
+    path: (fx) => `/keys/channel/${fx.sealed.id}/open`,
+    body: (fx) => ({ ids: [fx.ownerKey.id] }),
+    expected: [401, 403, 200, 200],
+  },
+  // the owner's key: a member may share keys too, but not one in the owner's name
+  {
+    key: 'POST /keys/channel/{id}/share',
+    method: 'POST',
+    path: (fx) => `/keys/channel/${fx.sealed.id}/share`,
+    body: (fx) => fx.ownerKey,
+    expected: [401, 403, 400, 200],
+  },
   // an identity is public to everyone signed in, but only its owner can sign one for themselves
   {
     key: 'GET /keys/identity',
@@ -380,11 +414,6 @@ const covered = new Set([
   'PATCH /guilds/order', // body must equal the caller's memberships, so it is actor specific (guilds.test.ts)
   'GET /channel/{id}/call/participants', // needs a livekit server (voice tests)
   'POST /channel/livekit/webhook', // signature auth, no session (voice tests)
-  // guilds have no keys, so these are in the DM table below
-  'GET /keys/channel/{id}/members',
-  'POST /keys/channel/{id}/identities',
-  'POST /keys/channel/{id}/open',
-  'POST /keys/channel/{id}/share',
 ]);
 
 describe('guild routes: anonymous / non-member / member / owner', () => {
@@ -403,7 +432,9 @@ describe('guild routes: anonymous / non-member / member / owner', () => {
         : who === 'member'
           ? await (async () => {
               const u = await signup(anchor.url);
-              await call(u, 'POST', '/invite/accept', { code: fx.code });
+              for (const code of [fx.code, fx.sealedCode]) {
+                await call(u, 'POST', '/invite/accept', { code });
+              }
               return u;
             })()
           : await signup(anchor.url);
@@ -461,6 +492,10 @@ const botDifferences: Record<string, number> = {
   'POST /guilds/{id}/bots': 401,
   'DELETE /guilds/{id}/bots/{userId}': 401,
   'GET /guilds/{id}/commands': 401,
+  // they can't be in an encrypted guild
+  'GET /keys/channel/{id}/members': 403,
+  'POST /keys/channel/{id}/open': 403,
+  'POST /keys/channel/{id}/share': 403,
 };
 
 describe('guild routes as a MEMBER bot', () => {

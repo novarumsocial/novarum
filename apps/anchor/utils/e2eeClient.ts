@@ -2,6 +2,7 @@
 // everyone is, make a channel key when the members change, and seal and open what goes through it.
 import { z } from 'zod';
 import { parseFederatedChannelId } from './federationIds';
+import { mentionHandles, mentionsEveryone } from './mentions';
 import { parseJson } from './parseJson';
 import {
   createSeed,
@@ -84,6 +85,9 @@ const maxClockDifferenceMs = 10 * 60_000;
 
 /** The clients' own `t`: texts are in the `encryption` part of apps/i18n. */
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+// homeservers take requests of up to 1 MiB, and in a full guild half of that goes to the header
+export const sharesPerRequest = 150;
 
 const warning = (encryption: Encryption) => {
   if (encryption.state === 'none') return encryption.missing ? 'missing' : null;
@@ -707,10 +711,23 @@ export class E2eeClient {
     recipients: PublicIdentity[]
   ) {
     const { session, upload } = createSession(identity, this.canonical(channelId), recipients);
-    await this.api.share(channelId, { ...upload, bundle: identity.public.bundle });
+    const shares = Object.entries(upload.shares);
+    for (let i = 0; i < shares.length; i += sharesPerRequest) {
+      await this.api.share(channelId, {
+        ...upload,
+        bundle: identity.public.bundle,
+        shares: Object.fromEntries(shares.slice(i, i + sharesPerRequest)),
+      });
+    }
     this.sessions.set(`${channelId} ${session.id}`, Promise.resolve({ session, identity }));
     this.storage.set(this.key(`sending:${channelId}`, identity.handle), session.id);
     return session;
+  }
+
+  // whether something is encrypted, or was when we last saw it: the homeserver can't take that back
+  private wasEncrypted(key: string, encrypted: boolean) {
+    if (encrypted) this.storage.set(key, 'encrypted');
+    return encrypted || !!this.storage.get(key);
   }
 
   /**
@@ -718,14 +735,18 @@ export class E2eeClient {
    * or the homeserver could bring back whatever it likes.
    */
   allowsPlainCanvas(channelId: string, encrypted: boolean) {
-    const key = this.key(`canvas:${channelId}`);
-    if (encrypted) this.storage.set(key, 'encrypted');
-    return !this.storage.get(key);
+    return !this.wasEncrypted(this.key(`canvas:${channelId}`), encrypted);
+  }
+
+  /** Whether to encrypt what goes to a guild, given what the homeserver says now. */
+  isEncryptedGuild(guildId: string, encrypted: boolean) {
+    // for every account on this device, because guilds are listed before we know who signed in
+    return this.wasEncrypted(`novarum:e2ee:guild:${guildId}`, encrypted);
   }
 
   // --- calls
-  // Only for who is in the call, and not the rest of the channel. So each two people have a key of
-  // their own, which goes along with the first thing sent with it.
+  // A few people out of everyone in a channel, which can be any number when it isn't encrypted. So
+  // each two people have a key of their own, which goes along with the first thing sent with it.
 
   /**
    * The identities people in the channel have, or why nothing should be sent to them. Asks the
@@ -862,9 +883,14 @@ export class E2eeClient {
     return opened;
   }
 
-  /** Mentions are hidden too: in a DM the homeserver notifies everyone anyway. */
-  sealMessage(channelId: string, nonce: string, body: MessageBody) {
-    return this.seal(channelId, { kind: 'message', nonce }, JSON.stringify(body));
+  /**
+   * In a guild, who the text mentions stays readable, so the homeserver can notify them. In a DM it
+   * notifies everyone anyway.
+   */
+  sealMessage(channelId: string, nonce: string, body: MessageBody, inGuild: boolean) {
+    const everyone = mentionsEveryone(body.text) ? ['@everyone'] : [];
+    const pings = inGuild ? [...mentionHandles(body.text), ...everyone] : [];
+    return this.seal(channelId, { kind: 'message', nonce, pings }, JSON.stringify(body));
   }
 
   /** A nonce is used once, so a second message with it is the homeserver showing the first again. */

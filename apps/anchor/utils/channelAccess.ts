@@ -38,15 +38,24 @@ export async function canSendInChannel(
   return !!guild && (await canManageGuild(guild, userId));
 }
 
-/** DMs and group chats are always encrypted, and guilds never are. */
-export const isEncryptedChannel = (channel: { guildId: string | null }) => !channel.guildId;
+/** DMs are always encrypted, and so are the guilds that were made that way. */
+export async function isEncryptedChannel(channel: { guildId: string | null }) {
+  if (!channel.guildId) return true;
+  const guild = await db.query.guilds.findFirst({ where: { id: channel.guildId } });
+  return !!guild?.encrypted;
+}
 
 /**
- * Why a channel can't take this content, or null. In a guild, nobody could read an encrypted message.
- * DMs also take readable ones: bots write in them too, and they have no keys.
+ * Why a guild channel can't take this content, or null. Nothing readable gets into an encrypted
+ * guild, and nothing its bots and new members couldn't read into the others.
  */
-export const contentError = (channel: { guildId: string | null }, content: string | null) =>
-  !isEncryptedChannel(channel) && readEnvelope(content) ? "Guilds aren't encrypted" : null;
+export async function contentError(channel: { guildId: string | null }, content: string | null) {
+  // bots write in DMs too, and they have no keys
+  if (!channel.guildId) return null;
+  const encrypted = await isEncryptedChannel(channel);
+  if (encrypted === !!readEnvelope(content)) return null;
+  return encrypted ? 'Messages in this guild must be encrypted' : 'This guild is not encrypted';
+}
 
 // in guilds only the owner and ADMINs pin; in DMs every participant can
 export async function canPinInChannel(channel: { guildId: string | null }, userId: string) {

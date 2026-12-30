@@ -455,12 +455,14 @@ describe('canvas', () => {
     }
   });
 
-  test('only what fits the channel is kept: encrypted updates in a DM, plain ones in a guild', async () => {
+  test('only what fits the channel is kept: encrypted updates in DMs and encrypted guilds, plain ones in others', async () => {
     const { owner, member, channel } = await world();
     await befriend(owner, member);
     const dmId = (await call(owner, 'POST', '/dm', { userId: member.user.id })).body.id;
+    const { channel: secret } = await createGuild(owner, 'secret', true);
     for (const [channelId, good, bad] of [
       [dmId, sealed('hello'), 'AQ=='],
+      [secret.id, sealed('hello'), 'AQ=='],
       [channel.id, 'AQ==', sealed('hello')],
     ] as const) {
       const canvas = await openCanvas(owner, channelId);

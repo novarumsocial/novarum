@@ -9,7 +9,9 @@ import {
   type channels,
 } from '../../src/db';
 import { getConfig } from '../../utils/config';
+import { isEncryptedChannel } from '../../utils/channelAccess';
 import {
+  parseHandle,
   portSchema,
   portedFingerprint,
   readIdentity,
@@ -20,7 +22,7 @@ import { fetchFederatedIdentity } from '../../utils/federationPayload';
 import { parseJson } from '../../utils/parseJson';
 import { rateLimiter } from '../../utils/rateLimit';
 
-type Channel = Pick<typeof channels.$inferSelect, 'id'>;
+type Channel = Pick<typeof channels.$inferSelect, 'id' | 'guildId'>;
 type User = { id: string; username: string; homeserver: string };
 
 export const bundleSchema = z.string().max(12_000);
@@ -133,14 +135,25 @@ export async function identitiesOf(members: User[]) {
 /** Keeps a copy of a remote user's identity, so they can prove who they are if their homeserver dies. */
 export const rememberIdentity = (user: User) => void identitiesOf([user]).catch(() => null);
 
-// nobody in a guild, because those aren't encrypted
-async function membersOf(channel: Channel) {
-  const members = await db.query.channelMembers.findMany({
-    where: { channelId: channel.id },
-    with: { user: true },
-  });
-  return members.map(({ user }) => user);
+// a guild that isn't encrypted can have any number of members, so there we only look for `handles`
+async function membersOf(channel: Channel, handles?: string[]) {
+  const usernames = handles?.flatMap((handle) => parseHandle(handle)?.username ?? []);
+  const only = usernames && { user: { username: { in: usernames } } };
+  const members = channel.guildId
+    ? await db.query.guildMembers.findMany({
+        where: { guildId: channel.guildId, ...only },
+        with: { user: true },
+      })
+    : await db.query.channelMembers.findMany({
+        where: { channelId: channel.id, ...only },
+        with: { user: true },
+      });
+  return members
+    .map((member) => member.user)
+    .filter((member) => !handles || handles.includes(userHandle(member)));
 }
+
+const notEncrypted = { error: 'This guild is not encrypted' };
 
 // What members can do with the keys of a channel. Our own clients and other homeservers reach
 // these through different routes, but they take and return the same things.
@@ -170,6 +183,7 @@ export const keyActions = {
       ),
     }),
     async (channel) => {
+      if (!(await isEncryptedChannel(channel))) return notEncrypted;
       const members = await membersOf(channel);
       const identities = await identitiesOf(members);
       const ports = await db.query.identityPorts.findMany({
@@ -186,6 +200,7 @@ export const keyActions = {
     }
   ),
 
+  // also in guilds that aren't encrypted, for their calls
   identities: action(
     z.object({ handles: z.array(z.string()).max(100) }),
     z.object({
@@ -198,9 +213,7 @@ export const keyActions = {
       ),
     }),
     async (channel, _, { handles }) => {
-      const members = (await membersOf(channel)).filter((user) =>
-        handles.includes(userHandle(user))
-      );
+      const members = await membersOf(channel, handles);
       const identities = await identitiesOf(members);
       const found = members.flatMap((user) => {
         const bundle = identities.get(user.id)?.bundle;
@@ -230,6 +243,7 @@ export const keyActions = {
     }),
     z.object({ success: z.boolean() }),
     async (channel, user, { shares, ...key }) => {
+      if (!(await isEncryptedChannel(channel))) return notEncrypted;
       const header = z
         .object({ id: z.literal(key.id), sender: z.literal(userHandle(user)) })
         .safeParse(parseJson(key.header));
@@ -253,7 +267,7 @@ export const keyActions = {
         .insert(channelKeys)
         .values({ ...key, channelId: channel.id })
         .onConflictDoNothing();
-      // sending it again is fine, but not another key with the same id
+      // a big guild's shares come in several requests, each with the same key
       const stored = await db.query.channelKeys.findFirst({
         where: { id: key.id, channelId: channel.id, header: key.header },
       });

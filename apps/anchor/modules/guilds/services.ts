@@ -48,19 +48,21 @@ const moderationResponses = {
 };
 const guildListResponseSchema = z.object({
   guilds: z.array(
-    guildSchema.pick({ id: true, name: true, avatarUrl: true, description: true }).extend({
-      down: z.boolean(),
-      // only the owner can't leave; our copies of remote guilds name the joiner as owner, so never there
-      owner: z.boolean(),
-      canManageChannels: z.boolean(),
-      channels: z.array(
-        channelResponseSchema.extend({
-          lastReadMessageId: z.string().nullable(),
-          unread: z.boolean(),
-          mention: z.number().int().nonnegative(),
-        })
-      ),
-    })
+    guildSchema
+      .pick({ id: true, name: true, avatarUrl: true, description: true, encrypted: true })
+      .extend({
+        down: z.boolean(),
+        // only the owner can't leave; our copies of remote guilds name the joiner as owner, so never there
+        owner: z.boolean(),
+        canManageChannels: z.boolean(),
+        channels: z.array(
+          channelResponseSchema.extend({
+            lastReadMessageId: z.string().nullable(),
+            unread: z.boolean(),
+            mention: z.number().int().nonnegative(),
+          })
+        ),
+      })
   ),
 });
 const unreadMentionsResponseSchema = z.object({
@@ -158,7 +160,7 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
     '/create',
     async ({ body, server, session, status }) => {
       if (session.user.isBot) return status(403, { error: 'Bots cannot create guilds' });
-      const { name } = body;
+      const { name, encrypted } = body;
 
       const transaction = await db.transaction(async (tx) => {
         const [guild] = await tx
@@ -166,6 +168,7 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
           .values({
             id: randomString(),
             name,
+            encrypted,
             ownerId: session.userId,
             extAnchorDown: false,
           })
@@ -214,6 +217,7 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
             ownerId: guild.ownerId,
             avatarUrl: guild.avatarUrl,
             description: guild.description,
+            encrypted: guild.encrypted,
             channels: [
               {
                 id: channel.id,
@@ -347,6 +351,7 @@ export const guilds = new Elysia({ prefix: '/guilds', tags: ['Guilds'] })
             !parseFederatedGuildId(id) && (guild.ownerId === session.userId || role === 'ADMIN'),
           avatarUrl: guild.avatarUrl as string | null,
           description: guild.description as string | null,
+          encrypted: guild.encrypted,
           channels: channels.map((channel) => {
             const latestMessage = latestByChannel.get(channel.id);
             const readState = readStateByChannel.get(channel.id);

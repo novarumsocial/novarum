@@ -73,7 +73,7 @@ export function homeserverWith(...usernames: string[]) {
     const write = async (text: string, nonce = 'n', sentAt = Date.now()) => ({
       id: crypto.randomUUID(),
       channelId: channel,
-      content: await client.sealMessage(channel, nonce, { text, sentAt, files: [] }),
+      content: await client.sealMessage(channel, nonce, { text, sentAt, files: [] }, false),
       nonce,
       author: user,
       createdAt: new Date(sentAt),

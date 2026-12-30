@@ -1,3 +1,4 @@
+import type { SQL } from 'bun';
 import type { TestUser } from './users';
 
 type Actor = Pick<TestUser, 'fetch'>;
@@ -38,8 +39,11 @@ const ok = <T>(r: { status: number; body: T }, what: string) => {
   return r.body;
 };
 
-export async function createGuild(owner: TestUser, name = 'guild') {
-  const { guild } = ok(await call(owner, 'POST', '/guilds/create', { name }), 'guild create');
+export async function createGuild(owner: TestUser, name = 'guild', encrypted = false) {
+  const { guild } = ok(
+    await call(owner, 'POST', '/guilds/create', { name, encrypted }),
+    'guild create'
+  );
   const { guilds } = ok(await call(owner, 'GET', '/guilds/list'), 'guild list');
   const channel = guilds.find((g: any) => g.id === guild.id).channels[0];
   return { guild: guild as { id: string; name: string }, channel: channel as { id: string } };
@@ -53,6 +57,18 @@ export async function join(owner: TestUser, guildId: string, user: TestUser) {
   );
   ok(await call(user, 'POST', '/invite/accept', { code: invite.code }), 'invite accept');
   return invite.code as string;
+}
+
+/** adds `count` people who never signed in, with handles as long as they can be */
+export async function fillGuild(sql: SQL, guildId: string, count: number) {
+  await sql`
+    INSERT INTO "user" (id, username, "homeserverName", "isBot", "createdAt", "updatedAt")
+    SELECT ${guildId} || '-' || n, lpad(n::text, 32, 'u'), rpad(${guildId} || '.', 250, 'x') || '.test',
+      false, now(), now()
+    FROM generate_series(1, ${count}::int) n`;
+  await sql`
+    INSERT INTO guild_member ("guildId", "userId", role, position)
+    SELECT ${guildId}, ${guildId} || '-' || n, 'MEMBER', 0 FROM generate_series(1, ${count}::int) n`;
 }
 
 let nonceCounter = 0;

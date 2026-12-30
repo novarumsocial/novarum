@@ -7,8 +7,8 @@ import { federationUserPayload } from '../../utils/federationPayload';
 import { publishRealtime } from '../../utils/publishRealtime';
 import { ensureFederatedGuildRealtimeBridge } from '../../utils/federationRealtime';
 import { db, guildMembers, guilds, channels as dbChannels } from '../../src/db';
-import { isBanned } from '../guilds/membership';
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { guildFullError, isBanned, joinGuild } from '../guilds/membership';
+import { and, eq, sql } from 'drizzle-orm';
 import { publicUser, publicUserSchema } from '../../utils/publicUser';
 import { z } from 'zod';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
@@ -154,6 +154,7 @@ export const invite = new Elysia({ prefix: '/invite', tags: ['Invite'] })
               ownerId: session.userId,
               avatarUrl: federatedInvite.guild.avatarUrl,
               description: federatedInvite.guild.description,
+              encrypted: federatedInvite.guild.encrypted,
               channels: federatedInvite.channels,
             },
           });
@@ -180,24 +181,9 @@ export const invite = new Elysia({ prefix: '/invite', tags: ['Invite'] })
         return status(403, { error: 'You are banned from this guild' });
       }
 
-      const joined = await db.transaction(async (tx) => {
-        const inserted = await tx
-          .insert(guildMembers)
-          .values({ guildId: invite.guildId, userId: session.userId, role: 'MEMBER', position: 0 })
-          .onConflictDoNothing()
-          .returning({ guildId: guildMembers.guildId });
-        if (!inserted.length) return false;
-
-        // move the user's other guilds down one so this one sits at position 0
-        await tx
-          .update(guildMembers)
-          .set({ position: sql`${guildMembers.position} + 1` })
-          .where(
-            and(eq(guildMembers.userId, session.userId), ne(guildMembers.guildId, invite.guildId))
-          );
-        return true;
-      });
-      if (joined) {
+      const joined = await joinGuild(guild, session.userId);
+      if (joined === 'full') return status(403, { error: guildFullError });
+      if (joined === 'joined') {
         if (server) {
           publishRealtime(server, `guildEvents:${invite.guildId}`, {
             type: 'member.joined',
@@ -218,6 +204,7 @@ export const invite = new Elysia({ prefix: '/invite', tags: ['Invite'] })
               ownerId: guild.ownerId,
               avatarUrl: guild.avatarUrl,
               description: guild.description,
+              encrypted: guild.encrypted,
               channels: await guildChannels(guild.id),
             },
           });
@@ -272,6 +259,7 @@ type RemoteInviteAccept = {
     name: string;
     description: string | null;
     avatarUrl: string | null;
+    encrypted: boolean;
   };
   channels: Array<{
     id: string;
@@ -296,6 +284,7 @@ export async function persistFederatedInviteSnapshot(
     name: snapshot.guild.name,
     description: snapshot.guild.description,
     avatarUrl: snapshot.guild.avatarUrl,
+    encrypted: snapshot.guild.encrypted,
   };
   const channels = snapshot.channels.map((channel) => ({
     ...channel,
@@ -414,6 +403,8 @@ function parseRemoteInviteAccept(
       name,
       description,
       avatarUrl,
+      // older homeservers don't send it
+      encrypted: property(guild, 'encrypted') === true,
     },
     channels: parsedChannels,
   };
