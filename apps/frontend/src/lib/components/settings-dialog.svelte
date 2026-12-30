@@ -66,6 +66,7 @@
   import ScreenShareQuality from './screen-share-quality.svelte';
   import SettingsDevices from './settings-devices.svelte';
   import MicTest from './mic-test.svelte';
+  import AccentPicker from './accent-picker.svelte';
 
   let { open = $bindable(false), voice }: { open: boolean; voice: Voice } = $props();
 
@@ -1288,6 +1289,13 @@
                 id="dark-mode"
               >
                 <Switch id="dark-mode" bind:checked={settings.value.darkMode} />
+              </SettingsRow>
+              <SettingsRow
+                title={t('settings.appearance.accentColor')}
+                description={t('settings.appearance.accentColorDescription')}
+                stacked
+              >
+                <AccentPicker />
               </SettingsRow>
               <SettingsRow
                 title={t('settings.appearance.roundIcons')}

@@ -3,8 +3,9 @@
 // "Match system" follows the phone's theme, and "Show member list" only shows where there is room for the
 // member column (on phones members open as their own screen).
 import { useWindowDimensions } from 'react-native';
+import { AccentPicker } from '@/components/accent-picker';
 import { SettingsGroup, SettingsPage } from '@/components/settings-group';
-import { SettingsSwitchRow } from '@/components/settings-row';
+import { SettingsRow, SettingsSwitchRow } from '@/components/settings-row';
 import { useT } from '@/lib/i18n';
 import { useSettings } from '@/lib/settings';
 
@@ -34,6 +35,13 @@ export default function Appearance() {
           disabled={followSystemTheme}
           onValueChange={(value) => update({ darkMode: value })}
         />
+        <SettingsRow
+          title={t('settings.appearance.accentColor')}
+          description={t('settings.appearance.accentColorDescription')}
+          stacked
+        >
+          <AccentPicker />
+        </SettingsRow>
         <SettingsSwitchRow
           title={t('settings.appearance.roundIcons')}
           description={t('settings.appearance.fullCirclesDescription')}

@@ -29,7 +29,7 @@ import { useOpenSheets } from '@/components/ui/sheet';
 import '@/lib/notifications'; // sets up the notification handler and tap routing
 import { checkForUpdates } from '@/lib/ota';
 import { useSettings } from '@/lib/settings';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors, useThemeVariables } from '@/lib/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -52,6 +52,7 @@ export default function RootLayout() {
   const followSystemTheme = useSettings((s) => s.followSystemTheme);
   const scheme = useColorScheme().colorScheme;
   const colors = useThemeColors();
+  const variables = useThemeVariables();
   const [fontsLoaded] = useFonts({
     IBMPlexSans_400Regular,
     IBMPlexSans_400Regular_Italic,
@@ -82,19 +83,21 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaProvider>
         <KeyboardProvider>
-          <BottomSheetModalProvider>
-            <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
-            <HiddenBehindSheets>
-              <InAppBanner />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.background },
-                }}
-              />
-            </HiddenBehindSheets>
-          </BottomSheetModalProvider>
-          <ToastHost />
+          <View style={[{ flex: 1 }, variables]}>
+            <BottomSheetModalProvider>
+              <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
+              <HiddenBehindSheets>
+                <InAppBanner />
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.background },
+                  }}
+                />
+              </HiddenBehindSheets>
+            </BottomSheetModalProvider>
+            <ToastHost />
+          </View>
         </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

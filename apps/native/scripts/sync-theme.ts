@@ -1,63 +1,44 @@
 // Turns the web's oklch theme (apps/frontend/src/routes/layout.css) into values React Native can read:
-// `global.css` (CSS variables as "R G B" so `bg-primary/10` works) and `theme.generated.json` (hex for
-// icons and other places that can't use class names). Run: bun run --filter native sync-theme
-import { converter, parse } from 'culori';
+// `global.css` (CSS variables as "R G B" so `bg-primary/10` works) for the default accent, and
+// `theme.generated.json` (the web's own values) for src/lib/theme.ts to work out any other accent from.
+// Run: bun run --filter native sync-theme
 import { z } from 'zod';
+import { convert } from '../src/lib/oklch';
 
 const source = await Bun.file(
   new URL('../../frontend/src/routes/layout.css', import.meta.url)
 ).text();
-const toRgb = converter('rgb');
 
 const block = (selector: string) =>
   new RegExp(`^${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`, 'm').exec(source)?.[1] ?? '';
 
 const tokens = (css: string) =>
-  [...css.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => ({
-    name: z.string().parse(name),
-    value: z.string().parse(value).trim(),
-  }));
-
-const colorSchema = z.object({
-  r: z.number(),
-  g: z.number(),
-  b: z.number(),
-  alpha: z.number().default(1),
-});
-const channel = (value: number) => Math.round(Math.min(Math.max(value, 0), 1) * 255);
-
-// React Native gets "R G B" with no alpha, so a see-through token (the dark theme's white-at-10% borders) is
-// blended over the background here; otherwise it would come out solid white
-function convert(value: string, background?: string) {
-  const color = colorSchema.safeParse(toRgb(parse(value)));
-  if (!color.success) return null; // not a color, e.g. --radius
-  const { r, g, b, alpha } = color.data;
-  const under = background ? colorSchema.parse(toRgb(parse(background))) : null;
-  const mix = (top: number, bottom: number) => (under ? top * alpha + bottom * (1 - alpha) : top);
-  const [R, G, B] = [
-    channel(mix(r, under?.r ?? 0)),
-    channel(mix(g, under?.g ?? 0)),
-    channel(mix(b, under?.b ?? 0)),
-  ];
-  const hex = `#${[R, G, B].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-  return { channels: `${R} ${G} ${B}`, hex };
-}
+  new Map(
+    [...css.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [
+      z.string().parse(name),
+      z.string().parse(value).trim(),
+    ])
+  );
 
 const light = tokens(block(':root'));
-const dark = new Map(tokens(block('.dark')).map((t) => [t.name, t.value]));
+const dark = tokens(block('.dark'));
+
+const hue = z.coerce.number().parse(light.get('hue'));
+light.delete('hue');
 
 const theme: Record<string, { light: string; dark: string }> = {};
 const lightVars: string[] = [];
 const darkVars: string[] = [];
 
-const lightBackground = light.find((t) => t.name === 'background')?.value;
+const lightBackground = z.string().parse(light.get('background'));
 const darkBackground = dark.get('background') ?? lightBackground;
 
-for (const { name, value } of light) {
-  const l = convert(value, lightBackground);
-  const d = convert(dark.get(name) ?? value, darkBackground);
+for (const [name, value] of light) {
+  const darkValue = dark.get(name) ?? value;
+  const l = convert(value, hue, lightBackground);
+  const d = convert(darkValue, hue, darkBackground);
   if (!l || !d) continue;
-  theme[name] = { light: l.hex, dark: d.hex };
+  theme[name] = { light: value, dark: darkValue };
   lightVars.push(`    --${name}: ${l.channels};`);
   if (dark.has(name)) darkVars.push(`    --${name}: ${d.channels};`);
 }

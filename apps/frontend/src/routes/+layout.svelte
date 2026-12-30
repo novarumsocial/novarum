@@ -30,6 +30,7 @@
     } else {
       root.classList.remove('dark');
     }
+    root.style.setProperty('--hue', String(settings.value.accentHue));
     root.dataset.roundIcons = String(settings.value.circleIcons);
   });
 </script>

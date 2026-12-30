@@ -20,6 +20,17 @@ export const screenShareResolutionLabels: Record<ScreenShareResolution, string> 
 };
 export const screenShareFrameRates: ScreenShareFrameRate[] = [15, 30, 60];
 
+export const accentPresets = [
+  { name: 'mauve', hue: 330 },
+  { name: 'rose', hue: 5 },
+  { name: 'clay', hue: 45 },
+  { name: 'olive', hue: 105 },
+  { name: 'green', hue: 150 },
+  { name: 'teal', hue: 190 },
+  { name: 'blue', hue: 245 },
+  { name: 'violet', hue: 290 },
+];
+
 type Settings = {
   pushNotifications: boolean;
   messagePreview: boolean;
@@ -31,6 +42,7 @@ type Settings = {
   circleIcons: boolean;
   roundedBorders: boolean;
   darkMode: boolean;
+  accentHue: number;
   noiseCancellation: boolean;
   noiseSuppressionModel: NoiseSuppressionModel;
   noiseSuppressionLevel: number;
@@ -61,6 +73,7 @@ const defaults: Settings = {
   circleIcons: false,
   roundedBorders: false,
   darkMode: true,
+  accentHue: 330,
   noiseCancellation: true,
   noiseSuppressionModel: 'deepfilternet',
   noiseSuppressionLevel: 30,

@@ -17,14 +17,12 @@ import {
   Strikethrough,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useColorScheme } from 'nativewind';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Linking, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { z } from 'zod';
 import type { CanvasInbound, CanvasTool } from '../../canvas-editor';
-import theme from '../../theme.generated.json';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -35,6 +33,7 @@ import { useT } from '@/lib/i18n';
 import { canvasEditorHtml } from '@/lib/canvas-editor.generated';
 import { realtime } from '@/lib/realtime';
 import { useSession } from '@/lib/session';
+import { useThemeColors } from '@/lib/theme';
 
 const tools: (readonly [CanvasTool, string, LucideIcon] | null)[] = [
   ['bold', 'canvas.tool.bold', Bold],
@@ -104,8 +103,8 @@ const editorTokens = [
   'primary',
   'link',
 ] as const;
-const editorColors = (scheme: 'light' | 'dark') =>
-  Object.fromEntries(editorTokens.map((token) => [token, theme[token][scheme]]));
+const editorColors = (colors: ReturnType<typeof useThemeColors>) =>
+  Object.fromEntries(editorTokens.map((token) => [token, colors[token]]));
 
 type EditorState = { synced: boolean; writable: boolean; active: CanvasTool[]; peers: Peer[] };
 const initialState: EditorState = { synced: false, writable: false, active: [], peers: [] };
@@ -113,8 +112,8 @@ const initialState: EditorState = { synced: false, writable: false, active: [], 
 export function CanvasPanel({ channelId, onClose }: { channelId: string; onClose: () => void }) {
   const t = useT();
   const user = useSession((s) => s.user);
-  const { colorScheme } = useColorScheme();
-  const colors = useMemo(() => editorColors(colorScheme ?? 'dark'), [colorScheme]);
+  const themeColors = useThemeColors();
+  const colors = useMemo(() => editorColors(themeColors), [themeColors]);
   const webview = useRef<WebView>(null);
   const ready = useRef(false);
   const goodbye = useRef<string | null>(null);
