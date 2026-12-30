@@ -2,6 +2,7 @@
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import { Track } from 'livekit-client';
   import { cn } from '#lib/utils.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import type { Voice } from '#lib/voice.svelte.ts';
   import {
     connectionStats,
@@ -34,12 +35,14 @@
     Track.Source.Camera,
     Track.Source.ScreenShare,
   ];
-  const sourceLabels: Partial<Record<Track.Source, string>> = {
-    [Track.Source.Microphone]: 'Microphone',
-    [Track.Source.ScreenShareAudio]: 'Stream audio',
-    [Track.Source.Camera]: 'Camera',
-    [Track.Source.ScreenShare]: 'Stream',
+  const sourceKeys: Partial<Record<Track.Source, string>> = {
+    [Track.Source.Microphone]: 'microphone',
+    [Track.Source.ScreenShareAudio]: 'streamAudio',
+    [Track.Source.Camera]: 'camera',
+    [Track.Source.ScreenShare]: 'stream',
   };
+  const sourceLabel = (source: Track.Source) =>
+    sourceKeys[source] ? t(`settings.voiceDebug.source.${sourceKeys[source]}`) : source;
   const qualityColors: Record<string, string> = {
     excellent: 'text-emerald-400',
     good: 'text-lime-400',
@@ -115,48 +118,63 @@
   const count = (value?: number) => (value === undefined ? undefined : String(value));
 
   const connectionFields = $derived<[string, string | undefined][]>([
-    ['Round trip', ms(sending?.roundTripMs ?? receiving?.roundTripMs)],
-    ['Route', sending?.route ?? receiving?.route],
-    ['Media server', sending?.remoteAddress ?? receiving?.remoteAddress],
-    ['Upload estimate', sending && formatBitrate(sending.outgoingBitrate)],
-    ['Region', voice.room?.serverInfo?.region],
-    ['Server version', voice.room?.serverInfo?.version],
+    [t('settings.voiceDebug.field.roundTrip'), ms(sending?.roundTripMs ?? receiving?.roundTripMs)],
+    [t('settings.voiceDebug.field.route'), sending?.route ?? receiving?.route],
+    [
+      t('settings.voiceDebug.field.mediaServer'),
+      sending?.remoteAddress ?? receiving?.remoteAddress,
+    ],
+    [
+      t('settings.voiceDebug.field.uploadEstimate'),
+      sending && formatBitrate(sending.outgoingBitrate),
+    ],
+    [t('settings.voiceDebug.field.region'), voice.room?.serverInfo?.region],
+    [t('settings.voiceDebug.field.serverVersion'), voice.room?.serverInfo?.version],
   ]);
 
   function fields(stream: StreamStats): [string, string | undefined][] {
     const video = stream.kind === 'video';
     const send = stream.direction === 'send';
     return [
-      ['Codec', stream.codec],
-      [send ? 'Encoder' : 'Decoder', video ? stream.coder : undefined],
-      ['Bitrate', stream.bitrate === undefined ? undefined : formatBitrate(stream.bitrate)],
-      ['Target', send && video ? formatBitrate(stream.targetBitrate) : undefined],
-      ['Resolution', stream.resolution],
+      [t('settings.voiceDebug.field.codec'), stream.codec],
+      [
+        send ? t('settings.voiceDebug.field.encoder') : t('settings.voiceDebug.field.decoder'),
+        video ? stream.coder : undefined,
+      ],
+      [
+        t('settings.voiceDebug.field.bitrate'),
+        stream.bitrate === undefined ? undefined : formatBitrate(stream.bitrate),
+      ],
+      [
+        t('settings.voiceDebug.field.target'),
+        send && video ? formatBitrate(stream.targetBitrate) : undefined,
+      ],
+      [t('settings.voiceDebug.field.resolution'), stream.resolution],
       ['FPS', stream.frameRate === undefined ? undefined : String(Math.round(stream.frameRate))],
       [
-        'Limited by',
+        t('settings.voiceDebug.field.limitedBy'),
         send && stream.qualityLimitation !== 'none' ? stream.qualityLimitation : undefined,
       ],
       [
-        'Packets/s',
+        t('settings.voiceDebug.field.packetsPerSecond'),
         stream.packetRate === undefined ? undefined : String(Math.round(stream.packetRate)),
       ],
       [
-        'Packets lost',
+        t('settings.voiceDebug.field.packetsLost'),
         stream.packetsLost === undefined
           ? undefined
           : `${stream.packetsLost} (${percent(stream.packetLoss ?? 0)})`,
       ],
-      ['Jitter', ms(stream.jitterMs)],
-      ['Round trip', ms(stream.roundTripMs)],
-      ['Jitter buffer', ms(stream.jitterBufferMs)],
-      ['Concealed', percent(stream.concealed)],
+      [t('settings.voiceDebug.field.jitter'), ms(stream.jitterMs)],
+      [t('settings.voiceDebug.field.roundTrip'), ms(stream.roundTripMs)],
+      [t('settings.voiceDebug.field.jitterBuffer'), ms(stream.jitterBufferMs)],
+      [t('settings.voiceDebug.field.concealed'), percent(stream.concealed)],
       [
-        'Level',
+        t('settings.voiceDebug.field.level'),
         stream.audioLevel === undefined ? undefined : `${Math.round(stream.audioLevel * 100)}%`,
       ],
-      ['Dropped frames', count(stream.framesDropped)],
-      ['Freezes', count(stream.freezes)],
+      [t('settings.voiceDebug.field.droppedFrames'), count(stream.framesDropped)],
+      [t('settings.voiceDebug.field.freezes'), count(stream.freezes)],
       [
         'NACK / PLI',
         stream.nacks === undefined ? undefined : `${stream.nacks} / ${stream.plis ?? 0}`,
@@ -175,12 +193,12 @@
 <Dialog.Root bind:open>
   <Dialog.Content class="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
     <Dialog.Header>
-      <Dialog.Title>Voice debug</Dialog.Title>
-      <Dialog.Description>Live connection statistics for everyone in the call.</Dialog.Description>
+      <Dialog.Title>{t('settings.voiceDebug.title')}</Dialog.Title>
+      <Dialog.Description>{t('settings.voiceDebug.description')}</Dialog.Description>
     </Dialog.Header>
 
     {#if !voice.room}
-      <p class="text-sm text-muted-foreground">You're not in a call.</p>
+      <p class="text-sm text-muted-foreground">{t('settings.voiceDebug.notInCall')}</p>
     {:else}
       <section
         class="grid grid-cols-2 gap-x-6 gap-y-1.5 border border-border bg-muted/20 p-3 text-xs sm:grid-cols-3"
@@ -198,7 +216,9 @@
           <header class="flex items-baseline justify-between gap-3">
             <p class="truncate text-sm font-medium">
               {participant.name}
-              {#if participant.local}<span class="text-muted-foreground">(you)</span>{/if}
+              {#if participant.local}<span class="text-muted-foreground"
+                  >{t('settings.voiceDebug.you')}</span
+                >{/if}
             </p>
             <span
               class={cn(
@@ -206,14 +226,16 @@
                 qualityColors[participant.quality] ?? 'text-muted-foreground'
               )}
             >
-              {participant.quality} connection
+              {t('settings.voiceDebug.connection', {
+                quality: t(`settings.voiceDebug.quality.${participant.quality}`),
+              })}
             </span>
           </header>
 
           {#each participant.tracks as track (track.source)}
             {#if !track.subscribed}
               <p class="text-xs text-muted-foreground">
-                {sourceLabels[track.source] ?? track.source}: not watching
+                {t('settings.voiceDebug.notWatching', { source: sourceLabel(track.source) })}
               </p>
             {:else}
               {#each track.streams as stream (stream.id)}
@@ -221,11 +243,17 @@
                 <div class="bg-muted/20 p-2.5">
                   <div class="mb-1.5 flex items-center justify-between gap-3">
                     <p class="text-xs font-medium">
-                      {sourceLabels[track.source] ?? track.source}
+                      {sourceLabel(track.source)}
                       <span class="font-normal text-muted-foreground">
-                        · {stream.direction === 'send' ? 'sending' : 'receiving'}{stream.layer
-                          ? ` · layer ${stream.layer}`
-                          : ''}{track.muted ? ' · muted' : ''}
+                        · {[
+                          t(
+                            `settings.voiceDebug.${stream.direction === 'send' ? 'sending' : 'receiving'}`
+                          ),
+                          stream.layer && t('settings.voiceDebug.layer', { layer: stream.layer }),
+                          track.muted && t('settings.voiceDebug.muted'),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </span>
                     </p>
                     {#if points.length > 1}
@@ -233,7 +261,7 @@
                         viewBox="0 0 100 20"
                         preserveAspectRatio="none"
                         class="h-5 w-28 text-primary"
-                        aria-label="Bitrate over the last minute"
+                        aria-label={t('settings.voiceDebug.bitrateLabel')}
                       >
                         <polyline
                           points={sparkline(points)}
@@ -256,12 +284,12 @@
                 </div>
               {:else}
                 <p class="text-xs text-muted-foreground">
-                  {sourceLabels[track.source] ?? track.source}: no stats yet
+                  {t('settings.voiceDebug.noStats', { source: sourceLabel(track.source) })}
                 </p>
               {/each}
             {/if}
           {:else}
-            <p class="text-xs text-muted-foreground">Not sending anything.</p>
+            <p class="text-xs text-muted-foreground">{t('settings.voiceDebug.notSending')}</p>
           {/each}
         </section>
       {/each}

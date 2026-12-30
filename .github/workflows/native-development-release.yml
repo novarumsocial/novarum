@@ -16,6 +16,7 @@ on:
   pull_request:
     paths:
       - 'apps/native/**'
+      - 'apps/i18n/**'
       - 'apps/anchor/**'
       - 'bun.lock'
       - '.github/workflows/native-development-release.yml'
@@ -24,6 +25,7 @@ on:
       - main
     paths:
       - 'apps/native/**'
+      - 'apps/i18n/**'
       - 'apps/anchor/**'
       - 'bun.lock'
       - '.github/workflows/native-development-release.yml'

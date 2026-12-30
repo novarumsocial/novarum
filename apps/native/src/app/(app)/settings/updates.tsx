@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { branchChannel, checkForUpdates, hotUpdater, resetChannel } from '@/lib/ota';
 import { toast } from '@/lib/toast';
 
@@ -22,6 +23,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 }
 
 export default function Updates() {
+  const t = useT();
   const [branch, setBranch] = useState('');
   const [busy, setBusy] = useState<'check' | 'switch' | 'reset' | null>(null);
   const channel = hotUpdater.getChannel();
@@ -31,21 +33,21 @@ export default function Updates() {
     setBusy(kind);
     try {
       // a successful update reloads the app, so reaching the end means there was nothing to apply
-      if (!(await action()) && kind !== 'reset') toast('No update available for this build');
+      if (!(await action()) && kind !== 'reset') toast(t('settings.updates.noUpdate'));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Update failed', { tone: 'error' });
+      toast(e instanceof Error ? e.message : t('settings.updates.failed'), { tone: 'error' });
     } finally {
       setBusy(null);
     }
   }
 
   return (
-    <SettingsPage description="Updates download in the background when the app starts.">
-      <SettingsGroup title="Running">
-        <InfoRow label="Channel" value={channel} />
-        <InfoRow label="Bundle" value={hotUpdater.getBundleId()} />
+    <SettingsPage description={t('settings.updates.description')}>
+      <SettingsGroup title={t('settings.updates.running')}>
+        <InfoRow label={t('settings.updates.channel')} value={channel} />
+        <InfoRow label={t('settings.updates.bundle')} value={hotUpdater.getBundleId()} />
         <InfoRow
-          label="Native build"
+          label={t('settings.updates.nativeBuild')}
           value={hotUpdater.getFingerprintHash()?.slice(0, 12) ?? '-'}
         />
       </SettingsGroup>
@@ -56,12 +58,12 @@ export default function Updates() {
         onPress={() => run('check', () => checkForUpdates())}
       >
         {busy === 'check' && <Spinner />}
-        <Text>Check for updates</Text>
+        <Text>{t('settings.updates.checkForUpdates')}</Text>
       </Button>
 
       <SettingsGroup
-        title="Test a branch"
-        description="Every pull request is published to a channel named after its branch. Only branches without native changes can run on this build."
+        title={t('settings.updates.testBranch')}
+        description={t('settings.updates.testBranchDescription')}
       >
         <View className="gap-3 p-4">
           <Input
@@ -80,7 +82,7 @@ export default function Updates() {
             onPress={() => run('switch', () => checkForUpdates(branchChannel(branch)))}
           >
             {busy === 'switch' && <Spinner />}
-            <Text>Switch to branch</Text>
+            <Text>{t('settings.updates.switchToBranch')}</Text>
           </Button>
           {switched && (
             <Button
@@ -89,7 +91,9 @@ export default function Updates() {
               onPress={() => run('reset', resetChannel)}
             >
               {busy === 'reset' && <Spinner />}
-              <Text>Back to {hotUpdater.getDefaultChannel()}</Text>
+              <Text>
+                {t('settings.updates.backTo', { channel: hotUpdater.getDefaultChannel() })}
+              </Text>
             </Button>
           )}
         </View>

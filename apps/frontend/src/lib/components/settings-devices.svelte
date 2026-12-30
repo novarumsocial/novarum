@@ -7,6 +7,7 @@
   import { settings } from '#lib/settings.svelte.ts';
   import { disablePush } from '#lib/push.ts';
   import { formatDate } from '#lib/formatDate.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import SettingsGroup from './settings-group.svelte';
 
   let { onOpenNotifications }: { onOpenNotifications: () => void } = $props();
@@ -42,7 +43,9 @@
 
   function addedLabel(createdAt: string) {
     const date = formatDate(new Date(createdAt));
-    return `Added ${date === 'Today' || date === 'Yesterday' ? date.toLowerCase() : date}`;
+    return t('settings.devices.added', {
+      date: date === 'Today' || date === 'Yesterday' ? date.toLowerCase() : date,
+    });
   }
 
   async function remove(device: Device) {
@@ -68,7 +71,7 @@
         .catch(() => null);
       if (result?.data || result?.status === 404)
         devices = devices.filter((item) => item.id !== device.id);
-      else removeError = `Couldn't remove ${device.host}. Check your connection and try again.`;
+      else removeError = t('settings.devices.removeError', { host: device.host });
     }
     removingId = null;
   }
@@ -80,22 +83,22 @@
 </script>
 
 <SettingsGroup
-  title="Push notifications"
-  description="Remove a phone to stop its notifications. Signing out of it does the same."
+  title={t('settings.devices.pushTitle')}
+  description={t('settings.devices.pushDescription')}
 >
   {#if loading}
     <div class="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground">
       <LoaderCircle class="size-4 animate-spin motion-reduce:animate-none" />
-      Loading devices…
+      {t('settings.devices.loading')}
     </div>
   {:else if loadError}
     <div class="flex items-center justify-between gap-4 px-4 py-4">
       <p class="text-sm text-muted-foreground">
-        Couldn't load your devices. Check your connection and try again.
+        {t('settings.devices.loadError')}
       </p>
       <Button variant="outline" size="sm" onclick={load}>
         <RefreshCw class="size-3.5" />
-        Retry
+        {t('common.retry')}
       </Button>
     </div>
   {:else if unifiedPushDevices.length === 0}
@@ -107,12 +110,12 @@
         <Smartphone class="size-4" />
       </div>
       <div class="min-w-0 flex-1">
-        <p class="text-sm font-medium">No phones yet</p>
+        <p class="text-sm font-medium">{t('settings.devices.noPhones')}</p>
         <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-          Turn on push notifications in the Android app, with a UnifiedPush distributor like ntfy.
+          {t('settings.devices.noPhonesHint')}
         </p>
         <Button variant="outline" size="sm" class="mt-3" onclick={onOpenNotifications}>
-          Notification settings
+          {t('settings.devices.notificationSettings')}
         </Button>
       </div>
     </div>
@@ -137,15 +140,15 @@
               <span
                 class="shrink-0 bg-primary/30 px-1.5 py-0.5 text-[11px] font-medium text-foreground"
               >
-                This device
+                {t('settings.devices.thisDevice')}
               </span>
             {/if}
           </p>
           <p class="mt-0.5 text-xs {confirming ? 'text-destructive' : 'text-muted-foreground'}">
             {#if confirming}
               {device.current
-                ? 'Click again to remove. This also turns off push notifications here.'
-                : 'Click again to remove. It stops getting notifications.'}
+                ? t('settings.devices.confirmRemoveCurrent')
+                : t('settings.devices.confirmRemoveOther')}
             {:else}
               {addedLabel(device.createdAt)}
             {/if}
@@ -156,14 +159,16 @@
           size="sm"
           class="shrink-0"
           disabled={removing}
-          aria-label={confirming ? `Confirm removing ${device.host}` : `Remove ${device.host}`}
+          aria-label={confirming
+            ? t('settings.devices.confirmRemoveLabel', { host: device.host })
+            : t('settings.devices.removeLabel', { host: device.host })}
           onclick={() => remove(device)}
         >
           {#if removing}
             <LoaderCircle class="size-3.5 animate-spin motion-reduce:animate-none" />
-            Removing
+            {t('settings.devices.removing')}
           {:else}
-            {confirming ? 'Confirm remove' : 'Remove'}
+            {confirming ? t('settings.devices.confirmRemove') : t('common.remove')}
           {/if}
         </Button>
       </div>

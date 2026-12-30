@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import type { Channel } from '@/lib/types/chat';
 
 export function EditChannelDialog({
@@ -20,6 +21,7 @@ export function EditChannelDialog({
   channel?: Channel | null;
   onSave?: (channel: Channel, name: string) => void;
 }) {
+  const t = useT();
   const [name, setName] = useState('');
 
   useEffect(() => {
@@ -36,12 +38,14 @@ export function EditChannelDialog({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Edit channel"
-      subtitle={`Rename #${channel?.label || channel?.name || 'channel'}.`}
+      title={t('channel.sheet.edit')}
+      subtitle={t('channel.edit.description', {
+        name: channel?.label || channel?.name || t('channel.edit.fallbackName'),
+      })}
     >
       <View className="gap-4 px-4 pt-3 pb-2">
         <View className="gap-1.5">
-          <Text className="text-xs font-medium">Channel Name</Text>
+          <Text className="text-xs font-medium">{t('channel.create.name')}</Text>
           <Input
             sheet
             value={name}
@@ -56,14 +60,14 @@ export function EditChannelDialog({
         </View>
         <View className="flex-row gap-2 border-t border-border pt-3">
           <Button variant="ghost" className="mr-auto" onPress={onClose}>
-            <Text>Cancel</Text>
+            <Text>{t('common.cancel')}</Text>
           </Button>
           <Button disabled={!name.trim()} onPress={submit}>
             <Icon
               as={channel?.type === 'VOICE' ? Volume2 : channel ? Pencil : Hash}
               className="text-primary-foreground"
             />
-            <Text>Save</Text>
+            <Text>{t('common.save')}</Text>
           </Button>
         </View>
       </View>

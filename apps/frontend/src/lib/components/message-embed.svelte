@@ -2,6 +2,7 @@
   import type { Embed } from 'anchor/bot-schemas';
   import Markdown from './markdown.svelte';
   import { formatDate, formatTime } from '#lib/formatDate.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let { embed }: { embed: Embed } = $props();
 
@@ -102,7 +103,7 @@
       {#if embed.footer && timestamp}<span aria-hidden="true">•</span>{/if}
       {#if timestamp}
         <time datetime={timestamp.toISOString()}
-          >{formatDate(timestamp)} at {formatTime(timestamp)}</time
+          >{t('date.at', { date: formatDate(timestamp), time: formatTime(timestamp) })}</time
         >
       {/if}
     </footer>

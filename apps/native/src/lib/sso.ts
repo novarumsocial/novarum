@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { anchor } from './anchor';
 import { getAnchorInfo, type AnchorAuthInfo } from './api';
 import { getErrorMessage } from './session';
+import { t } from './i18n';
 
 const redirectUri = 'novarum://sso';
 
@@ -23,7 +24,7 @@ export async function startSignOn(
       redirectUri,
       link: options.link,
     });
-    if (error) return getErrorMessage(error.value, 'Could not start signing in.');
+    if (error) return getErrorMessage(error.value, t('auth.sso.startFailed'));
 
     pending = { verifier: data.verifier, redirect: options.redirect ?? null };
     const result = await WebBrowser.openAuthSessionAsync(data.url, redirectUri);
@@ -31,7 +32,7 @@ export async function startSignOn(
     if (result.type === 'success') router.push(`/sso?${result.url.split('?')[1] ?? ''}` as Href);
     return null;
   } catch (error) {
-    return getErrorMessage(error, 'Could not start signing in.');
+    return getErrorMessage(error, t('auth.sso.startFailed'));
   }
 }
 

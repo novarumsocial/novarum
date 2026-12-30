@@ -19,6 +19,7 @@ import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/input';
 import { anchor } from '@/lib/anchor';
 import { chat } from '@/lib/chat-state';
+import { useT } from '@/lib/i18n';
 import { session, useSession } from '@/lib/session';
 import { useSettings } from '@/lib/settings';
 import { useThemeColors } from '@/lib/theme';
@@ -46,20 +47,8 @@ const presets = [
 ];
 
 const crops = {
-  avatar: {
-    width: 512,
-    height: 512,
-    title: 'Crop Avatar',
-    description: 'Adjust the image to fit your profile.',
-    action: 'Use Avatar',
-  },
-  banner: {
-    width: 960,
-    height: 320,
-    title: 'Crop Profile Banner',
-    description: 'Adjust the image to fit your profile banner.',
-    action: 'Use Banner',
-  },
+  avatar: { width: 512, height: 512 },
+  banner: { width: 960, height: 320 },
 };
 
 // the profile changed: reload it and tell the open chat, like the web does after each save
@@ -77,6 +66,7 @@ async function syncProfile() {
 }
 
 export default function Account() {
+  const t = useT();
   const user = useSession((s) => s.user);
   const circleIcons = useSettings((s) => s.circleIcons);
   const colors = useThemeColors();
@@ -117,7 +107,7 @@ export default function Account() {
 
     const type = imageTypeSchema.safeParse(asset.mimeType);
     if (!type.success) {
-      setMediaError('Choose a GIF, JPEG, PNG, or WebP image.');
+      setMediaError(t('settings.account.imageTypeError'));
       return;
     }
 
@@ -147,7 +137,7 @@ export default function Account() {
       if (!response.ok) throw new Error(`status ${response.status}`);
       await syncProfile();
     } catch {
-      setMediaError(`Could not upload your ${target}.`);
+      setMediaError(t(`settings.account.upload${target === 'avatar' ? 'Avatar' : 'Banner'}Error`));
     } finally {
       setMediaLoading(null);
     }
@@ -161,14 +151,14 @@ export default function Account() {
     try {
       const result = await anchor().client.user.about.post({ about: about.trim() || null });
       if (result.error || !result.data || 'error' in result.data) {
-        setAboutError('Could not update your about section.');
+        setAboutError(t('settings.account.aboutError'));
         return;
       }
 
       await syncProfile();
       setAboutSaved(true);
     } catch {
-      setAboutError('Could not update your about section.');
+      setAboutError(t('settings.account.aboutError'));
     } finally {
       setAboutLoading(false);
     }
@@ -178,7 +168,7 @@ export default function Account() {
     const avatar = hexSchema.safeParse(avatarColor.toUpperCase());
     const ring = hexSchema.safeParse(speakingRing.toUpperCase());
     if (!avatar.success || !ring.success) {
-      setColorError('Enter a color like #6366F1.');
+      setColorError(t('settings.account.colorFormatError'));
       return;
     }
 
@@ -191,14 +181,14 @@ export default function Account() {
         speakingRingColor: ring.data,
       });
       if (result.error || !result.data || 'error' in result.data) {
-        setColorError('Could not update your avatar color.');
+        setColorError(t('settings.account.avatarColorError'));
         return;
       }
 
       await syncProfile();
       closeColors();
     } catch {
-      setColorError('Could not update your avatar color.');
+      setColorError(t('settings.account.avatarColorError'));
     } finally {
       setColorLoading(false);
     }
@@ -235,10 +225,10 @@ export default function Account() {
   const mediaDisabled = mediaLoading !== null;
 
   return (
-    <SettingsPage description="How you appear to everyone on Novarum.">
+    <SettingsPage description={t('settings.account.description')}>
       <View className="overflow-hidden bg-card">
         <Pressable
-          accessibilityLabel="Change profile banner"
+          accessibilityLabel={t('settings.account.changeBannerLabel')}
           disabled={mediaDisabled}
           onPress={() => selectMedia('banner')}
           className="aspect-[3/1] w-full items-center justify-center"
@@ -259,14 +249,16 @@ export default function Account() {
               <Icon as={Camera} size={16} className="text-white" />
             )}
             <Text className="text-xs font-medium text-white">
-              {mediaLoading === 'banner' ? 'Uploading…' : 'Change banner'}
+              {mediaLoading === 'banner'
+                ? t('settings.account.uploading')
+                : t('settings.account.changeBanner')}
             </Text>
           </View>
         </Pressable>
 
         <View className="flex-row items-end gap-4 px-4 pb-4">
           <Pressable
-            accessibilityLabel="Change profile picture"
+            accessibilityLabel={t('settings.account.changeAvatarLabel')}
             disabled={mediaDisabled}
             onPress={() => selectMedia('avatar')}
             className={cn(
@@ -286,7 +278,7 @@ export default function Account() {
           </Pressable>
           <View className="min-w-0 flex-1 pt-3">
             <Text className="text-base font-semibold" numberOfLines={1}>
-              {user?.displayName || user?.username || 'Your profile'}
+              {user?.displayName || user?.username || t('settings.account.yourProfile')}
             </Text>
             <Text className="text-xs text-muted-foreground" numberOfLines={1}>
               {handle}
@@ -298,7 +290,7 @@ export default function Account() {
         ) : null}
       </View>
 
-      <SettingsGroup title="About me">
+      <SettingsGroup title={t('settings.account.aboutMe')}>
         <View>
           <Textarea
             value={about}
@@ -307,8 +299,8 @@ export default function Account() {
               setAboutSaved(false);
             }}
             maxLength={512}
-            placeholder="What should people know about you?"
-            accessibilityLabel="About me"
+            placeholder={t('settings.account.aboutPlaceholder')}
+            accessibilityLabel={t('settings.account.aboutMe')}
             className="border-0 bg-transparent px-4 py-3.5 text-base"
           />
           <View className="flex-row items-center justify-between gap-3 px-4 pb-3">
@@ -316,47 +308,57 @@ export default function Account() {
               <Text className="text-sm text-destructive">{aboutError}</Text>
             ) : (
               <Text className="text-sm text-muted-foreground">
-                {aboutSaved ? 'Saved' : `${about.length}/512`}
+                {aboutSaved ? t('settings.account.saved') : `${about.length}/512`}
               </Text>
             )}
           </View>
           {about.trim() && /[*_`~>#\[]|@\S+:\S+/.test(about) ? (
             <View className="mx-4 mb-3 border-l-2 border-border pl-3">
               <Text className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                Preview
+                {t('settings.account.preview')}
               </Text>
               <Markdown content={about} links className="text-sm leading-5 text-foreground/80" />
             </View>
           ) : null}
           {about !== (user?.about ?? '') && !aboutSaved ? (
             <Button className="mx-4 mb-4" disabled={aboutLoading} onPress={saveAbout}>
-              <Text>{aboutLoading ? 'Saving…' : 'Save'}</Text>
+              <Text>{aboutLoading ? t('settings.account.saving') : t('common.save')}</Text>
             </Button>
           ) : null}
         </View>
       </SettingsGroup>
 
-      <SettingsGroup title="Colors" description="Used for your avatar and when you speak in voice.">
+      <SettingsGroup
+        title={t('settings.account.colors')}
+        description={t('settings.account.colorsDescription')}
+      >
         <SettingsRow
-          title="Avatar color"
-          description="Shown behind your picture and on your banner."
+          title={t('settings.account.avatarColor')}
+          description={t('settings.account.avatarColorDescription')}
         >
-          {colorButton('Change avatar color', avatarColor, 'avatar')}
+          {colorButton(t('settings.account.changeAvatarColor'), avatarColor, 'avatar')}
         </SettingsRow>
-        <SettingsRow title="Speaking ring" description="The outline around you while you talk.">
-          {colorButton('Change speaking ring color', speakingRing, 'ring')}
+        <SettingsRow
+          title={t('settings.account.speakingRing')}
+          description={t('settings.account.speakingRingDescription')}
+        >
+          {colorButton(t('settings.account.changeSpeakingRingColor'), speakingRing, 'ring')}
         </SettingsRow>
       </SettingsGroup>
 
-      <SettingsGroup title="Sign-in details">
-        <SettingsRow title="Display name" description="Can't be changed in the app yet." stacked>
+      <SettingsGroup title={t('settings.account.signInDetails')}>
+        <SettingsRow
+          title={t('settings.account.displayName')}
+          description={t('settings.account.displayNameNative')}
+          stacked
+        >
           <Text selectable className="text-base" numberOfLines={1}>
             {user?.displayName || user?.username || ''}
           </Text>
         </SettingsRow>
         <SettingsRow
-          title="Email address"
-          description="Only visible to you. Can't be changed in the app yet."
+          title={t('settings.account.emailAddress')}
+          description={t('settings.account.emailAddressDescriptionNative')}
           stacked
         >
           <Text selectable className="text-base" numberOfLines={1}>
@@ -368,8 +370,12 @@ export default function Account() {
       <Sheet
         open={editingColor !== null}
         onClose={closeColors}
-        title={editingColor === 'ring' ? 'Speaking ring' : 'Avatar color'}
-        subtitle="Pick a color, or type one in."
+        title={
+          editingColor === 'ring'
+            ? t('settings.account.speakingRing')
+            : t('settings.account.avatarColor')
+        }
+        subtitle={t('settings.account.pickColor')}
       >
         <View className="gap-4 px-4 pt-3 pb-2">
           <View className="flex-row flex-wrap gap-2">
@@ -408,10 +414,12 @@ export default function Account() {
           <View className="flex-row items-center justify-between gap-3">
             <Text className="flex-1 text-xs text-destructive">{colorError ?? ''}</Text>
             <Button variant="ghost" size="sm" disabled={colorLoading} onPress={closeColors}>
-              <Text>Cancel</Text>
+              <Text>{t('common.cancel')}</Text>
             </Button>
             <Button size="sm" disabled={colorLoading} onPress={saveColors}>
-              <Text>{colorLoading ? 'Saving…' : 'Save colors'}</Text>
+              <Text>
+                {colorLoading ? t('settings.account.saving') : t('settings.account.saveColors')}
+              </Text>
             </Button>
           </View>
         </View>
@@ -424,9 +432,9 @@ export default function Account() {
           if (crop) void uploadMedia(uri, crop.target, 'image/png');
           setCrop(null);
         }}
-        title={crop ? crops[crop.target].title : undefined}
-        description={crop ? crops[crop.target].description : undefined}
-        actionLabel={crop ? crops[crop.target].action : undefined}
+        title={crop ? t(`settings.crop.${crop.target}Title`) : undefined}
+        description={crop ? t(`settings.crop.${crop.target}Description`) : undefined}
+        actionLabel={crop ? t(`settings.crop.${crop.target}Action`) : undefined}
         outputWidth={crop ? crops[crop.target].width : undefined}
         outputHeight={crop ? crops[crop.target].height : undefined}
       />

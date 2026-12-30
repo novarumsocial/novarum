@@ -28,6 +28,7 @@
   import { session, type SessionUser } from '#lib/session.svelte.ts';
   import { cn } from '#lib/utils.ts';
   import { DEFAULT_AVATAR_COLOR } from '#lib/defaultColors.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   const fallbackCaretColors = [
     '#e5484d',
@@ -63,13 +64,13 @@
         StarterKit.configure({ undoRedo: false, link: { openOnClick: false } }),
         TaskList,
         TaskItem.configure({ nested: true }),
-        Placeholder.configure({ placeholder: 'Write something, or type [ ] for a checklist…' }),
+        Placeholder.configure({ placeholder: t('canvas.placeholder') }),
         Collaboration.configure({ document: current.doc }),
         CollaborationCaret.configure({
           provider: current,
           user: {
             id: user?.id,
-            name: user?.displayName || user?.username || 'Someone',
+            name: user?.displayName || user?.username || t('canvas.someone'),
             color:
               user?.avatarColor === DEFAULT_AVATAR_COLOR
                 ? fallbackCaretColors[Math.floor(Math.random() * fallbackCaretColors.length)]
@@ -111,28 +112,36 @@
     });
     const chain = () => e.chain().focus();
     return [
-      tool('Bold', Bold, e.isActive('bold'), () => chain().toggleBold().run()),
-      tool('Italic', Italic, e.isActive('italic'), () => chain().toggleItalic().run()),
-      tool('Strikethrough', Strikethrough, e.isActive('strike'), () =>
+      tool(t('canvas.tool.bold'), Bold, e.isActive('bold'), () => chain().toggleBold().run()),
+      tool(t('canvas.tool.italic'), Italic, e.isActive('italic'), () =>
+        chain().toggleItalic().run()
+      ),
+      tool(t('canvas.tool.strike'), Strikethrough, e.isActive('strike'), () =>
         chain().toggleStrike().run()
       ),
-      tool('Inline code', Code, e.isActive('code'), () => chain().toggleCode().run()),
+      tool(t('canvas.tool.code'), Code, e.isActive('code'), () => chain().toggleCode().run()),
       null,
-      tool('Heading', Heading1, e.isActive('heading', { level: 1 }), () =>
+      tool(t('canvas.tool.heading1'), Heading1, e.isActive('heading', { level: 1 }), () =>
         chain().toggleHeading({ level: 1 }).run()
       ),
-      tool('Subheading', Heading2, e.isActive('heading', { level: 2 }), () =>
+      tool(t('canvas.tool.heading2'), Heading2, e.isActive('heading', { level: 2 }), () =>
         chain().toggleHeading({ level: 2 }).run()
       ),
       null,
-      tool('Bulleted list', List, e.isActive('bulletList'), () => chain().toggleBulletList().run()),
-      tool('Numbered list', ListOrdered, e.isActive('orderedList'), () =>
+      tool(t('canvas.tool.bulletList'), List, e.isActive('bulletList'), () =>
+        chain().toggleBulletList().run()
+      ),
+      tool(t('canvas.tool.orderedList'), ListOrdered, e.isActive('orderedList'), () =>
         chain().toggleOrderedList().run()
       ),
-      tool('Checklist', ListTodo, e.isActive('taskList'), () => chain().toggleTaskList().run()),
+      tool(t('canvas.tool.taskList'), ListTodo, e.isActive('taskList'), () =>
+        chain().toggleTaskList().run()
+      ),
       null,
-      tool('Quote', Quote, e.isActive('blockquote'), () => chain().toggleBlockquote().run()),
-      tool('Code block', SquareCode, e.isActive('codeBlock'), () =>
+      tool(t('canvas.tool.blockquote'), Quote, e.isActive('blockquote'), () =>
+        chain().toggleBlockquote().run()
+      ),
+      tool(t('canvas.tool.codeBlock'), SquareCode, e.isActive('codeBlock'), () =>
         chain().toggleCodeBlock().run()
       ),
     ];
@@ -141,17 +150,17 @@
 
 <aside
   class="absolute inset-0 z-20 flex min-h-0 flex-col bg-background md:static md:w-md md:shrink-0 md:border-l md:border-border"
-  aria-label="Channel canvas"
+  aria-label={t('canvas.channelCanvas')}
 >
   <div class="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
     <NotebookPen class="size-4 text-muted-foreground" />
-    <span class="truncate text-sm font-semibold text-foreground">Canvas</span>
+    <span class="truncate text-sm font-semibold text-foreground">{t('canvas.title')}</span>
     {#if canvas?.synced && !canvas.writable}
-      <span class="text-xs text-muted-foreground">View only</span>
+      <span class="text-xs text-muted-foreground">{t('canvas.viewOnly')}</span>
     {/if}
     <div class="ml-auto flex items-center -space-x-1.5">
       {#each peers as peer (peer.id)}
-        <span title={`${peer.name} is here`}>
+        <span title={t('canvas.peerHere', { name: peer.name })}>
           <Avatar
             src={peer.avatarUrl}
             name={peer.name}
@@ -161,7 +170,7 @@
         </span>
       {/each}
     </div>
-    <Button variant="ghost" size="icon-sm" onclick={onClose} aria-label="Close canvas">
+    <Button variant="ghost" size="icon-sm" onclick={onClose} aria-label={t('canvas.close')}>
       <X class="size-4" />
     </Button>
   </div>
@@ -170,7 +179,7 @@
     <div
       class="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-border px-2 py-1"
       role="toolbar"
-      aria-label="Formatting"
+      aria-label={t('canvas.formatting')}
     >
       {#each tools as tool, index (index)}
         {#if tool}

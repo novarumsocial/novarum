@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { View } from 'react-native';
 import { useAnchor } from '@/lib/anchor';
+import { useT } from '@/lib/i18n';
 import { getErrorMessage } from '@/lib/session';
 import { startSignOn } from '@/lib/sso';
 import { SettingsGroup } from './settings-group';
@@ -18,6 +19,7 @@ type Identities = NonNullable<
 >;
 
 export function SettingsSso({ onPasswordless }: { onPasswordless?: (value: boolean) => void }) {
+  const t = useT();
   const { client, auth, homeServer } = useAnchor();
   const [linked, setLinked] = useState<Identities | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -26,10 +28,10 @@ export function SettingsSso({ onPasswordless }: { onPasswordless?: (value: boole
 
   const load = useCallback(async () => {
     const { data, error: loadError } = await client.auth.sso.identities.get();
-    if (loadError) return setError(getErrorMessage(loadError.value, 'Could not load.'));
+    if (loadError) return setError(getErrorMessage(loadError.value, t('settings.sso.loadError')));
     setLinked(data);
     onPasswordless?.(!data.hasPassword);
-  }, [client, onPasswordless]);
+  }, [client, onPasswordless, t]);
 
   // linking comes back through the sso screen, so reload whenever this screen is shown again
   useFocusEffect(
@@ -57,7 +59,7 @@ export function SettingsSso({ onPasswordless }: { onPasswordless?: (value: boole
     setBusy(provider);
     setError('');
     const { error: unlinkError } = await client.auth.sso.identities({ provider }).delete();
-    if (unlinkError) setError(getErrorMessage(unlinkError.value, 'Could not unlink.'));
+    if (unlinkError) setError(getErrorMessage(unlinkError.value, t('settings.sso.unlinkError')));
     setBusy(null);
     await load();
   };
@@ -68,7 +70,7 @@ export function SettingsSso({ onPasswordless }: { onPasswordless?: (value: boole
     setError('');
     const { error: removeError } = await client.auth.password.delete({ password });
     if (removeError)
-      setError(getErrorMessage(removeError.value, 'Could not remove your password.'));
+      setError(getErrorMessage(removeError.value, t('settings.sso.removePasswordError')));
     else setPassword('');
     setBusy(null);
     await load();
@@ -76,8 +78,8 @@ export function SettingsSso({ onPasswordless }: { onPasswordless?: (value: boole
 
   return (
     <SettingsGroup
-      title="Single sign-on"
-      description={`Accounts you can sign in to ${homeServer} with.`}
+      title={t('settings.sso.title')}
+      description={t('settings.sso.description', { server: homeServer })}
     >
       {rows.map((provider) => {
         const identity = linked.identities.find((i) => i.provider === provider.id);
@@ -86,7 +88,11 @@ export function SettingsSso({ onPasswordless }: { onPasswordless?: (value: boole
             key={provider.id}
             title={provider.name}
             description={
-              identity ? `Linked${identity.email ? ` as ${identity.email}` : ''}` : undefined
+              identity
+                ? identity.email
+                  ? t('settings.sso.linkedAs', { email: identity.email })
+                  : t('settings.sso.linked')
+                : undefined
             }
           >
             {identity ? (
@@ -96,11 +102,11 @@ export function SettingsSso({ onPasswordless }: { onPasswordless?: (value: boole
                 disabled={busy !== null}
                 onPress={() => unlink(provider.id)}
               >
-                <Text>Unlink</Text>
+                <Text>{t('settings.sso.unlink')}</Text>
               </Button>
             ) : (
               <Button size="sm" disabled={busy !== null} onPress={() => link(provider.id)}>
-                <Text>Link</Text>
+                <Text>{t('settings.sso.link')}</Text>
               </Button>
             )}
           </SettingsRow>
@@ -108,8 +114,8 @@ export function SettingsSso({ onPasswordless }: { onPasswordless?: (value: boole
       })}
       {linked.hasPassword && linked.identities.length ? (
         <SettingsRow
-          title="Remove password"
-          description="Sign in only with a linked provider. Two-step verification is turned off, and a password reset can bring a password back."
+          title={t('settings.sso.removePassword')}
+          description={t('settings.sso.removePasswordDescription')}
           stacked
         >
           <View className="flex-row gap-2">
@@ -118,7 +124,7 @@ export function SettingsSso({ onPasswordless }: { onPasswordless?: (value: boole
               secureTextEntry
               autoComplete="current-password"
               textContentType="password"
-              placeholder="Current password"
+              placeholder={t('settings.security.currentPassword')}
               value={password}
               onChangeText={setPassword}
             />
@@ -127,7 +133,7 @@ export function SettingsSso({ onPasswordless }: { onPasswordless?: (value: boole
               disabled={busy !== null || !password}
               onPress={removePassword}
             >
-              <Text>Remove</Text>
+              <Text>{t('common.remove')}</Text>
             </Button>
           </View>
         </SettingsRow>

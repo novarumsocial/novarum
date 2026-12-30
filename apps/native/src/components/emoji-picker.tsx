@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { SearchField } from '@/components/search-field';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { realtime, useRealtime } from '@/lib/realtime';
 
 const common = [
@@ -47,6 +48,7 @@ export function EmojiPicker({
   onClose: () => void;
   onPick: (emoji: string) => void;
 }) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const emojiQuery = useRealtime((s) => s.emojiQuery);
   const results = useRealtime((s) => s.emojiResults);
@@ -63,9 +65,9 @@ export function EmojiPicker({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Emoji">
+    <Sheet open={open} onClose={onClose} title={t('chat.emoji.title')}>
       <View className="gap-3 px-3 pt-3">
-        <SearchField placeholder="Search emoji" value={query} onChangeText={setQuery} />
+        <SearchField placeholder={t('chat.emoji.search')} value={query} onChangeText={setQuery} />
         <View className="flex-row flex-wrap">
           {searching
             ? (emojiQuery.trim() === query.trim() ? results : []).slice(0, 40).map((emoji) => (

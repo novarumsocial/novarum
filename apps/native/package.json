@@ -28,6 +28,7 @@
     "@rn-primitives/slot": "^1.5.2",
     "@rn-primitives/types": "^1.5.2",
     "@shopify/flash-list": "2.0.2",
+    "@novarum/i18n": "workspace:*",
     "anchor": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

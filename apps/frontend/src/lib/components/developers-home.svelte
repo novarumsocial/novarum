@@ -26,6 +26,7 @@
   import { Switch } from '#lib/components/ui/switch/index.js';
   import { Textarea } from '#lib/components/ui/textarea/index.js';
   import { anchor } from '#lib/anchor.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import { chat } from '#lib/chat-state.svelte.ts';
   import { developers, type DeveloperBot } from '#lib/bots.svelte.ts';
   import { cn } from '#lib/utils.ts';
@@ -155,19 +156,18 @@
   // ---- installing --------------------------------------------------------------------------------
 
   let installRole = $state<'MEMBER' | 'ADMIN'>('MEMBER');
-  const roles = [
+  const roles = $derived([
     {
       value: 'MEMBER',
-      label: 'Member',
-      description: 'Reads and sends messages, like everyone else in the guild.',
+      label: t('developers.install.member'),
+      description: t('developers.install.memberHint'),
     },
     {
       value: 'ADMIN',
-      label: 'Admin',
-      description:
-        'Also manages channels and posts in owner-only channels. Only guild owners can add admin bots.',
+      label: t('developers.install.admin'),
+      description: t('developers.install.adminHint'),
     },
-  ] as const;
+  ] as const);
   const installUrl = $derived(
     selected
       ? `${window.location.origin}/authorize?bot=${encodeURIComponent(selected.handle)}${installRole === 'ADMIN' ? '&role=ADMIN' : ''}`
@@ -205,20 +205,20 @@ client.on('messageCreate', async (message) => {
 await client.login();
 console.log(\`Logged in as \${client.user!.tag}\`);`);
 
-  const tabs = [
-    { value: 'general', label: 'General', icon: Settings2 },
-    { value: 'token', label: 'Token', icon: KeyRound },
-    { value: 'commands', label: 'Commands', icon: SquareSlash },
-    { value: 'install', label: 'Add to a guild', icon: UserPlus },
-  ] as const;
+  const tabs = $derived([
+    { value: 'general', label: t('developers.tabs.general'), icon: Settings2 },
+    { value: 'token', label: t('developers.tabs.token'), icon: KeyRound },
+    { value: 'commands', label: t('developers.tabs.commands'), icon: SquareSlash },
+    { value: 'install', label: t('developers.tabs.install'), icon: UserPlus },
+  ] as const);
 </script>
 
-{#snippet copyButton(what: string, text: string)}
+{#snippet copyButton(what: string, text: string, label: string)}
   <Button
     variant="ghost"
     size="icon-sm"
     class="shrink-0 text-muted-foreground"
-    aria-label="Copy {what}"
+    aria-label={label}
     onclick={() => copy(what, text)}
   >
     {#if copied === what}<Check class="size-3.5 text-emerald-500" />{:else}<Copy
@@ -231,7 +231,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
   <div class="border bg-sidebar">
     <div class="flex h-9 items-center justify-between border-b pr-1 pl-3">
       <span class="text-xs text-muted-foreground">{title}</span>
-      {@render copyButton(title, text)}
+      {@render copyButton(title, text, t('developers.copyTitle', { title }))}
     </div>
     <pre class="overflow-x-auto p-3 font-mono text-xs leading-5"><code>{text}</code></pre>
   </div>
@@ -239,23 +239,23 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
 
 {#snippet quickstartPanel()}
   <section class="min-w-0">
-    <h2 class="text-base font-semibold">Run your bot</h2>
+    <h2 class="text-base font-semibold">{t('developers.quickstart.title')}</h2>
     <p class="mt-1 text-sm leading-6 text-muted-foreground">
-      Install the SDK, {revealed ? 'put the token in a .env file, ' : ''}save the code as bot.ts and
-      start it with
+      {revealed ? t('developers.quickstart.withToken') : t('developers.quickstart.withoutToken')}
       <code class="font-mono text-xs">bun bot.ts</code>.
     </p>
     <div class="mt-4 space-y-2">
-      {@render code('bun add @novarum/sdk', 'Terminal')}
+      {@render code('bun add @novarum/sdk', t('developers.quickstart.terminal'))}
       {#if revealed}{@render code(`BOT_TOKEN=${revealed}`, '.env')}{/if}
       {@render code(quickstart, 'bot.ts')}
     </div>
     <p class="mt-3 text-xs text-muted-foreground">
-      More in the <a
+      {t('developers.quickstart.moreBefore')}
+      <a
         href="https://novarum.me/bots/getting-started/"
         target="_blank"
         rel="noopener noreferrer"
-        class="text-link hover:underline">bot guide</a
+        class="text-link hover:underline">{t('developers.quickstart.moreLink')}</a
       >.
     </p>
   </section>
@@ -268,15 +268,18 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
       size="icon-sm"
       class="md:hidden"
       onclick={onOpenNavigation}
-      aria-label="Open navigation"
+      aria-label={t('developers.openNavigation')}
     >
       <Menu class="size-5" />
     </Button>
-    <nav class="flex min-w-0 items-center gap-1.5 text-sm font-semibold" aria-label="Breadcrumb">
+    <nav
+      class="flex min-w-0 items-center gap-1.5 text-sm font-semibold"
+      aria-label={t('developers.breadcrumb')}
+    >
       <Bot class="mr-0.5 size-5 shrink-0 text-muted-foreground" />
       {#if selected}
         <a href="/guilds/developers" class="text-muted-foreground hover:text-foreground"
-          >Developers</a
+          >{t('developers.title')}</a
         >
         <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
         <DropdownMenu.Root>
@@ -287,7 +290,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                 variant="ghost"
                 size="sm"
                 class="-ml-1 min-w-0 gap-1 px-2 text-sm font-semibold"
-                aria-label="Switch bot"
+                aria-label={t('developers.switchBot')}
               >
                 <span class="truncate">{previewName}</span>
                 <ChevronsUpDown class="size-3.5 shrink-0 text-muted-foreground" />
@@ -311,12 +314,12 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
           </DropdownMenu.Content>
         </DropdownMenu.Root>
       {:else}
-        Developers
+        {t('developers.title')}
       {/if}
     </nav>
     <Button size="sm" class="ml-auto shrink-0" onclick={() => (createOpen = true)}>
       <Plus class="size-3.5" />
-      New bot
+      {t('developers.newBot')}
     </Button>
   </header>
 
@@ -325,19 +328,18 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
       <div class="grid gap-x-12 gap-y-10 px-4 py-6 sm:px-8 sm:py-8 xl:grid-cols-2">
         <section class="min-w-0">
           {#if developers.loaded && developers.bots.length === 0}
-            <h1 class="text-xl font-semibold">Make a bot for Novarum</h1>
+            <h1 class="text-xl font-semibold">{t('developers.empty.title')}</h1>
             <p class="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">
-              A bot is an account your code controls. It can read and send messages in the guilds it
-              is added to, register slash commands and answer with embeds and buttons.
+              {t('developers.empty.description')}
             </p>
             <Button class="mt-4" onclick={() => (createOpen = true)}>
               <Plus class="size-3.5" />
-              Make your first bot
+              {t('developers.empty.action')}
             </Button>
           {:else if developers.loaded}
-            <h1 class="text-base font-semibold">Your bots</h1>
+            <h1 class="text-base font-semibold">{t('developers.list.title')}</h1>
             <p class="mt-1 text-sm leading-6 text-muted-foreground">
-              Pick one to change its profile, token or commands.
+              {t('developers.list.description')}
             </p>
             <ul class="mt-4 border-b">
               {#each developers.bots as bot (bot.userId)}
@@ -363,7 +365,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                         {#if !bot.public}
                           <span
                             class="shrink-0 border px-1 text-[10px] leading-4 text-muted-foreground"
-                            >Private</span
+                            >{t('developers.private')}</span
                           >
                         {/if}
                       </span>
@@ -374,14 +376,12 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                     <span
                       class="hidden w-24 shrink-0 text-right text-xs text-muted-foreground tabular-nums sm:block"
                     >
-                      {bot.commands.length}
-                      {bot.commands.length === 1 ? 'command' : 'commands'}
+                      {t('developers.commandCount', { count: bot.commands.length })}
                     </span>
                     <span
                       class="w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums"
                     >
-                      {bot.guildCount}
-                      {bot.guildCount === 1 ? 'guild' : 'guilds'}
+                      {t('developers.guildCount', { count: bot.guildCount })}
                     </span>
                     <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
                   </button>
@@ -389,7 +389,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
               {/each}
             </ul>
           {:else if developers.loading}
-            <p class="text-sm text-muted-foreground">Loading your bots…</p>
+            <p class="text-sm text-muted-foreground">{t('developers.loading')}</p>
           {/if}
           {#if developers.error}
             <p class="mt-4 border-l-2 border-destructive pl-3 text-xs leading-5 text-destructive">
@@ -423,7 +423,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                 variant="outline"
                 size="icon-sm"
                 class="absolute -right-2 -bottom-1 size-7 bg-card!"
-                aria-label="Change avatar"
+                aria-label={t('developers.changeAvatar')}
                 disabled={uploading}
                 onclick={() => fileInput?.click()}
               >
@@ -440,7 +440,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
             </h1>
             <div class="flex items-center gap-1">
               <p class="truncate text-xs text-muted-foreground">{selected.handle}</p>
-              {@render copyButton('handle', selected.handle)}
+              {@render copyButton('handle', selected.handle, t('developers.copyHandle'))}
             </div>
             <div class="hidden xl:block">
               <p
@@ -449,10 +449,10 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                   !about.trim() && 'text-muted-foreground'
                 )}
               >
-                {about.trim() || 'No description yet.'}
+                {about.trim() || t('developers.noDescription')}
               </p>
               <dl class="mt-5 grid gap-2.5 border-t pt-5 text-sm">
-                {#each [['Guilds', selected.guildCount], ['Commands', selected.commands.length], ['Visibility', selected.public ? 'Public' : 'Private'], ['Created', new Date(selected.createdAt).toLocaleDateString( undefined, { dateStyle: 'medium' } )]] as [label, value] (label)}
+                {#each [[t('developers.stats.guilds'), selected.guildCount], [t('developers.stats.commands'), selected.commands.length], [t('developers.stats.visibility'), selected.public ? t('developers.public') : t('developers.private')], [t('developers.stats.created'), new Date(selected.createdAt).toLocaleDateString( undefined, { dateStyle: 'medium' } )]] as [label, value] (label)}
                   <div class="flex justify-between gap-4">
                     <dt class="text-muted-foreground">{label}</dt>
                     <dd class="tabular-nums">{value}</dd>
@@ -485,7 +485,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
             {#if tab === 'general'}
               <form class="space-y-5" onsubmit={saveProfile}>
                 <div class="grid gap-1.5">
-                  <Label for="bot-display-name">Display name</Label>
+                  <Label for="bot-display-name">{t('developers.general.displayName')}</Label>
                   <Input
                     id="bot-display-name"
                     bind:value={displayName}
@@ -495,22 +495,24 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                   />
                 </div>
                 <div class="grid gap-1.5">
-                  <Label for="bot-about">About</Label>
+                  <Label for="bot-about">{t('developers.general.about')}</Label>
                   <Textarea
                     id="bot-about"
                     bind:value={about}
                     maxlength={512}
                     rows={4}
                     class="resize-none"
-                    placeholder="What does your bot do? People see this on its profile."
+                    placeholder={t('developers.general.aboutPlaceholder')}
                     oninput={() => (saved = false)}
                   />
                 </div>
                 <div class="flex items-center gap-3">
                   <Button type="submit" disabled={saving}>
-                    {saving ? 'Saving…' : 'Save changes'}
+                    {saving ? t('developers.general.saving') : t('developers.general.save')}
                   </Button>
-                  {#if saved}<span class="text-xs text-emerald-500">Saved</span>{/if}
+                  {#if saved}<span class="text-xs text-emerald-500"
+                      >{t('developers.general.saved')}</span
+                    >{/if}
                 </div>
               </form>
 
@@ -518,8 +520,8 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                 <SettingsGroup>
                   <SettingsRow
                     id="bot-public"
-                    title="Public bot"
-                    description="Anyone who manages a guild can add a public bot. Turn this off and only you can add it."
+                    title={t('developers.general.publicTitle')}
+                    description={t('developers.general.publicDescription')}
                   >
                     <Switch
                       id="bot-public"
@@ -528,12 +530,12 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                     />
                   </SettingsRow>
                   <SettingsRow
-                    title="Delete bot"
-                    description="It leaves every guild and its token stops working. Its messages stay."
+                    title={t('developers.general.deleteTitle')}
+                    description={t('developers.general.deleteDescription')}
                   >
                     <Button variant="destructive" onclick={() => (deleteOpen = true)}>
                       <Trash2 class="size-3.5" />
-                      Delete
+                      {t('developers.general.delete')}
                     </Button>
                   </SettingsRow>
                 </SettingsGroup>
@@ -542,10 +544,9 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                 <p class="mt-4 text-xs text-destructive" role="alert">{saveError}</p>
               {/if}
             {:else if tab === 'token'}
-              <h2 class="text-base font-semibold">Token</h2>
+              <h2 class="text-base font-semibold">{t('developers.token.title')}</h2>
               <p class="mt-1 text-sm leading-6 text-muted-foreground">
-                Your code logs in as {previewName} with this token. Anyone who has it controls the bot,
-                so keep it out of your code and never share it.
+                {t('developers.token.description', { name: previewName })}
               </p>
               <div class="mt-4 flex flex-col gap-2 sm:flex-row">
                 <div class="flex min-w-0 flex-1 gap-2">
@@ -554,13 +555,13 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                     readonly
                     disabled={!revealed}
                     class="font-mono text-xs"
-                    aria-label="Bot token"
+                    aria-label={t('developers.token.ariaLabel')}
                   />
                   {#if revealed}
                     <Button
                       variant="outline"
                       size="icon"
-                      aria-label="Copy token"
+                      aria-label={t('developers.token.copy')}
                       onclick={() => copy('token', revealed)}
                     >
                       {#if copied === 'token'}<Check class="size-4" />{:else}<Copy
@@ -571,34 +572,34 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                 </div>
                 <Button variant="outline" onclick={() => (resetOpen = true)}>
                   <KeyRound class="size-3.5" />
-                  Reset token
+                  {t('developers.token.reset')}
                 </Button>
               </div>
               {#if revealed}
                 <p class="mt-2 text-xs font-medium text-amber-500">
-                  Copy it now. You won't be able to see it again.
+                  {t('developers.token.copyNow')}
                 </p>
               {:else}
                 <p class="mt-2 text-xs text-muted-foreground">
-                  A token is only shown once. If you lost it, reset it to get a new one.
+                  {t('developers.token.shownOnce')}
                 </p>
               {/if}
               {#if tokenError}<p class="mt-2 text-xs text-destructive">{tokenError}</p>{/if}
               <div class="mt-10">{@render quickstartPanel()}</div>
             {:else if tab === 'commands'}
-              <h2 class="text-base font-semibold">Slash commands</h2>
+              <h2 class="text-base font-semibold">{t('developers.commands.title')}</h2>
               <p class="mt-1 text-sm leading-6 text-muted-foreground">
-                Your bot registers its commands when it starts, and they work in every guild it is
-                in.
+                {t('developers.commands.description')}
               </p>
               {#if selected.commands.length === 0}
                 <div class="mt-5 bg-card px-4 py-8 text-center">
                   <SquareSlash class="mx-auto size-8 text-muted-foreground/50" />
-                  <p class="mt-3 text-sm font-medium">No commands yet</p>
+                  <p class="mt-3 text-sm font-medium">{t('developers.commands.empty')}</p>
                   <p class="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted-foreground">
-                    Register them from your code with <code class="font-mono"
-                      >client.commands.set([...])</code
-                    >, then reload this page.
+                    {t('developers.commands.emptyBefore')}
+                    <code class="font-mono">client.commands.set([...])</code>{t(
+                      'developers.commands.emptyAfter'
+                    )}
                   </p>
                 </div>
               {:else}
@@ -613,7 +614,9 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                               'border px-1.5 text-xs leading-5',
                               option.required ? 'text-foreground' : 'text-muted-foreground'
                             )}
-                            title="{option.type}{option.required ? '' : ' (optional)'}"
+                            title={option.required
+                              ? option.type
+                              : t('developers.commands.optional', { type: option.type })}
                             >{option.name}{option.required ? '' : '?'}</span
                           >
                         {/each}
@@ -624,16 +627,18 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                 </ul>
               {/if}
             {:else}
-              <h2 class="text-base font-semibold">Add {previewName} to a guild</h2>
+              <h2 class="text-base font-semibold">
+                {t('developers.install.title', { name: previewName })}
+              </h2>
               <p class="mt-1 text-sm leading-6 text-muted-foreground">
-                Share this link. Whoever opens it picks one of their guilds to add {previewName} to.
-                {#if !selected.public}Your bot is private, so only you can use it.{/if}
+                {t('developers.install.description', { name: previewName })}
+                {#if !selected.public}{t('developers.install.private')}{/if}
               </p>
               <RadioGroup.Root
                 value={installRole}
                 onValueChange={(value) => (installRole = value === 'ADMIN' ? 'ADMIN' : 'MEMBER')}
                 class="mt-5 gap-0 divide-y divide-border/60 bg-card"
-                aria-label="Role"
+                aria-label={t('developers.install.role')}
               >
                 {#each roles as role (role.value)}
                   <label
@@ -651,13 +656,13 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
                 {/each}
               </RadioGroup.Root>
               <div class="mt-5 grid gap-1.5">
-                <Label for="install-link">Link</Label>
+                <Label for="install-link">{t('developers.install.link')}</Label>
                 <div class="flex gap-2">
                   <Input id="install-link" value={installUrl} readonly class="font-mono text-xs" />
                   <Button
                     variant="outline"
                     size="icon"
-                    aria-label="Copy link"
+                    aria-label={t('developers.install.copyLink')}
                     onclick={() => copy('link', installUrl)}
                   >
                     {#if copied === 'link'}<Check class="size-4" />{:else}<Copy
@@ -668,7 +673,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
               </div>
               <Button class="mt-4" href={installUrl.replace(window.location.origin, '')}>
                 <UserPlus class="size-3.5" />
-                Add to one of your guilds
+                {t('developers.install.add')}
               </Button>
             {/if}
           </div>
@@ -681,14 +686,16 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
 <Dialog.Root bind:open={createOpen}>
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header>
-      <Dialog.Title>New bot</Dialog.Title>
+      <Dialog.Title>{t('developers.create.title')}</Dialog.Title>
       <Dialog.Description>
-        Its handle will be @{newUsername.trim() || 'username'}:{anchor.homeServer}.
+        {t('developers.create.handle', {
+          handle: `@${newUsername.trim() || t('developers.create.usernameFallback')}:${anchor.homeServer}`,
+        })}
       </Dialog.Description>
     </Dialog.Header>
     <form class="grid gap-4" onsubmit={create}>
       <div class="grid gap-1.5">
-        <Label for="new-bot-username">Username</Label>
+        <Label for="new-bot-username">{t('auth.fields.username')}</Label>
         <Input
           id="new-bot-username"
           bind:value={newUsername}
@@ -697,25 +704,25 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
           minlength={2}
           maxlength={32}
           pattern="[a-zA-Z0-9._]+"
-          placeholder="weatherbot"
+          placeholder={t('developers.create.usernamePlaceholder')}
           required
         />
-        <p class="text-xs text-muted-foreground">Letters, numbers, dots and underscores.</p>
+        <p class="text-xs text-muted-foreground">{t('developers.create.usernameHint')}</p>
       </div>
       <div class="grid gap-1.5">
-        <Label for="new-bot-display-name">Display name</Label>
+        <Label for="new-bot-display-name">{t('developers.general.displayName')}</Label>
         <Input
           id="new-bot-display-name"
           bind:value={newDisplayName}
           maxlength={64}
-          placeholder="Weather"
+          placeholder={t('developers.create.displayNamePlaceholder')}
         />
       </div>
       {#if createError}<p class="text-xs text-destructive" role="alert">{createError}</p>{/if}
       <Dialog.Footer>
-        <Button variant="ghost" onclick={() => (createOpen = false)}>Cancel</Button>
+        <Button variant="ghost" onclick={() => (createOpen = false)}>{t('common.cancel')}</Button>
         <Button type="submit" disabled={creating || newUsername.trim().length < 2}>
-          {creating ? 'Creating…' : 'Create bot'}
+          {creating ? t('developers.create.creating') : t('developers.create.submit')}
         </Button>
       </Dialog.Footer>
     </form>
@@ -725,15 +732,15 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
 <Dialog.Root bind:open={resetOpen}>
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header>
-      <Dialog.Title>Reset the token?</Dialog.Title>
+      <Dialog.Title>{t('developers.reset.title')}</Dialog.Title>
       <Dialog.Description>
-        The current token stops working right away and anything running with it disconnects.
+        {t('developers.reset.description')}
       </Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>
-      <Button variant="ghost" onclick={() => (resetOpen = false)}>Cancel</Button>
+      <Button variant="ghost" onclick={() => (resetOpen = false)}>{t('common.cancel')}</Button>
       <Button onclick={resetToken} disabled={resetting}>
-        {resetting ? 'Resetting…' : 'Reset token'}
+        {resetting ? t('developers.reset.resetting') : t('developers.token.reset')}
       </Button>
     </Dialog.Footer>
   </Dialog.Content>
@@ -742,20 +749,30 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
 <Dialog.Root bind:open={deleteOpen}>
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header>
-      <Dialog.Title>Delete {selected?.displayName || selected?.username}?</Dialog.Title>
+      <Dialog.Title
+        >{t('developers.delete.title', {
+          name: selected?.displayName || selected?.username || '',
+        })}</Dialog.Title
+      >
       <Dialog.Description>
-        This can't be undone. Type <span class="font-mono">{selected?.username}</span> to confirm.
+        {t('developers.delete.confirmBefore')}
+        <span class="font-mono">{selected?.username}</span>
+        {t('developers.delete.confirmAfter')}
       </Dialog.Description>
     </Dialog.Header>
-    <Input bind:value={deleteConfirm} aria-label="Bot username" autocomplete="off" />
+    <Input
+      bind:value={deleteConfirm}
+      aria-label={t('developers.delete.ariaLabel')}
+      autocomplete="off"
+    />
     <Dialog.Footer>
-      <Button variant="ghost" onclick={() => (deleteOpen = false)}>Cancel</Button>
+      <Button variant="ghost" onclick={() => (deleteOpen = false)}>{t('common.cancel')}</Button>
       <Button
         variant="destructive"
         onclick={deleteBot}
         disabled={deleting || deleteConfirm !== selected?.username}
       >
-        {deleting ? 'Deleting…' : 'Delete bot'}
+        {deleting ? t('developers.delete.deleting') : t('developers.general.deleteTitle')}
       </Button>
     </Dialog.Footer>
   </Dialog.Content>
@@ -765,7 +782,7 @@ console.log(\`Logged in as \${client.user!.tag}\`);`);
   bind:open={cropOpen}
   file={cropFile}
   onCrop={uploadAvatar}
-  title="Crop avatar"
-  description="Adjust the image to fit your bot's avatar."
-  actionLabel="Use avatar"
+  title={t('developers.avatar.cropTitle')}
+  description={t('developers.avatar.cropDescription')}
+  actionLabel={t('developers.avatar.use')}
 />

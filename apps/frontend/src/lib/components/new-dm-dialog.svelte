@@ -7,6 +7,7 @@
   import { dms, type DmEntry } from '#lib/dms.svelte.ts';
   import { anchor } from '#lib/anchor.svelte.ts';
   import Avatar from './avatar.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
 
   // without `addTo`, one friend opens a 1:1 and more start a group. With a group, the picked
   // friends join it; with a 1:1, a new group starts with the other person and the picked friends.
@@ -75,13 +76,13 @@
     error = null;
   }
 
-  const title = $derived(addTo ? 'Add People' : 'New Message');
+  const title = $derived(addTo ? t('dm.new.addPeople') : t('dm.new.title'));
   const action = $derived(
     addTo?.type === 'GROUP_DM'
-      ? 'Add to Group'
+      ? t('dm.new.addToGroup')
       : addTo || selected.length > 1
-        ? 'Create Group'
-        : 'Open DM'
+        ? t('dm.new.createGroup')
+        : t('dm.new.openDm')
   );
 </script>
 
@@ -90,9 +91,7 @@
     <Dialog.Header class="select-none">
       <Dialog.Title>{title}</Dialog.Title>
       <Dialog.Description>
-        {addTo
-          ? `Pick friends to add. ${room} more can join.`
-          : `Pick a friend, or several to start a group of up to ${limit}.`}
+        {addTo ? t('dm.new.addDescription', { room }) : t('dm.new.description', { limit })}
       </Dialog.Description>
     </Dialog.Header>
 
@@ -102,7 +101,7 @@
       />
       <Input
         bind:value={query}
-        placeholder="Search friends"
+        placeholder={t('guild.invite.searchFriends')}
         class="pl-8"
         autocomplete="off"
         spellcheck="false"
@@ -112,10 +111,10 @@
     <div class="max-h-72 space-y-0.5 overflow-y-auto">
       {#if friends.accepted.length === 0}
         <p class="py-6 text-center text-sm text-muted-foreground">
-          You don't have any friends yet.
+          {t('guild.invite.noFriends')}
         </p>
       {:else if visible.length === 0}
-        <p class="py-6 text-center text-sm text-muted-foreground">No matches.</p>
+        <p class="py-6 text-center text-sm text-muted-foreground">{t('guild.invite.noMatches')}</p>
       {:else}
         {#each visible as entry (entry.user.userId)}
           {@const name = nameFor(entry)}

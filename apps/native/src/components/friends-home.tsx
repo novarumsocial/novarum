@@ -38,6 +38,7 @@ import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
 import { dms } from '@/lib/dms';
 import { friends, useFriends, type FriendEntry } from '@/lib/friends';
+import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { useSettings } from '@/lib/settings';
 import { useThemeColors } from '@/lib/theme';
@@ -46,16 +47,16 @@ import { cn } from '@/lib/utils';
 type Tab = 'online' | 'all' | 'pending';
 
 const tabs: { value: Tab; label: string }[] = [
-  { value: 'online', label: 'Online' },
-  { value: 'all', label: 'All' },
-  { value: 'pending', label: 'Pending' },
+  { value: 'online', label: 'friends.tabs.online' },
+  { value: 'all', label: 'friends.tabs.all' },
+  { value: 'pending', label: 'friends.tabs.pending' },
 ];
 
 // accepts "@name:server" or "name:server"
 const handleSchema = z
   .string()
   .trim()
-  .regex(/^@?[^:\s@]+:\S+$/, 'Use a full handle, like @name:server.');
+  .regex(/^@?[^:\s@]+:\S+$/);
 
 const nameFor = (entry: FriendEntry) => entry.user.displayName || entry.user.username;
 const handleFor = (entry: FriendEntry) => `@${entry.user.username}:${entry.user.homeserver}`;
@@ -139,6 +140,7 @@ function Empty({ title, body, children }: { title: string; body: string; childre
 
 // the web's "Add friend" tab, as a sheet opened from the header
 function AddFriendSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const error = useFriends((s) => s.error);
   const self = useSession((s) => s.user);
   const ownHandle = self ? `@${self.username}:${self.homeserver}` : null;
@@ -154,7 +156,7 @@ function AddFriendSheet({ open, onClose }: { open: boolean; onClose: () => void 
   async function sendRequest() {
     const parsed = handleSchema.safeParse(handle);
     if (!parsed.success) {
-      setResult({ ok: false, message: parsed.error.issues[0].message });
+      setResult({ ok: false, message: t('friends.invalidHandle') });
       return;
     }
 
@@ -162,8 +164,8 @@ function AddFriendSheet({ open, onClose }: { open: boolean; onClose: () => void 
     const sent = await friends().request(parsed.data, username, homeserver);
     setResult(
       sent
-        ? { ok: true, message: `Friend request sent to @${username}:${homeserver}.` }
-        : { ok: false, message: friends().error ?? 'Could not send the friend request.' }
+        ? { ok: true, message: t('friends.requestSent', { handle: `@${username}:${homeserver}` }) }
+        : { ok: false, message: friends().error ?? t('friends.requestFailed') }
     );
     if (sent) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -175,8 +177,8 @@ function AddFriendSheet({ open, onClose }: { open: boolean; onClose: () => void 
     <Sheet
       open={open}
       onClose={onClose}
-      title="Add friend"
-      subtitle="Enter their Novarum handle. It’s on their profile."
+      title={t('friends.addFriend')}
+      subtitle={t('friends.addSheetDescription')}
     >
       <View className="px-4 pt-1 pb-4">
         <View
@@ -194,15 +196,15 @@ function AddFriendSheet({ open, onClose }: { open: boolean; onClose: () => void 
               setResult(null);
             }}
             onSubmitEditing={() => void sendRequest()}
-            placeholder="@name:server"
-            accessibilityLabel="Friend's handle"
+            placeholder={t('friends.handlePlaceholder')}
+            accessibilityLabel={t('friends.handleLabel')}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="send"
             className="min-w-0 flex-1 border-0 bg-transparent px-0"
           />
           <Button disabled={!handle.trim()} onPress={() => void sendRequest()}>
-            <Text>Send</Text>
+            <Text>{t('common.send')}</Text>
           </Button>
         </View>
         {result || error ? (
@@ -216,7 +218,7 @@ function AddFriendSheet({ open, onClose }: { open: boolean; onClose: () => void 
         {ownHandle && (
           <View className="mt-5 flex-row items-center gap-3 border-t border-border pt-4">
             <View className="min-w-0 flex-1">
-              <Text className="text-sm text-muted-foreground">Your handle</Text>
+              <Text className="text-sm text-muted-foreground">{t('friends.yourHandle')}</Text>
               <Text selectable className="text-base font-medium" numberOfLines={1}>
                 {ownHandle}
               </Text>
@@ -224,11 +226,13 @@ function AddFriendSheet({ open, onClose }: { open: boolean; onClose: () => void 
             <Button
               variant="secondary"
               onPress={() =>
-                void Share.share({ message: `Add me on Novarum: ${ownHandle}` }).catch(() => null)
+                void Share.share({
+                  message: t('friends.shareMessage', { handle: ownHandle }),
+                }).catch(() => null)
               }
             >
               <Icon as={Share2} size={16} className="text-secondary-foreground" />
-              <Text>Share</Text>
+              <Text>{t('friends.share')}</Text>
             </Button>
           </View>
         )}
@@ -238,6 +242,7 @@ function AddFriendSheet({ open, onClose }: { open: boolean; onClose: () => void 
 }
 
 export function FriendsHome() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const circleIcons = useSettings((s) => s.circleIcons);
@@ -298,10 +303,10 @@ export function FriendsHome() {
   }
 
   const confirmRemove = (entry: FriendEntry) =>
-    Alert.alert(`Remove ${nameFor(entry)}?`, 'They will no longer be in your friends list.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('friends.removeTitle', { name: nameFor(entry) }), t('friends.removeMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Remove',
+        text: t('common.remove'),
         style: 'destructive',
         onPress: () => void friends().remove(entry.user.userId),
       },
@@ -331,7 +336,7 @@ export function FriendsHome() {
   const addButton = (
     <Button className="mt-6" onPress={() => setAddOpen(true)}>
       <Icon as={UserRoundPlus} size={16} className="text-primary-foreground" />
-      <Text>Add friend</Text>
+      <Text>{t('friends.addFriend')}</Text>
     </Button>
   );
 
@@ -342,7 +347,7 @@ export function FriendsHome() {
           <Button
             variant="ghost"
             size="icon"
-            accessibilityLabel="Add friend"
+            accessibilityLabel={t('friends.addFriend')}
             onPress={() => setAddOpen(true)}
           >
             <Icon as={UserRoundPlus} size={20} />
@@ -350,7 +355,7 @@ export function FriendsHome() {
         }
       >
         <Text role="heading" className="text-base font-semibold">
-          Friends
+          {t('friends.title')}
         </Text>
       </ScreenHeader>
 
@@ -362,7 +367,10 @@ export function FriendsHome() {
           <Pressable
             key={item.value}
             accessibilityRole="tab"
-            accessibilityLabel={`${item.label}, ${tabCount(item.value)}`}
+            accessibilityLabel={t('friends.tabLabel', {
+              label: t(item.label),
+              count: tabCount(item.value),
+            })}
             accessibilityState={{ selected: tab === item.value }}
             onPress={() => {
               void Haptics.selectionAsync();
@@ -380,7 +388,7 @@ export function FriendsHome() {
                 tab === item.value ? 'text-primary-foreground' : 'text-muted-foreground'
               )}
             >
-              {item.label}
+              {t(item.label)}
             </Text>
             {item.value === 'pending' && incoming.length > 0 && (
               <View
@@ -400,22 +408,19 @@ export function FriendsHome() {
 
       {tab === 'online' || tab === 'all' ? (
         loading && accepted.length === 0 ? (
-          <Text className="px-6 py-8 text-sm text-muted-foreground">Loading friends…</Text>
+          <Text className="px-6 py-8 text-sm text-muted-foreground">{t('friends.loading')}</Text>
         ) : accepted.length === 0 ? (
           <ScrollView refreshControl={refreshControl} contentContainerClassName="flex-grow">
             <Empty
-              title="No friends yet"
-              body="Add someone with their handle and they’ll show up here once they accept."
+              title={t('friends.empty.noFriendsTitle')}
+              body={t('friends.empty.noFriendsBody')}
             >
               {addButton}
             </Empty>
           </ScrollView>
         ) : tab === 'online' && online.length === 0 ? (
           <ScrollView refreshControl={refreshControl} contentContainerClassName="flex-grow">
-            <Empty
-              title="No one’s around right now"
-              body="Friends who come online will show up here."
-            />
+            <Empty title={t('friends.empty.noOneTitle')} body={t('friends.empty.noOneBody')} />
           </ScrollView>
         ) : (
           <FlatList
@@ -428,35 +433,43 @@ export function FriendsHome() {
             ListHeaderComponent={
               <>
                 <SearchField
-                  placeholder="Search friends"
+                  placeholder={t('guild.invite.searchFriends')}
                   value={query}
                   onChangeText={setQuery}
                   className="mx-3 mt-3"
                 />
-                {sectionLabel(`${tab === 'online' ? 'Online' : 'All friends'} — ${list.length}`)}
+                {sectionLabel(
+                  t(tab === 'online' ? 'friends.onlineCount' : 'friends.allCount', {
+                    count: list.length,
+                  })
+                )}
               </>
             }
             ListEmptyComponent={
               <Text className="px-4 py-8 text-sm text-muted-foreground">
-                No friends match “{query.trim()}”.
+                {t('friends.noMatch', { query: query.trim() })}
               </Text>
             }
             ListFooterComponent={errorText || null}
             renderItem={({ item: entry }) => (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Message ${nameFor(entry)}`}
-                accessibilityHint="Long press for more options"
+                accessibilityLabel={t('friends.message', { name: nameFor(entry) })}
+                accessibilityHint={t('friends.longPressHint')}
                 onPress={() => void dms().open(entry.user.userId)}
                 onLongPress={() => openMenu(entry)}
                 className="min-h-16 flex-row items-center gap-3 px-4 py-2 active:bg-accent"
               >
                 <Person
                   entry={entry}
-                  subtitle={`${entry.status === 'ONLINE' ? 'Online · ' : ''}${handleFor(entry)}`}
+                  subtitle={
+                    entry.status === 'ONLINE'
+                      ? t('friends.onlineHandle', { handle: handleFor(entry) })
+                      : handleFor(entry)
+                  }
                 />
                 <ActionButton
-                  label={`More options for ${nameFor(entry)}`}
+                  label={t('friends.moreOptions', { name: nameFor(entry) })}
                   icon={EllipsisVertical}
                   tone="text-muted-foreground"
                   onPress={() => openMenu(entry)}
@@ -467,10 +480,7 @@ export function FriendsHome() {
         )
       ) : pending.length === 0 ? (
         <ScrollView refreshControl={refreshControl} contentContainerClassName="flex-grow">
-          <Empty
-            title="No pending requests"
-            body="Requests you send or receive will wait here until they’re answered."
-          >
+          <Empty title={t('friends.empty.noPendingTitle')} body={t('friends.empty.noPendingBody')}>
             {addButton}
           </Empty>
         </ScrollView>
@@ -478,16 +488,18 @@ export function FriendsHome() {
         <ScrollView refreshControl={refreshControl} contentContainerClassName="pb-6">
           {pending.map(({ entry, incoming: isIncoming }, index) => (
             <View key={entry.user.userId}>
-              {index === 0 && isIncoming && sectionLabel(`Received — ${incoming.length}`)}
+              {index === 0 &&
+                isIncoming &&
+                sectionLabel(t('friends.receivedCount', { count: incoming.length }))}
               {!isIncoming &&
                 index === incoming.length &&
-                sectionLabel(`Sent — ${outgoing.length}`)}
+                sectionLabel(t('friends.sentCount', { count: outgoing.length }))}
               <View className="min-h-16 flex-row items-center gap-3 px-4 py-2">
                 <Person entry={entry} subtitle={handleFor(entry)} />
                 {isIncoming ? (
                   <>
                     <ActionButton
-                      label={`Accept ${nameFor(entry)}`}
+                      label={t('friends.accept', { name: nameFor(entry) })}
                       icon={Check}
                       tone="text-emerald-500"
                       className="bg-emerald-500/15"
@@ -495,7 +507,7 @@ export function FriendsHome() {
                       onPress={() => void friends().accept(entry.user.userId)}
                     />
                     <ActionButton
-                      label={`Ignore ${nameFor(entry)}`}
+                      label={t('friends.ignore', { name: nameFor(entry) })}
                       icon={X}
                       tone="text-destructive"
                       className="bg-destructive/15"
@@ -505,7 +517,7 @@ export function FriendsHome() {
                   </>
                 ) : (
                   <ActionButton
-                    label={`Cancel request to ${nameFor(entry)}`}
+                    label={t('friends.cancelRequest', { name: nameFor(entry) })}
                     icon={X}
                     tone="text-muted-foreground"
                     disabled={busy(entry.user.userId)}
@@ -531,7 +543,7 @@ export function FriendsHome() {
           <>
             <SheetItem
               icon={MessageSquare}
-              label="Message"
+              label={t('members.menu.message')}
               onPress={() => {
                 setMenuOpen(false);
                 void dms().open(menuFor.user.userId);
@@ -539,7 +551,7 @@ export function FriendsHome() {
             />
             <SheetItem
               icon={UserRoundMinus}
-              label="Remove friend"
+              label={t('friends.removeFriend')}
               destructive
               disabled={busy(menuFor.user.userId)}
               onPress={() => {

@@ -17,6 +17,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
 import { guildPath, useChat } from '@/lib/chat-state';
+import { useT } from '@/lib/i18n';
 import { dmDisplay, dmPath, dmPreviewText, dms, useDms, type DmEntry } from '@/lib/dms';
 import { useSession } from '@/lib/session';
 import { formatShortDate } from '@/lib/format-date';
@@ -28,6 +29,7 @@ import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 
 export function DmSidebar() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const circleIcons = useSettings((s) => s.circleIcons);
   const list = useDms((s) => s.list);
@@ -66,7 +68,7 @@ export function DmSidebar() {
 
   const needle = query.trim().toLowerCase();
   const nameOf = (other?: PublicUser) =>
-    other ? other.displayName || other.username : 'Direct Message';
+    other ? other.displayName || other.username : t('dm.directMessage');
   const handleOf = (other?: PublicUser) => (other ? `@${other.username}:${other.homeserver}` : '');
   const shownDms = needle
     ? entries.filter((entry) =>
@@ -88,11 +90,15 @@ export function DmSidebar() {
   const closeDm = (entry: DmEntry) => {
     setMenu(null);
     Alert.alert(
-      `Close your conversation with ${nameOf(entry.participants[0])}?`,
-      'It leaves your list until one of you sends a new message. Nothing is deleted.',
+      t('dm.sidebar.closeTitle', { name: nameOf(entry.participants[0]) }),
+      t('dm.sidebar.closeMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Close', style: 'destructive', onPress: () => void dms().close(entry.id) },
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('common.close'),
+          style: 'destructive',
+          onPress: () => void dms().close(entry.id),
+        },
       ]
     );
   };
@@ -100,11 +106,15 @@ export function DmSidebar() {
   const leaveGroup = (entry: DmEntry) => {
     setMenu(null);
     Alert.alert(
-      `Leave ${dmDisplay(entry).name}?`,
-      "You won't get its messages any more, unless someone adds you again.",
+      t('dm.sidebar.leaveTitle', { name: dmDisplay(entry).name }),
+      t('dm.sidebar.leaveMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Leave', style: 'destructive', onPress: () => void dms().leave(entry.id) },
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('common.leave'),
+          style: 'destructive',
+          onPress: () => void dms().leave(entry.id),
+        },
       ]
     );
   };
@@ -122,8 +132,8 @@ export function DmSidebar() {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${name}${unread ? ', unread' : ''}`}
-        accessibilityHint="Long-press for more actions"
+        accessibilityLabel={unread ? t('dm.sidebar.nameUnread', { name }) : name}
+        accessibilityHint={t('guild.sidebar.longPressHint')}
         onPress={() => goto(dmPath(entry.id))}
         onLongPress={() => {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -163,7 +173,8 @@ export function DmSidebar() {
                 unread ? 'text-sidebar-foreground' : 'text-muted-foreground'
               )}
             >
-              {dmPreviewText(entry, self) ?? `${entry.participants.length + 1} members`}
+              {dmPreviewText(entry, self) ??
+                t('group.memberCount', { count: entry.participants.length + 1 })}
             </Text>
           ) : null}
         </View>
@@ -178,7 +189,12 @@ export function DmSidebar() {
           </Text>
         )}
         {voiceStates[entry.id]?.length ? (
-          <Icon as={Phone} size={14} className="text-green-500" accessibilityLabel="In a call" />
+          <Icon
+            as={Phone}
+            size={14}
+            className="text-green-500"
+            accessibilityLabel={t('dm.sidebar.inCall')}
+          />
         ) : null}
         {unread && <View className="size-2.5 rounded-full bg-sidebar-primary" />}
       </Pressable>
@@ -192,13 +208,9 @@ export function DmSidebar() {
         style={{ paddingTop: insets.top + 10 }}
       >
         <Text role="heading" className="px-1 text-lg font-bold text-sidebar-foreground">
-          Messages
+          {t('dm.sidebar.messages')}
         </Text>
-        <SearchField
-          placeholder="Search messages and channels"
-          value={query}
-          onChangeText={setQuery}
-        />
+        <SearchField placeholder={t('dm.sidebar.search')} value={query} onChangeText={setQuery} />
       </View>
       {/* a plain list: FlashList's extra layout passes made switching to Home slow */}
       <FlatList
@@ -216,14 +228,17 @@ export function DmSidebar() {
             <>
               {channelResults.length > 0 && (
                 <Text className="px-4 pt-2 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                  Channels
+                  {t('dm.sidebar.channels')}
                 </Text>
               )}
               {channelResults.slice(0, 20).map(({ server, channel }) => (
                 <Pressable
                   key={channel.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${channel.label || channel.name} in ${server.name}`}
+                  accessibilityLabel={t('dm.sidebar.channelIn', {
+                    channel: channel.label || channel.name,
+                    server: server.name,
+                  })}
                   onPress={() => {
                     setQuery('');
                     goto(guildPath(server.id, channel.id));
@@ -249,7 +264,7 @@ export function DmSidebar() {
               ))}
               {shownDms.length > 0 && (
                 <Text className="px-4 pt-3 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                  Direct messages
+                  {t('guild.sidebar.directMessages')}
                 </Text>
               )}
             </>
@@ -260,7 +275,7 @@ export function DmSidebar() {
             {pending.map((homeserver) => (
               <View
                 key={homeserver}
-                accessibilityLabel={`Loading direct messages from ${homeserver}`}
+                accessibilityLabel={t('dm.sidebar.loadingFrom', { homeserver })}
                 className="min-h-16 flex-row items-center gap-3 px-3"
               >
                 <View
@@ -274,12 +289,12 @@ export function DmSidebar() {
             ))}
             {needle && shownDms.length === 0 && channelResults.length === 0 ? (
               <Text className="mt-6 px-4 text-center text-sm text-muted-foreground">
-                Nothing matches “{query.trim()}”.
+                {t('dm.sidebar.noMatch', { query: query.trim() })}
               </Text>
             ) : null}
             {!needle && entries.length === 0 && pending.length === 0 && (
               <Text className="mt-6 px-6 text-center text-sm text-muted-foreground">
-                No direct messages yet. Tap the pencil to start one.
+                {t('dm.sidebar.emptyNative')}
               </Text>
             )}
           </>
@@ -288,7 +303,7 @@ export function DmSidebar() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="New message"
+        accessibilityLabel={t('dm.new.titleNative')}
         onPress={() => setNewDmOpen(true)}
         className={cn(
           'absolute right-4 bottom-4 size-14 items-center justify-center bg-primary shadow-lg active:opacity-80',
@@ -305,24 +320,28 @@ export function DmSidebar() {
         title={menuEntry ? dmDisplay(menuEntry).name : undefined}
         subtitle={
           menuEntry?.type === 'GROUP_DM'
-            ? `${menuEntry.participants.length + 1} members`
+            ? t('group.memberCount', { count: menuEntry.participants.length + 1 })
             : menuEntry
               ? handleOf(menuEntry.participants[0])
               : undefined
         }
       >
-        <SheetItem icon={Bell} label="Notification settings" onPress={() => setMenu('notify')} />
+        <SheetItem
+          icon={Bell}
+          label={t('guild.sheet.notificationSettings')}
+          onPress={() => setMenu('notify')}
+        />
         {menuEntry?.type === 'GROUP_DM' ? (
           <SheetItem
             icon={LogOut}
-            label="Leave group"
+            label={t('group.members.leave')}
             destructive
             onPress={() => menuEntry && leaveGroup(menuEntry)}
           />
         ) : (
           <SheetItem
             icon={X}
-            label="Close conversation"
+            label={t('dm.sidebar.closeConversation')}
             destructive
             onPress={() => menuEntry && closeDm(menuEntry)}
           />

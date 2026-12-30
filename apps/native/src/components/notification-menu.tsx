@@ -7,18 +7,19 @@ import { Sheet } from '@/components/ui/sheet';
 import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
 import { useNotificationSettings } from '@/lib/notification-settings';
+import { useT } from '@/lib/i18n';
 
 const mutes: [string, number | null][] = [
-  ['For 1 hour', 1],
-  ['For 8 hours', 8],
-  ['For 24 hours', 24],
-  ['Until I turn it back on', null],
+  ['notifications.sheet.oneHour', 1],
+  ['notifications.sheet.eightHours', 8],
+  ['notifications.sheet.twentyFourHours', 24],
+  ['notifications.sheet.untilOn', null],
 ];
 
 const levels: [string, NotificationLevel, typeof Bell][] = [
-  ['All messages', 'ALL', Bell],
-  ['Only mentions', 'MENTIONS', AtSign],
-  ['Nothing', 'NONE', BellOff],
+  ['notifications.sheet.allMessages', 'ALL', Bell],
+  ['notifications.sheet.onlyMentions', 'MENTIONS', AtSign],
+  ['notifications.sheet.nothing', 'NONE', BellOff],
 ];
 
 // the "Mute" and "Notify" entries of a long-press menu, for a guild, channel or DM.
@@ -35,6 +36,7 @@ export function NotificationMenu({
   guildId?: string | null;
   noun: 'Server' | 'Channel' | 'Conversation';
 }) {
+  const t = useT();
   // a guild is its own parent here, so it falls back to the guild default (mentions)
   const level = useNotificationSettings((s) =>
     s.level({ channelId: targetId, guildId: noun === 'Server' ? targetId : guildId })
@@ -50,36 +52,46 @@ export function NotificationMenu({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Notification settings">
+    <Sheet open={open} onClose={onClose} title={t('guild.sheet.notificationSettings')}>
       <Text className="px-4 pt-3 pb-1 text-sm text-muted-foreground">
-        {muted ? `This ${noun.toLowerCase()} is muted` : `Mute this ${noun.toLowerCase()}`}
+        {t(`notifications.sheet.${muted ? 'muted' : 'mute'}${noun}`)}
       </Text>
       {muted && (
-        <SheetItem icon={BellOff} label="Unmute" onPress={then(() => unmute(targetId, level))} />
+        <SheetItem
+          icon={BellOff}
+          label={t('notifications.menu.unmute')}
+          onPress={then(() => unmute(targetId, level))}
+        />
       )}
       {mutes.map(([label, hours]) => (
         <SheetItem
           key={label}
           icon={Clock}
-          label={label}
+          label={t(label)}
           onPress={then(() => mute(targetId, hours, level))}
         />
       ))}
       <View className="py-1">
         <Separator />
       </View>
-      <Text className="px-4 pt-2 pb-1 text-sm text-muted-foreground">Notify</Text>
+      <Text className="px-4 pt-2 pb-1 text-sm text-muted-foreground">
+        {t('notifications.menu.notify')}
+      </Text>
       {levels.map(([label, value, icon]) => (
         <SheetItem
           key={value}
           icon={icon}
           selected={value === level}
-          label={label}
+          label={t(label)}
           onPress={then(() => set(targetId, { level: value }, level))}
         />
       ))}
       {hasSetting && (
-        <SheetItem icon={RotateCcw} label="Use default" onPress={then(() => reset(targetId))} />
+        <SheetItem
+          icon={RotateCcw}
+          label={t('notifications.sheet.useDefault')}
+          onPress={then(() => reset(targetId))}
+        />
       )}
     </Sheet>
   );

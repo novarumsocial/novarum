@@ -4,6 +4,7 @@
   import { toast } from 'svelte-sonner';
   import { chat } from '#lib/chat-state.svelte.ts';
   import { formatDate, formatTime } from '#lib/formatDate.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import { Button } from '#lib/components/ui/button/index.js';
   import * as Popover from '#lib/components/ui/popover/index.js';
   import Avatar from './avatar.svelte';
@@ -34,8 +35,8 @@
         {...props}
         variant={open ? 'secondary' : 'ghost'}
         size="icon-lg"
-        aria-label="Pinned messages"
-        title="Pinned messages"
+        aria-label={t('chat.pins.title')}
+        title={t('chat.pins.title')}
       >
         <Pin class="size-5" />
       </Button>
@@ -43,15 +44,15 @@
   </Popover.Trigger>
   <Popover.Content align="end" class="w-96 max-w-[calc(100vw-1rem)] gap-0 p-0">
     <Popover.Header class="border-b border-border px-3 py-2">
-      <Popover.Title class="text-sm font-semibold">Pinned messages</Popover.Title>
+      <Popover.Title class="text-sm font-semibold">{t('chat.pins.title')}</Popover.Title>
     </Popover.Header>
     <div class="max-h-[60vh] overflow-y-auto">
       {#if error}
         <p class="p-4 text-center text-muted-foreground">{error}</p>
       {:else if !pins}
-        <p class="p-4 text-center text-muted-foreground">Loading…</p>
+        <p class="p-4 text-center text-muted-foreground">{t('common.loading')}</p>
       {:else if !pins.length}
-        <p class="p-4 text-center text-muted-foreground">No pinned messages yet.</p>
+        <p class="p-4 text-center text-muted-foreground">{t('chat.pins.empty')}</p>
       {:else}
         {#each pins as pin (pin.id)}
           <div class="group flex gap-2 border-b border-border/50 px-3 py-2 last:border-b-0">
@@ -67,7 +68,10 @@
                   {pin.author.displayName || pin.author.username}
                 </span>
                 <span class="shrink-0 text-[10px] text-muted-foreground">
-                  {formatDate(pin.timestamp)} at {formatTime(pin.timestamp)}
+                  {t('date.at', {
+                    date: formatDate(pin.timestamp),
+                    time: formatTime(pin.timestamp),
+                  })}
                 </span>
               </span>
               <span class="line-clamp-3 text-xs text-foreground/90">
@@ -75,7 +79,7 @@
                   <Markdown content={pin.content} inline />
                 {:else}
                   <span class="text-muted-foreground italic">
-                    {pin.attachments.length} attachment{pin.attachments.length === 1 ? '' : 's'}
+                    {t('chat.attachments.count', { count: pin.attachments.length })}
                   </span>
                 {/if}
               </span>
@@ -85,8 +89,8 @@
                 variant="ghost"
                 size="icon-xs"
                 class="shrink-0 opacity-60 group-hover:opacity-100"
-                aria-label="Unpin message"
-                title="Unpin message"
+                aria-label={t('chat.message.sheet.unpin')}
+                title={t('chat.message.sheet.unpin')}
                 onclick={() =>
                   chat
                     .setPinned(channelId, pin.id, false)

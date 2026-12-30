@@ -3,6 +3,7 @@
   import { parseInline, parseMarkdown, type Block, type Inline } from '#lib/markdown.ts';
   import EmojiText from './emoji-text.svelte';
   import { linkTarget } from '#lib/utils.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   // `inline` flattens everything to one line (reply previews); `compact` shrinks and truncates headings (profile cards);
   // `trailing` goes at the end of the last paragraph ("(edited)")
@@ -46,7 +47,7 @@
       <span
         role="button"
         tabindex="0"
-        title="Spoiler"
+        title={t('chat.markdown.spoiler')}
         class="rounded-[3px] bg-muted-foreground/20 transition-colors not-data-revealed:cursor-pointer not-data-revealed:bg-muted-foreground not-data-revealed:text-transparent not-data-revealed:**:invisible"
         onclick={(event) => (event.currentTarget.dataset.revealed = '')}
         onkeydown={(event) => event.key === 'Enter' && (event.currentTarget.dataset.revealed = '')}

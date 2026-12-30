@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import type { Channel } from '@/lib/types/chat';
 import { cn } from '@/lib/utils';
 
@@ -31,6 +32,7 @@ export function CreateChannelDialog({
   categoryLabel?: string;
   onCreate?: (channel: Channel) => Promise<unknown>;
 }) {
+  const t = useT();
   const [name, setName] = useState('');
   const [type, setType] = useState<Channel['type']>('TEXT');
   const [loading, setLoading] = useState(false);
@@ -47,7 +49,7 @@ export function CreateChannelDialog({
   async function submit() {
     const slug = channelSlug(name);
     if (slug.length < 2) {
-      setError('Channel name must be 2-32 letters, numbers, spaces, or dashes.');
+      setError(t('channel.create.nameLength'));
       return;
     }
     setLoading(true);
@@ -62,7 +64,7 @@ export function CreateChannelDialog({
       });
       onClose();
     } catch {
-      setError('Could not create the channel.');
+      setError(t('channel.create.failed'));
     } finally {
       setLoading(false);
     }
@@ -72,19 +74,21 @@ export function CreateChannelDialog({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Create channel"
+      title={t('channel.sheet.create')}
       subtitle={
-        categoryLabel ? `Add a channel to ${categoryLabel}.` : 'Add a channel to this server.'
+        categoryLabel
+          ? t('channel.create.description', { category: categoryLabel })
+          : t('channel.create.descriptionServer')
       }
     >
       <View className="gap-4 px-4 pt-3 pb-2">
         <View className="gap-1.5">
-          <Text className="text-xs font-medium">Channel Name</Text>
+          <Text className="text-xs font-medium">{t('channel.create.name')}</Text>
           <Input
             sheet
             value={name}
             onChangeText={setName}
-            placeholder="new-channel"
+            placeholder={t('channel.create.placeholder')}
             maxLength={32}
             autoCapitalize="none"
             autoComplete="off"
@@ -94,12 +98,12 @@ export function CreateChannelDialog({
           />
         </View>
         <View className="gap-2">
-          <Text className="text-xs font-medium">Channel Type</Text>
+          <Text className="text-xs font-medium">{t('channel.create.type')}</Text>
           <View className="flex-row gap-2">
             {(
               [
-                ['TEXT', 'Text', Hash],
-                ['VOICE', 'Voice', Volume2],
+                ['TEXT', 'channel.create.text', Hash],
+                ['VOICE', 'channel.create.voice', Volume2],
               ] as const
             ).map(([value, label, icon]) => (
               <Pressable
@@ -113,7 +117,7 @@ export function CreateChannelDialog({
                 )}
               >
                 <Icon as={icon} className="text-muted-foreground" />
-                <Text className="text-sm">{label}</Text>
+                <Text className="text-sm">{t(label)}</Text>
               </Pressable>
             ))}
           </View>
@@ -121,11 +125,11 @@ export function CreateChannelDialog({
         {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
         <View className="flex-row gap-2 border-t border-border pt-3">
           <Button variant="ghost" className="mr-auto" onPress={onClose}>
-            <Text>Cancel</Text>
+            <Text>{t('common.cancel')}</Text>
           </Button>
           <Button disabled={loading || !name.trim()} onPress={submit}>
             {loading ? <Spinner /> : <Icon as={Plus} className="text-primary-foreground" />}
-            <Text>{loading ? 'Creating…' : 'Create channel'}</Text>
+            <Text>{loading ? t('guild.create.creating') : t('channel.sheet.create')}</Text>
           </Button>
         </View>
       </View>

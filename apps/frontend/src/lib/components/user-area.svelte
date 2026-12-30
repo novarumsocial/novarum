@@ -40,6 +40,7 @@
   import { anchor } from '#lib/anchor.svelte.ts';
   import { chat } from '#lib/chat-state.svelte.ts';
   import { goto } from '$app/navigation';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     voice,
@@ -69,7 +70,7 @@
   const tier = $derived(
     voice.connecting
       ? { icon: SignalZero, color: 'bg-amber-500/10 text-amber-400' }
-      : (tiers.find((t) => (latency ?? 0) < t.max) ?? tiers[0])
+      : (tiers.find((item) => (latency ?? 0) < item.max) ?? tiers[0])
   );
 
   $effect(() => {
@@ -99,13 +100,13 @@
         <Tooltip.Root>
           <Tooltip.Trigger
             class="flex size-8 items-center justify-center text-xs font-bold transition-colors {tier.color}"
-            aria-label="Voice debug"
+            aria-label={t('userArea.voiceDebug')}
             onclick={() => (debugOpen = true)}
           >
             <tier.icon class="size-4" />
           </Tooltip.Trigger>
           <Tooltip.Content side="top">
-            {latency === null ? 'Voice debug' : `${latency} ms`}
+            {latency === null ? t('userArea.voiceDebug') : t('userArea.latency', { ms: latency })}
           </Tooltip.Content>
         </Tooltip.Root>
         <div class="min-w-0 flex-1">
@@ -114,14 +115,14 @@
               ? 'text-amber-400'
               : 'text-emerald-400'}"
           >
-            {voice.connecting ? 'Voice Connecting' : 'Voice Connected'}
+            {voice.connecting ? t('userArea.voiceConnecting') : t('userArea.voiceConnected')}
           </p>
           <button
             type="button"
             class="m-0 block truncate border-0 bg-transparent p-0 text-left text-[11px] text-muted-foreground appearance-none hover:underline cursor-pointer"
             onclick={() => chat.selectChannel(voice.channelId!)}
           >
-            {voiceChannelName ?? 'Voice channel'}
+            {voiceChannelName ?? t('userArea.voiceChannel')}
           </button>
         </div>
         <Popover.Root
@@ -136,9 +137,9 @@
                 ? 'text-primary hover:text-primary/80'
                 : 'text-muted-foreground hover:text-sidebar-foreground'
             )}
-            aria-label="Voice processing settings"
+            aria-label={t('userArea.voiceProcessing')}
             aria-pressed={voice.noiseCancellationEnabled}
-            title="Voice processing settings"
+            title={t('userArea.voiceProcessing')}
           >
             <AudioWaveform class="size-4" />
           </Popover.Trigger>
@@ -146,10 +147,10 @@
             <div class="flex items-start justify-between gap-4 px-3.5 py-3">
               <div>
                 <Label for="noise-cancellation-switch" class="text-xs font-medium">
-                  Noise suppression
+                  {t('userArea.noiseSuppression')}
                 </Label>
                 <p class="mt-0.5 max-w-52 text-[11px] leading-relaxed text-muted-foreground">
-                  Removes steady background noise
+                  {t('userArea.noiseSuppressionHint')}
                 </p>
               </div>
               <Switch
@@ -163,7 +164,9 @@
 
             {#if voice.noiseCancellationEnabled}
               <div class="flex items-center justify-between gap-4 px-3.5 pb-3">
-                <Label for="noise-model-select" class="text-xs font-medium">Model</Label>
+                <Label for="noise-model-select" class="text-xs font-medium"
+                  >{t('userArea.model')}</Label
+                >
                 <Select.Root
                   type="single"
                   value={settings.value.noiseSuppressionModel}
@@ -190,14 +193,16 @@
             <div class="border-t border-border bg-muted/20 px-3.5 py-3">
               <div class="flex items-center justify-between gap-3">
                 <div>
-                  <p class="text-xs font-medium text-popover-foreground">Microphone output</p>
+                  <p class="text-xs font-medium text-popover-foreground">
+                    {t('userArea.microphoneOutput')}
+                  </p>
                   <p class="mt-0.5 text-[11px] text-muted-foreground">
-                    Make sure it sounds how you like!
+                    {t('userArea.microphoneOutputHint')}
                   </p>
                 </div>
                 {#if voice.audioLoopbackTesting}
                   <span class="flex items-center gap-1.5 text-[10px] font-medium text-destructive">
-                    Listening
+                    {t('userArea.listening')}
                   </span>
                 {/if}
               </div>
@@ -210,7 +215,7 @@
           class="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-300"
           class:rounded-full={settings.value.circleIcons}
           onclick={onLeaveVoice}
-          aria-label="Leave call"
+          aria-label={t('voice.controls.leaveCall')}
         >
           <PhoneOff class="size-4" />
         </button>
@@ -219,8 +224,8 @@
       <div class="mt-2 grid grid-cols-2 gap-1.5">
         {@render mediaToggle(
           voice.selfCamera,
-          voice.selfCamera ? 'Turn off camera' : 'Turn on camera',
-          'Camera',
+          voice.selfCamera ? t('userArea.turnOffCamera') : t('userArea.turnOnCamera'),
+          t('userArea.camera'),
           { onclick: () => voice.setCamera(!voice.selfCamera) },
           true
         )}
@@ -229,8 +234,10 @@
             {#snippet children(props)}
               {@render mediaToggle(
                 voice.selfScreenShare,
-                voice.selfScreenShare ? 'Stop sharing your screen' : 'Share your screen',
-                'Screen',
+                voice.selfScreenShare
+                  ? t('userArea.stopSharingYourScreen')
+                  : t('userArea.shareYourScreen'),
+                t('userArea.screen'),
                 props,
                 false
               )}
@@ -276,7 +283,7 @@
     <Popover.Root bind:open={acctSwitcherOpen}>
       <Popover.Trigger
         class="-ml-1.5 flex min-w-0 flex-1 items-center gap-2.5 px-1.5 py-1 text-left transition-colors hover:bg-sidebar-accent"
-        aria-label="Switch account"
+        aria-label={t('userArea.switchAccount')}
       >
         <div class="relative shrink-0">
           <Avatar
@@ -304,7 +311,9 @@
         </div>
       </Popover.Trigger>
       <Popover.Content side="top" align="start" class="w-64 gap-0 p-1">
-        <p class="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">Accounts</p>
+        <p class="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
+          {t('userArea.accounts')}
+        </p>
         <div class="flex items-center gap-2.5 bg-accent/50 px-2 py-1.5">
           <Avatar
             src={user.avatarUrl}
@@ -348,7 +357,7 @@
           <span class="flex size-7 items-center justify-center text-muted-foreground">
             <Plus class="size-4" />
           </span>
-          Add account
+          {t('userArea.addAccount')}
         </button>
       </Popover.Content>
     </Popover.Root>
@@ -364,7 +373,11 @@
         )}
         onclick={() =>
           voice.selfDeafened ? voice.setDeafened(false) : voice.setMuted(!voice.selfMuted)}
-        aria-label={voice.selfDeafened ? 'Undeafen' : voice.selfMuted ? 'Unmute' : 'Mute'}
+        aria-label={voice.selfDeafened
+          ? t('voice.controls.undeafen')
+          : voice.selfMuted
+            ? t('voice.controls.unmute')
+            : t('voice.controls.mute')}
       >
         {#if voice.selfMuted}
           <MicOff class="size-4" />
@@ -381,7 +394,7 @@
         )}
         onclick={() => voice.setDeafened(!voice.selfDeafened)}
         disabled={voice.audioLoopbackTesting}
-        aria-label={voice.selfDeafened ? 'Undeafen' : 'Deafen'}
+        aria-label={voice.selfDeafened ? t('voice.controls.undeafen') : t('voice.controls.deafen')}
       >
         {#if voice.selfDeafened}
           <HeadphoneOff class="size-4" />
@@ -391,7 +404,7 @@
       </button>
       <button
         class="flex size-7 items-center justify-center text-muted-foreground transition-colors hover:text-sidebar-foreground"
-        aria-label="User settings"
+        aria-label={t('userArea.userSettings')}
         onclick={() => (settingsDialog.open = true)}
       >
         <Settings class="size-4" />

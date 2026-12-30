@@ -6,6 +6,7 @@ import { systemText } from './system-message';
 import { z } from 'zod';
 import { anchor } from './anchor';
 import { goto } from './navigation';
+import { t } from './i18n';
 
 export type DmEntry = {
   id: string;
@@ -47,14 +48,16 @@ export function dmPreviewText(
   const text =
     content ??
     (attachmentCount > 1
-      ? `Sent ${attachmentCount} attachments`
+      ? t('dm.preview.sentAttachments', { count: attachmentCount })
       : attachmentCount
-        ? 'Sent an attachment'
+        ? t('dm.preview.sentAttachment')
         : null);
   if (!text) return null;
-  if (author === self) return `You: ${text}`;
+  if (author === self) return t('dm.preview.you', { text });
   // in a group, who said it matters
-  return type === 'GROUP_DM' && author ? `${author.displayName || author.username}: ${text}` : text;
+  return type === 'GROUP_DM' && author
+    ? t('dm.preview.author', { name: author.displayName || author.username, text })
+    : text;
 }
 
 export const RING_TIMEOUT = 30_000;
@@ -75,7 +78,7 @@ export function dmDisplay(dm: DmEntry) {
   if (dm.type !== 'GROUP_DM') {
     const other = dm.participants[0];
     return {
-      name: other ? personName(other) : 'Direct Message',
+      name: other ? personName(other) : t('dm.directMessage'),
       avatarUrl: other?.avatarUrl ?? null,
       avatarColor: other?.avatarColor ?? null,
       other: other ?? null,
@@ -83,7 +86,7 @@ export function dmDisplay(dm: DmEntry) {
   }
   const people = dm.participants.filter((user) => !user.isBot);
   return {
-    name: dm.name || people.map(personName).join(', ') || 'Empty group',
+    name: dm.name || people.map(personName).join(', ') || t('group.empty'),
     avatarUrl: dm.iconUrl ?? null,
     avatarColor: null,
     other: null,
@@ -195,7 +198,7 @@ export const useDms = create<DmsState>((set, get) => {
         const [result] = await Promise.all([anchor().client.dm.get(), signedIn]);
         if (current !== generation) return;
         if (result.error || !result.data) {
-          set({ error: 'Could not load your direct messages.' });
+          set({ error: t('dm.errors.load') });
           return;
         }
 
@@ -212,7 +215,7 @@ export const useDms = create<DmsState>((set, get) => {
         });
         for (const homeserver of pending) void loadHomeserver(homeserver, current);
       } catch {
-        set({ error: 'Could not load your direct messages.' });
+        set({ error: t('dm.errors.load') });
       } finally {
         set({ loading: false });
       }
@@ -245,7 +248,7 @@ export const useDms = create<DmsState>((set, get) => {
     async createGroup(userIds, name = '') {
       const { data, error } = await anchor().client.dm.group.post({ userIds, name });
       if (error || !data || 'error' in data)
-        return { error: errorMessage(error, 'Could not create the group.') };
+        return { error: errorMessage(error, t('group.errors.create')) };
       get().upsert(data);
       void goto(dmPath(data.id));
       return { id: data.id };
@@ -253,22 +256,22 @@ export const useDms = create<DmsState>((set, get) => {
 
     async addMembers(channelId, userIds) {
       const { error } = await anchor().client.dm({ id: channelId }).members.post({ userIds });
-      return error ? errorMessage(error, 'Could not add them.') : null;
+      return error ? errorMessage(error, t('group.errors.addMembers')) : null;
     },
 
     async kick(channelId, userId) {
       const { error } = await anchor().client.dm({ id: channelId }).members({ userId }).delete();
-      return error ? errorMessage(error, 'Could not remove them.') : null;
+      return error ? errorMessage(error, t('group.errors.removeMember')) : null;
     },
 
     async transferOwner(channelId, userId) {
       const { error } = await anchor().client.dm({ id: channelId }).owner.post({ userId });
-      return error ? errorMessage(error, 'Could not transfer the group.') : null;
+      return error ? errorMessage(error, t('group.errors.transfer')) : null;
     },
 
     async rename(channelId, name) {
       const { error } = await anchor().client.dm({ id: channelId }).patch({ name });
-      return error ? errorMessage(error, 'Could not rename the group.') : null;
+      return error ? errorMessage(error, t('group.errors.rename')) : null;
     },
 
     async uploadIcon(channelId, uri, type) {
@@ -286,18 +289,18 @@ export const useDms = create<DmsState>((set, get) => {
       if (response?.ok) return null;
       return errorMessage(
         { value: await response?.json().catch(() => null) },
-        'Could not upload the icon.'
+        t('group.errors.uploadIcon')
       );
     },
 
     async addBot(channelId, bot) {
       const { error } = await anchor().client.dm({ id: channelId }).bots.post(bot);
-      return error ? errorMessage(error, 'Could not add the bot.') : null;
+      return error ? errorMessage(error, t('group.errors.addBot')) : null;
     },
 
     async leave(channelId) {
       const { error } = await anchor().client.dm({ id: channelId }).leave.post();
-      if (error) return errorMessage(error, 'Could not leave the group.');
+      if (error) return errorMessage(error, t('group.errors.leave'));
       get().remove(channelId);
       return null;
     },

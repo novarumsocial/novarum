@@ -15,6 +15,7 @@ import { Switch } from './ui/switch';
 import { Text } from './ui/text';
 import { interactions, type GuildBotCommands, type OptionValue } from '@/lib/bots';
 import { useChannelMembers, useChat } from '@/lib/chat-state';
+import { useT } from '@/lib/i18n';
 
 type Choice = { name: string; value: string | number };
 
@@ -42,6 +43,7 @@ export function CommandForm({
   channelId: string;
   onClose: () => void;
 }) {
+  const t = useT();
   // what the person typed, by option name; numbers stay strings until they are sent
   const [values, setValues] = useState<Record<string, string | boolean>>({});
   const [sending, setSending] = useState(false);
@@ -97,9 +99,11 @@ export function CommandForm({
     const value = values[option.name];
     if (option.type === 'user') {
       const member = members.find((m) => m.userId === value);
-      return member ? member.displayName || member.username : 'Pick a member';
+      return member ? member.displayName || member.username : t('chat.commands.pickMember');
     }
-    return option.choices?.find((c) => String(c.value) === value)?.name ?? 'Choose one';
+    return (
+      option.choices?.find((c) => String(c.value) === value)?.name ?? t('chat.commands.chooseOne')
+    );
   };
 
   return (
@@ -117,7 +121,7 @@ export function CommandForm({
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close command"
+          accessibilityLabel={t('chat.commands.close')}
           hitSlop={10}
           onPress={onClose}
           className="ml-auto size-7 items-center justify-center"
@@ -195,7 +199,7 @@ export function CommandForm({
       <View className="flex-row items-center justify-end gap-2">
         {missing.length > 0 && (
           <Text className="shrink text-xs text-muted-foreground" numberOfLines={1}>
-            Fill in {missing.map((o) => o.name).join(', ')}
+            {t('chat.commands.fillIn', { names: missing.map((o) => o.name).join(', ') })}
           </Text>
         )}
         <Button size="sm" disabled={!!missing.length || sending} onPress={run}>
@@ -204,7 +208,7 @@ export function CommandForm({
           ) : (
             <Icon as={SendHorizontal} size={14} className="text-primary-foreground" />
           )}
-          <Text>Use /{command.name}</Text>
+          <Text>{t('chat.commands.use', { name: command.name })}</Text>
         </Button>
       </View>
 

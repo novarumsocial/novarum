@@ -6,5 +6,6 @@ The project's source code is hosted under the `apps/` directory. Inside:
 - `native/`, the React Native app, is under the AGPL-3.0 license.
 - `sdk/`, the bot SDK (`@novarum/sdk`), is under the MIT license.
 - `landing/`, the landing page, is under the CC-BY-4.0 license.
+- `i18n/`, the translations shared by the apps, is under the AGPL-3.0 license.
 
 The license texts for each component can be found in their respective directories, under the `LICENSE` file.

@@ -11,6 +11,7 @@
   import BotBadge from '#lib/components/bot-badge.svelte';
   import Markdown from '#lib/components/markdown.svelte';
   import { anchor } from '#lib/anchor.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import { useSession } from '#lib/session.svelte.ts';
   import { addBotToGuild, lookupBot, parseBotHandle } from '#lib/bots.svelte.ts';
   import type { PublicUser } from 'anchor/public-user';
@@ -76,7 +77,7 @@
 </script>
 
 <svelte:head>
-  <title>novarum - add a bot</title>
+  <title>{t('auth.authorize.pageTitle')}</title>
 </svelte:head>
 
 <div class="dark relative min-h-svh overflow-hidden bg-background">
@@ -95,19 +96,19 @@
       {#if loading}
         <Card.Content class="flex flex-col items-center gap-4 py-16">
           <LoaderCircle class="size-8 animate-spin text-muted-foreground" />
-          <p class="text-sm text-muted-foreground">Looking up the bot…</p>
+          <p class="text-sm text-muted-foreground">{t('auth.authorize.lookingUp')}</p>
         </Card.Content>
       {:else if notFound || !bot}
         <Card.Header>
-          <Card.Title class="text-xl">Bot not found</Card.Title>
+          <Card.Title class="text-xl">{t('auth.authorize.notFound')}</Card.Title>
           <Card.Description>
             {handle
-              ? `There's no bot called ${handle}. Check the link with whoever sent it.`
-              : 'This link is missing the bot it should add.'}
+              ? t('auth.authorize.notFoundHandle', { handle })
+              : t('auth.authorize.missingBot')}
           </Card.Description>
         </Card.Header>
         <Card.Footer>
-          <Button variant="outline" href="/guilds">Back to Novarum</Button>
+          <Button variant="outline" href="/guilds">{t('auth.authorize.backToNovarum')}</Button>
         </Card.Footer>
       {:else if added && guild}
         <Card.Header class="items-center text-center">
@@ -116,12 +117,14 @@
           >
             <Check class="size-5" />
           </span>
-          <Card.Title class="mt-2 text-xl">{name} is in {guild.name}</Card.Title>
-          <Card.Description>Try typing / in a channel to see what it can do.</Card.Description>
+          <Card.Title class="mt-2 text-xl"
+            >{t('auth.authorize.added', { name, guild: guild.name })}</Card.Title
+          >
+          <Card.Description>{t('auth.authorize.addedHint')}</Card.Description>
         </Card.Header>
         <Card.Footer>
           <Button class="w-full" href={`/guilds/${encodeURIComponent(guild.id)}`}>
-            Go to {guild.name}
+            {t('auth.authorize.goTo', { guild: guild.name })}
           </Button>
         </Card.Footer>
       {:else}
@@ -156,14 +159,14 @@
               class="flex gap-2 border-l-2 border-amber-500 pl-3 text-xs leading-5 text-muted-foreground"
             >
               <Lock class="mt-0.5 size-3.5 shrink-0 text-amber-500" />
-              This bot is private. Only the person who made it can add it to guilds.
+              {t('auth.authorize.private')}
             </p>
           {/if}
 
           <div class="grid gap-2">
-            <Label>Add it to</Label>
+            <Label>{t('auth.authorize.addTo')}</Label>
             {#if guilds.length === 0}
-              <p class="text-sm text-muted-foreground">You aren't in any guilds yet.</p>
+              <p class="text-sm text-muted-foreground">{t('auth.authorize.noGuilds')}</p>
             {:else}
               <RadioGroup.Root bind:value={guildId} class="max-h-60 gap-0 overflow-y-auto border">
                 {#each guilds as item (item.id)}
@@ -180,7 +183,7 @@
           </div>
 
           <div class="grid gap-2">
-            <Label>As</Label>
+            <Label>{t('auth.authorize.as')}</Label>
             <RadioGroup.Root
               value={role}
               onValueChange={(value) => (role = value === 'ADMIN' ? 'ADMIN' : 'MEMBER')}
@@ -189,18 +192,18 @@
               <Label class="flex cursor-pointer items-start gap-3 font-normal">
                 <RadioGroup.Item value="MEMBER" class="mt-0.5" />
                 <span>
-                  <span class="block text-sm">Member</span>
+                  <span class="block text-sm">{t('auth.authorize.member')}</span>
                   <span class="block text-xs text-muted-foreground"
-                    >Reads and sends messages like everyone else.</span
+                    >{t('auth.authorize.memberHint')}</span
                   >
                 </span>
               </Label>
               <Label class="flex cursor-pointer items-start gap-3 font-normal">
                 <RadioGroup.Item value="ADMIN" class="mt-0.5" />
                 <span>
-                  <span class="block text-sm">Admin</span>
+                  <span class="block text-sm">{t('auth.authorize.admin')}</span>
                   <span class="block text-xs text-muted-foreground"
-                    >Also manages channels and posts in owner-only channels. Guild owners only.</span
+                    >{t('auth.authorize.adminHint')}</span
                   >
                 </span>
               </Label>
@@ -214,14 +217,16 @@
           <Button class="w-full" size="lg" disabled={!guildId || adding} onclick={add}>
             {#if adding}
               <LoaderCircle class="size-4 animate-spin" />
-              Adding…
+              {t('auth.authorize.adding')}
             {:else}
               <ShieldCheck class="size-4" />
-              Add {name}{guild ? ` to ${guild.name}` : ''}
+              {guild
+                ? t('auth.authorize.addToGuild', { name, guild: guild.name })
+                : t('auth.authorize.add', { name })}
             {/if}
           </Button>
           <p class="text-center text-xs text-muted-foreground">
-            {name} will see the messages in every channel of the guild.
+            {t('auth.authorize.seesMessages', { name })}
           </p>
         </Card.Footer>
       {/if}

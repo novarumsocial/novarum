@@ -12,6 +12,7 @@ import { Text } from '@/components/ui/text';
 import { VoiceTileView } from '@/components/voice-tile';
 import { useSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 import { fitTiles, type VoiceTile } from '@/lib/voice-layout';
 
 const GAP = 8;
@@ -33,6 +34,7 @@ export function VoiceStage({
   // Tapping the spotlighted tile itself goes back to the grid.
   onExitSpotlight: () => void;
 }) {
+  const t = useT();
   const circleIcons = useSettings((s) => s.circleIcons);
   // Measured on the padding-free wrapper below, so this is exactly the area tiles may use.
   const [stage, setStage] = useState<Size>({ width: 0, height: 0 });
@@ -69,7 +71,7 @@ export function VoiceStage({
                 tile={spotlight}
                 fitWithin={spotlightSize}
                 onSelect={onExitSpotlight}
-                ariaLabel="Show grid view"
+                ariaLabel={t('voice.stage.showGrid')}
                 zoomable={spotlight.kind === 'screen'}
               />
 
@@ -80,7 +82,11 @@ export function VoiceStage({
                     sideStrip ? 'right-2 top-2' : 'bottom-2 right-2',
                     circleIcons && 'rounded-full'
                   )}
-                  accessibilityLabel={stripCollapsed ? 'Show participants' : 'Hide participants'}
+                  accessibilityLabel={
+                    stripCollapsed
+                      ? t('voice.stage.showParticipantsShort')
+                      : t('voice.stage.hideParticipantsShort')
+                  }
                   accessibilityState={{ expanded: !stripCollapsed }}
                   onPress={() => setStripCollapsed(!stripCollapsed)}
                 >

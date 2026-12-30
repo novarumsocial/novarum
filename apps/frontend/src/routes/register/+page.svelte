@@ -1,5 +1,6 @@
 <script lang="ts">
   import { anchor } from '#lib/anchor.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import { z } from 'zod';
   import { defaults, superForm } from 'sveltekit-superforms';
   import { zod4, zod4Client } from 'sveltekit-superforms/adapters';
@@ -35,28 +36,28 @@
       username: z
         .string()
         .trim()
-        .min(2, 'At least 2 characters.')
-        .max(32, 'At most 32 characters.')
-        .regex(/^[a-zA-Z0-9._]+$/, 'Letters, numbers, dots, underscores only.')
+        .min(2, t('auth.validation.usernameMin'))
+        .max(32, t('auth.validation.usernameMax'))
+        .regex(/^[a-zA-Z0-9._]+$/, t('auth.validation.usernameFormat'))
         .default(''),
       homeserver: z
         .string()
         .trim()
-        .min(1, 'Pick a home server.')
+        .min(1, t('auth.validation.pickServer'))
         .regex(
           /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\]|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d{1,5})?$/,
-          'Enter a valid server address.'
+          t('auth.validation.serverInvalid')
         )
         .default(anchor.homeServer),
-      displayName: z.string().trim().max(64, 'At most 64 characters.').default(''),
-      email: z.email('Enter a valid email.').default(''),
-      password: z.string().min(8, 'At least 8 characters.').default(''),
-      confirmPassword: z.string().min(1, 'Confirm your password.').default(''),
+      displayName: z.string().trim().max(64, t('auth.validation.displayNameMax')).default(''),
+      email: z.email(t('auth.validation.emailInvalid')).default(''),
+      password: z.string().min(8, t('auth.validation.passwordMin')).default(''),
+      confirmPassword: z.string().min(1, t('auth.validation.confirmRequired')).default(''),
       inviteCode: z.string().trim().max(64).default(''),
     })
     .refine((data) => data.password === data.confirmPassword, {
       path: ['confirmPassword'],
-      message: "Passwords don't match.",
+      message: t('auth.validation.passwordMismatch'),
     });
 
   let loading = $state(false);
@@ -106,8 +107,8 @@
 </script>
 
 <svelte:head>
-  <title>novarum - register</title>
-  <meta name="description" content="Create your novarum account" />
+  <title>{t('auth.register.pageTitle')}</title>
+  <meta name="description" content={t('auth.register.pageDescription')} />
 </svelte:head>
 
 <div class="dark relative min-h-svh overflow-hidden bg-background">
@@ -133,9 +134,9 @@
     >
       <Card.Header class="space-y-3">
         <div class="space-y-1 mt-1.5 text-center">
-          <Card.Title class="text-xl">Create your account</Card.Title>
+          <Card.Title class="text-xl">{t('auth.register.title')}</Card.Title>
           <Card.Description>
-            Pick a home server and username - your handle works across the federation.
+            {t('auth.register.subtitle')}
           </Card.Description>
         </div>
       </Card.Header>
@@ -148,7 +149,10 @@
                 <Form.Field {form} name="username" class="space-y-1.5">
                   <Form.Control>
                     {#snippet children({ props })}
-                      <Form.Label>Username <span class="text-destructive">*</span></Form.Label>
+                      <Form.Label
+                        >{t('auth.fields.username')}
+                        <span class="text-destructive">*</span></Form.Label
+                      >
                       <div class="relative">
                         <AtSign
                           class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -156,7 +160,7 @@
                         <Input
                           {...props}
                           bind:value={$formData.username}
-                          placeholder="alice"
+                          placeholder={t('auth.register.usernamePlaceholder')}
                           class="pl-8"
                           autocomplete="username"
                           spellcheck="false"
@@ -172,7 +176,10 @@
               <Form.Field {form} name="homeserver" class="space-y-1.5">
                 <Form.Control>
                   {#snippet children({ props })}
-                    <Form.Label>Home server <span class="text-destructive">*</span></Form.Label>
+                    <Form.Label
+                      >{t('auth.fields.homeServer')}
+                      <span class="text-destructive">*</span></Form.Label
+                    >
                     <div class="relative">
                       <Server
                         class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -197,7 +204,8 @@
 
             {#if passwordSignup}
               <p class="text-xs text-muted-foreground">
-                Handle preview: <span class="font-mono text-foreground">{handle}</span>
+                {t('auth.register.handlePreview')}
+                <span class="font-mono text-foreground">{handle}</span>
               </p>
             {/if}
           </div>
@@ -207,7 +215,8 @@
               <Form.Control>
                 {#snippet children({ props })}
                   <Form.Label>
-                    Display name <span class="text-muted-foreground">(optional)</span>
+                    {t('auth.register.displayName')}
+                    <span class="text-muted-foreground">{t('auth.register.optional')}</span>
                   </Form.Label>
                   <div class="relative">
                     <User
@@ -216,7 +225,7 @@
                     <Input
                       {...props}
                       bind:value={$formData.displayName}
-                      placeholder="Alice"
+                      placeholder={t('auth.register.displayNamePlaceholder')}
                       class="pl-8"
                       autocomplete="nickname"
                       maxlength={64}
@@ -230,7 +239,9 @@
             <Form.Field {form} name="email" class="space-y-1.5">
               <Form.Control>
                 {#snippet children({ props })}
-                  <Form.Label>Email <span class="text-destructive">*</span></Form.Label>
+                  <Form.Label
+                    >{t('auth.fields.email')} <span class="text-destructive">*</span></Form.Label
+                  >
                   <div class="relative">
                     <Mail
                       class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -252,7 +263,9 @@
             <Form.Field {form} name="password" class="space-y-1.5">
               <Form.Control>
                 {#snippet children({ props })}
-                  <Form.Label>Password <span class="text-destructive">*</span></Form.Label>
+                  <Form.Label
+                    >{t('auth.fields.password')} <span class="text-destructive">*</span></Form.Label
+                  >
                   <div class="relative">
                     <Lock
                       class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -261,7 +274,7 @@
                       {...props}
                       type={showPassword ? 'text' : 'password'}
                       bind:value={$formData.password}
-                      placeholder="At least 8 characters"
+                      placeholder={t('auth.register.passwordPlaceholder')}
                       class="pl-8 pr-8"
                       autocomplete="new-password"
                     />
@@ -269,7 +282,9 @@
                       type="button"
                       onclick={() => (showPassword = !showPassword)}
                       class="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-label={showPassword
+                        ? t('auth.register.hidePassword')
+                        : t('auth.register.showPassword')}
                       tabindex={-1}
                     >
                       {#if showPassword}
@@ -284,7 +299,7 @@
               <Form.FieldErrors class="text-xs" />
               {#if $formData.password.length >= 8}
                 <p class="flex items-center gap-1 text-xs text-emerald-400">
-                  <CircleCheck class="size-3" />Looks good
+                  <CircleCheck class="size-3" />{t('auth.register.looksGood')}
                 </p>
               {/if}
             </Form.Field>
@@ -292,7 +307,10 @@
             <Form.Field {form} name="confirmPassword" class="space-y-1.5">
               <Form.Control>
                 {#snippet children({ props })}
-                  <Form.Label>Confirm password <span class="text-destructive">*</span></Form.Label>
+                  <Form.Label
+                    >{t('auth.register.confirmPassword')}
+                    <span class="text-destructive">*</span></Form.Label
+                  >
                   <div class="relative">
                     <Lock
                       class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -301,7 +319,7 @@
                       {...props}
                       type={showPassword ? 'text' : 'password'}
                       bind:value={$formData.confirmPassword}
-                      placeholder="Re-enter your password"
+                      placeholder={t('auth.register.confirmPasswordPlaceholder')}
                       class="pl-8"
                       autocomplete="new-password"
                     />
@@ -311,7 +329,7 @@
               <Form.FieldErrors class="text-xs" />
               {#if $formData.confirmPassword && $formData.confirmPassword === $formData.password}
                 <p class="flex items-center gap-1 text-xs text-emerald-400">
-                  <CircleCheck class="size-3" />Matches
+                  <CircleCheck class="size-3" />{t('auth.register.matches')}
                 </p>
               {/if}
             </Form.Field>
@@ -320,7 +338,10 @@
               <Form.Field {form} name="inviteCode" class="space-y-1.5">
                 <Form.Control>
                   {#snippet children({ props })}
-                    <Form.Label>Invite code <span class="text-destructive">*</span></Form.Label>
+                    <Form.Label
+                      >{t('auth.register.inviteCode')}
+                      <span class="text-destructive">*</span></Form.Label
+                    >
                     <div class="relative">
                       <Ticket
                         class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -328,7 +349,7 @@
                       <Input
                         {...props}
                         bind:value={$formData.inviteCode}
-                        placeholder="From the server's admins"
+                        placeholder={t('auth.register.inviteCodePlaceholder')}
                         class="pl-8"
                         autocomplete="off"
                         spellcheck="false"
@@ -338,7 +359,7 @@
                   {/snippet}
                 </Form.Control>
                 <p class="text-xs text-muted-foreground">
-                  {$formData.homeserver} is invite-only.
+                  {t('auth.register.inviteOnly', { server: $formData.homeserver })}
                 </p>
                 <Form.FieldErrors class="text-xs" />
               </Form.Field>
@@ -347,15 +368,15 @@
             <Form.Button class="w-full" size="lg" disabled={loading}>
               {#if loading}
                 <LoaderCircle class="size-4 animate-spin" />
-                <span>Creating account…</span>
+                <span>{t('auth.register.creating')}</span>
               {:else}
-                <span>Create account</span>
+                <span>{t('auth.register.createAccount')}</span>
                 <ArrowRight class="size-4" />
               {/if}
             </Form.Button>
           {:else}
             <p class="text-sm text-muted-foreground">
-              {$formData.homeserver} only creates accounts through single sign-on.
+              {t('auth.register.ssoOnly', { server: $formData.homeserver })}
             </p>
           {/if}
 
@@ -372,11 +393,11 @@
       </Card.Content>
 
       <Card.Footer class="justify-center text-xs text-muted-foreground">
-        <span>Already have an account?</span>
+        <span>{t('auth.register.haveAccount')}</span>
         <a
           href="/login"
           class="ml-1 font-medium text-foreground underline-offset-4 transition-colors hover:underline"
-          >Sign in</a
+          >{t('auth.register.signIn')}</a
         >
       </Card.Footer>
     </Card.Root>

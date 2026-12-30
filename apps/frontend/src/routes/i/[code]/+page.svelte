@@ -2,6 +2,7 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { anchor } from '#lib/anchor.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import { createAnchorClient, discoverAnchor, normalizeHomeServer } from '#lib/api.ts';
   import * as Card from '#lib/components/ui/card/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -64,7 +65,7 @@
     try {
       inviteClient = createAnchorClient(await discoverAnchor(normalizedHomeServer));
     } catch {
-      error = 'Could not discover this home server.';
+      error = t('invite.discoverFailed');
       loading = false;
       return;
     }
@@ -72,7 +73,7 @@
     const result = await inviteClient.invite({ code: inviteCode }).get();
 
     if (result.error || !result.data || 'error' in result.data) {
-      error = 'This invite is invalid or has expired.';
+      error = t('invite.invalid');
       loading = false;
       return;
     }
@@ -95,7 +96,7 @@
       try {
         await anchor.setHomeServer(userHomeServer);
       } catch {
-        error = 'Could not discover your home server.';
+        error = t('invite.discoverOwnFailed');
         accepting = false;
         return;
       }
@@ -123,7 +124,7 @@
         ? String(data.error)
         : errorValue && typeof errorValue === 'object' && 'error' in errorValue
           ? String(errorValue.error)
-          : 'Could not accept invite.';
+          : t('invite.acceptFailed');
 
       if (
         status === 401 ||
@@ -172,8 +173,8 @@
 </script>
 
 <svelte:head>
-  <title>novarum - join server</title>
-  <meta name="description" content="Join a server on novarum" />
+  <title>{t('invite.pageTitle')}</title>
+  <meta name="description" content={t('invite.pageDescription')} />
 </svelte:head>
 
 <div class="dark relative min-h-svh overflow-hidden bg-background">
@@ -199,7 +200,7 @@
         <Card.Content class="py-16">
           <div class="flex flex-col items-center gap-4">
             <LoaderCircle class="size-8 animate-spin text-muted-foreground" />
-            <p class="text-sm text-muted-foreground">Looking up invite…</p>
+            <p class="text-sm text-muted-foreground">{t('invite.lookingUp')}</p>
           </div>
         </Card.Content>
       </Card.Root>
@@ -208,9 +209,11 @@
         class="w-full max-w-md border-white/10 bg-card/70 shadow-2xl shadow-black/50 ring-1 ring-white/5 backdrop-blur-xl"
       >
         <Card.Header class="space-y-3">
-          <Card.Title class="text-xl">You joined the server!</Card.Title>
+          <Card.Title class="text-xl">{t('invite.joined')}</Card.Title>
           <Card.Description>
-            Redirecting you to {invite?.guild.name ?? 'the server'}…
+            {invite
+              ? t('invite.redirectingTo', { guild: invite.guild.name })
+              : t('invite.redirecting')}
           </Card.Description>
         </Card.Header>
       </Card.Root>
@@ -219,23 +222,22 @@
         class="w-full max-w-md border-white/10 bg-card/70 shadow-2xl shadow-black/50 ring-1 ring-white/5 backdrop-blur-xl"
       >
         <Card.Header class="space-y-3">
-          <Card.Title class="text-xl">Invite not found</Card.Title>
+          <Card.Title class="text-xl">{t('invite.notFound')}</Card.Title>
           <Card.Description>{error}</Card.Description>
         </Card.Header>
 
         <Card.Content class="space-y-4">
           <p class="text-sm text-muted-foreground">
-            The invite link you're trying to use may have expired or is invalid. Ask the server
-            owner for a new one.
+            {t('invite.notFoundHint')}
           </p>
         </Card.Content>
 
         <Card.Footer class="justify-center text-xs text-muted-foreground">
-          <span>Want to start your own?</span>
+          <span>{t('invite.startOwn')}</span>
           <a
             href="/register"
             class="ml-1 font-medium text-foreground underline-offset-4 transition-colors hover:underline"
-            >Create an account</a
+            >{t('invite.createAccount')}</a
           >
         </Card.Footer>
       </Card.Root>
@@ -245,8 +247,8 @@
       >
         <Card.Header class="space-y-3">
           <div class="space-y-1 text-center mt-1.5">
-            <Card.Title class="text-xl">You're invited!</Card.Title>
-            <Card.Description>Join your friends on this guild.</Card.Description>
+            <Card.Title class="text-xl">{t('invite.invited')}</Card.Title>
+            <Card.Description>{t('invite.invitedHint')}</Card.Description>
           </div>
         </Card.Header>
 
@@ -274,11 +276,7 @@
               <p class="truncate font-medium">{invite.guild.name}</p>
               <p class="flex items-center gap-1 text-xs text-muted-foreground">
                 <Users class="size-3" />
-                <span
-                  >{invite.guild.memberCount} member{invite.guild.memberCount !== 1
-                    ? 's'
-                    : ''}</span
-                >
+                <span>{t('invite.members', { count: invite.guild.memberCount })}</span>
                 <span class="mx-1">·</span>
                 <span>@{homeServer}</span>
               </p>
@@ -287,7 +285,7 @@
 
           <div class="grid gap-1.5">
             <label for="invite-link" class="text-xs font-medium text-foreground">
-              Invite Link
+              {t('invite.inviteLink')}
             </label>
             <div class="flex gap-2">
               <Input id="invite-link" value={inviteUrl} readonly class="font-mono text-xs" />
@@ -295,7 +293,7 @@
                 type="button"
                 variant="outline"
                 size="icon"
-                aria-label="Copy invite link"
+                aria-label={t('invite.copyLink')}
                 onclick={copyInvite}
               >
                 {#if copied}
@@ -310,9 +308,9 @@
           <Button class="w-full" size="lg" disabled={accepting} onclick={acceptInvite}>
             {#if accepting}
               <LoaderCircle class="size-4 animate-spin" />
-              <span>Joining…</span>
+              <span>{t('invite.joining')}</span>
             {:else}
-              <span>Accept Invite</span>
+              <span>{t('invite.accept')}</span>
               <ArrowRight class="size-4" />
             {/if}
           </Button>
@@ -323,7 +321,7 @@
         </Card.Content>
 
         <Card.Footer class="justify-center text-xs text-muted-foreground">
-          <span>Not {homeServer}?</span>
+          <span>{t('invite.notServer', { server: homeServer })}</span>
           <!--
           <button
             type="button"
@@ -335,7 +333,7 @@
           <a
             href={`/register`}
             class="ml-1 font-medium text-foreground underline-offset-4 transition-colors hover:underline"
-            >Sign in with a different account</a
+            >{t('invite.differentAccount')}</a
           >
         </Card.Footer>
       </Card.Root>

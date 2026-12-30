@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { anchor } from '#lib/anchor.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import { useSession } from '#lib/session.svelte.ts';
   import { clearSignOn, pendingSignOn } from '#lib/sso.svelte.ts';
   import { gotoRedirect } from '#lib/safeRedirect.ts';
@@ -28,7 +29,7 @@
   onMount(async () => {
     if (error) return clearSignOn();
     if (!code || !pending) {
-      error = 'This sign-in was started somewhere else. Start again from this app.';
+      error = t('auth.sso.startedElsewhere');
       return;
     }
 
@@ -69,7 +70,7 @@
 </script>
 
 <svelte:head>
-  <title>novarum - signing in</title>
+  <title>{t('auth.sso.pageTitle')}</title>
 </svelte:head>
 
 <div class="dark relative min-h-svh overflow-hidden bg-background">
@@ -94,30 +95,31 @@
     >
       {#if signup}
         <Card.Header class="mt-1.5 space-y-1 text-center">
-          <Card.Title class="text-xl">Choose your handle</Card.Title>
+          <Card.Title class="text-xl">{t('auth.sso.chooseHandle')}</Card.Title>
           <Card.Description>
-            Signed in with {signup.provider}{signup.email ? ` as ${signup.email}` : ''}. This is how
-            people will find and mention you.
+            {signup.email
+              ? t('auth.sso.signedInAs', { provider: signup.provider, email: signup.email })
+              : t('auth.sso.signedIn', { provider: signup.provider })}
           </Card.Description>
         </Card.Header>
         <Card.Content>
           <form class="space-y-5" onsubmit={createAccount}>
             <div class="space-y-2">
-              <Label for="sso-username">Handle</Label>
+              <Label for="sso-username">{t('auth.sso.handle')}</Label>
               <label
                 class="flex h-8 w-full cursor-text items-center border border-input bg-background/40 px-2.5 text-xs transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/50 has-[[aria-invalid=true]]:border-destructive dark:bg-input/30"
               >
                 <span class="text-muted-foreground">@</span>
                 <span class="inline-grid min-w-0">
                   <span class="invisible col-start-1 row-start-1 whitespace-pre" aria-hidden="true"
-                    >{username || 'username'}</span
+                    >{username || t('auth.sso.usernamePlaceholder')}</span
                   >
                   <input
                     id="sso-username"
                     bind:value={username}
                     size={1}
                     class="col-start-1 row-start-1 w-full min-w-0 bg-transparent outline-none placeholder:text-muted-foreground"
-                    placeholder="username"
+                    placeholder={t('auth.sso.usernamePlaceholder')}
                     autocomplete="username"
                     autocapitalize="none"
                     spellcheck="false"
@@ -135,20 +137,20 @@
                   username !== '' && !usernameValid ? 'text-destructive' : 'text-muted-foreground',
                 ]}
               >
-                2 to 32 letters, numbers, dots or underscores. You can't change it later.
+                {t('auth.sso.handleRules')}
               </p>
             </div>
 
             <div class="space-y-2">
               <div class="flex items-baseline justify-between">
-                <Label for="sso-display-name">Display name</Label>
-                <span class="text-xs text-muted-foreground">Optional</span>
+                <Label for="sso-display-name">{t('auth.register.displayName')}</Label>
+                <span class="text-xs text-muted-foreground">{t('auth.sso.optional')}</span>
               </div>
               <Input
                 id="sso-display-name"
                 bind:value={displayName}
                 class="bg-background/40"
-                placeholder={username || 'Shown instead of your handle'}
+                placeholder={username || t('auth.sso.displayNamePlaceholder')}
                 maxlength={64}
               />
             </div>
@@ -156,9 +158,9 @@
             <Button type="submit" class="w-full" size="lg" disabled={loading || !usernameValid}>
               {#if loading}
                 <LoaderCircle class="size-4 animate-spin" />
-                <span>Creating account…</span>
+                <span>{t('auth.register.creating')}</span>
               {:else}
-                <span>Create account</span>
+                <span>{t('auth.register.createAccount')}</span>
               {/if}
             </Button>
             {#if error}
@@ -168,16 +170,16 @@
         </Card.Content>
       {:else if error}
         <Card.Header class="text-center">
-          <Card.Title class="text-xl">Could not sign you in</Card.Title>
+          <Card.Title class="text-xl">{t('auth.sso.failed')}</Card.Title>
           <Card.Description>{error}</Card.Description>
         </Card.Header>
         <Card.Footer class="justify-center">
-          <Button href="/login" variant="outline">Back to sign in</Button>
+          <Button href="/login" variant="outline">{t('auth.login.backToSignIn')}</Button>
         </Card.Footer>
       {:else}
         <Card.Content class="flex items-center justify-center gap-2 py-10 text-muted-foreground">
           <LoaderCircle class="size-4 animate-spin" />
-          <span class="text-sm">Signing you in…</span>
+          <span class="text-sm">{t('auth.sso.signingIn')}</span>
         </Card.Content>
       {/if}
     </Card.Root>

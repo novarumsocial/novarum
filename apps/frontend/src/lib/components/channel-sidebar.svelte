@@ -40,6 +40,7 @@
   import ProfileCard from './profile-card.svelte';
   import NotificationMenu from './notification-menu.svelte';
   import { notificationSettings } from '#lib/notification-settings.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
 
   let {
     server,
@@ -181,11 +182,11 @@
     if (deletingChannel) return;
 
     if (!shiftPressed && armedChannelId !== channel.id) {
-      deleteChannelText[channel.id] = 'You sure?';
+      deleteChannelText[channel.id] = t('channel.sidebar.youSure');
       armedChannelId = channel.id;
       if (deleteConfirmTimer) clearTimeout(deleteConfirmTimer);
       deleteConfirmTimer = setTimeout(() => {
-        deleteChannelText[channel.id] = 'Delete Channel';
+        deleteChannelText[channel.id] = t('channel.sidebar.deleteChannel');
         armedChannelId = null;
       }, 3000);
       return;
@@ -194,10 +195,10 @@
     if (deleteConfirmTimer) clearTimeout(deleteConfirmTimer);
     deleteConfirmTimer = null;
     deletingChannel = true;
-    deleteChannelText[channel.id] = 'Deleting...';
+    deleteChannelText[channel.id] = t('channel.sidebar.deleting');
     // TODO: implement deleteChannel
     deletingChannel = false;
-    deleteChannelText[channel.id] = 'Delete Channel';
+    deleteChannelText[channel.id] = t('channel.sidebar.deleteChannel');
     armedChannelId = null;
   }
 
@@ -279,7 +280,7 @@
 
         <button
           class="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
-          aria-label="Server settings"
+          aria-label={t('guild.sidebar.serverSettings')}
         >
           <ChevronDown class="size-4" />
         </button>
@@ -290,7 +291,7 @@
       <DropdownMenu.Group>
         {#if server.canManageChannels}
           <DropdownMenu.Item onclick={() => (createInviteOpen = true)}>
-            Invite
+            {t('guild.sidebar.invite')}
 
             <DropdownMenu.Shortcut>
               <UserRoundPlus class="size-3" />
@@ -300,7 +301,7 @@
 
         {#if server.canManageChannels}
           <DropdownMenu.Item onclick={() => (settingsOpen = true)}>
-            Settings
+            {t('guild.sidebar.settings')}
 
             <DropdownMenu.Shortcut>
               <Settings class="size-3" />
@@ -311,7 +312,7 @@
 
       <DropdownMenu.Separator />
       <DropdownMenu.Item>
-        Notification Settings
+        {t('guild.sidebar.notificationSettings')}
         <DropdownMenu.Shortcut>
           <Bell class="size-3" />
         </DropdownMenu.Shortcut>
@@ -322,7 +323,7 @@
           variant="destructive"
           onclick={() => moderation.ask({ kind: 'leave', server })}
         >
-          Leave Server
+          {t('guild.sidebar.leaveServerMenu')}
           <DropdownMenu.Shortcut>
             <LogOut class="size-3" style="color: var(--destructive);" />
           </DropdownMenu.Shortcut>
@@ -330,7 +331,7 @@
       {/if}
       <DropdownMenu.Separator />
       <DropdownMenu.Item>
-        Copy Guild ID
+        {t('guild.sidebar.copyGuildId')}
         <DropdownMenu.Shortcut>
           <IdCardLanyard class="size-3" />
         </DropdownMenu.Shortcut>
@@ -344,7 +345,7 @@
       <div class="flex w-full items-center gap-1 px-1 py-1">
         <button
           onclick={() => openCreateChannel(cat)}
-          aria-label="Add channel"
+          aria-label={t('channel.sidebar.addChannel')}
           class="peer order-2 cursor-pointer text-muted-foreground opacity-70 transition-opacity hover:text-sidebar-foreground hover:opacity-100"
         >
           {#if server.canManageChannels}
@@ -384,7 +385,7 @@
           }}
           onconsider={(event) => handleConsider(cat.id, event)}
           onfinalize={(event) => handleFinalize(cat.id, event)}
-          aria-label={`${cat.label} channel order`}
+          aria-label={t('channel.sidebar.channelOrder', { name: cat.label })}
         >
           {#each channels as ch (ch.id)}
             {@const connectedVoiceUsers = ch.type === 'VOICE' ? voiceUsersFor(ch.id) : []}
@@ -443,20 +444,20 @@
                   {#if ch.type === 'TEXT'}
                     <ContextMenu.Item disabled={!ch.unread && ch.mention === 0}>
                       <Eye class="size-4" />
-                      Mark as Read
+                      {t('channel.sidebar.markAsRead')}
                     </ContextMenu.Item>
                   {/if}
                   <ContextMenu.Item>
                     <UserRoundPlus class="size-4" />
-                    Invite to Channel
+                    {t('channel.sidebar.inviteToChannel')}
                   </ContextMenu.Item>
                   <ContextMenu.Item>
                     <Pin class="size-4" />
-                    Pin Channel to Top
+                    {t('channel.sidebar.pinChannel')}
                   </ContextMenu.Item>
                   <ContextMenu.Item onclick={() => navigator.clipboard.writeText(ch.id)}>
                     <Link class="size-4" />
-                    Copy Link
+                    {t('channel.sidebar.copyLink')}
                   </ContextMenu.Item>
 
                   <ContextMenu.Separator />
@@ -467,7 +468,7 @@
 
                   <ContextMenu.Item onclick={() => openEditChannel(ch)}>
                     <Pencil class="size-4" />
-                    Edit Channel
+                    {t('channel.sidebar.editChannel')}
                   </ContextMenu.Item>
 
                   {#if server.canManageChannels}
@@ -477,12 +478,12 @@
                         onCheckedChange={(checked) => onSetOwnerOnly?.(ch.id, checked)}
                       >
                         <Megaphone class="size-4" />
-                        Only Owner Can Send
+                        {t('channel.sidebar.ownerOnly')}
                       </ContextMenu.CheckboxItem>
                     {/if}
                     <ContextMenu.Item>
                       <CopyPlus class="size-4" />
-                      Duplicate Channel
+                      {t('channel.sidebar.duplicateChannel')}
                     </ContextMenu.Item>
                     <ContextMenu.Item
                       variant="destructive"
@@ -491,7 +492,7 @@
                       disabled={deletingChannel}
                     >
                       <Trash2 class="size-4" />
-                      {deleteChannelText[ch.id] ?? 'Delete Channel'}
+                      {deleteChannelText[ch.id] ?? t('channel.sidebar.deleteChannel')}
                     </ContextMenu.Item>
                   {/if}
 
@@ -499,7 +500,7 @@
 
                   <ContextMenu.Item onclick={() => navigator.clipboard.writeText(ch.id)}>
                     <IdCardLanyard class="size-3" />
-                    Copy Channel ID
+                    {t('channel.sidebar.copyChannelId')}
                   </ContextMenu.Item>
                 </ContextMenu.Content>
               </ContextMenu.Root>
@@ -543,24 +544,33 @@
                           </span>
 
                           {#if live?.selfDeafened}
-                            <MicOff class="size-3.5 shrink-0 text-rose-400" aria-label="Muted" />
+                            <MicOff
+                              class="size-3.5 shrink-0 text-rose-400"
+                              aria-label={t('channel.sidebar.muted')}
+                            />
                             <HeadphoneOff
                               class="size-3.5 shrink-0 text-rose-400"
-                              aria-label="Deafened"
+                              aria-label={t('channel.sidebar.deafened')}
                             />
                           {:else if live?.selfMuted}
-                            <MicOff class="size-3.5 shrink-0 text-rose-400" aria-label="Muted" />
+                            <MicOff
+                              class="size-3.5 shrink-0 text-rose-400"
+                              aria-label={t('channel.sidebar.muted')}
+                            />
                           {/if}
                           {#if live?.camera}
-                            <Video class="size-3.5 shrink-0" aria-label="Camera on" />
+                            <Video
+                              class="size-3.5 shrink-0"
+                              aria-label={t('channel.sidebar.cameraOn')}
+                            />
                           {/if}
                           {#if live?.screenShare}
                             <span
                               class="shrink-0 bg-rose-600 px-1 py-px text-[10px] leading-none font-bold text-white"
                               class:rounded-full={settings.value.circleIcons}
-                              title="Sharing their screen"
+                              title={t('channel.sidebar.sharingScreen')}
                             >
-                              LIVE
+                              {t('channel.sidebar.live')}
                             </span>
                           {/if}
                         </div>

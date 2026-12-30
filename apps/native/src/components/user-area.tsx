@@ -29,6 +29,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { channelPath } from '@/lib/chat-state';
 import { useFriends } from '@/lib/friends';
+import { useT } from '@/lib/i18n';
 import { goto } from '@/lib/navigation';
 import type { SessionUser } from '@/lib/session';
 import { useSettings } from '@/lib/settings';
@@ -87,6 +88,7 @@ function CallRow({
   voiceChannelName: string | null;
   onLeaveVoice: () => void;
 }) {
+  const t = useT();
   const connecting = useVoice(selectConnecting);
   const connectionState = useVoice((s) => s.connectionState);
   const room = useVoice((s) => s.room);
@@ -119,14 +121,22 @@ function CallRow({
   const tier = connecting
     ? connectingTier
     : (tiers.find((item) => (latency ?? 0) < item.max) ?? tiers[0]!);
-  const status = reconnecting ? 'Reconnecting' : connecting ? 'Connecting' : 'Voice connected';
-  const name = voiceChannelName ?? 'Voice channel';
+  const status = reconnecting
+    ? t('userArea.reconnecting')
+    : connecting
+      ? t('userArea.connecting')
+      : t('userArea.voiceConnectedStatus');
+  const name = voiceChannelName ?? t('userArea.voiceChannel');
 
   return (
     <View className="flex-row items-center gap-1 border-b border-border px-2 py-1.5">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${status}, ${name}${latency !== null ? `, ${latency} milliseconds` : ''}. Open the call`}
+        accessibilityLabel={
+          latency !== null
+            ? t('userArea.callRowLabelLatency', { status, name, latency })
+            : t('userArea.callRowLabel', { status, name })
+        }
         onPress={() => channelId && goto(channelPath(channelId))}
         className="min-h-12 min-w-0 flex-1 flex-row items-center gap-2.5 px-2 active:opacity-70"
       >
@@ -151,7 +161,13 @@ function CallRow({
       </Pressable>
       <CallButton
         // deafened also mutes, so the button says what tapping it will do
-        label={selfDeafened ? 'Unmute (also undeafens)' : selfMuted ? 'Unmute' : 'Mute'}
+        label={
+          selfDeafened
+            ? t('voice.controls.unmuteUndeafen')
+            : selfMuted
+              ? t('voice.controls.unmute')
+              : t('voice.controls.mute')
+        }
         icon={selfMuted || selfDeafened ? MicOff : Mic}
         active={selfMuted || selfDeafened}
         onPress={() =>
@@ -159,13 +175,18 @@ function CallRow({
         }
       />
       <CallButton
-        label={selfDeafened ? 'Undeafen' : 'Deafen'}
+        label={selfDeafened ? t('voice.controls.undeafen') : t('voice.controls.deafen')}
         icon={selfDeafened ? HeadphoneOff : Headphones}
         active={selfDeafened}
         onPress={() => void voice().setDeafened(!selfDeafened)}
       />
       <View className="w-2" />
-      <CallButton label="Leave call" icon={PhoneOff} danger onPress={onLeaveVoice} />
+      <CallButton
+        label={t('voice.controls.leaveCall')}
+        icon={PhoneOff}
+        danger
+        onPress={onLeaveVoice}
+      />
     </View>
   );
 }
@@ -187,10 +208,11 @@ function Tab({
   hint?: string;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <Pressable
       role="tab"
-      accessibilityLabel={badge ? `${label}, ${badge} pending` : label}
+      accessibilityLabel={badge ? t('userArea.tabPending', { label, count: badge }) : label}
       accessibilityHint={hint}
       accessibilityState={{ selected: !!active }}
       onPress={onPress}
@@ -231,6 +253,7 @@ export const UserArea = memo(function UserArea({
   onLeaveVoice: () => void;
   onMessages: () => void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const connected = useVoice(selectConnected);
   const connecting = useVoice(selectConnecting);
@@ -248,15 +271,15 @@ export const UserArea = memo(function UserArea({
         <CallRow user={user} voiceChannelName={voiceChannelName} onLeaveVoice={onLeaveVoice} />
       )}
       <View role="tablist" className="flex-row">
-        <Tab label="Messages" active onPress={onMessages}>
+        <Tab label={t('userArea.messages')} active onPress={onMessages}>
           <Icon as={MessageCircle} size={22} className="text-foreground" />
         </Tab>
-        <Tab label="Friends" badge={requests} onPress={() => goto('/guilds/friends')}>
+        <Tab label={t('userArea.friends')} badge={requests} onPress={() => goto('/guilds/friends')}>
           <Icon as={Users} size={22} className="text-muted-foreground" />
         </Tab>
         <Tab
-          label="You"
-          hint="Long-press to switch accounts"
+          label={t('userArea.you')}
+          hint={t('userArea.switchAccountsHint')}
           onPress={() => router.push('/settings')}
           onLongPress={() => setSwitcherOpen(true)}
         >

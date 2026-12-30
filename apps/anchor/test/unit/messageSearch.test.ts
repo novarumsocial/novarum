@@ -123,9 +123,7 @@ describe('searchSuggestions', () => {
   });
 
   test('applying a suggestion swaps only the last word', () => {
-    expect(applySearchSuggestion('deploy fr', { label: '', detail: '', value: 'from:' })).toBe(
-      'deploy from:'
-    );
-    expect(applySearchSuggestion('a ', { label: '', detail: '', value: 'has:' })).toBe('a has:');
+    expect(applySearchSuggestion('deploy fr', { label: '', value: 'from:' })).toBe('deploy from:');
+    expect(applySearchSuggestion('a ', { label: '', value: 'has:' })).toBe('a has:');
   });
 });

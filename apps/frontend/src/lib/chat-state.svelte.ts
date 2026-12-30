@@ -1,6 +1,7 @@
 import { page } from '$app/state';
 import { goto } from '$app/navigation';
 import { anchor } from '#lib/anchor.svelte.ts';
+import { t } from '#lib/i18n.svelte.ts';
 import type {
   Author,
   Channel,
@@ -120,13 +121,13 @@ async function stripImageMetadata(file: File) {
     canvas.height = bitmap.height;
 
     const context = canvas.getContext('2d');
-    if (!context) throw new Error(`Could not process ${file.name}`);
+    if (!context) throw new Error(t('chat.state.couldNotProcess', { name: file.name }));
     context.drawImage(bitmap, 0, 0);
 
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, file.type, file.type === 'image/jpeg' ? 0.92 : undefined)
     );
-    if (!blob) throw new Error(`Could not process ${file.name}`);
+    if (!blob) throw new Error(t('chat.state.couldNotProcess', { name: file.name }));
 
     return new File([blob], file.name, { type: file.type, lastModified: file.lastModified });
   } finally {
@@ -618,7 +619,7 @@ class ChatState {
       if (sendToGuildsIfFederatedServerDown(result.error)) return;
 
       console.error('Failed to react', result.error ?? result.data);
-      throw new Error('Failed to react');
+      throw new Error(t('chat.state.reactFailed'));
     }
 
     const reactions = result.data.reactions.map(reactionFromInput);
@@ -669,7 +670,7 @@ class ChatState {
     if (result.error || !result.data || 'error' in result.data) {
       if (sendToGuildsIfFederatedServerDown(result.error)) return;
       console.error('Failed to load pinned messages', result.error ?? result.data);
-      throw new Error('Failed to load pinned messages');
+      throw new Error(t('chat.state.loadPinsFailed'));
     }
     this.pinsByChannel = {
       ...this.pinsByChannel,
@@ -683,7 +684,7 @@ class ChatState {
       if (sendToGuildsIfFederatedServerDown(result.error)) return;
       throw new Error(
         apiErrorSchema.safeParse(result.error?.value).data?.error ??
-          `Failed to ${pinned ? 'pin' : 'unpin'} message`
+          t(pinned ? 'chat.state.pinFailed' : 'chat.state.unpinFailed')
       );
     }
     if (pinned) this.addPin(result.data.message);
@@ -814,7 +815,7 @@ class ChatState {
       if (sendToGuildsIfFederatedServerDown(result.error)) return;
 
       console.error('Failed to send message', result.error ?? result.data);
-      throw new Error('Failed to send message');
+      throw new Error(t('chat.state.sendFailed'));
     }
   }
 
@@ -826,7 +827,7 @@ class ChatState {
       size: file.size,
     });
     if (presign.error || !presign.data || 'error' in presign.data) {
-      throw new Error(`Could not prepare ${file.name} for upload`);
+      throw new Error(t('chat.state.couldNotPrepare', { name: file.name }));
     }
 
     await this.xhrUpload(presign.data.uploadUrl, presign.data.headers, file, index);
@@ -847,9 +848,9 @@ class ChatState {
       };
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) resolve();
-        else reject(new Error('Upload failed'));
+        else reject(new Error(t('chat.state.uploadFailed')));
       };
-      xhr.onerror = () => reject(new Error('Upload failed'));
+      xhr.onerror = () => reject(new Error(t('chat.state.uploadFailed')));
       xhr.send(body);
     });
   }
@@ -861,7 +862,7 @@ class ChatState {
       if (sendToGuildsIfFederatedServerDown(result.error)) return;
 
       console.error('Failed to delete message', result.error ?? result.data);
-      throw new Error('Failed to delete message');
+      throw new Error(t('chat.state.deleteFailed'));
     }
 
     this.removeMessage(channelId, messageId);
@@ -874,7 +875,7 @@ class ChatState {
       if (sendToGuildsIfFederatedServerDown(result.error)) return;
 
       console.error('Failed to edit message', result.error ?? result.data);
-      throw new Error('Failed to edit message');
+      throw new Error(t('chat.state.editFailed'));
     }
 
     this.updateMessage(channelId, result.data.message);

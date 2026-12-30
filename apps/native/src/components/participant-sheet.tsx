@@ -7,6 +7,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Sheet } from '@/components/ui/sheet';
 import { SheetItem } from '@/components/ui/sheet-item';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { selectLocalIdentity, useVoice, voice } from '@/lib/voice';
 
 const MAX = 300;
@@ -77,6 +78,7 @@ export function ParticipantSheet({
   // they are sharing their screen (tiles of a screen share offer Watch / Stop watching)
   hasStream?: boolean;
 }) {
+  const t = useT();
   const isSelf = useVoice(selectLocalIdentity) === identity;
   const selfMuted = useVoice((s) => s.selfMuted);
   const muted = useVoice((s) => s.participantAudio[identity]?.muted ?? false);
@@ -88,25 +90,29 @@ export function ParticipantSheet({
       {isSelf ? (
         <SheetItem
           icon={selfMuted ? Mic : MicOff}
-          label={selfMuted ? 'Unmute' : 'Mute'}
+          label={selfMuted ? t('voice.controls.unmute') : t('voice.controls.mute')}
           onPress={() => void voice().setMuted(!selfMuted)}
         />
       ) : (
         <>
           <SheetItem
             icon={muted ? Mic : MicOff}
-            label={muted ? 'Remove local mute' : 'Local mute'}
+            label={
+              muted ? t('voice.participant.removeLocalMute') : t('voice.participant.localMute')
+            }
             onPress={() => voice().setParticipantMuted(identity, !muted)}
           />
           <VolumeSlider
-            label={`Volume for ${name}`}
+            label={t('voice.participant.volumeFor', { name })}
             value={volume}
             onChange={(next) => voice().setParticipantVolume(identity, next)}
           />
           {hasStream && (
             <SheetItem
               icon={watching ? MonitorOff : MonitorUp}
-              label={watching ? 'Stop watching stream' : 'Watch stream'}
+              label={
+                watching ? t('voice.participant.stopWatching') : t('voice.participant.watchStream')
+              }
               onPress={() => {
                 if (watching) voice().stopWatchingStream(identity);
                 else voice().watchStream(identity);

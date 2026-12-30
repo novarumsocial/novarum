@@ -3,6 +3,7 @@
   import { applySearchSuggestion, searchSuggestions } from 'anchor/message-search';
   import { chat } from '#lib/chat-state.svelte.ts';
   import { messageSearch } from '#lib/search.svelte.ts';
+  import { t } from '#lib/i18n.svelte.ts';
   import { cn } from '#lib/utils.ts';
   import * as InputGroup from '#lib/components/ui/input-group/index.js';
 
@@ -61,8 +62,8 @@
       bind:value={messageSearch.text}
       type="search"
       {placeholder}
-      aria-label="Search messages"
-      title="Search messages (Ctrl+K)"
+      aria-label={t('chat.search.messages')}
+      title={t('chat.search.shortcut')}
       autocomplete="off"
       onfocus={() => (focused = true)}
       onblur={() => (focused = false)}
@@ -77,11 +78,11 @@
     <div
       class="absolute inset-x-0 top-full z-50 mt-1 border border-border bg-popover p-1 text-popover-foreground shadow-md"
       role="listbox"
-      aria-label="Search filters"
+      aria-label={t('chat.search.filters')}
     >
       {#if !/:/.test(messageSearch.text.split(/\s/).at(-1) ?? '')}
         <div class="px-2 py-1 text-[10px] font-semibold text-muted-foreground uppercase">
-          Search options
+          {t('chat.search.options')}
         </div>
       {/if}
       {#each suggestions as suggestion, index (suggestion.value)}
@@ -97,7 +98,9 @@
           onclick={() => pick(index)}
         >
           <span class="max-w-2/3 shrink-0 truncate font-medium">{suggestion.label}</span>
-          <span class="truncate text-xs text-muted-foreground">{suggestion.detail}</span>
+          <span class="truncate text-xs text-muted-foreground"
+            >{suggestion.hint ? t(`chat.search.hint.${suggestion.hint}`) : suggestion.detail}</span
+          >
         </button>
       {/each}
     </div>

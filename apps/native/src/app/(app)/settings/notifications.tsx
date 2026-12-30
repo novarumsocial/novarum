@@ -5,6 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SettingsGroup, SettingsPage } from '@/components/settings-group';
 import { SettingsRow, SettingsSwitchRow } from '@/components/settings-row';
 import { Text } from '@/components/ui/text';
+import { useT } from '@/lib/i18n';
 import { notificationSettings } from '@/lib/notification-settings';
 import {
   getNotificationPermission,
@@ -57,6 +58,7 @@ function Slider({ value, onCommit }: { value: number; onCommit: (value: number) 
 }
 
 export default function Notifications() {
+  const t = useT();
   const pushNotifications = useSettings((s) => s.pushNotifications);
   const messagePreview = useSettings((s) => s.messagePreview);
   const mentionSound = useSettings((s) => s.mentionSound);
@@ -83,7 +85,7 @@ export default function Notifications() {
     const granted =
       !canShow || permission === 'granted' || (await requestNotificationPermission()) === 'granted';
     if (!granted) {
-      setPushError('Notifications are turned off for Novarum in your system settings.');
+      setPushError(t('settings.notifications.systemOff'));
       update({ pushNotifications: false });
       return;
     }
@@ -91,14 +93,14 @@ export default function Notifications() {
     try {
       await enablePush();
     } catch (error) {
-      setPushError(error instanceof Error ? error.message : 'Could not set up push notifications');
+      setPushError(error instanceof Error ? error.message : t('settings.notifications.setupError'));
       update({ pushNotifications: false });
       return;
     }
 
     update({ pushNotifications: true });
     void notificationSettings().savePreferences({ push: true });
-    if (canShow) void sendNotification({ title: 'Novarum notifications enabled' });
+    if (canShow) void sendNotification({ title: t('settings.notifications.enabled') });
   }
 
   // the server decides what a push contains, so it needs to know about this one too
@@ -108,17 +110,17 @@ export default function Notifications() {
   }
 
   return (
-    <SettingsPage description="Choose how Novarum gets your attention.">
-      <SettingsGroup title="Alerts">
+    <SettingsPage description={t('settings.notifications.description')}>
+      <SettingsGroup title={t('settings.notifications.alerts')}>
         <SettingsSwitchRow
-          title="Push notifications"
-          description="Get notified about mentions and replies."
+          title={t('settings.notifications.pushNotifications')}
+          description={t('settings.notifications.pushNotificationsDescription')}
           value={pushNotifications}
           onValueChange={setPushNotifications}
         />
         <SettingsSwitchRow
-          title="Message preview"
-          description="Show the message text in notifications."
+          title={t('settings.notifications.messagePreview')}
+          description={t('settings.notifications.messagePreviewDescription')}
           value={messagePreview}
           onValueChange={setMessagePreview}
         />
@@ -129,14 +131,14 @@ export default function Notifications() {
         ) : null}
       </SettingsGroup>
 
-      <SettingsGroup title="Sound">
+      <SettingsGroup title={t('settings.notifications.sound')}>
         <SettingsSwitchRow
-          title="Mention sound"
-          description="Play a sound when someone mentions you."
+          title={t('settings.notifications.mentionSound')}
+          description={t('settings.notifications.mentionSoundDescription')}
           value={mentionSound}
           onValueChange={(value) => update({ mentionSound: value })}
         />
-        <SettingsRow title="Volume" stacked>
+        <SettingsRow title={t('settings.notifications.volume')} stacked>
           <Slider
             value={notificationVolume}
             onCommit={(value) => {

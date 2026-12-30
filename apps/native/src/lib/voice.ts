@@ -22,6 +22,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { anchor } from './anchor';
 import { chat } from './chat-state';
+import { t } from './i18n';
 import { realtime } from './realtime';
 import { settings } from './settings';
 import { playSound, setInCall } from './sounds';
@@ -505,7 +506,7 @@ export const useVoice = create<VoiceStore>((set, get) => {
           connectPromise,
           new Promise<never>((_, reject) => {
             timeout = setTimeout(
-              () => reject(new Error('Voice connection timed out')),
+              () => reject(new Error(t('voice.errors.timedOut'))),
               livekitConnectionTimeoutMs
             );
           }),
