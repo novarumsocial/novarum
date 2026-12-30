@@ -15,7 +15,7 @@
 </script>
 
 <article
-  class="mt-1.5 grid max-w-lg grid-cols-[1fr_auto] gap-x-4 rounded-xl border border-l-4 border-border bg-card/60 py-2.5 pr-3 pl-3"
+  class="mt-1.5 grid max-w-lg grid-cols-[1fr_auto] gap-x-4 rounded-r-2xl border-l-4 border-border bg-muted py-3 pr-3 pl-3"
   style:border-left-color={accent}
 >
   <div class="min-w-0">
@@ -25,7 +25,7 @@
           <img
             src={embed.author.iconUrl}
             alt=""
-            class="size-5 object-cover"
+            class="size-5 rounded-icon object-cover"
             loading="lazy"
             referrerpolicy="no-referrer"
           />
@@ -72,7 +72,7 @@
     <img
       src={embed.thumbnail.url}
       alt=""
-      class="row-span-2 size-20 object-cover"
+      class="row-span-2 size-20 rounded-lg object-cover"
       loading="lazy"
       referrerpolicy="no-referrer"
     />
@@ -82,7 +82,7 @@
     <img
       src={embed.image.url}
       alt=""
-      class="col-span-2 mt-2.5 max-h-80 w-auto max-w-full object-contain"
+      class="col-span-2 mt-2.5 max-h-80 w-auto max-w-full rounded-lg object-contain"
       loading="lazy"
       referrerpolicy="no-referrer"
     />
@@ -94,7 +94,7 @@
         <img
           src={embed.footer.iconUrl}
           alt=""
-          class="size-4 object-cover"
+          class="size-4 rounded-icon object-cover"
           loading="lazy"
           referrerpolicy="no-referrer"
         />
