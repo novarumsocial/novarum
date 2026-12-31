@@ -22,14 +22,20 @@
       return text.split(mentionPattern).flatMap<Part>((part) =>
         /^@([a-zA-Z0-9._]+:[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?|everyone)$/.test(part)
           ? [{ text: part, mention: true }]
-          : [...segmenter.segment(part)].map(({ segment }) => ({
-              text: segment,
-              unicode: /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(segment)
+          : [...segmenter.segment(part)].reduce<Part[]>((merged, { segment }) => {
+              const unicode = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(
+                segment
+              )
                 ? [...segment]
                     .map((character) => character.codePointAt(0)!.toString(16).toUpperCase())
                     .join('-')
-                : undefined,
-            }))
+                : undefined;
+              const last = merged.at(-1);
+              // plain text shares one node: one per character makes long messages slow to show
+              if (last && !last.unicode && !unicode) last.text += segment;
+              else merged.push({ text: segment, unicode });
+              return merged;
+            }, [])
       );
     })
   );
