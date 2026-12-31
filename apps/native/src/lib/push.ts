@@ -7,7 +7,8 @@ import { anchor } from './anchor';
 import { storage } from './storage';
 import { t } from './i18n';
 
-// push when the app is closed: UnifiedPush on Android (expo-unified-push). Web push does not exist here.
+// push when the app is closed: UnifiedPush on Android (expo-unified-push), through Google's FCM or an app like ntfy.
+// Web push does not exist here.
 // iOS: the backend has no APNs sender yet, so everything is a no-op there until that decision is made
 // (see "Backend changes" in NATIVE_APP_PLAN.md).
 // the session cookie is per homeserver, so a homeserver is an account: each gets its own subscription
@@ -63,37 +64,60 @@ async function saveEndpoint(data: { url: string; pubKey: string; auth: string })
 }
 
 // resolves once the distributor has handed us an endpoint, which comes back as an event
-function subscribeUnifiedPush() {
-  const instance = anchor().homeServer;
-  return new Promise<void>((resolve, reject) => {
-    const finish = (error?: Error) => {
+function register(vapid: string, instance: string, isGoogle?: boolean) {
+  return new Promise<{ url: string; pubKey: string; auth: string }>((resolve, reject) => {
+    const stop = subscribeDistributorMessages(({ action, data }) => {
+      if (action === 'registered' && data.instance === instance) {
+        cleanUp();
+        resolve(data);
+      } else if (action === 'registrationFailed' && data.instance === instance) {
+        // Google's only fails this way when the phone has no Google services
+        const noGoogle = isGoogle && data.reason === 'ACTION_REQUIRED';
+        fail(
+          t(noGoogle ? 'auth.push.noDistributor' : 'auth.push.refused', { reason: data.reason })
+        );
+      }
+    });
+    const timeout = setTimeout(() => fail(t('auth.push.noAnswer')), 20_000);
+    const cleanUp = () => {
       clearTimeout(timeout);
       stop();
-      return error ? reject(error) : resolve();
     };
-    const timeout = setTimeout(() => finish(new Error(t('auth.push.noAnswer'))), 20_000);
+    const fail = (message: string) => {
+      cleanUp();
+      reject(new Error(message));
+    };
 
-    const stop = subscribeDistributorMessages(({ action, data }) => {
-      if (action === 'registered' && data.instance === instance)
-        void saveEndpoint(data).then(
-          () => finish(),
-          (error: Error) => finish(error)
-        );
-      else if (action === 'registrationFailed' && data.instance === instance)
-        finish(new Error(t('auth.push.refused', { reason: data.reason })));
-    });
-
-    void (async () => {
-      if ((await requestPermissions()) !== 'granted') throw new Error(t('auth.push.blocked'));
-      // pick the first installed UnifiedPush app (ntfy, ...) when none was chosen yet
-      if (!UnifiedPush.getSavedDistributor()) {
-        const distributor = UnifiedPush.getDistributors().find((d) => !d.isInternal);
-        if (!distributor) throw new Error(t('auth.push.noDistributor'));
-        UnifiedPush.saveDistributor(distributor.id);
-      }
-      await UnifiedPush.registerDevice(await vapidKey(), instance);
-    })().catch((error: Error) => finish(new Error(error.message || t('auth.push.registerFailed'))));
+    UnifiedPush.registerDevice(vapid, instance).catch((error: Error) =>
+      fail(error.message || t('auth.push.registerFailed'))
+    );
   });
+}
+
+async function subscribeUnifiedPush() {
+  const instance = anchor().homeServer;
+  if ((await requestPermissions()) !== 'granted') throw new Error(t('auth.push.blocked'));
+  const vapid = await vapidKey();
+
+  const distributors = UnifiedPush.getDistributors();
+  const connected = distributors.find((d) => d.isConnected);
+  if (connected) return saveEndpoint(await register(vapid, instance, connected.isInternal));
+
+  // Google first: the library's built-in distributor gets the same encrypted Web Push messages through FCM.
+  // It is listed on phones without Google too and fails there, so then try the UnifiedPush apps (ntfy, ...)
+  let error = new Error(t('auth.push.noDistributor'));
+  distributors.sort((a, b) => Number(b.isInternal) - Number(a.isInternal));
+  for (const { id, isInternal } of distributors) {
+    // forget the previous one first, or its late `unregistered` broadcast erases the new choice
+    UnifiedPush.saveDistributor(null);
+    UnifiedPush.saveDistributor(id);
+    const endpoint = await register(vapid, instance, isInternal).catch((cause: Error) => {
+      error = cause;
+    });
+    if (endpoint) return saveEndpoint(endpoint);
+  }
+  UnifiedPush.saveDistributor(null);
+  throw error;
 }
 
 // throws a message fit to show the user when this device can't be set up
@@ -115,9 +139,10 @@ export async function disablePush() {
 
 // subscriptions go stale: endpoints change and sessions get replaced, so re-send them on start.
 // registerDevice re-checks the distributor connection and replays the `registered` event, which we save.
+// If the UnifiedPush app was uninstalled, this moves the device to another distributor.
 export async function syncPush() {
   try {
-    if (isAndroid && UnifiedPush.getSavedDistributor()) await subscribeUnifiedPush();
+    await enablePush();
   } catch (error) {
     console.warn('Could not refresh push subscription', error);
   }

@@ -184,7 +184,7 @@
       "loadError": "Couldn't load your devices. Check your connection and try again.",
       "noPhones": "No phones yet",
       "noPhonesHint": "Turn on push notifications in the Android app, with a UnifiedPush distributor like ntfy.",
-      "noPhonesHintNative": "Turn on push notifications, with a UnifiedPush distributor like ntfy.",
+      "noPhonesHintNative": "Turn on push notifications. They come through Google. On phones without Google, install a UnifiedPush app such as ntfy first.",
       "notificationSettings": "Notification settings",
       "thisDevice": "This device",
       "added": "Added {{date}}",
