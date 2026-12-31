@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia';
 import { getConfig } from '../../utils/config';
+import { csrfRejections } from '../../utils/metrics';
 import { sessionCookieName } from './provider';
 
 const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -22,6 +23,7 @@ export const csrf = () => {
     const origin = request.headers.get('origin');
     if (!origin || trusted.has(origin) || request.headers.has('authorization')) return;
     if (safeMethods.has(request.method) && !hasSessionCookie(request.headers.get('cookie'))) return;
+    csrfRejections.inc();
     return status(403, { error: 'Cross-origin request not allowed' });
   });
 };

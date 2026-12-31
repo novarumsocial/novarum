@@ -2,12 +2,16 @@ import crypto from 'node:crypto';
 import { discoverRemoteAnchor } from '../../utils/discovery';
 import { isNonceUsed, storeNonce, verifyMessage } from '../../utils/keys';
 import { getConfig } from '../../utils/config';
+import { federationRejections } from '../../utils/metrics';
 
 // the remote homeserver as we discovered it (name, base url and public key)
 export type FederationOrigin = Awaited<ReturnType<typeof discoverRemoteAnchor>>;
 
 type Failure = { ok: false; status: 400 | 401 | 404; error: string };
-const fail = (status: Failure['status'], error: string): Failure => ({ ok: false, status, error });
+const fail = (status: Failure['status'], error: string): Failure => {
+  federationRejections.inc({ reason: error });
+  return { ok: false, status, error };
+};
 
 const signedHeaderNames = [
   'X-Novarum-Homeserver',

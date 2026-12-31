@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
 import OTPEmail from '../../src/emails/otp';
-import { transporter } from '../../utils/services/email';
+import { sendMail } from '../../utils/services/email';
 import { createHmac, randomInt } from 'node:crypto';
 import { render } from 'react-email';
 import { rateLimit } from 'elysia-rate-limit';
@@ -282,8 +282,7 @@ export const auth = new Elysia({ prefix: '/auth', tags: ['Auth'] })
       }
 
       const html = await render(<OTPEmail otp={otp} intent="login" />);
-      await transporter.sendMail({
-        from: getConfig().email.from_email,
+      await sendMail({
         to: credential.email,
         subject: '(novarum) sign-in verification code',
         html,
@@ -557,8 +556,7 @@ export const auth = new Elysia({ prefix: '/auth', tags: ['Auth'] })
 
         const html = await render(<OTPEmail otp={otp} intent="reset-password" />);
 
-        await transporter.sendMail({
-          from: getConfig().email.from_email,
+        await sendMail({
           to: email,
           subject: '(novarum) password reset request',
           html,

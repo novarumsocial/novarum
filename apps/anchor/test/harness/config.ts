@@ -38,6 +38,7 @@ export type ConfigOverrides = {
   bots?: Record<string, Json>;
   dms?: Record<string, Json>;
   auth?: Record<string, Json>;
+  metrics?: Record<string, Json>;
 };
 
 /** reads test/config.toml, applies overrides, writes it to dir/config.toml and returns the path */

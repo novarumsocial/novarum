@@ -1,8 +1,9 @@
 import nodemailer from 'nodemailer';
 import { getConfig } from '../config';
+import { emails, timed } from '../metrics';
 
 const { email } = getConfig();
-export const transporter = nodemailer.createTransport({
+const transporter = nodemailer.createTransport({
   host: email.smtp_host,
   port: email.smtp_port,
   secure: email.smtp_secure,
@@ -11,3 +12,6 @@ export const transporter = nodemailer.createTransport({
     pass: email.smtp_pass,
   },
 });
+
+export const sendMail = (mail: { to: string; subject: string; html: string }) =>
+  timed(emails, {}, () => transporter.sendMail({ from: email.from_email, ...mail }));

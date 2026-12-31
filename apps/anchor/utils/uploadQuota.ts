@@ -1,5 +1,6 @@
 import { and, eq, gt, lt, sql } from 'drizzle-orm';
 import { attachments, db } from '../src/db';
+import { jobs, timed } from './metrics';
 import { storage } from './services/storage';
 
 export const maxPendingUploads = 20;
@@ -46,7 +47,10 @@ export async function reapPendingUploads(olderThan = new Date(Date.now() - pendi
 
 export function startPendingUploadReaper() {
   const timer = setInterval(
-    () => reapPendingUploads().catch((e) => console.error('Pending upload cleanup failed:', e)),
+    () =>
+      timed(jobs, { task: 'pending_upload_cleanup' }, () => reapPendingUploads()).catch((e) =>
+        console.error('Pending upload cleanup failed:', e)
+      ),
     5 * 60_000
   );
   timer.unref();

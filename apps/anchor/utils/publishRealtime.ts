@@ -1,5 +1,6 @@
 import type { RealtimeEvent } from './types';
 import { db } from '../src/db';
+import { realtimeEvents } from './metrics';
 import { sharedEventFrame, sharedSocketTopic } from './federationSharedSocket';
 
 // whatever can publish to a topic: the server, or one of its sockets (which skips that socket)
@@ -8,6 +9,7 @@ type Publisher = { publish(topic: string, data: string): unknown };
 const guildOrDmTopic = /^(guildEvents|dmEvents):(.+)$/;
 
 export function publishRealtime(target: Publisher, topic: string, event: RealtimeEvent) {
+  realtimeEvents.inc({ type: event.type });
   const message = JSON.stringify(event);
   target.publish(topic, message);
 

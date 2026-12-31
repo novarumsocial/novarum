@@ -26,6 +26,7 @@ import { Demuxer, Decoder, Scaler } from 'node-av/api';
 import { getConfig } from '../../utils/config';
 import { maxInputPixels } from '../../utils/optimizeWebp';
 import { uploadQuotaExceeded } from '../../utils/uploadQuota';
+import { liveGauge, previewRenders, timed, uploads } from '../../utils/metrics';
 
 const attachmentQuery = t.Object({ exp: t.Numeric(), sig: t.String() });
 
@@ -34,6 +35,16 @@ const maxConcurrentPreviews = 2;
 const maxQueuedPreviews = 200;
 let previewsInFlight = 0;
 const previewQueue: (() => void)[] = [];
+liveGauge(
+  'anchor_attachment_previews_in_flight',
+  'Attachment previews being rendered',
+  () => previewsInFlight
+);
+liveGauge(
+  'anchor_attachment_previews_queued',
+  'Attachment previews waiting for a free slot',
+  () => previewQueue.length
+);
 
 async function acquirePreviewSlot() {
   if (previewsInFlight < maxConcurrentPreviews) {
@@ -177,7 +188,12 @@ export const upload = new Elysia({ tags: ['Upload'] })
       const preview = await (async () => {
         try {
           const url = publicPresign(attachment.objectKey, { method: 'GET', expiresIn: 5 * 60 });
-          return await renderPreview(await (await fetch(url)).arrayBuffer());
+          return await timed(
+            previewRenders,
+            {},
+            async () => renderPreview(await (await fetch(url)).arrayBuffer()),
+            (preview) => (preview ? 'ok' : 'unsupported')
+          );
         } catch {
           return null;
         } finally {
@@ -286,6 +302,7 @@ export async function createPendingAttachment(input: {
     channelId: input.channelId,
     messageId: null,
   });
+  uploads.observe({ type: input.contentType.split('/')[0]! }, input.size);
 
   return {
     attachmentId,

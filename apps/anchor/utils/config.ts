@@ -117,6 +117,15 @@ const schema = z.object({
   }),
   // link previews in messages, fetched through worker/src/link-preview.ts; off without this
   link_previews: z.object({ worker_url: endpoint, secret: z.string().min(16) }).optional(),
+  // Prometheus metrics at /metrics on this port; off without this
+  metrics: z
+    .object({
+      listen_port: z.number().int().positive().optional().default(9464),
+      hostname: z.string().min(1).optional().default('127.0.0.1'),
+      // when set, Prometheus has to send it as a bearer token
+      token: z.string().min(16).optional(),
+    })
+    .optional(),
   notifications: z
     .object({
       vapid_subject: z
