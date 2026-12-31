@@ -94,7 +94,7 @@
 >
   <button
     onclick={() => onSelect(undefined)}
-    class="relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-icon transition-colors hover:bg-sidebar-accent {activeId ===
+    class="guild-icon relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-icon transition-colors hover:bg-sidebar-accent {activeId ===
     null
       ? 'bg-sidebar-accent'
       : ''}"
@@ -119,7 +119,7 @@
     {@const name = display.name}
     <button
       onclick={() => goto(dmPath(dm.id))}
-      class="relative size-9 shrink-0 cursor-pointer transition-transform hover:scale-105"
+      class="relative size-10 shrink-0 cursor-pointer transition-transform hover:scale-105"
       aria-label={t('guild.sidebar.unreadDm', { name })}
       title={name}
     >
@@ -160,7 +160,7 @@
           >
             <button
               onclick={() => onSelect(server.id)}
-              class="relative flex cursor-pointer items-center rounded-xl p-1 transition-colors {orientation ===
+              class="relative flex cursor-pointer items-center rounded-xl transition-colors {orientation ===
               'vertical'
                 ? 'size-10 justify-center'
                 : 'h-full'} {activeId === server.id
@@ -183,7 +183,7 @@
                 name={server.name}
                 fallback={server.initials}
                 guild
-                class="size-8 shrink-0 text-xs font-semibold {activeId === server.id
+                class="size-9 shrink-0 text-xs font-semibold {activeId === server.id
                   ? 'bg-primary! text-primary-foreground!'
                   : 'bg-sidebar-accent! text-sidebar-foreground!'}"
                 focused={activeId === server.id}
