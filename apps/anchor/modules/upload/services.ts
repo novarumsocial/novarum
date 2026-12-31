@@ -121,9 +121,15 @@ export const upload = new Elysia({ tags: ['Upload'] })
         return status(404, { error: 'Attachment not found' });
       }
 
+      // a media element reuses the redirect target for later range requests (seeking, buffering),
+      // so the presigned url has to outlive the attachment link itself or playback breaks on expiry
+      const expiresIn = Math.max(
+        5 * 60,
+        Math.min(7 * 24 * 60 * 60, query.exp - Math.floor(Date.now() / 1000))
+      );
       const url = publicPresign(attachment.objectKey, {
         method: 'GET',
-        expiresIn: 5 * 60,
+        expiresIn,
         contentDisposition: `inline; filename="${safeAttachmentFilename(attachment.filename)}"`,
       });
 
