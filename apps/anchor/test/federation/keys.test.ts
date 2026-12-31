@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { anchors, resetHarness, signup, stackIsUp } from '../harness/federation';
-import { call, list, nonce, send } from '../harness/chat';
+import { call, createGuild, list, nonce, send } from '../harness/chat';
 import { closePg, fedChannelId, idOf, makeFriends } from '../harness/fedflows';
 import { publishIdentity, shareKey, type TestIdentity } from '../harness/e2ee';
 import { eventually } from '../harness/wait';
@@ -107,6 +107,39 @@ describe('encryption across homeservers', () => {
       interval: 300,
       message: 'the new identity is found',
     });
+  });
+
+  test('the host decides whether a guild is encrypted, for members from anywhere', async () => {
+    const [owner, member] = [await signup('a'), await signup('b')];
+    const [secret, plain] = [
+      await createGuild(owner, 'secret', true),
+      await createGuild(owner, 'plain'),
+    ];
+    for (const { guild } of [secret, plain]) {
+      const { invite } = (await call(owner, 'POST', `/guilds/${guild.id}/invites`, {})).body;
+      await call(member, 'POST', '/invite/accept', { code: invite.code, homeserver: hostA });
+    }
+    const { guilds } = (await call(member, 'GET', '/guilds/list')).body;
+    const encrypted = (channelId: string) =>
+      guilds.find((guild: any) => guild.channels.some((c: any) => c.id === channelId)).encrypted;
+    const shadow = fedChannelId(hostA, secret.channel.id);
+    const plainShadow = fedChannelId(hostA, plain.channel.id);
+    expect([encrypted(shadow), encrypted(plainShadow)]).toEqual([true, false]);
+
+    const sealed = `e2ee1:${'a'.repeat(22)}:${'b'.repeat(80)}`;
+    expect((await send(member, shadow, 'readable')).status).toBe(400);
+    expect((await send(member, plainShadow, sealed)).status).toBe(400);
+    const sent = await send(member, plainShadow, 'readable');
+    expect(sent.status).toBe(200);
+
+    const edit = (channelId: string, messageId: string, content: string) =>
+      call(member, 'POST', '/message/edit', { channelId, messageId, content });
+    const { id } = sent.body.message;
+    expect((await edit(plainShadow, id, sealed)).status).toBe(400);
+    expect((await edit(plainShadow, id, 'still readable')).status).toBe(200);
+    expect((await list(owner, plain.channel.id)).body.messages.at(-1).content).toBe(
+      'still readable'
+    );
   });
 
   test('the host refuses strangers and keys published in the name of someone else', async () => {

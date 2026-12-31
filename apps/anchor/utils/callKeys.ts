@@ -1,6 +1,6 @@
 // How the web and native clients share the keys of a call. Everyone encrypts with a key of their own,
 // which they send to each of the others, encrypted for that person alone. The rest of the channel
-// isn't involved.
+// isn't involved: it can be a guild without encryption, with any number of members.
 //
 // The homeserver carries these messages and could keep them, along with what was said. So everyone
 // picks a random challenge when they join, and only takes keys sent for it: one from an earlier

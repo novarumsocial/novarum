@@ -334,11 +334,15 @@ class ChatState {
     return null;
   }
 
-  /** Guild channels aren't. One we don't know counts as a DM, so nothing readable gets out by mistake. */
-  isEncrypted(channelId: string) {
-    return !Object.values(this.channelsByServer).some((categories) =>
-      categories.some(({ channels }) => channels.some(({ id }) => id === channelId))
+  private serverOf(channelId: string) {
+    return this.servers.find(({ id }) =>
+      this.channelsByServer[id]?.some(({ channels }) => channels.some((c) => c.id === channelId))
     );
+  }
+
+  /** DMs always are, and so is a channel we don't know, so nothing readable gets out by mistake. */
+  isEncrypted(channelId: string) {
+    return this.serverOf(channelId)?.encrypted ?? true;
   }
 
   decrypt<T extends Parameters<typeof e2ee.decrypt>[0]>(message: T) {
@@ -413,11 +417,13 @@ class ChatState {
     canManageChannels?: boolean;
     avatarUrl?: string | null;
     description?: string | null;
+    encrypted: boolean;
   }) {
     const down = guild.down ?? false;
     // our copy of a remote guild names whoever joined first as its owner
     const owner =
       guild.owner ?? (!guild.id.startsWith('fed:') && guild.ownerId === useSession().user?.id);
+    const encrypted = e2ee.client.isEncryptedGuild(guild.id, guild.encrypted);
 
     if (this.servers.some((server) => server.id === guild.id)) {
       this.servers = this.servers.map((server) =>
@@ -431,6 +437,7 @@ class ChatState {
               canManageChannels: guild.canManageChannels ?? owner,
               avatarUrl: guild.avatarUrl ?? null,
               description: guild.description ?? null,
+              encrypted,
             }
           : server
       );
@@ -448,6 +455,7 @@ class ChatState {
         canManageChannels: guild.canManageChannels ?? owner,
         avatarUrl: guild.avatarUrl ?? null,
         description: guild.description ?? null,
+        encrypted,
         ownerId: guild.ownerId,
       },
     ];
@@ -841,7 +849,12 @@ class ChatState {
     const result = await anchor.client.message.send.post({
       channelId,
       content: encrypted
-        ? await e2ee.encrypt(channelId, nonce, { text: content, sentAt: Date.now(), files: sent })
+        ? await e2ee.encrypt(
+            channelId,
+            nonce,
+            { text: content, sentAt: Date.now(), files: sent },
+            !!this.serverOf(channelId)
+          )
         : content,
       nonce,
       attachmentIds: sent.map((file) => file.id),
@@ -927,7 +940,12 @@ class ChatState {
       channelId,
       messageId,
       content: this.isEncrypted(channelId)
-        ? await e2ee.encrypt(channelId, message.nonce ?? '', { text: content, sentAt, files })
+        ? await e2ee.encrypt(
+            channelId,
+            message.nonce ?? '',
+            { text: content, sentAt, files },
+            !!this.serverOf(channelId)
+          )
         : content,
     });
 
@@ -1279,8 +1297,10 @@ class ChatState {
     }
   }
 
-  async createServer(server: Server) {
-    await anchor.client.guilds.create.post({ name: server.name });
+  async createServer({ name, encrypted }: Server) {
+    const { data, error } = await anchor.client.guilds.create.post({ name, encrypted });
+    if (error || !data) return void toast.error(t('guild.create.failed'));
+    if (encrypted && !data.guild.encrypted) toast.error(t('encryption.guild.tooOld', { name }));
   }
 
   updateGuildAvatar(guildId: string, avatarUrl: string) {

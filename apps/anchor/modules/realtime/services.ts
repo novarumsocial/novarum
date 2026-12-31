@@ -448,7 +448,7 @@ export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).
       if (message.type === 'canvas.update') {
         const channel = await findCanvasChannel(message.channelId);
         if (!channel || !(await canAccessChannel(channel, session.userId, true))) return;
-        if (isEncryptedChannel(channel) !== !!readEnvelope(message.update)) return;
+        if ((await isEncryptedChannel(channel)) !== !!readEnvelope(message.update)) return;
         await addCanvasUpdate(channel.id, message.update, message.replaces, (id) => {
           const event = JSON.stringify({
             type: 'canvas.update',

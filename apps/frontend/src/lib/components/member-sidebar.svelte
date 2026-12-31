@@ -46,7 +46,9 @@
   <div class="h-12 shrink-0 border-b border-border p-2">
     <!-- below lg the member list is a drawer, so the channel header keeps the box -->
     <SearchBox
-      placeholder={t('chat.search.server', { name: server.name })}
+      placeholder={server.encrypted
+        ? t('common.search')
+        : t('chat.search.server', { name: server.name })}
       class="hidden lg:block"
     />
   </div>

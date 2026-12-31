@@ -392,7 +392,7 @@ type ChatState = {
   selectChannel: (id: string) => void | undefined;
   messagePath: (id: string) => string;
   syncActiveChannel: () => void;
-  /** Guild channels aren't. One we don't know counts as a DM, so nothing readable gets out by mistake. */
+  /** DMs always are, and so is a channel we don't know, so nothing readable gets out by mistake. */
   isEncrypted: (channelId: string) => boolean;
   decrypt: <T extends Sealed>(message: T) => Promise<Opened<T>>;
   addGuild: (guild: {
@@ -404,6 +404,7 @@ type ChatState = {
     canManageChannels?: boolean;
     avatarUrl?: string | null;
     description?: string | null;
+    encrypted: boolean;
   }) => void;
   /** we left the guild or were removed from it */
   removeGuild: (guildId: string) => void;
@@ -557,6 +558,12 @@ const searchEncrypted = (channelId: string, q: string, cursor: string | null) =>
   });
 
 export const useChat = create<ChatState>((set, get) => {
+  const serverOf = (channelId: string) => {
+    const { servers, channelsByServer } = get();
+    return servers.find(({ id }) =>
+      channelsByServer[id]?.some(({ channels }) => channels.some((c) => c.id === channelId))
+    );
+  };
   const setChannelMessages = (channelId: string, messages: Message[]) =>
     set({ messagesByChannel: { ...get().messagesByChannel, [channelId]: messages } });
 
@@ -863,11 +870,7 @@ export const useChat = create<ChatState>((set, get) => {
       void loadCurrentChannel();
     },
 
-    isEncrypted(channelId) {
-      return !Object.values(get().channelsByServer).some((categories) =>
-        categories.some(({ channels }) => channels.some(({ id }) => id === channelId))
-      );
-    },
+    isEncrypted: (channelId) => serverOf(channelId)?.encrypted ?? true,
 
     decrypt: (message) => e2ee().decrypt(message, get().isEncrypted(message.channelId)),
 
@@ -877,6 +880,7 @@ export const useChat = create<ChatState>((set, get) => {
       const owner =
         guild.owner ?? (!guild.id.startsWith('fed:') && guild.ownerId === session().user?.id);
       const canManageChannels = guild.canManageChannels ?? owner;
+      const encrypted = e2ee().client.isEncryptedGuild(guild.id, guild.encrypted);
 
       if (get().servers.some((server) => server.id === guild.id)) {
         set({
@@ -891,6 +895,7 @@ export const useChat = create<ChatState>((set, get) => {
                   canManageChannels,
                   avatarUrl: guild.avatarUrl ?? null,
                   description: guild.description ?? null,
+                  encrypted,
                 }
               : server
           ),
@@ -910,6 +915,7 @@ export const useChat = create<ChatState>((set, get) => {
             canManageChannels,
             avatarUrl: guild.avatarUrl ?? null,
             description: guild.description ?? null,
+            encrypted,
             ownerId: guild.ownerId,
           },
         ],
@@ -1294,11 +1300,16 @@ export const useChat = create<ChatState>((set, get) => {
       const result = await anchor().client.message.send.post({
         channelId,
         content: encrypted
-          ? await e2ee().encrypt(channelId, nonce, {
-              text: content,
-              sentAt: Date.now(),
-              files: sent,
-            })
+          ? await e2ee().encrypt(
+              channelId,
+              nonce,
+              {
+                text: content,
+                sentAt: Date.now(),
+                files: sent,
+              },
+              !!serverOf(channelId)
+            )
           : content,
         nonce,
         attachmentIds: sent.map((file) => file.id),
@@ -1337,7 +1348,12 @@ export const useChat = create<ChatState>((set, get) => {
         channelId,
         messageId,
         content: get().isEncrypted(channelId)
-          ? await e2ee().encrypt(channelId, message.nonce ?? '', { text: content, sentAt, files })
+          ? await e2ee().encrypt(
+              channelId,
+              message.nonce ?? '',
+              { text: content, sentAt, files },
+              !!serverOf(channelId)
+            )
           : content,
       });
 
@@ -1544,8 +1560,12 @@ export const useChat = create<ChatState>((set, get) => {
       set({ members: result.data.users.map(memberFromInput) });
     },
 
-    async createServer(server) {
-      await anchor().client.guilds.create.post({ name: server.name });
+    async createServer({ name, encrypted }) {
+      const { data, error } = await anchor().client.guilds.create.post({ name, encrypted });
+      if (error || !data) throw new Error(t('guild.create.failed'));
+      if (encrypted && !data.guild.encrypted) {
+        toast(t('encryption.guild.tooOld', { name }), { tone: 'error' });
+      }
     },
 
     updateGuildAvatar: (guildId, avatarUrl) =>

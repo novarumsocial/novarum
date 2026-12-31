@@ -533,6 +533,16 @@ const specs: Record<string, Spec> = {
       expect(await found('e2ee1')).toEqual([]);
     },
   },
+  '20261230210657_guild_encryption': {
+    check: async (url) => {
+      // guilds from before stay as readable as they were
+      const all = await rows<{ encrypted: boolean }>(url, `SELECT encrypted FROM guild`);
+      expect(all.length).toBeGreaterThan(1);
+      expect(all.every(({ encrypted }) => encrypted === false)).toBe(true);
+      expect(await rows(url, `SELECT 1 FROM channel_key_share`)).toHaveLength(1);
+      expect(await fails(url, `UPDATE guild SET encrypted = NULL`)).toBe(true);
+    },
+  },
 };
 
 describe('step-wise upgrade with data', () => {

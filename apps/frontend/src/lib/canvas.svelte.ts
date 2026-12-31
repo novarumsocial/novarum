@@ -35,7 +35,7 @@ function apply(doc: Y.Doc, update: Uint8Array, origin?: unknown) {
 }
 
 // One open canvas: a Yjs document and everyone's cursors, kept in sync through the realtime socket.
-// The homeserver only has a list of updates, which are encrypted in DMs. A snapshot is
+// The homeserver only has a list of updates, which are encrypted unless the guild isn't. A snapshot is
 // an update holding the whole document, which replaces the ones before it: to keep the list short, and
 // to let people read what was written before they joined.
 export class CanvasSession {

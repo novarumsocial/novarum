@@ -403,7 +403,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
       if (!(await canSendInChannel(channel, session.userId))) {
         return status(403, { error: 'Only the guild owner can send messages in this channel' });
       }
-      const invalid = contentError(channel, content);
+      const invalid = await contentError(channel, content);
       if (invalid) return status(400, { error: invalid });
 
       const priorMsg = await db.query.messages.findFirst({
@@ -592,7 +592,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
       ) {
         return status(400, { error: 'Message content or an attachment is required' });
       }
-      const invalid = contentError(channel, content);
+      const invalid = await contentError(channel, content);
       if (invalid) return status(400, { error: invalid });
 
       const replyTarget = existing.replyTo

@@ -190,6 +190,7 @@ export const keys = new Elysia({ prefix: '/keys', tags: ['Keys'] })
         200: z.object({
           requests: z.number(),
           dms: z.number(),
+          guilds: z.number(),
           homeservers: z.array(z.string()),
         }),
         ...errors,

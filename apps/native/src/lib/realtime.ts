@@ -164,6 +164,8 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
       ownerId: z.string(),
       avatarUrl: z.string().url().nullable(),
       description: z.string().nullable(),
+      // older homeservers don't send it
+      encrypted: z.boolean().default(false),
       channels: z.array(channelSchema),
     }),
   }),

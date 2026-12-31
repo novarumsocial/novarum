@@ -17,7 +17,6 @@ import {
   type TrackPublication,
 } from 'livekit-client';
 import { anchor } from './anchor.svelte';
-import { chat } from './chat-state.svelte';
 import { realtime } from './realtime.svelte';
 import { e2ee } from './e2ee.svelte';
 import { CallKeys, callKeyTopic, keyringSize } from 'anchor/call-keys';
@@ -166,6 +165,10 @@ function showIdentityChange(error: unknown) {
   if (error instanceof IdentityChangedError) toast.error(error.message, { id: error.handle });
 }
 
+// LiveKit marks the receivers it decrypts, and leaves out tracks the media server describes badly
+const isDecrypted = ({ receiver }: { receiver?: RTCRtpReceiver }) =>
+  !receiver || 'lk_e2ee' in receiver;
+
 // a key can get here before we hear that whoever sent it joined
 const joined = (room: Room, identity: string) =>
   new Promise<void>((resolve) => {
@@ -286,17 +289,15 @@ export class Voice {
       throw error;
     }
 
-    const encrypted = chat.isEncrypted(channelId);
-    if (encrypted && !isE2EESupported()) {
+    if (!isE2EESupported()) {
       this.connectionState = ConnectionState.Disconnected;
       throw new Error('This browser cannot encrypt calls');
     }
-    const encryption = encrypted
-      ? { keyProvider: new KeyProvider(), worker: new E2eeWorker() }
-      : undefined;
+    const keyProvider = new KeyProvider();
+    const worker = new E2eeWorker();
     const room = new Room({
       // `encryption` would also encrypt data messages, which is how the keys arrive
-      e2ee: encryption,
+      e2ee: { keyProvider, worker },
       webAudioMix: true,
       audioCaptureDefaults: microphoneCaptureOptions(),
       audioOutput: { deviceId: settings.value.voiceOutputDeviceId },
@@ -308,19 +309,19 @@ export class Voice {
       },
     });
     this.room = room;
-    const keys = encryption ? this.exchangeKeys(room, channelId, encryption.keyProvider) : null;
+    const keys = this.exchangeKeys(room, channelId, keyProvider);
     this.callKeys = keys;
     this.bindRoomEvents(room, channelId);
 
-    const connect = async () => {
-      if (encryption) await room.setE2EEEnabled(true);
-      await room.connect(data.serverUrl, data.token, { autoSubscribe: false });
+    const connectPromise = room
+      .setE2EEEnabled(true)
+      .then(() => room.connect(data.serverUrl, data.token, { autoSubscribe: false }))
       // nothing is published before we have a key to encrypt it with
-      const { identity } = room.localParticipant;
-      encryption?.worker.postMessage({ kind: 'self', data: { participantIdentity: identity } });
-      await keys?.join(identity);
-    };
-    const connectPromise = connect();
+      .then(() => {
+        const { identity } = room.localParticipant;
+        worker.postMessage({ kind: 'self', data: { participantIdentity: identity } });
+        return keys.join(identity);
+      });
     connectPromise.catch(() => null);
 
     try {
@@ -334,7 +335,7 @@ export class Voice {
         }),
       ]);
     } catch (error) {
-      keys?.close();
+      keys.close();
       void room.disconnect().catch(() => null);
       if (this.connectionAttempt !== connectionAttempt || this.room !== room) return;
 
@@ -407,11 +408,6 @@ export class Voice {
     return keys;
   }
 
-  // LiveKit marks the receivers it decrypts, and leaves out tracks the media server describes badly
-  private canPlay({ receiver }: { receiver?: RTCRtpReceiver }) {
-    return !this.callKeys || !receiver || 'lk_e2ee' in receiver;
-  }
-
   watchStream(identity: string) {
     this.watchedStreams.add(identity);
     this.syncStreamSubscriptions(identity);
@@ -433,10 +429,9 @@ export class Voice {
     const isStream =
       publication.source === Track.Source.ScreenShare ||
       publication.source === Track.Source.ScreenShareAudio;
-    // in an encrypted call everyone encrypts, so anything else is not from them
+    // everyone encrypts, so anything else is not from them
     publication.setSubscribed(
-      (publication.isEncrypted || !this.callKeys) &&
-        (!isStream || this.watchedStreams.has(identity))
+      publication.isEncrypted && (!isStream || this.watchedStreams.has(identity))
     );
   }
 
@@ -1180,7 +1175,7 @@ export class Voice {
       isMuted ||
       !(track && typeof track === 'object') ||
       (track as { kind?: Track.Kind }).kind !== Track.Kind.Video ||
-      !this.canPlay(track)
+      !isDecrypted(track)
     ) {
       return null;
     }
@@ -1204,7 +1199,7 @@ export class Voice {
   }
 
   private attachRemoteAudio(track: RemoteTrack, identity: string) {
-    if (track.kind !== Track.Kind.Audio || !this.canPlay(track)) return;
+    if (track.kind !== Track.Kind.Audio || !isDecrypted(track)) return;
     if (this.selfDeafened) return;
     if (this.remoteAudioElements.has(track)) return;
 

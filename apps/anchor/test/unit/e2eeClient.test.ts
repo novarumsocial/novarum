@@ -3,6 +3,7 @@ import {
   E2eeClient,
   IdentityChangedError,
   RefusedError,
+  sharesPerRequest,
   showOpened,
   withWarning,
 } from '../../utils/e2eeClient';
@@ -15,6 +16,7 @@ import {
   seal,
   signPort,
 } from '../../utils/e2ee';
+import { mentionHandles, mentionsEveryone } from '../../utils/mentions';
 import { brokenIdentity } from '../harness/brokenIdentity';
 import { channel, homeserver, homeserverWith } from '../harness/fakeKeys';
 
@@ -41,6 +43,17 @@ describe('messages', () => {
       const opened = await bob.client.openMessage({ ...message, ...moved });
       expect(opened).toMatchObject({ text: null, encryption: { state: 'failed' } });
     }
+  });
+
+  test('who a message mentions stays readable in a guild, and not in a DM', async () => {
+    const alice = await homeserverWith('alice').device('alice');
+    const body = { text: 'hi @bob:home.test and @everyone', sentAt: Date.now(), files: [] };
+    const mentions = async (inGuild: boolean) => {
+      const content = await alice.client.sealMessage('channel', 'n', body, inGuild);
+      return [[...mentionHandles(content)], mentionsEveryone(content)];
+    };
+    expect(await mentions(true)).toEqual([['@bob:home.test'], true]);
+    expect(await mentions(false)).toEqual([[], false]);
   });
 
   test('plain text is only warned about where the rest is encrypted', async () => {
@@ -78,6 +91,23 @@ describe('who can read', () => {
     ]);
     expect((await bob.client.openMessage(after)).text).toBe('after');
   });
+
+  test('a key for more people than fit in a request is shared in parts', async () => {
+    const server = homeserverWith('alice');
+    const [alice, bob] = [await server.device('alice'), await server.device('bob')];
+    for (let i = 0; i < sharesPerRequest; i++) {
+      const name = `user${i}`;
+      const { bundle, fingerprint } = openIdentity(createSeed(), server.handleOf(name)).public;
+      server.members.add(name);
+      server.bundles.set(name, bundle);
+      server.fingerprints.set(name, fingerprint);
+    }
+    server.members.add('bob');
+
+    const message = await alice.write('hello');
+    expect(server.shared.map(({ shares }) => Object.keys(shares).length)).toEqual([150, 2]);
+    expect((await bob.client.openMessage(message)).text).toBe('hello');
+  }, 30_000);
 
   test('bots get no key, and people without an identity are named', async () => {
     const server = homeserverWith('alice', 'bot', 'dave');
@@ -290,7 +320,7 @@ describe('moving to another account', () => {
       homeserver: 'dead.test',
       error: 'Could not reach remote homeserver',
     });
-    expect(results).toContainEqual({ homeserver: 'typed.test', requests: 1, dms: 0 });
+    expect(results).toContainEqual({ homeserver: 'typed.test', requests: 1, dms: 0, guilds: 0 });
   });
 
   test('a mistyped key or handle changes nothing', async () => {
@@ -494,6 +524,21 @@ describe('a hostile homeserver', () => {
     const again = await server.device('alice', alice.storage);
     expect(again.client.allowsPlainCanvas('old', false)).toBe(false);
     expect(again.client.allowsPlainCanvas('other', false)).toBe(true);
+  });
+
+  test('cannot turn off the encryption of a guild, also after a restart', async () => {
+    const { server, alice } = await people();
+    expect(alice.client.isEncryptedGuild('guild', false)).toBe(false);
+    expect(alice.client.isEncryptedGuild('guild', true)).toBe(true);
+    // guilds are listed before we know who signed in
+    const again = new E2eeClient({} as never, {
+      get: (key) => alice.storage.get(key) ?? null,
+      set: (key, value) => alice.storage.set(key, value),
+      delete: (key) => alice.storage.delete(key),
+    });
+    expect(again.isEncryptedGuild('guild', false)).toBe(true);
+    expect(again.isEncryptedGuild('other', false)).toBe(false);
+    expect(server.shared).toHaveLength(0);
   });
 });
 

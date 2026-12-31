@@ -35,7 +35,7 @@ export function homeserverWith(...usernames: string[]) {
     sendPort: async (_from, homeserver) => {
       asked.push(homeserver);
       if (homeserver === 'dead.test') throw new Error('Could not reach remote homeserver');
-      return { requests: 1, dms: 0, homeservers: [`named-by-${homeserver}`] };
+      return { requests: 1, dms: 0, guilds: 0, homeservers: [`named-by-${homeserver}`] };
     },
     members: async () =>
       [...members].map((name) => {
@@ -73,7 +73,7 @@ export function homeserverWith(...usernames: string[]) {
     const write = async (text: string, nonce = 'n', sentAt = Date.now()) => ({
       id: crypto.randomUUID(),
       channelId: channel,
-      content: await client.sealMessage(channel, nonce, { text, sentAt, files: [] }),
+      content: await client.sealMessage(channel, nonce, { text, sentAt, files: [] }, false),
       nonce,
       author: user,
       createdAt: new Date(sentAt),

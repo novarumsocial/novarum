@@ -12,6 +12,7 @@ export type RealtimeEvent =
         ownerId: string;
         avatarUrl: string | null;
         description: string | null;
+        encrypted: boolean;
         channels: GuildChannel[];
       };
     }
@@ -139,7 +140,8 @@ export type RealtimeEvent =
       };
     }
   // canvas events only go to sockets that opened that canvas (`canvas.join`); updates are Yjs updates,
-  // encrypted in DMs. `state` is what a canvas held before it was a list of them, in base64
+  // encrypted unless the guild isn't. `state` is what a canvas held before it was a list of them, in
+  // base64
   | {
       type: 'canvas.sync';
       data: {

@@ -8,6 +8,8 @@ export interface Server {
   initials: string;
   down: boolean;
   canManageChannels: boolean;
+  // end-to-end; whoever runs the homeserver can read the others
+  encrypted: boolean;
   // the owner is the only one who can't leave
   owner?: boolean;
   avatarUrl?: string | null;

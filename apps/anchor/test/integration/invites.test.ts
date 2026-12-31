@@ -4,7 +4,7 @@ import { anchorRoot } from '../harness/env';
 import { connect } from '../harness/db';
 import { signup } from '../harness/users';
 import { openRealtime } from '../harness/ws';
-import { anonymous, call, createGuild } from '../harness/chat';
+import { anonymous, call, createGuild, fillGuild } from '../harness/chat';
 
 let anchor: RunningAnchor;
 let sql: ReturnType<typeof connect>;
@@ -300,4 +300,36 @@ describe('joining a guild of another homeserver', () => {
       expect(await sql`SELECT id FROM channel WHERE "guildId" = ${guildId}`).toHaveLength(3);
     }
   }, 30_000);
+});
+
+describe('the size of an encrypted guild', () => {
+  test('two people at once cannot both take the last place', async () => {
+    const [owner, ...people] = await Promise.all([1, 2, 3, 4].map(() => signup(anchor.url)));
+    const { guild } = await createGuild(owner!, 'sealed', true);
+    const { code } = await createInvite(owner!, guild.id);
+    // the owner is one more
+    await fillGuild(sql, guild.id, 1022);
+    const accept = (user: (typeof people)[number]) =>
+      call(user, 'POST', '/invite/accept', { code });
+
+    const results = await Promise.all(people.map(accept));
+    expect(results.map(({ status }) => status).sort()).toEqual([200, 403, 403]);
+    expect(results.find(({ status }) => status === 403)!.body.error).toContain('1024 members');
+    expect(await memberRows(guild.id)).toHaveLength(1024);
+
+    // whoever is in already still is, and a place that comes free can be taken
+    const winner = people[results.findIndex(({ status }) => status === 200)]!;
+    const loser = people[results.findIndex(({ status }) => status === 403)]!;
+    expect((await accept(winner)).status).toBe(200);
+    await call(owner!, 'DELETE', `/guilds/${guild.id}/members/${winner.user.id}`);
+    expect((await accept(loser)).status).toBe(200);
+  });
+
+  test('others have no limit', async () => {
+    const { owner, joiner, guild } = await world();
+    const { code } = await createInvite(owner, guild.id);
+    await fillGuild(sql, guild.id, 1024);
+    expect((await call(joiner, 'POST', '/invite/accept', { code })).status).toBe(200);
+    expect(await memberRows(guild.id)).toHaveLength(1026);
+  });
 });

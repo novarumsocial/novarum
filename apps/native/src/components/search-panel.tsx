@@ -227,7 +227,7 @@ export function SearchPanel({
                     <Text className="shrink font-semibold" numberOfLines={1}>
                       {name}
                     </Text>
-                    {item.guildId ? (
+                    {guildId ? (
                       <View className="flex-row items-center">
                         <Icon as={Hash} size={12} className="text-muted-foreground" />
                         <Text className="text-xs text-muted-foreground">{item.channelName}</Text>

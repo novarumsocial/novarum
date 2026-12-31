@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Hash,
   Lock,
+  LockOpen,
   Megaphone,
   NotebookPen,
   Pencil,
@@ -619,7 +620,7 @@ export function ChatArea({
                 ? t('chat.chatArea.openProfile', { name: channel.name })
                 : channel.topic
                   ? t('chat.chatArea.showTopic', { name: channel.name })
-                  : channel.name) + (encrypted ? `, ${t('encryption.title')}` : '')
+                  : channel.name) + `, ${t(encrypted ? 'encryption.title' : 'encryption.off')}`
           }
           disabled={
             channel.group ? !onOpenMembers : channel.type === 'DM' ? !dmUser : !channel.topic
@@ -648,7 +649,11 @@ export function ChatArea({
               <Text className="shrink text-base font-semibold" numberOfLines={1}>
                 {channel.name}
               </Text>
-              {encrypted && <Icon as={Lock} size={14} className="text-muted-foreground/50" />}
+              <Icon
+                as={encrypted ? Lock : LockOpen}
+                size={14}
+                className="text-muted-foreground/50"
+              />
             </View>
             {channel.topic ? (
               <Text className="text-xs text-muted-foreground" numberOfLines={1}>
@@ -731,7 +736,7 @@ export function ChatArea({
         <CanvasPanel key={channel.id} channelId={channel.id} onClose={closeCanvas} />
       )}
       {searchOpen && !(call && callExpanded) && (
-        <SearchPanel guildId={guildId} channel={channel} onClose={closeSearch} />
+        <SearchPanel guildId={encrypted ? null : guildId} channel={channel} onClose={closeSearch} />
       )}
 
       <KeyboardAvoidingView

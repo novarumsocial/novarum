@@ -997,7 +997,7 @@
       "goTo": "Go to {{guild}}",
       "private": "This bot is private. Only the person who made it can add it to guilds.",
       "addTo": "Add it to",
-      "noGuilds": "You aren't in any guilds yet.",
+      "noGuilds": "You aren't in any guilds that bots can join. Encrypted ones don't allow them.",
       "as": "As",
       "member": "Member",
       "memberHint": "Reads and sends messages like everyone else.",
@@ -1642,6 +1642,8 @@
   "encryption": {
     "title": "End-to-end encrypted",
     "tooltip": "End-to-end encrypted: only the people in here can read it",
+    "off": "Not encrypted",
+    "offTooltip": "Not encrypted: whoever runs the homeserver can read it. Calls are always encrypted.",
     "message": "Encrypted message",
     "failed": "Couldn't decrypt this message",
     "failedReason": "Couldn't decrypt this message. {{reason}}.",
@@ -1649,6 +1651,14 @@
     "failedTap": "{{reason}} Tap to retry",
     "plainFiles": "Files sent before encryption: the server can read and replace them",
     "setupFailed": "Could not set up encryption",
+    "guild": {
+      "title": "End-to-end encryption",
+      "on": "Only members can read messages, files and canvases. There are no bots or link previews, new members can’t read what was written before they joined, and up to 1,024 people fit.",
+      "off": "Whoever runs the homeserver can read messages, files and canvases. Bots and link previews work, new members can read everything, and any number of people can join.",
+      "permanent": "You can’t change this later.",
+      "noBots": "Bots can't join encrypted servers, because they couldn't read or write anything here.",
+      "tooOld": "{{name}} is not encrypted: your homeserver is too old to make encrypted servers"
+    },
     "warning": {
       "missing": "(Not encrypted) {{text}}",
       "changed": "(Identity changed) {{text}}",
@@ -1687,7 +1697,7 @@
     },
     "settings": {
       "title": "Encryption",
-      "description": "Direct messages and group chats are encrypted, along with their calls, so only the people in them can read or hear them. Calls with someone on a phone use weaker, 128-bit keys.",
+      "description": "Direct messages, calls and the servers with a lock are encrypted, so only the people in them can read or hear them. Calls with someone on a phone use weaker, 128-bit keys.",
       "recoveryKey": "Recovery key",
       "locked": "Your identity is on another device. Enter its recovery key to use it here.",
       "unlock": "Unlock",
@@ -1708,9 +1718,9 @@
     },
     "move": {
       "title": "Move from another homeserver",
-      "description": "Bring an account you had elsewhere, even if its homeserver is gone. This account takes over its key, so your friends know it is you. Servers don't come along yet.",
+      "description": "Bring an account you had elsewhere, even if its homeserver is gone. This account takes over its key, so your friends, chats and servers know it is you.",
       "from": "Moved from {{from}}",
-      "missing": "Is a friend or chat missing? Ask the homeserver it is on.",
+      "missing": "Is a friend or server missing? Ask the homeserver it is on.",
       "homeservers": "Homeservers",
       "homeserversPlaceholder": "example.com, chat.example.org",
       "ask": "Ask",
@@ -1721,7 +1731,7 @@
       "handle": "Old handle",
       "handlePlaceholder": "@ana:example.com",
       "recoveryKey": "Its recovery key",
-      "friendHomeservers": "Homeservers your friends are on, if this is a new device",
+      "friendHomeservers": "Homeservers your friends and servers are on, if this is a new device",
       "keyInfo": "The old recovery key becomes the one of this account.",
       "move": "Move",
       "moving": "Moving…",
@@ -1732,7 +1742,9 @@
       "requests_one": "{{count}} friend request",
       "requests_other": "{{count}} friend requests",
       "chats_one": "{{count}} chat",
-      "chats_other": "{{count}} chats"
+      "chats_other": "{{count}} chats",
+      "servers_one": "{{count}} server",
+      "servers_other": "{{count}} servers"
     },
     "canvas": {
       "held": "Part of this canvas was written {{sources}}. The server could have made it up, so it isn't shown yet.",

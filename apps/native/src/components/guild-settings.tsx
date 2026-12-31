@@ -172,82 +172,90 @@ export function GuildSettings({ server }: { server: Server }) {
           </SettingsRow>
         </SettingsGroup>
 
-        <SettingsGroup title={t('guild.settings.tabs.bots')}>
-          <View className="gap-2 p-4">
-            <Input
-              value={botHandle}
-              onChangeText={(text) => {
-                setBotHandle(text);
-                setBotMessage(null);
-              }}
-              placeholder={t('guild.settings.botPlaceholder')}
-              autoCapitalize="none"
-              autoCorrect={false}
-              accessibilityLabel={t('guild.settings.botHandle')}
-            />
-            <View className="flex-row gap-2">
-              {(['MEMBER', 'ADMIN'] as const).map((role) => (
-                <Button
-                  key={role}
-                  variant={botRole === role ? 'secondary' : 'outline'}
-                  className={cn('flex-1', botRole === role && 'border border-primary/60')}
-                  accessibilityState={{ selected: botRole === role }}
-                  onPress={() => setBotRole(role)}
-                >
-                  <Text>
-                    {role === 'ADMIN' ? t('guild.settings.admin') : t('guild.settings.member')}
-                  </Text>
-                </Button>
-              ))}
-              <Button disabled={botBusy || !botHandle.trim()} onPress={addBot}>
-                <Text>{t('group.settings.add')}</Text>
-              </Button>
-            </View>
-            <Text
-              className={cn(
-                'text-sm',
-                botMessage
-                  ? botMessage.ok
-                    ? 'text-emerald-500'
-                    : 'text-destructive'
-                  : 'text-muted-foreground'
-              )}
-            >
-              {botMessage?.text ?? t('guild.settings.botsInfoNative')}
+        {server.encrypted ? (
+          <SettingsGroup title={t('guild.settings.tabs.bots')}>
+            <Text className="p-4 text-sm text-muted-foreground">
+              {t('encryption.guild.noBots')}
             </Text>
-            {bots.map((member) => (
-              <View key={member.userId} className="min-h-11 flex-row items-center gap-3">
-                <Avatar
-                  src={member.avatarUrl}
-                  name={member.displayName || member.username}
-                  bgColor={member.avatarColor}
-                  className="size-8"
-                />
-                <View className="flex-1">
-                  <View className="flex-row items-center gap-1.5">
-                    <Text className="shrink text-sm font-medium" numberOfLines={1}>
-                      {member.displayName || member.username}
+          </SettingsGroup>
+        ) : (
+          <SettingsGroup title={t('guild.settings.tabs.bots')}>
+            <View className="gap-2 p-4">
+              <Input
+                value={botHandle}
+                onChangeText={(text) => {
+                  setBotHandle(text);
+                  setBotMessage(null);
+                }}
+                placeholder={t('guild.settings.botPlaceholder')}
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel={t('guild.settings.botHandle')}
+              />
+              <View className="flex-row gap-2">
+                {(['MEMBER', 'ADMIN'] as const).map((role) => (
+                  <Button
+                    key={role}
+                    variant={botRole === role ? 'secondary' : 'outline'}
+                    className={cn('flex-1', botRole === role && 'border border-primary/60')}
+                    accessibilityState={{ selected: botRole === role }}
+                    onPress={() => setBotRole(role)}
+                  >
+                    <Text>
+                      {role === 'ADMIN' ? t('guild.settings.admin') : t('guild.settings.member')}
                     </Text>
-                    <BotBadge />
-                  </View>
-                  <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-                    @{member.username}:{member.server}
-                  </Text>
-                </View>
-                <Button
-                  variant="ghost"
-                  disabled={botBusy}
-                  accessibilityLabel={t('group.settings.removeBot', {
-                    name: member.displayName || member.username,
-                  })}
-                  onPress={() => void removeBot(member.userId)}
-                >
-                  <Text className="text-destructive">{t('common.remove')}</Text>
+                  </Button>
+                ))}
+                <Button disabled={botBusy || !botHandle.trim()} onPress={addBot}>
+                  <Text>{t('group.settings.add')}</Text>
                 </Button>
               </View>
-            ))}
-          </View>
-        </SettingsGroup>
+              <Text
+                className={cn(
+                  'text-sm',
+                  botMessage
+                    ? botMessage.ok
+                      ? 'text-emerald-500'
+                      : 'text-destructive'
+                    : 'text-muted-foreground'
+                )}
+              >
+                {botMessage?.text ?? t('guild.settings.botsInfoNative')}
+              </Text>
+              {bots.map((member) => (
+                <View key={member.userId} className="min-h-11 flex-row items-center gap-3">
+                  <Avatar
+                    src={member.avatarUrl}
+                    name={member.displayName || member.username}
+                    bgColor={member.avatarColor}
+                    className="size-8"
+                  />
+                  <View className="flex-1">
+                    <View className="flex-row items-center gap-1.5">
+                      <Text className="shrink text-sm font-medium" numberOfLines={1}>
+                        {member.displayName || member.username}
+                      </Text>
+                      <BotBadge />
+                    </View>
+                    <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+                      @{member.username}:{member.server}
+                    </Text>
+                  </View>
+                  <Button
+                    variant="ghost"
+                    disabled={botBusy}
+                    accessibilityLabel={t('group.settings.removeBot', {
+                      name: member.displayName || member.username,
+                    })}
+                    onPress={() => void removeBot(member.userId)}
+                  >
+                    <Text className="text-destructive">{t('common.remove')}</Text>
+                  </Button>
+                </View>
+              ))}
+            </View>
+          </SettingsGroup>
+        )}
 
         <SettingsGroup title={t('guild.settings.tabs.bans')}>
           <View className="gap-2 p-4">

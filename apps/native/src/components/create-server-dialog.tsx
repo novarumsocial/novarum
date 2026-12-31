@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { chat } from '@/lib/chat-state';
 import { useT } from '@/lib/i18n';
@@ -25,12 +26,14 @@ export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: 
   const t = useT();
   const circleIcons = useSettings((s) => s.circleIcons);
   const [name, setName] = useState('');
+  const [encrypted, setEncrypted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!open) {
       setName('');
+      setEncrypted(false);
       setError('');
     }
   }, [open]);
@@ -49,6 +52,7 @@ export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: 
         initials: initials(trimmed),
         down: false,
         canManageChannels: true,
+        encrypted,
       });
       onClose();
     } catch {
@@ -89,6 +93,20 @@ export function CreateServerDialog({ open, onClose }: { open: boolean; onClose: 
               onSubmitEditing={submit}
             />
           </View>
+        </View>
+        <View className="gap-1.5 border-t border-border pt-3">
+          <View className="min-h-11 flex-row items-center justify-between gap-3">
+            <Text className="text-sm font-medium">{t('encryption.guild.title')}</Text>
+            <Switch
+              value={encrypted}
+              onValueChange={setEncrypted}
+              accessibilityLabel={t('encryption.guild.title')}
+            />
+          </View>
+          <Text className="text-xs text-muted-foreground">
+            {t(encrypted ? 'encryption.guild.on' : 'encryption.guild.off')}{' '}
+            {t('encryption.guild.permanent')}
+          </Text>
         </View>
         {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
         <View className="flex-row gap-2 border-t border-border pt-3">

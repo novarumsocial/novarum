@@ -1,0 +1,223 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "97d63320-77f6-4543-9cb2-c62e91375115",
+  "prevIds": ["9acbca36-d673-4f44-a8b6-57118e6fedaa"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "guild_move"],
+      "writes": [
+        "s|tbl|public.guild_move",
+        "n|tbl|public.guild_move",
+        "e|tbl|public.guild_move",
+        "n|rel|public.guild_move",
+        "n|type|public.guild_move",
+        "n|rel|public.guild_move_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "guild", "encrypted"],
+      "writes": [
+        "s|col|public.guild.encrypted",
+        "n|col|public.guild.encrypted",
+        "e|col|public.guild.encrypted"
+      ],
+      "reads": ["n|tbl|public.guild", "n|sch|public"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "guild_move"],
+      "writes": [
+        "s|fk|public.guild_move.guild_move_guildId_guild_id_fkey",
+        "n|fk|public.guild_move.guild_move_guildId_guild_id_fkey",
+        "e|fk|public.guild_move.guild_move_guildId_guild_id_fkey",
+        "n|con|public.guild_move.guild_move_guildId_guild_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guild_move",
+        "n|sch|public",
+        "n|tbl|public.guild",
+        "n|sch|public",
+        "n|col|public.guild_move.guildId",
+        "n|col|public.guild.id",
+        "e|uniqueness|public.guild.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "guild_move"],
+      "writes": [
+        "s|fk|public.guild_move.guild_move_fromId_user_id_fkey",
+        "n|fk|public.guild_move.guild_move_fromId_user_id_fkey",
+        "e|fk|public.guild_move.guild_move_fromId_user_id_fkey",
+        "n|con|public.guild_move.guild_move_fromId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guild_move",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.guild_move.fromId",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "guild_move"],
+      "writes": [
+        "s|fk|public.guild_move.guild_move_toId_user_id_fkey",
+        "n|fk|public.guild_move.guild_move_toId_user_id_fkey",
+        "e|fk|public.guild_move.guild_move_toId_user_id_fkey",
+        "n|con|public.guild_move.guild_move_toId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guild_move",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.guild_move.toId",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "guild_move",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guild_move",
+        "name": "guildId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guild_move",
+        "name": "fromId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guild_move",
+        "name": "toId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guild",
+        "name": "encrypted",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guild_move",
+        "name": "guild_move_guildId_guild_id_fkey",
+        "nameExplicit": false,
+        "columns": ["guildId"],
+        "schemaTo": "public",
+        "tableTo": "guild",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guild_move",
+        "name": "guild_move_fromId_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["fromId"],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guild_move",
+        "name": "guild_move_toId_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["toId"],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guild_move",
+        "name": "guild_move_pkey",
+        "columns": ["guildId", "fromId", "toId"],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

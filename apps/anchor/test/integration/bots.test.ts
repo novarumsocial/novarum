@@ -162,6 +162,17 @@ describe('bot accounts', () => {
     expect((await call(person, 'POST', '/dm', { userId: bot.bot.userId })).status).not.toBe(200);
   });
 
+  test('bots cannot be added to an encrypted guild, where they could not read anything', async () => {
+    const owner = await signup(anchor.url);
+    const bot = await createBot(owner);
+    const { guild, channel } = await createGuild(owner, 'sealed', true);
+    expect(await addBot(owner, guild.id, bot.bot)).toEqual({
+      status: 400,
+      body: { error: "Bots can't join encrypted guilds" },
+    });
+    expect((await send(bot as any, channel.id, 'hi')).status).toBe(403);
+  });
+
   test('the bot cap and the off switch', async () => {
     const capped = await spawnAnchor({ name: 'bots-cap', config: { bots: { max_per_user: 1 } } });
     const off = await spawnAnchor({ name: 'bots-off', config: { bots: { enabled: false } } });

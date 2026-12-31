@@ -165,9 +165,9 @@ class E2eeState {
     return opened;
   }
 
-  async encrypt(channelId: string, nonce: string, body: MessageBody) {
+  async encrypt(channelId: string, nonce: string, body: MessageBody, inGuild: boolean) {
     await this.#started;
-    return this.client.sealMessage(channelId, nonce, body);
+    return this.client.sealMessage(channelId, nonce, body, inGuild);
   }
 
   async encryptFile(file: File) {

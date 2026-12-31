@@ -175,6 +175,9 @@ export const guilds = pgTable(
       .notNull()
       .references(() => users.id),
 
+    // end-to-end, chosen when it is made and never changed. The rest have bots, search and history.
+    encrypted: boolean('encrypted').notNull().default(false),
+
     createdAt: date('createdAt').notNull().defaultNow(),
 
     updatedAt: date('updatedAt')
@@ -331,8 +334,8 @@ export const channelCanvases = pgTable('channel_canvas', {
   updatedAt: date('updatedAt').notNull().defaultNow(),
 });
 
-// the edits of a canvas, oldest first, encrypted in DMs. Anchor doesn't merge them: clients replace
-// the ones they have seen with a snapshot now and then.
+// the edits of a canvas, oldest first, encrypted unless the guild isn't. Anchor doesn't merge them:
+// clients replace the ones they have seen with a snapshot now and then.
 export const channelCanvasUpdates = pgTable(
   'channel_canvas_update',
   {
@@ -794,6 +797,27 @@ export const identityPorts = pgTable(
   (table) => [
     primaryKey({ name: 'identity_port_pkey', columns: [table.userId, table.from] }),
     index('identity_port_from_idx').on(table.from),
+  ]
+);
+
+// owned guilds that were shared with the account their owner moved to, which happens once
+export const guildMoves = pgTable(
+  'guild_move',
+  {
+    guildId: text('guildId')
+      .notNull()
+      .references(() => guilds.id, { onDelete: 'cascade' }),
+
+    fromId: text('fromId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+
+    toId: text('toId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ name: 'guild_move_pkey', columns: [table.guildId, table.fromId, table.toId] }),
   ]
 );
 

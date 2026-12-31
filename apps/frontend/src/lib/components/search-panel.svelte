@@ -165,7 +165,7 @@
               <div class="min-w-0 flex-1">
                 <div class="flex items-baseline gap-2 text-xs text-muted-foreground">
                   <span class="truncate text-sm font-semibold text-foreground">{name}</span>
-                  {#if result.guildId}
+                  {#if guildId}
                     <span class="flex shrink-0 items-center">
                       <Hash class="size-3" />{result.channelName}
                     </span>

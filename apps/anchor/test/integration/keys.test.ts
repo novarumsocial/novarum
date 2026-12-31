@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { App } from '../../src';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
 import { createBot } from '../harness/bots';
-import { call, createGuild, join, list, nonce, send } from '../harness/chat';
+import { call, createGuild, fillGuild, join, list, nonce, send } from '../harness/chat';
 import { brokenIdentity } from '../harness/brokenIdentity';
 import { connect } from '../harness/db';
 import { port, publishIdentity, shareKey } from '../harness/e2ee';
@@ -24,6 +24,7 @@ import {
   signPort,
   userHandle,
 } from '../../utils/e2ee';
+import { sharesPerRequest } from '../../utils/e2eeClient';
 
 let anchor: RunningAnchor;
 beforeAll(async () => {
@@ -265,48 +266,107 @@ describe('channel keys', () => {
 });
 
 describe('guilds', () => {
-  async function guildWorld() {
+  async function guildWorld(encrypted: boolean) {
     const [owner, member, stranger] = await Promise.all([
       signup(anchor.url),
       signup(anchor.url),
       signup(anchor.url),
     ]);
-    const { guild, channel } = await createGuild(owner);
+    const { guild, channel } = await createGuild(owner, 'guild', encrypted);
     await join(owner, guild.id, member);
-    return { owner, member, stranger, channel };
+    return { owner, member, stranger, guild, channel };
   }
 
-  test('have no keys, so nobody is listed and nothing is stored', async () => {
-    const { owner, member, stranger, channel } = await guildWorld();
+  test('without encryption have no channel keys, but their members find each other for calls', async () => {
+    const { owner, member, stranger, channel } = await guildWorld(false);
     const [alice, bob] = [await publishIdentity(owner), await publishIdentity(member)];
+    const eve = await publishIdentity(stranger);
+    const path = `/keys/channel/${channel.id}`;
+
+    expect((await call(member, 'GET', `${path}/members`)).status).toBe(400);
     const { upload } = createSession(alice, `${channel.id}@localhost`, [bob.public]);
-    const requests = [
-      ['GET', 'members', undefined, { members: [] }],
-      ['POST', 'identities', { handles: [bob.handle] }, { identities: [] }],
-      [
-        'POST',
-        'share',
-        { ...upload, bundle: alice.public.bundle },
-        { error: 'The key is not shared with anyone here' },
-      ],
-      ['POST', 'open', { ids: [upload.id] }, { keys: [] }],
-    ] as const;
-    for (const [method, action, body, answer] of requests) {
-      const path = `/keys/channel/${channel.id}/${action}`;
-      expect((await call(owner, method, path, body)).body).toEqual(answer);
-      expect((await call(stranger, method, path, body)).status, action).toBe(403);
-    }
+    const key = { ...upload, bundle: alice.public.bundle };
+    expect((await call(owner, 'POST', `${path}/share`, key)).status).toBe(400);
+
+    const handles = [bob.handle, eve.handle, '@nobody:localhost', 'not a handle'];
+    const found = await call(owner, 'POST', `${path}/identities`, { handles });
+    expect(found.body).toEqual({
+      identities: [{ handle: bob.handle, bundle: bob.public.bundle, ports: [] }],
+    });
+    // the other way around, for someone who isn't in it
+    expect((await call(stranger, 'POST', `${path}/identities`, { handles })).status).toBe(403);
   });
 
-  test('refuse what nobody in them could read', async () => {
-    const { owner, channel } = await guildWorld();
+  test('take what everyone in them can read, and encrypted ones only what the server cannot', async () => {
+    const [plain, sealed] = [await guildWorld(false), await guildWorld(true)];
     const envelope = `e2ee1:${'k'.repeat(22)}:AAAA`;
-    expect((await send(owner, channel.id, envelope)).status).toBe(400);
-    const { body } = await send(owner, channel.id, 'hello');
-    const edit = { channelId: channel.id, messageId: body.message.id, content: envelope };
-    expect((await call(owner, 'POST', '/message/edit', edit)).status).toBe(400);
-    const { messages } = (await list(owner, channel.id)).body;
-    expect(messages.map((message: any) => message.content)).toEqual(['hello']);
+    const right = [plain.owner, plain.channel.id, 'hello', envelope] as const;
+    const other = [sealed.owner, sealed.channel.id, envelope, 'hello'] as const;
+    for (const [owner, channelId, good, bad] of [right, other]) {
+      const { status, body } = await send(owner, channelId, good);
+      expect(status).toBe(200);
+      expect((await send(owner, channelId, bad)).status).toBe(400);
+      const edit = (content: string) =>
+        call(owner, 'POST', '/message/edit', { channelId, messageId: body.message.id, content });
+      expect((await edit(bad)).status).toBe(400);
+      expect((await edit(good)).status).toBe(200);
+      const { messages } = (await list(owner, channelId)).body;
+      expect(messages.map((message: any) => message.content)).toEqual([good]);
+    }
+    // a file on its own has a name and type the server could read
+    const file = { attachmentIds: ['some-file'] };
+    const refused = await send(sealed.owner, sealed.channel.id, null, file);
+    expect(refused).toEqual({
+      status: 400,
+      body: { error: 'Messages in this guild must be encrypted' },
+    });
+  });
+
+  test('the handles after an envelope are pinged', async () => {
+    const { owner, member, channel } = await guildWorld(true);
+    const handle = userHandle(member.user);
+    const { body } = await send(owner, channel.id, `e2ee1:${'k'.repeat(22)}:AAAA ${handle}`);
+    expect(body.message.pingedHandles).toEqual([handle]);
+  });
+
+  test('the key of a full guild arrives in parts, and only the same key takes more of them', async () => {
+    const { owner, member, channel, guild } = await guildWorld(true);
+    const [alice, bob] = [await publishIdentity(owner), await publishIdentity(member)];
+    const db = connect(anchor.databaseUrl);
+    await fillGuild(db, guild.id, 1022);
+    const people = await db`
+      SELECT u.username, u."homeserverName" AS homeserver FROM "user" u
+      JOIN guild_member m ON m."userId" = u.id WHERE m."guildId" = ${guild.id}`;
+    const handles: string[] = people.map(userHandle);
+    expect(handles).toHaveLength(1024);
+
+    const { upload } = createSession(alice, `${channel.id}@localhost`, [bob.public]);
+    const { fingerprint } = alice.public;
+    const recipients = handles.map((handle) => ({ handle, fingerprint, share: fingerprint }));
+    const key = {
+      ...upload,
+      bundle: alice.public.bundle,
+      header: JSON.stringify({ ...JSON.parse(upload.header), recipients }),
+    };
+    const filler = upload.shares[bob.handle]!;
+    const share = (input: object, channelId = channel.id) =>
+      call(owner, 'POST', `/keys/channel/${channelId}/share`, { ...key, ...input });
+    const stored = async () =>
+      (await db`SELECT count(*)::int AS n FROM channel_key_share WHERE "keyId" = ${key.id}`)[0].n;
+
+    for (let i = 0; i < handles.length; i += sharesPerRequest) {
+      const part = handles.slice(i, i + sharesPerRequest).map((handle) => [handle, filler]);
+      expect((await share({ shares: Object.fromEntries(part) })).status).toBe(200);
+    }
+    expect(await stored()).toBe(1024);
+
+    await db`DELETE FROM channel_key_share WHERE "keyId" = ${key.id} AND "userId" = ${member.user.id}`;
+    const shares = { [bob.handle]: filler };
+    const { channel: other } = await createGuild(owner, 'other', true);
+    expect((await share({ shares, header: upload.header })).status).toBe(400);
+    expect((await share({ shares: { [alice.handle]: filler } }, other.id)).status).toBe(400);
+    expect(await stored()).toBe(1023);
+    await db.close();
   });
 });
 
@@ -416,6 +476,53 @@ describe('moving an account', () => {
     expect((await dmsOf(moved)).map((dm: any) => dm.id).sort()).toEqual([first, second].sort());
     expect((await send(moved, first, 'still here')).status).toBe(200);
     expect(await friendsOf(friend)).toEqual([moved.user.id]);
+  });
+
+  test('servers follow with their role, owned ones are shared, and bans come along', async () => {
+    const { old, moved, friend, seed, from } = await people();
+    const [theirs, banned, own] = [
+      await createGuild(friend),
+      await createGuild(friend),
+      await createGuild(old),
+    ];
+    await join(friend, theirs.guild.id, old);
+    await join(friend, banned.guild.id, old);
+    await call(friend, 'PUT', `/guilds/${banned.guild.id}/bans/${old.user.id}`, {});
+
+    expect((await port(moved, seed, from)).res.status).toBe(200);
+    const guilds = async (user: typeof old) =>
+      (await call(user, 'GET', '/guilds/list')).body.guilds.map((guild: any) => guild.id).sort();
+    expect(await guilds(moved)).toEqual([theirs.guild.id, own.guild.id].sort());
+    expect(await guilds(old)).toEqual([own.guild.id]);
+    expect((await send(moved, theirs.channel.id, 'hi')).status).toBe(200);
+
+    const { invite } = (await call(friend, 'POST', `/guilds/${banned.guild.id}/invites`, {})).body;
+    expect((await call(moved, 'POST', '/invite/accept', { code: invite.code })).status).toBe(403);
+    const db = connect(anchor.databaseUrl);
+    const roles =
+      await db`SELECT "guildId", role FROM guild_member WHERE "userId" = ${moved.user.id}`;
+    expect(Object.fromEntries(roles.map((row: any) => [row.guildId, row.role]))).toEqual({
+      [theirs.guild.id]: 'MEMBER',
+      [own.guild.id]: 'ADMIN',
+    });
+    await db.close();
+  });
+
+  test('an owned server is shared once, so replaying the move brings nobody back', async () => {
+    const { old, moved, seed, from } = await people();
+    const { guild } = await createGuild(old);
+    const { body } = await port(moved, seed, from);
+    const isIn = async () =>
+      (await call(moved, 'GET', '/guilds/list')).body.guilds.some((g: any) => g.id === guild.id);
+    expect(await isIn()).toBe(true);
+
+    await call(old, 'DELETE', `/guilds/${guild.id}/members/${moved.user.id}`);
+    expect(await isIn()).toBe(false);
+    expect((await call(moved, 'POST', '/keys/port', body)).status).toBe(200);
+    expect(await isIn()).toBe(false);
+    // the owner can still let them in
+    await join(old, guild.id, moved);
+    expect(await isIn()).toBe(true);
   });
 
   test('a group handed over during the move stays with its new owner', async () => {

@@ -103,7 +103,12 @@ type E2eeState = ReturnType<typeof snapshot> & {
   decrypt: <T extends Sealed>(message: T, encrypted?: boolean) => Promise<Opened<T>>;
   /** Native-only: messages kept from the last launch are already decrypted. */
   restore: (messages: Opened<Sealed>[]) => void;
-  encrypt: (channelId: string, nonce: string, body: MessageBody) => Promise<string>;
+  encrypt: (
+    channelId: string,
+    nonce: string,
+    body: MessageBody,
+    inGuild: boolean
+  ) => Promise<string>;
   /** Takes the keys off this phone, and what was decrypted with them. */
   forget: (userId: string) => void;
 };
@@ -177,9 +182,9 @@ export const useE2ee = create<E2eeState>((set) => ({
     }
   },
 
-  async encrypt(channelId, nonce, body) {
+  async encrypt(channelId, nonce, body, inGuild) {
     await started;
-    return client.sealMessage(channelId, nonce, body);
+    return client.sealMessage(channelId, nonce, body, inGuild);
   },
 
   forget(userId) {

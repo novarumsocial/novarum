@@ -161,6 +161,7 @@ export async function hostAddBot(
     name: string;
     description: string | null;
     avatarUrl: string | null;
+    encrypted: boolean;
   },
   adderId: string,
   bot: BotRef,
@@ -171,6 +172,8 @@ export async function hostAddBot(
   if (!(await canAddBot(guild, adderId, role))) {
     return fail(403, role === 'ADMIN' ? 'Only the guild owner can add admin bots' : 'Forbidden');
   }
+  // they have no keys, so they couldn't read or write anything there
+  if (guild.encrypted) return fail(400, "Bots can't join encrypted guilds");
 
   let botUser: User;
   if (ours(bot.homeserver)) {
@@ -233,6 +236,7 @@ export async function hostAddBot(
           ownerId: guild.ownerId,
           avatarUrl: guild.avatarUrl,
           description: guild.description,
+          encrypted: guild.encrypted,
           channels: await guildChannels(guild.id),
         },
       });
@@ -280,7 +284,7 @@ async function remoteUserRow(bot: BotRef) {
   return remoteUserRow(bot);
 }
 
-async function addMember(guildId: string, userId: string, role: BotRole) {
+export async function addMember(guildId: string, userId: string, role: BotRole) {
   await db.transaction(async (tx) => {
     await tx
       .update(guildMembers)
@@ -377,6 +381,7 @@ export async function acceptJoin(
         ownerId: local.user.id,
         avatarUrl: snapshot.guild.avatarUrl,
         description: snapshot.guild.description,
+        encrypted: snapshot.guild.encrypted,
         channels: snapshot.channels,
       },
     });
