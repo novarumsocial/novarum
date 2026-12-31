@@ -15,6 +15,7 @@
   import CreateServerDialog from './create-server-dialog.svelte';
   import NotificationMenu from './notification-menu.svelte';
   import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import { moderation } from '#lib/moderation.svelte.ts';
   import { t } from '#lib/i18n.svelte.ts';
 
@@ -44,6 +45,8 @@
   let reordering = $state(false);
 
   const flipDurationMs = 150;
+  const tooltipClass =
+    'rounded-xl bg-popover px-3 py-1.5 text-xs font-medium text-popover-foreground shadow-xl shadow-black/15 ring-1 ring-foreground/10';
 
   let orderedServers = $state<Server[]>(servers.filter((server) => server.id !== 'home'));
 
@@ -92,42 +95,63 @@
     : 'h-14 flex-1 items-center gap-2 overflow-x-auto px-3'}"
   aria-label={t('guild.sidebar.servers')}
 >
-  <button
-    onclick={() => onSelect(undefined)}
-    class="guild-icon relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-icon transition-colors hover:bg-sidebar-accent {activeId ===
-    null
-      ? 'bg-sidebar-accent'
-      : ''}"
-    aria-current={activeId === null ? 'page' : undefined}
-    aria-label={friendRequests
-      ? t('guild.sidebar.homePending', { count: friendRequests })
-      : t('guild.sidebar.home')}
-  >
-    <Logo class="size-7" />
+  <Tooltip.Root>
+    <Tooltip.Trigger
+      onclick={() => onSelect(undefined)}
+      class="guild-icon relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-icon transition-colors hover:bg-sidebar-accent {activeId ===
+      null
+        ? 'bg-sidebar-accent'
+        : ''}"
+      aria-current={activeId === null ? 'page' : undefined}
+      aria-label={friendRequests
+        ? t('guild.sidebar.homePending', { count: friendRequests })
+        : t('guild.sidebar.home')}
+    >
+      <Logo class="size-7" />
 
-    {#if friendRequests > 0}
-      <span
-        class="absolute -right-1.5 -bottom-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-bold text-destructive-foreground ring-2 ring-sidebar"
-      >
-        {friendRequests > 99 ? '99+' : friendRequests}
-      </span>
-    {/if}
-  </button>
+      {#if friendRequests > 0}
+        <span
+          class="absolute -right-1.5 -bottom-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-bold text-destructive-foreground ring-2 ring-sidebar"
+        >
+          {friendRequests > 99 ? '99+' : friendRequests}
+        </span>
+      {/if}
+    </Tooltip.Trigger>
+    <Tooltip.Content
+      side={orientation === 'vertical' ? 'right' : 'bottom'}
+      sideOffset={8}
+      class={tooltipClass}
+      arrowClasses="hidden"
+    >
+      {friendRequests
+        ? t('guild.sidebar.homePending', { count: friendRequests })
+        : t('guild.sidebar.home')}
+    </Tooltip.Content>
+  </Tooltip.Root>
 
   {#each unreadDms as dm (dm.id)}
     {@const display = dmDisplay(dm)}
     {@const name = display.name}
-    <button
-      onclick={() => goto(dmPath(dm.id))}
-      class="relative size-10 shrink-0 cursor-pointer transition-transform hover:scale-105"
-      aria-label={t('guild.sidebar.unreadDm', { name })}
-      title={name}
-    >
-      <Avatar src={display.avatarUrl} {name} class="size-full" />
-      <span
-        class="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-destructive ring-2 ring-sidebar"
-      ></span>
-    </button>
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        onclick={() => goto(dmPath(dm.id))}
+        class="relative size-10 shrink-0 cursor-pointer transition-transform hover:scale-105"
+        aria-label={t('guild.sidebar.unreadDm', { name })}
+      >
+        <Avatar src={display.avatarUrl} {name} class="size-full" />
+        <span
+          class="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-destructive ring-2 ring-sidebar"
+        ></span>
+      </Tooltip.Trigger>
+      <Tooltip.Content
+        side={orientation === 'vertical' ? 'right' : 'bottom'}
+        sideOffset={8}
+        class={tooltipClass}
+        arrowClasses="hidden"
+      >
+        {name}
+      </Tooltip.Content>
+    </Tooltip.Root>
   {/each}
 
   <div
@@ -158,53 +182,65 @@
           <ContextMenu.Trigger
             class={orientation === 'vertical' ? 'block size-full' : 'block h-full'}
           >
-            <button
-              onclick={() => onSelect(server.id)}
-              class="relative flex cursor-pointer items-center rounded-xl transition-colors {orientation ===
-              'vertical'
-                ? 'size-10 justify-center'
-                : 'h-full'} {activeId === server.id
-                ? 'bg-background text-foreground shadow-xs ring-1 ring-border'
-                : 'text-sidebar-foreground hover:bg-sidebar-accent'}"
-              class:opacity-40={server.down}
-              class:cursor-not-allowed={server.down}
-              disabled={server.down}
-              title={server.name}
-              aria-current={activeId === server.id ? 'page' : undefined}
-              aria-label={mentions[server.id]
-                ? t('guild.sidebar.unreadMentions', {
-                    name: server.name,
-                    count: mentions[server.id],
-                  })
-                : server.name}
-            >
-              <Avatar
-                src={server.avatarUrl}
-                name={server.name}
-                fallback={server.initials}
-                guild
-                class="size-9 shrink-0 text-xs font-semibold {activeId === server.id
-                  ? 'bg-primary! text-primary-foreground!'
-                  : 'bg-sidebar-accent! text-sidebar-foreground!'}"
-                focused={activeId === server.id}
-              />
-              {#if orientation === 'horizontal' && activeId === server.id}
-                <span
-                  class="hidden max-w-44 truncate pr-2.5 pl-2 text-sm font-semibold md:block"
-                  transition:slide={{ axis: 'x', duration: prefersReducedMotion.current ? 0 : 240 }}
-                >
-                  {server.name}
-                </span>
-              {/if}
+            <Tooltip.Root>
+              <Tooltip.Trigger
+                onclick={() => onSelect(server.id)}
+                class="relative flex cursor-pointer items-center rounded-xl transition-colors {orientation ===
+                'vertical'
+                  ? 'size-10 justify-center'
+                  : 'h-full'} {activeId === server.id
+                  ? 'bg-background text-foreground shadow-xs ring-1 ring-border'
+                  : 'text-sidebar-foreground hover:bg-sidebar-accent'} {server.down
+                  ? 'cursor-not-allowed opacity-40'
+                  : ''}"
+                disabled={server.down}
+                aria-current={activeId === server.id ? 'page' : undefined}
+                aria-label={mentions[server.id]
+                  ? t('guild.sidebar.unreadMentions', {
+                      name: server.name,
+                      count: mentions[server.id],
+                    })
+                  : server.name}
+              >
+                <Avatar
+                  src={server.avatarUrl}
+                  name={server.name}
+                  fallback={server.initials}
+                  guild
+                  class="size-9 shrink-0 text-xs font-semibold {activeId === server.id
+                    ? 'bg-primary! text-primary-foreground!'
+                    : 'bg-sidebar-accent! text-sidebar-foreground!'}"
+                  focused={activeId === server.id}
+                />
+                {#if orientation === 'horizontal' && activeId === server.id}
+                  <span
+                    class="hidden max-w-44 truncate pr-2.5 pl-2 text-sm font-semibold md:block"
+                    transition:slide={{
+                      axis: 'x',
+                      duration: prefersReducedMotion.current ? 0 : 240,
+                    }}
+                  >
+                    {server.name}
+                  </span>
+                {/if}
 
-              {#if mentions[server.id] > 0}
-                <span
-                  class="absolute -right-1.5 -bottom-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-bold text-destructive-foreground ring-2 ring-sidebar"
-                >
-                  {mentions[server.id] > 99 ? '99+' : mentions[server.id]}
-                </span>
-              {/if}
-            </button>
+                {#if mentions[server.id] > 0}
+                  <span
+                    class="absolute -right-1.5 -bottom-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-bold text-destructive-foreground ring-2 ring-sidebar"
+                  >
+                    {mentions[server.id] > 99 ? '99+' : mentions[server.id]}
+                  </span>
+                {/if}
+              </Tooltip.Trigger>
+              <Tooltip.Content
+                side={orientation === 'vertical' ? 'right' : 'bottom'}
+                sideOffset={8}
+                class={tooltipClass}
+                arrowClasses="hidden"
+              >
+                {server.name}
+              </Tooltip.Content>
+            </Tooltip.Root>
           </ContextMenu.Trigger>
           <ContextMenu.Content class="w-56">
             <NotificationMenu targetId={server.id} noun="Server" />
@@ -222,17 +258,26 @@
     {/each}
   </div>
 
-  <button
-    class="flex shrink-0 cursor-pointer items-center justify-center rounded-icon text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground {orientation ===
-    'vertical'
-      ? 'mt-auto size-10'
-      : 'size-8'}"
-    aria-label={t('guild.sidebar.addServer')}
-    title={t('guild.sidebar.addServer')}
-    onclick={() => (createOpen = true)}
-  >
-    <Plus class="size-5" />
-  </button>
+  <Tooltip.Root>
+    <Tooltip.Trigger
+      class="flex shrink-0 cursor-pointer items-center justify-center rounded-icon text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground {orientation ===
+      'vertical'
+        ? 'mt-auto size-10'
+        : 'size-8'}"
+      aria-label={t('guild.sidebar.addServer')}
+      onclick={() => (createOpen = true)}
+    >
+      <Plus class="size-5" />
+    </Tooltip.Trigger>
+    <Tooltip.Content
+      side={orientation === 'vertical' ? 'right' : 'bottom'}
+      sideOffset={8}
+      class={tooltipClass}
+      arrowClasses="hidden"
+    >
+      {t('guild.sidebar.addServer')}
+    </Tooltip.Content>
+  </Tooltip.Root>
 </nav>
 
 <CreateServerDialog bind:open={createOpen} onCreate={onCreateServer} />
