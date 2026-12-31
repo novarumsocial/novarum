@@ -31,7 +31,10 @@
   const Icon = $derived(missed ? PhoneMissed : icons[message.system.type]);
 </script>
 
-<div class="-mx-2 flex items-center gap-3.5 px-2 py-1.5 text-sm text-muted-foreground" role="note">
+<div
+  class="-mx-2 flex items-center gap-3.5 rounded-xl px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted/40"
+  role="note"
+>
   <span class="flex w-9 shrink-0 justify-center">
     <Icon
       class="size-4 {missed
