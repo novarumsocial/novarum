@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { freePort, spawnAnchor, type RunningAnchor } from '../harness/anchor';
+import { anchorRoot } from '../harness/env';
 import { anonymous, call, createGuild, join, send } from '../harness/chat';
 import { connect } from '../harness/realtime';
 import { signup } from '../harness/users';
@@ -141,3 +144,18 @@ test('messages, queries and sockets are counted without saying whose they are', 
 test('no metric has a label that Prometheus sets itself, which would hide ours', async () => {
   expect(await scrape()).not.toMatch(/[{,](?:job|instance)="/);
 });
+
+test.each(['grafana/anchor.json', 'alerts.yml'])(
+  '%s only uses metrics that exist',
+  async (file) => {
+    const text = readFileSync(path.join(anchorRoot, 'monitoring', file), 'utf8');
+    const used = new Set(text.match(/\b(?:anchor|process|nodejs)_[a-z0-9_]+/g));
+    const existing = new Set(
+      [...(await scrape()).matchAll(/^# TYPE (\S+) (\S+)$/gm)].flatMap(([, name, type]) =>
+        type === 'histogram' ? [`${name}_bucket`, `${name}_sum`, `${name}_count`] : [name!]
+      )
+    );
+    expect(used.size).toBeGreaterThan(1);
+    expect([...used].filter((name) => !existing.has(name))).toEqual([]);
+  }
+);

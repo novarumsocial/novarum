@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: anchor
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/dashboards

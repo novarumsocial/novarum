@@ -298,6 +298,38 @@ You'll also need to open `50100-50200/udp` in your firewall for WebRTC connectio
 
 Auth rate limits are keyed on the client's IP address. Anchor only reads `X-Forwarded-For` when the connection comes from an address listed in `trusted_proxies`, and then takes the rightmost address your proxies did not add themselves. Set it to the address (or Docker network range) your reverse proxy or `cloudflared` connects from. If it's empty, every client behind the proxy shares one rate limit bucket. Never expose Anchor directly while trusting a range that includes the public internet.
 
+## Monitoring
+
+Anchor can serve [Prometheus](https://prometheus.io) metrics about requests, messages, calls, federation, the database and more. They are off by default. To turn them on, add this to `config.toml`:
+
+```toml
+[metrics]
+listen_port = 9464
+# the default is "127.0.0.1", which Prometheus can't reach from another container
+hostname = "0.0.0.0"
+# optional: Prometheus has to send this as a bearer token (at least 16 characters)
+# token = "RANDOMLY_GENERATED_TOKEN"
+```
+
+The metrics are at `/metrics` on that port, never on Anchor's public one. Don't publish the port in `compose.yml` or point your reverse proxy at it: Prometheus can reach it inside the Compose network at `anchor:9464`.
+
+```yaml
+# prometheus.yml
+scrape_configs:
+  - job_name: anchor
+    static_configs:
+      - targets: ['anchor:9464']
+    # only when `token` is set
+    # authorization:
+    #   credentials: RANDOMLY_GENERATED_TOKEN
+```
+
+For Grafana, import the dashboard in [`apps/anchor/monitoring/grafana/anchor.json`](https://github.com/novarumsocial/novarum/blob/main/apps/anchor/monitoring/grafana/anchor.json). That folder also has a Compose file that runs Prometheus and Grafana with everything set up.
+
+The [`alerts.yml`](https://github.com/novarumsocial/novarum/blob/main/apps/anchor/monitoring/alerts.yml) next to it has alert rules for when Anchor is down, fails requests or has a background job that keeps failing. List it under `rule_files` in `prometheus.yml`, and set up an [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/) to be told about them.
+
+The metrics are totals. They never name a user, guild, channel or homeserver.
+
 ## Anchor hoster mailing list
 
 You may want to subscribe to the Anchor hoster mailing list to get notified of any breaking changes or important updates. It won't be spammy, we promise!
