@@ -1103,6 +1103,12 @@ export class Voice {
   }
 
   private syncParticipant(participant: Participant, channelId: string) {
+    // livekit can fire track events after someone left, which would bring their tile back
+    const current = participant.isLocal
+      ? this.room?.localParticipant
+      : this.room?.remoteParticipants.get(participant.identity);
+    if (current !== participant) return;
+
     const micPub = participant.getTrackPublication(Track.Source.Microphone);
     const screenPub = this.screenPublication(participant);
     const cameraPub = participant.getTrackPublication(Track.Source.Camera);

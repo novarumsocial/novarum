@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import sharp from 'sharp';
+import { attachmentPayload } from '../../utils/attachments';
 import { spawnAnchor, type RunningAnchor } from '../harness/anchor';
 import { connect } from '../harness/db';
 import { signup } from '../harness/users';
@@ -393,6 +394,19 @@ describe('signed attachment urls', () => {
     expect((await get(`/attachment/${two.att.id}`, params)).status).toBe(404);
   });
 
+  test('the storage redirect stays valid for as long as the signed attachment link', async () => {
+    const { att } = await attached();
+    const { path, params } = local(att.url);
+    const exp = Number(params.get('exp'));
+    const redirect = await get(path, params);
+    expect(redirect.status).toBe(302);
+    const location = new URL(redirect.headers.get('location')!);
+    const expiresIn = Number(location.searchParams.get('X-Amz-Expires'));
+    expect(expiresIn).toBeGreaterThan(6 * 24 * 60 * 60 - 60);
+    expect(expiresIn).toBeLessThanOrEqual(7 * 24 * 60 * 60);
+    expect(Math.abs(expiresIn - (exp - Math.floor(Date.now() / 1000)))).toBeLessThan(5);
+  });
+
   test('missing query parameters are 422 and an unattached (pending) attachment is 404', async () => {
     const { owner, channelId } = await setup();
     const p = await uploaded(owner, channelId, Buffer.from('x'), 'text/plain');
@@ -466,6 +480,31 @@ describe('cdn signing', () => {
     expect(url.searchParams.get('cdn_sig')).toBe(
       createHmac('sha256', 'test-cdn-secret').update(`${url.pathname}:${exp}`).digest('hex')
     );
+  });
+
+  test('the attachment redirect cdn signature lives as long as the signed attachment link', async () => {
+    const { owner, channelId } = await setup(cdn.url, cdn.databaseUrl);
+    const sql = connect(cdn.databaseUrl);
+    const id = crypto.randomUUID();
+    try {
+      await sql`INSERT INTO attachment (id, "objectKey", filename, "contentType", size, status, "uploaderId", "channelId")
+        VALUES (${id}, ${`attachments/dm/${channelId}/${id}/claimed`}, 'a.txt', 'text/plain', 5, 'ATTACHED', ${owner.user.id}, ${channelId})`;
+    } finally {
+      await sql.close();
+    }
+    const signed = new URL(
+      attachmentPayload({ id, filename: 'a.txt', contentType: 'text/plain', size: 5 }).url
+    );
+    const redirect = await fetch(`${cdn.url}${signed.pathname}${signed.search}`, {
+      redirect: 'manual',
+    });
+    expect(redirect.status).toBe(302);
+    const location = new URL(redirect.headers.get('location')!);
+    expect(
+      Math.abs(
+        Number(location.searchParams.get('cdn_exp')) - Number(signed.searchParams.get('exp'))
+      )
+    ).toBeLessThanOrEqual(5);
   });
 
   test('without the secret the urls have no cdn params', async () => {
