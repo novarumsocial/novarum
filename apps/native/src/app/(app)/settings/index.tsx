@@ -26,6 +26,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { anchor } from '@/lib/anchor';
 import { getAnchorInfo } from '@/lib/api';
+import { e2ee, useE2ee } from '@/lib/e2ee';
 import { useT } from '@/lib/i18n';
 import { session, useSession } from '@/lib/session';
 
@@ -55,6 +56,8 @@ const row = 'min-h-14 flex-row items-center gap-3 px-4 active:bg-accent';
 export default function Settings() {
   const t = useT();
   const user = useSession((s) => s.user);
+  const hasKey = useE2ee((s) => !!s.recoveryKey);
+  const keySaved = useE2ee((s) => s.recoveryKeySaved);
   const insets = useSafeAreaInsets();
   const [anchorVersion, setAnchorVersion] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -68,21 +71,38 @@ export default function Settings() {
       .catch(() => {});
   }, []);
 
+  const signInAgain = user?.homeserver
+    ? t('settings.nav.logOutMessage', { server: user.homeserver })
+    : t('settings.nav.logOutMessageFallback');
   const confirmLogout = () =>
     Alert.alert(
       t('settings.nav.logOutTitle'),
-      user?.homeserver
-        ? t('settings.nav.logOutMessage', { server: user.homeserver })
-        : t('settings.nav.logOutMessageFallback'),
+      hasKey ? `${signInAgain} ${t('encryption.logout.keyStays')}` : signInAgain,
       [
         { text: t('common.cancel'), style: 'cancel' },
+        ...(hasKey ? [{ text: t('encryption.logout.removeKeyToo'), onPress: confirmForget }] : []),
         { text: t('settings.nav.logOut'), style: 'destructive', onPress: () => void logout() },
       ]
     );
 
-  async function logout() {
+  const confirmForget = () =>
+    Alert.alert(
+      t('encryption.logout.removeKeyTitle'),
+      keySaved ? t('encryption.logout.needKey') : t('encryption.logout.notSaved'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('encryption.logout.removeAndLogOut'),
+          style: 'destructive',
+          onPress: () => void logout(true),
+        },
+      ]
+    );
+
+  async function logout(forgetKey = false) {
     setLoggingOut(true);
     try {
+      if (forgetKey && user) e2ee().forget(user.id);
       await session().logout();
       session().forget(anchor().homeServer);
       router.replace('/login');

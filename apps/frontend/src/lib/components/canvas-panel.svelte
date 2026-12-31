@@ -15,15 +15,19 @@
     List,
     ListOrdered,
     ListTodo,
+    Lock,
     NotebookPen,
     Quote,
+    ShieldAlert,
     SquareCode,
     Strikethrough,
     X,
   } from '@lucide/svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import Avatar from './avatar.svelte';
+  import { describeHeld } from 'anchor/e2ee-client';
   import { CanvasSession } from '#lib/canvas.svelte.ts';
+  import { chat } from '#lib/chat-state.svelte.ts';
   import { realtime } from '#lib/realtime.svelte.ts';
   import { session, type SessionUser } from '#lib/session.svelte.ts';
   import { cn } from '#lib/utils.ts';
@@ -54,7 +58,9 @@
 
   onMount(() => {
     const user = session.user as SessionUser | undefined;
-    const current = new CanvasSession(channelId, (message) => realtime.sendCanvas(message));
+    const current = new CanvasSession(channelId, chat.isEncrypted(channelId), (message) =>
+      realtime.sendCanvas(message)
+    );
     canvas = current;
     editor = new Editor({
       element,
@@ -97,8 +103,12 @@
   });
 
   $effect(() => {
-    editor?.setEditable(!!canvas?.synced && canvas.writable);
+    editor?.setEditable(
+      !!canvas?.synced && canvas.writable && !canvas.incomplete && !canvas.held.length
+    );
   });
+
+  const heldSources = $derived(describeHeld(canvas?.held ?? [], t));
 
   const tools = $derived.by(() => {
     void revision;
@@ -205,6 +215,41 @@
       <div class="h-5 w-1/2 animate-pulse bg-muted"></div>
       <div class="h-3 w-3/4 animate-pulse bg-muted/70"></div>
       <div class="h-3 w-2/3 animate-pulse bg-muted/70"></div>
+    </div>
+  {/if}
+  {#if canvas?.held.length}
+    <div class="flex items-start gap-3 border-b border-border bg-muted/30 px-4 py-3 text-xs">
+      <ShieldAlert class="mt-0.5 size-4 shrink-0 text-amber-500" />
+      <div class="min-w-0 flex-1 text-muted-foreground">
+        <p>
+          {t('encryption.canvas.held', { sources: heldSources })}
+        </p>
+        <div class="mt-1 flex gap-3">
+          <Button variant="link" size="xs" class="px-0" onclick={() => canvas?.settleHeld(true)}>
+            {t('encryption.canvas.show')}
+          </Button>
+          {#if canvas.writable}
+            <Button variant="link" size="xs" class="px-0" onclick={() => canvas?.settleHeld(false)}>
+              {t('encryption.canvas.delete')}
+            </Button>
+          {/if}
+        </div>
+      </div>
+    </div>
+  {/if}
+  {#if canvas?.incomplete}
+    <div class="flex items-start gap-3 border-b border-border bg-muted/30 px-4 py-3 text-xs">
+      <Lock class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <div class="min-w-0 flex-1 text-muted-foreground">
+        <p>
+          {t('encryption.canvas.incomplete')}
+        </p>
+        {#if canvas.writable}
+          <Button variant="link" size="xs" class="mt-1 px-0" onclick={() => canvas?.startOver()}>
+            {t('encryption.canvas.startOver')}
+          </Button>
+        {/if}
+      </div>
     </div>
   {/if}
   <div

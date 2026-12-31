@@ -42,7 +42,9 @@ const familyOf = (route: string): Family =>
       : 'user';
 const expectedStatus = { user: 401, friends: 403, participants: 401 } as const;
 
-const concrete = (route: string) => `/federation${route.replace(/:[a-zA-Z]+/g, 'x')}`;
+// an unknown key action is refused before the signature is checked
+const concrete = (route: string) =>
+  `/federation${route.replace(':action', 'share').replace(/:[a-zA-Z]+/g, 'x')}`;
 
 /** body of a request in which the payload claims `victim` while `local` is the receiving homeserver */
 function bodyFor(family: Family, victim: string, local: string) {

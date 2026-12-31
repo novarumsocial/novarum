@@ -43,6 +43,7 @@ package-lock.json
 
 config.toml
 keys/
+!modules/keys/
 !test/config.toml
 test/config-*.toml
 test/sandbox.config.toml

@@ -7,7 +7,9 @@
   import { t } from '#lib/i18n.svelte.ts';
   import { Button } from '#lib/components/ui/button/index.js';
   import * as Popover from '#lib/components/ui/popover/index.js';
+  import { isSuspicious } from 'anchor/e2ee-client';
   import Avatar from './avatar.svelte';
+  import EncryptionBadge from './encryption-badge.svelte';
   import Markdown from './markdown.svelte';
 
   let { channelId }: { channelId: string } = $props();
@@ -73,10 +75,15 @@
                     time: formatTime(pin.timestamp),
                   })}
                 </span>
+                {#if isSuspicious(pin.encryption)}
+                  <EncryptionBadge encryption={pin.encryption} class="self-center" />
+                {/if}
               </span>
               <span class="line-clamp-3 text-xs text-foreground/90">
-                {#if pin.content}
-                  <Markdown content={pin.content} inline />
+                {#if pin.encryption.state === 'failed'}
+                  <span class="text-muted-foreground italic">{t('encryption.failed')}</span>
+                {:else if pin.content}
+                  <Markdown content={pin.content} inline secret={pin.encryption.state !== 'none'} />
                 {:else}
                   <span class="text-muted-foreground italic">
                     {t('chat.attachments.count', { count: pin.attachments.length })}

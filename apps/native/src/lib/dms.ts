@@ -5,7 +5,11 @@ import type { SystemMessage } from 'anchor/system-message';
 import { systemText } from './system-message';
 import { z } from 'zod';
 import { anchor } from './anchor';
+import { readEnvelope } from 'anchor/e2ee';
+import { withWarning, type Encryption } from 'anchor/e2ee-client';
+import { e2ee } from './e2ee';
 import { goto } from './navigation';
+import { session } from './session';
 import { t } from './i18n';
 
 export type DmEntry = {
@@ -25,7 +29,11 @@ export type DmEntry = {
 export type DmLastMessage = {
   id: string;
   authorId: string;
+  // still encrypted until `readPreview` gets to it
   content: string | null;
+  nonce: string | null;
+  // missing on what comes straight from the server
+  encryption?: Encryption;
   attachmentCount: number;
   system: SystemMessage | null;
   // names the author even after they left the group
@@ -44,15 +52,18 @@ export function dmPreviewText(
       : (participants.find((user) => user.userId === lastMessage.authorId) ?? lastMessage.author);
   if (lastMessage.system) return author ? systemText(lastMessage.system, author) : null;
 
-  const { content, attachmentCount } = lastMessage;
-  const text =
-    content ??
+  const { attachmentCount, encryption = { state: 'none', missing: true } } = lastMessage;
+  const content =
+    lastMessage.content ??
     (attachmentCount > 1
       ? t('dm.preview.sentAttachments', { count: attachmentCount })
       : attachmentCount
         ? t('dm.preview.sentAttachment')
         : null);
-  if (!text) return null;
+  if (!content) return null;
+  const text = readEnvelope(content)
+    ? t('encryption.message')
+    : withWarning(content, encryption, t);
   if (author === self) return t('dm.preview.you', { text });
   // in a group, who said it matters
   return type === 'GROUP_DM' && author
@@ -145,6 +156,7 @@ type DmsState = {
     channelId: string,
     messageId: string,
     content: string | null,
+    encryption: Encryption,
     system: SystemMessage | null
   ) => void;
   handleMessageDelete: (channelId: string, messageId: string) => void;
@@ -168,6 +180,29 @@ export const useDms = create<DmsState>((set, get) => {
       for (const dm of result.data.dms) get().upsert(dm);
     }
     set({ pending: get().pending.filter((item) => item !== homeserver) });
+  }
+
+  async function readPreview({ id, participants, lastMessage }: DmEntry) {
+    if (!lastMessage || !readEnvelope(lastMessage.content)) return;
+    const self = session().user;
+    const author =
+      lastMessage.authorId === self?.id
+        ? self
+        : participants.find((user) => user.userId === lastMessage.authorId);
+    if (!author) return;
+
+    const { content, encryption } = await e2ee().decrypt({ ...lastMessage, channelId: id, author });
+    if (encryption.state !== 'ok') return;
+    set({
+      list: get().list.map((dm) =>
+        dm.lastMessage?.id === lastMessage.id && dm.lastMessage.content === lastMessage.content
+          ? {
+              ...dm,
+              lastMessage: { ...lastMessage, content: content?.slice(0, 200) ?? null, encryption },
+            }
+          : dm
+      ),
+    });
   }
 
   return {
@@ -213,6 +248,7 @@ export const useDms = create<DmsState>((set, get) => {
           ],
           pending,
         });
+        for (const dm of dms) void readPreview(dm);
         for (const homeserver of pending) void loadHomeserver(homeserver, current);
       } catch {
         set({ error: t('dm.errors.load') });
@@ -324,6 +360,7 @@ export const useDms = create<DmsState>((set, get) => {
           ? get().list.map((item) => (item.id === dm.id ? { ...item, ...dm } : item))
           : [dm, ...get().list],
       });
+      void readPreview(dm);
     },
 
     handleMessage(channelId, createdAt, { active, fromSelf, lastMessage }) {
@@ -347,13 +384,18 @@ export const useDms = create<DmsState>((set, get) => {
     },
 
     // a call's message is edited when it ends, with its duration
-    handleMessageEdit(channelId, messageId, content, system) {
+    handleMessageEdit(channelId, messageId, content, encryption, system) {
       set({
         list: get().list.map((dm) =>
           dm.id === channelId && dm.lastMessage?.id === messageId
             ? {
                 ...dm,
-                lastMessage: { ...dm.lastMessage, content: content?.trim() || null, system },
+                lastMessage: {
+                  ...dm.lastMessage,
+                  content: content?.trim() || null,
+                  encryption,
+                  system,
+                },
               }
             : dm
         ),

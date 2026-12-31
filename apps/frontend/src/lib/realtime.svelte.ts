@@ -11,6 +11,7 @@ import {
   messageInteractionSchema,
   webUrl,
 } from 'anchor/bot-schemas';
+import { withWarning } from 'anchor/e2ee-client';
 import { systemMessageSchema } from 'anchor/system-message';
 import type { RealtimeEvent } from 'anchor';
 import {
@@ -87,6 +88,7 @@ const dmChannelSchema = z.object({
       id: z.string(),
       authorId: z.string(),
       content: z.string().nullable(),
+      nonce: z.string().nullable().default(null),
       attachmentCount: z.number(),
       system: systemMessageSchema.nullable().catch(null),
       author: z
@@ -291,11 +293,16 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('canvas.sync'),
-    data: z.object({ channelId: z.string(), state: z.string(), writable: z.boolean() }),
+    data: z.object({
+      channelId: z.string(),
+      state: z.string().nullable(),
+      updates: z.array(z.object({ id: z.number(), update: z.string() })),
+      writable: z.boolean(),
+    }),
   }),
   z.object({
     type: z.literal('canvas.update'),
-    data: z.object({ channelId: z.string(), update: z.string() }),
+    data: z.object({ channelId: z.string(), id: z.number(), update: z.string() }),
   }),
   z.object({
     type: z.literal('canvas.awareness'),
@@ -319,6 +326,21 @@ const realtimeEventSchema = z.discriminatedUnion('type', [
     }),
   }),
 ]) satisfies z.ZodType<RealtimeEvent>;
+
+type MessageEventData = Extract<
+  z.infer<typeof realtimeEventSchema>,
+  {
+    type:
+      | 'message.created'
+      | 'message.updated'
+      | 'message.pinned'
+      | 'message.unpinned'
+      | 'message.deleted'
+      | 'message.reaction.added'
+      | 'message.reaction.removed'
+      | 'message.embeds.updated';
+  }
+>;
 
 function parseRealtimeData(data: unknown) {
   if (data instanceof MessageEvent) return parseRealtimeData(data.data);
@@ -501,82 +523,19 @@ class RealtimeState {
       if (event.type === 'channel.updated') {
         chat.setChannelOwnerOnly(event.data.guildId, event.data.id, event.data.ownerOnly);
       }
-      if (event.type === 'message.created') {
-        const user = useSession().user;
-        const isDm = event.data.guildId === null;
-        const isActive = chat.activeChannel === event.data.channelId;
-
-        if (
-          user &&
-          shouldNotify(event.data, {
-            user,
-            activeChannelId: chat.activeChannel,
-            hasFocus: document.hasFocus(),
-            entries: notificationSettings.entries,
-          })
-        ) {
-          // the sound follows its own switch, so it plays even with system notifications off
-          if (settings.value.mentionSound) notificationSound();
-          if (
-            settings.value.pushNotifications &&
-            (await getNotificationPermission()) === 'granted'
-          ) {
-            const guild = chat.servers.find((server) => server.id === event.data.guildId);
-            const channel = chat.channelsByServer[event.data.guildId ?? '']
-              ?.flatMap((category) => category.channels)
-              .find((item) => item.id === event.data.channelId);
-            void sendNotification({
-              title: messageNotificationTitle(
-                event.data.author,
-                isDm ? null : { channel: channel?.name, guild: guild?.name }
-              ),
-              body: settings.value.messagePreview
-                ? (event.data.content ?? t('dm.preview.sentAttachment'))
-                : isDm
-                  ? t('notifications.sentMessage')
-                  : t('notifications.mentioned'),
-              icon: event.data.author.avatarUrl ?? undefined,
-              tag: event.data.channelId,
-              onClick: () => {
-                // fed: ids stay as they are, so the link opens the shadow guild or DM
-                void goto(
-                  isDm
-                    ? dmPath(event.data.channelId)
-                    : `/guilds/${[event.data.guildId!, event.data.channelId, event.data.id]
-                        .map(encodeURIComponent)
-                        .join('/')}`
-                );
-              },
-            });
-          }
-        }
-
-        chat.addMessage(event.data);
-        chat.clearTyping(event.data.channelId, event.data.author.userId);
-
-        if (isDm) {
-          dms.handleMessage(event.data, isActive);
-        }
-      }
-      if (event.type === 'message.updated') {
-        chat.updateMessage(event.data.channelId, { ...event.data, edited: true });
-        dms.handleMessageEdit(event.data);
-      }
-      if (event.type === 'message.pinned') {
-        chat.addPin(event.data);
-      }
-      if (event.type === 'message.unpinned') {
-        chat.removePin(event.data.channelId, event.data.id);
-      }
-      if (event.type === 'message.reaction.added' || event.type === 'message.reaction.removed') {
-        chat.applyReaction(event.data, event.type === 'message.reaction.added');
-      }
-      if (event.type === 'message.embeds.updated') {
-        chat.updateEmbeds(event.data.channelId, event.data.id, event.data.embeds);
-      }
-      if (event.type === 'message.deleted') {
-        chat.removeMessage(event.data.channelId, event.data.id);
-        dms.handleMessageDelete(event.data.id);
+      if (
+        event.type === 'message.created' ||
+        event.type === 'message.updated' ||
+        event.type === 'message.pinned' ||
+        event.type === 'message.unpinned' ||
+        event.type === 'message.deleted' ||
+        event.type === 'message.reaction.added' ||
+        event.type === 'message.reaction.removed' ||
+        event.type === 'message.embeds.updated'
+      ) {
+        void chat
+          .inOrder(event.data.channelId, () => this.handleMessage(event))
+          .catch((error) => console.error('Failed to handle a message', error));
       }
       if (event.type === 'user.status.changed') {
         chat.updateMemberStatus(event.data.userId, event.data.status);
@@ -672,6 +631,92 @@ class RealtimeState {
         if (chat.activeChannel === event.data.id) void goto('/guilds/dms');
       }
     });
+  }
+
+  private async handleMessage(event: MessageEventData) {
+    if (event.type === 'message.created') {
+      const message = await chat.decrypt(event.data);
+      const user = useSession().user;
+      const isDm = message.guildId === null;
+      const isActive = chat.activeChannel === message.channelId;
+
+      if (
+        user &&
+        shouldNotify(message, {
+          user,
+          activeChannelId: chat.activeChannel,
+          hasFocus: document.hasFocus(),
+          entries: notificationSettings.entries,
+        })
+      ) {
+        // the sound follows its own switch, so it plays even with system notifications off
+        if (settings.value.mentionSound) notificationSound();
+        if (settings.value.pushNotifications && (await getNotificationPermission()) === 'granted') {
+          const guild = chat.servers.find((server) => server.id === message.guildId);
+          const channel = chat.channelsByServer[message.guildId ?? '']
+            ?.flatMap((category) => category.channels)
+            .find((item) => item.id === message.channelId);
+          void sendNotification({
+            title: messageNotificationTitle(
+              message.author,
+              isDm ? null : { channel: channel?.name, guild: guild?.name }
+            ),
+            body: settings.value.messagePreview
+              ? withWarning(
+                  message.content ??
+                    (message.encryption.state === 'failed'
+                      ? t('encryption.message')
+                      : t('dm.preview.sentAttachment')),
+                  message.encryption,
+                  t
+                )
+              : isDm
+                ? t('notifications.sentMessage')
+                : t('notifications.mentioned'),
+            icon: message.author.avatarUrl ?? undefined,
+            tag: message.channelId,
+            onClick: () => {
+              // fed: ids stay as they are, so the link opens the shadow guild or DM
+              void goto(
+                isDm
+                  ? dmPath(message.channelId)
+                  : `/guilds/${[message.guildId!, message.channelId, message.id]
+                      .map(encodeURIComponent)
+                      .join('/')}`
+              );
+            },
+          });
+        }
+      }
+
+      chat.addMessage(message);
+      chat.clearTyping(message.channelId, message.author.userId);
+
+      if (isDm) {
+        dms.handleMessage(message, isActive);
+      }
+    }
+    if (event.type === 'message.updated') {
+      const message = await chat.decrypt(event.data);
+      chat.updateMessage(message.channelId, { ...message, edited: true });
+      dms.handleMessageEdit(message);
+    }
+    if (event.type === 'message.pinned') {
+      chat.addPin(await chat.decrypt(event.data));
+    }
+    if (event.type === 'message.unpinned') {
+      chat.removePin(event.data.channelId, event.data.id);
+    }
+    if (event.type === 'message.reaction.added' || event.type === 'message.reaction.removed') {
+      chat.applyReaction(event.data, event.type === 'message.reaction.added');
+    }
+    if (event.type === 'message.embeds.updated') {
+      chat.updateEmbeds(event.data.channelId, event.data.id, event.data.embeds);
+    }
+    if (event.type === 'message.deleted') {
+      chat.removeMessage(event.data.channelId, event.data.id);
+      dms.handleMessageDelete(event.data.id);
+    }
   }
 
   private scheduleReconnect() {

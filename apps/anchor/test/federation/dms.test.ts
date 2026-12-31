@@ -255,6 +255,7 @@ describe('messages', () => {
       id: fromA.id,
       authorId: await idOf(b, a),
       content: `${'long '.repeat(27)}long…`,
+      nonce: fromA.nonce,
       attachmentCount: 0,
       system: null,
       author: { username: a.user.username, displayName: null },

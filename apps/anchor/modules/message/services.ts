@@ -12,7 +12,12 @@ import { remoteSupports } from '../../utils/federationFeatures';
 import { attachmentPayload, maxAttachmentCount } from '../../utils/attachments';
 import { storage } from '../../utils/services/storage';
 import { mentionHandles, mentionsEveryone } from '../../utils/mentions';
-import { canAccessChannel, canPinInChannel, canSendInChannel } from '../../utils/channelAccess';
+import {
+  canAccessChannel,
+  canPinInChannel,
+  canSendInChannel,
+  contentError,
+} from '../../utils/channelAccess';
 import { dmRecipients, notifyInBackground } from '../../utils/notify';
 import { previewLinksInBackground } from '../../utils/linkPreviews';
 import { db } from '../../src/db';
@@ -40,6 +45,7 @@ import { latestMessages, messagesAfter, offsetAround } from './pages';
 import { reactionsFor, setReaction } from './reactions';
 import { messageExtras, messagePayload } from '../../utils/messagePayload';
 import { componentsSchema, embedsSchema } from '../../utils/botSchemas';
+import { maxEnvelopeLength, readEnvelope } from '../../utils/e2ee';
 import { messageCursorSchema } from '../../utils/messageCursor';
 import { maxSearchQueryLength, parseSearchQuery } from '../../utils/messageSearch';
 import {
@@ -53,6 +59,14 @@ import {
 import type { MessageEventData } from '../../utils/types';
 
 export const maxMessageLength = 4000;
+// an encrypted message also carries its signature (or a tag per recipient) and file keys
+export const messageContentSchema = z
+  .string()
+  .max(maxEnvelopeLength)
+  .refine((content) => content.length <= maxMessageLength || readEnvelope(content), {
+    message: `Messages can be up to ${maxMessageLength} characters`,
+  })
+  .nullable();
 // a remote channel is walked page by page on every list, so a host that never stops paging is cut off here
 const maxRemoteMessagePages = 100;
 const remotePageSize = 100;
@@ -389,6 +403,8 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
       if (!(await canSendInChannel(channel, session.userId))) {
         return status(403, { error: 'Only the guild owner can send messages in this channel' });
       }
+      const invalid = contentError(channel, content);
+      if (invalid) return status(400, { error: invalid });
 
       const priorMsg = await db.query.messages.findFirst({
         where: {
@@ -495,7 +511,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
     {
       body: z.object({
         channelId: z.string(),
-        content: z.string().max(maxMessageLength).nullable(),
+        content: messageContentSchema,
         nonce: z.string(),
         replyTo: z.string().optional(),
         attachmentIds: z
@@ -576,6 +592,8 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
       ) {
         return status(400, { error: 'Message content or an attachment is required' });
       }
+      const invalid = contentError(channel, content);
+      if (invalid) return status(400, { error: invalid });
 
       const replyTarget = existing.replyTo
         ? await db.query.messages.findFirst({ where: { id: existing.replyTo, channelId } })
@@ -633,7 +651,7 @@ export const message = new Elysia({ prefix: '/message', tags: ['Message'] })
       body: z.object({
         channelId: z.string(),
         messageId: z.string(),
-        content: z.string().max(maxMessageLength).nullable(),
+        content: messageContentSchema,
         embeds: embedsSchema.optional(),
         components: componentsSchema.optional(),
       }),

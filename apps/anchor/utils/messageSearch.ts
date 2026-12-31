@@ -181,3 +181,68 @@ export function highlightMatches(raw: string, words: string[]) {
   if (last < text.length) pieces.push({ text: text.slice(last), match: false });
   return pieces;
 }
+
+type SearchedMessage = {
+  content: string | null;
+  author: { username: string; homeserver: string };
+  attachments: { contentType: string }[];
+  createdAt: string | Date;
+  system?: unknown;
+};
+
+/** What the server's search does in SQL, for the messages only the clients can read. */
+export function matchesSearch(message: SearchedMessage, query: SearchQuery) {
+  const content = message.content ?? '';
+  const createdAt = new Date(message.createdAt);
+  const has = {
+    link: /https?:\/\//i.test(content),
+    attachment: message.attachments.length > 0,
+    image: message.attachments.some(({ contentType }) => contentType.startsWith('image/')),
+  };
+  const isFrom = ({ username, homeserver }: SearchQuery['from'][number]) =>
+    username === message.author.username.toLowerCase() &&
+    (!homeserver || homeserver === message.author.homeserver.toLowerCase());
+  const words = searchWords(query.text);
+  return (
+    !message.system &&
+    (!query.from.length || query.from.some(isFrom)) &&
+    query.has.every((kind) => has[kind]) &&
+    (!query.before || createdAt < query.before) &&
+    (!query.after || createdAt >= query.after) &&
+    (!query.text || words.length > 0) &&
+    words.every((word) => highlightMatches(content, [word]).some((piece) => piece.match))
+  );
+}
+
+export const historyPageSize = 100;
+
+/**
+ * Searches an encrypted chat on this device, from the newest message back. Reading them takes a while,
+ * so it stops after `maxPages`, or once it has enough; `nextCursor` goes on from there.
+ */
+export async function searchHistory<T extends SearchedMessage>(
+  raw: string,
+  cursor: string | null,
+  { wanted, maxPages }: { wanted: number; maxPages: number },
+  loadPage: (offset: number) => Promise<T[] | null>
+) {
+  const failed = (error?: string) => ({ data: null, error: { value: { error } } });
+  const parsed = parseSearchQuery(raw);
+  if (!parsed.ok) return failed(parsed.error);
+  const { query } = parsed;
+
+  let offset = Number(cursor ?? 0);
+  let searchedTo: Date | null = null;
+  const messages: T[] = [];
+  for (let page = 0; page < maxPages && messages.length < wanted; page++) {
+    const loaded = await loadPage(offset);
+    if (!loaded) return failed();
+    offset += loaded.length;
+    messages.push(...loaded.filter((message) => matchesSearch(message, query)).reverse());
+    searchedTo = loaded[0] ? new Date(loaded[0].createdAt) : null;
+    const isLast =
+      loaded.length < historyPageSize || (query.after && searchedTo && searchedTo < query.after);
+    if (isLast) return { data: { messages, nextCursor: null, searchedTo: null }, error: null };
+  }
+  return { data: { messages, nextCursor: String(offset), searchedTo }, error: null };
+}

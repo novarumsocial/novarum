@@ -1,9 +1,11 @@
 // Port of apps/frontend/src/lib/components/pins-popover.svelte
 // The header's pin button opens a sheet instead of a popover; tapping a pin jumps to the message.
 import { Pin, PinOff } from 'lucide-react-native';
+import { isSuspicious } from 'anchor/e2ee-client';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
+import { EncryptionBadge } from '@/components/encryption-badge';
 import { Markdown } from '@/components/markdown';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -76,9 +78,16 @@ export function PinsButton({ channelId }: { channelId: string }) {
                   <Text className="text-xs text-muted-foreground">
                     {formatDate(pin.timestamp)} {formatTime(pin.timestamp)}
                   </Text>
+                  {isSuspicious(pin.encryption) && (
+                    <EncryptionBadge encryption={pin.encryption} className="self-center" />
+                  )}
                 </View>
-                {pin.content ? (
-                  <Markdown content={pin.content} inline />
+                {pin.encryption.state === 'failed' ? (
+                  <Text className="text-sm text-muted-foreground italic">
+                    {t('encryption.failed')}
+                  </Text>
+                ) : pin.content ? (
+                  <Markdown content={pin.content} inline secret={pin.encryption.state !== 'none'} />
                 ) : (
                   <Text className="text-sm text-muted-foreground italic">
                     {t('chat.attachments.count', { count: pin.attachments.length })}

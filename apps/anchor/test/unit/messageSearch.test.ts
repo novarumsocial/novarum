@@ -3,7 +3,10 @@ import {
   applySearchSuggestion,
   foldAccents,
   highlightMatches,
+  historyPageSize,
+  matchesSearch,
   parseSearchQuery,
+  searchHistory,
   searchSuggestions,
   searchWords,
 } from '../../utils/messageSearch';
@@ -125,5 +128,89 @@ describe('searchSuggestions', () => {
   test('applying a suggestion swaps only the last word', () => {
     expect(applySearchSuggestion('deploy fr', { label: '', value: 'from:' })).toBe('deploy from:');
     expect(applySearchSuggestion('a ', { label: '', value: 'has:' })).toBe('a has:');
+  });
+});
+
+describe('searching an encrypted chat on the device', () => {
+  const message = {
+    content: 'Meet me at the Café, see https://example.com' as string | null,
+    author: { username: 'Alice', homeserver: 'Example.com' },
+    attachments: [{ contentType: 'text/plain' }],
+    createdAt: '2026-01-15T12:00:00.000Z',
+  };
+  const matches = (raw: string, input: object = message) => {
+    const parsed = parseSearchQuery(raw);
+    if (!parsed.ok) throw new Error(parsed.error);
+    return matchesSearch(input as typeof message, parsed.query);
+  };
+
+  test('finds what the server would', () => {
+    for (const found of [
+      'cafe',
+      'caf meet',
+      'from:alice',
+      'from:bob from:@ALICE:example.com café',
+      'has:link has:attachment',
+      'after:2026-01-14 before:2026-01-16',
+    ]) {
+      expect(matches(found), found).toBe(true);
+    }
+    for (const missed of [
+      'afe', // only the start of a word counts
+      'cafe tea', // every word has to be there
+      'from:bob cafe',
+      'from:alice:other.test',
+      'has:image',
+      'before:2026-01-15',
+      'after:2026-01-15',
+      '---',
+    ]) {
+      expect(matches(missed), missed).toBe(false);
+    }
+    expect(matches('from:alice', { ...message, system: { type: 'call' } })).toBe(false);
+    expect(matches('cafe', { ...message, content: null })).toBe(false);
+  });
+
+  // message 1 is the oldest, and every 40th one matches
+  const history = Array.from({ length: 250 }, (_, i) => ({
+    ...message,
+    content: (i + 1) % 40 ? 'nothing' : `needle ${i + 1}`,
+    createdAt: new Date(Date.UTC(2026, 0, 1, 0, i + 1)),
+  }));
+  const loadPage = async (offset: number) =>
+    history.slice(Math.max(0, history.length - offset - historyPageSize), history.length - offset);
+  const search = async (cursor: string | null, options: object = {}, raw = 'needle') => {
+    const { data } = await searchHistory(
+      raw,
+      cursor,
+      { wanted: 25, maxPages: 1, ...options },
+      loadPage
+    );
+    return { ...data!, messages: data!.messages.map(({ content }) => content) };
+  };
+
+  test('goes back page by page, newest first, until the first message', async () => {
+    const first = await search(null);
+    expect(first.messages).toEqual(['needle 240', 'needle 200', 'needle 160']);
+    expect(first.searchedTo).toEqual(history[150]!.createdAt);
+    const second = await search(first.nextCursor);
+    expect(second.messages).toEqual(['needle 120', 'needle 80']);
+    expect(second.searchedTo).toEqual(history[50]!.createdAt);
+    const last = await search(second.nextCursor);
+    expect(last).toEqual({ messages: ['needle 40'], nextCursor: null, searchedTo: null });
+  });
+
+  test('stops once it has enough, or got to the day the search starts', async () => {
+    expect((await search(null, { maxPages: 5 })).messages).toHaveLength(6);
+    expect((await search(null, { maxPages: 5, wanted: 2 })).messages).toHaveLength(3);
+    const none = await search(null, {}, 'needle after:2026-01-01');
+    expect(none).toEqual({ messages: [], nextCursor: null, searchedTo: null });
+  });
+
+  test('says what is wrong with the query, or that a page could not be loaded', async () => {
+    const limits = { wanted: 25, maxPages: 1 };
+    const bad = await searchHistory('has:music', null, limits, loadPage);
+    expect(bad.error?.value.error).toBe('Unknown filter has:music');
+    expect((await searchHistory('x', null, limits, async () => null)).data).toBeNull();
   });
 });

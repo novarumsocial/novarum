@@ -1,0 +1,875 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9acbca36-d673-4f44-a8b6-57118e6fedaa",
+  "prevIds": ["2a104ec5-e28a-4201-acef-982a6c0164e4"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "channel_canvas_update"],
+      "writes": [
+        "s|tbl|public.channel_canvas_update",
+        "n|tbl|public.channel_canvas_update",
+        "e|tbl|public.channel_canvas_update",
+        "n|rel|public.channel_canvas_update",
+        "n|type|public.channel_canvas_update",
+        "n|rel|public.channel_canvas_update_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "channel_key_share"],
+      "writes": [
+        "s|tbl|public.channel_key_share",
+        "n|tbl|public.channel_key_share",
+        "e|tbl|public.channel_key_share",
+        "n|rel|public.channel_key_share",
+        "n|type|public.channel_key_share",
+        "n|rel|public.channel_key_share_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "channel_key"],
+      "writes": [
+        "s|tbl|public.channel_key",
+        "n|tbl|public.channel_key",
+        "e|tbl|public.channel_key",
+        "n|rel|public.channel_key",
+        "n|type|public.channel_key",
+        "n|rel|public.channel_key_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "identity_key"],
+      "writes": [
+        "s|tbl|public.identity_key",
+        "n|tbl|public.identity_key",
+        "e|tbl|public.identity_key",
+        "n|rel|public.identity_key",
+        "n|type|public.identity_key",
+        "n|rel|public.identity_key_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "identity_port"],
+      "writes": [
+        "s|tbl|public.identity_port",
+        "n|tbl|public.identity_port",
+        "e|tbl|public.identity_port",
+        "n|rel|public.identity_port",
+        "n|type|public.identity_port",
+        "n|rel|public.identity_port_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": ["index", "public", "message", "message_content_search_idx"],
+      "writes": [
+        "s|idx|public.message_content_search_idx",
+        "n|idx|public.message_content_search_idx",
+        "e|idx|public.message_content_search_idx",
+        "n|rel|public.message_content_search_idx"
+      ],
+      "reads": ["n|tbl|public.message", "n|sch|public"],
+      "sharedWrites": [],
+      "sqlHash": "3289377d1eadce33"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "channel_canvas_update",
+        "channel_canvas_update_channelId_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.channel_canvas_update_channelId_id_idx",
+        "n|idx|public.channel_canvas_update_channelId_id_idx",
+        "e|idx|public.channel_canvas_update_channelId_id_idx",
+        "n|rel|public.channel_canvas_update_channelId_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.channel_canvas_update",
+        "n|sch|public",
+        "n|col|public.channel_canvas_update.channelId",
+        "n|col|public.channel_canvas_update.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "channel_key_share", "channel_key_share_userId_idx"],
+      "writes": [
+        "s|idx|public.channel_key_share_userId_idx",
+        "n|idx|public.channel_key_share_userId_idx",
+        "e|idx|public.channel_key_share_userId_idx",
+        "n|rel|public.channel_key_share_userId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.channel_key_share",
+        "n|sch|public",
+        "n|col|public.channel_key_share.userId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "channel_key", "channel_key_channelId_idx"],
+      "writes": [
+        "s|idx|public.channel_key_channelId_idx",
+        "n|idx|public.channel_key_channelId_idx",
+        "e|idx|public.channel_key_channelId_idx",
+        "n|rel|public.channel_key_channelId_idx"
+      ],
+      "reads": ["n|tbl|public.channel_key", "n|sch|public", "n|col|public.channel_key.channelId"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "identity_port", "identity_port_from_idx"],
+      "writes": [
+        "s|idx|public.identity_port_from_idx",
+        "n|idx|public.identity_port_from_idx",
+        "e|idx|public.identity_port_from_idx",
+        "n|rel|public.identity_port_from_idx"
+      ],
+      "reads": ["n|tbl|public.identity_port", "n|sch|public", "n|col|public.identity_port.from"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "channel_canvas_update"],
+      "writes": [
+        "s|fk|public.channel_canvas_update.channel_canvas_update_channelId_channel_id_fkey",
+        "n|fk|public.channel_canvas_update.channel_canvas_update_channelId_channel_id_fkey",
+        "e|fk|public.channel_canvas_update.channel_canvas_update_channelId_channel_id_fkey",
+        "n|con|public.channel_canvas_update.channel_canvas_update_channelId_channel_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.channel_canvas_update",
+        "n|sch|public",
+        "n|tbl|public.channel",
+        "n|sch|public",
+        "n|col|public.channel_canvas_update.channelId",
+        "n|col|public.channel.id",
+        "e|uniqueness|public.channel.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "channel_key_share"],
+      "writes": [
+        "s|fk|public.channel_key_share.channel_key_share_keyId_channel_key_id_fkey",
+        "n|fk|public.channel_key_share.channel_key_share_keyId_channel_key_id_fkey",
+        "e|fk|public.channel_key_share.channel_key_share_keyId_channel_key_id_fkey",
+        "n|con|public.channel_key_share.channel_key_share_keyId_channel_key_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.channel_key_share",
+        "n|sch|public",
+        "n|tbl|public.channel_key",
+        "n|sch|public",
+        "n|col|public.channel_key_share.keyId",
+        "n|col|public.channel_key.id",
+        "e|uniqueness|public.channel_key.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "channel_key_share"],
+      "writes": [
+        "s|fk|public.channel_key_share.channel_key_share_userId_user_id_fkey",
+        "n|fk|public.channel_key_share.channel_key_share_userId_user_id_fkey",
+        "e|fk|public.channel_key_share.channel_key_share_userId_user_id_fkey",
+        "n|con|public.channel_key_share.channel_key_share_userId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.channel_key_share",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.channel_key_share.userId",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "channel_key"],
+      "writes": [
+        "s|fk|public.channel_key.channel_key_channelId_channel_id_fkey",
+        "n|fk|public.channel_key.channel_key_channelId_channel_id_fkey",
+        "e|fk|public.channel_key.channel_key_channelId_channel_id_fkey",
+        "n|con|public.channel_key.channel_key_channelId_channel_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.channel_key",
+        "n|sch|public",
+        "n|tbl|public.channel",
+        "n|sch|public",
+        "n|col|public.channel_key.channelId",
+        "n|col|public.channel.id",
+        "e|uniqueness|public.channel.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "identity_key"],
+      "writes": [
+        "s|fk|public.identity_key.identity_key_userId_user_id_fkey",
+        "n|fk|public.identity_key.identity_key_userId_user_id_fkey",
+        "e|fk|public.identity_key.identity_key_userId_user_id_fkey",
+        "n|con|public.identity_key.identity_key_userId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.identity_key",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.identity_key.userId",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "identity_port"],
+      "writes": [
+        "s|fk|public.identity_port.identity_port_userId_user_id_fkey",
+        "n|fk|public.identity_port.identity_port_userId_user_id_fkey",
+        "e|fk|public.identity_port.identity_port_userId_user_id_fkey",
+        "n|con|public.identity_port.identity_port_userId_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.identity_port",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.identity_port.userId",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "channel_canvas_update",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "channel_key_share",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "channel_key",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "identity_key",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "identity_port",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_canvas_update",
+        "name": "id",
+        "type": "bigserial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_canvas_update",
+        "name": "channelId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_canvas_update",
+        "name": "update",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key_share",
+        "name": "keyId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key_share",
+        "name": "userId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key_share",
+        "name": "share",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key",
+        "name": "channelId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key",
+        "name": "bundle",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key",
+        "name": "header",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key",
+        "name": "signature",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key",
+        "name": "createdAt",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_key",
+        "name": "userId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_key",
+        "name": "bundle",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_key",
+        "name": "fingerprint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_port",
+        "name": "userId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_port",
+        "name": "from",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_port",
+        "name": "signature",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_port",
+        "name": "createdAt",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_canvas_update",
+        "name": "channel_canvas_update_channelId_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "channelId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key_share",
+        "name": "channel_key_share_userId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key",
+        "name": "channel_key_channelId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "channelId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_port",
+        "name": "identity_port_from_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "from",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_canvas_update",
+        "name": "channel_canvas_update_channelId_channel_id_fkey",
+        "nameExplicit": false,
+        "columns": ["channelId"],
+        "schemaTo": "public",
+        "tableTo": "channel",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key_share",
+        "name": "channel_key_share_keyId_channel_key_id_fkey",
+        "nameExplicit": false,
+        "columns": ["keyId"],
+        "schemaTo": "public",
+        "tableTo": "channel_key",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key_share",
+        "name": "channel_key_share_userId_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["userId"],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key",
+        "name": "channel_key_channelId_channel_id_fkey",
+        "nameExplicit": false,
+        "columns": ["channelId"],
+        "schemaTo": "public",
+        "tableTo": "channel",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_key",
+        "name": "identity_key_userId_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["userId"],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_port",
+        "name": "identity_port_userId_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["userId"],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key_share",
+        "name": "channel_key_share_pkey",
+        "columns": ["keyId", "userId"],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_port",
+        "name": "identity_port_pkey",
+        "columns": ["userId", "from"],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_canvas_update",
+        "name": "channel_canvas_update_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_key",
+        "name": "channel_key_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_key",
+        "name": "identity_key_pkey",
+        "columns": ["userId"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"message_content_search_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "to_tsvector('simple', translate(normalize(regexp_replace(normalize(coalesce(case when \"content\" like 'e2ee1:%' then null else \"content\" end, ''), NFD), '[\\u0300-\\u036f]', '', 'g'), NFC), 'øØłŁđĐ', 'oOlLdD'))",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

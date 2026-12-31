@@ -3,6 +3,7 @@
     BellRing,
     Hash,
     CornerUpLeft,
+    Lock,
     Megaphone,
     Menu,
     NotebookPen,
@@ -27,8 +28,11 @@
   import Avatar from './avatar.svelte';
   import { formatDate } from '#lib/formatDate.ts';
   import { session } from '#lib/session.svelte.ts';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import { Progress } from '#lib/components/ui/progress/index.js';
   import CanvasPanel from './canvas-panel.svelte';
+  import EncryptionNotice from './encryption-notice.svelte';
+  import { IdentityChangedError, sameBadge } from 'anchor/e2ee-client';
   import { t } from '#lib/i18n.svelte.ts';
   import SearchPanel from './search-panel.svelte';
   import SearchBox from './search-box.svelte';
@@ -43,6 +47,7 @@
     files: File[];
     replyTo: string | null;
     failed: boolean;
+    reason?: string;
   };
 
   let {
@@ -81,6 +86,7 @@
 
   let callHeight = $state(320);
   let canvasOpen = $state(false);
+  const encrypted = $derived(chat.isEncrypted(channel.id));
   $effect(() => {
     if (messageSearch.query) canvasOpen = false;
   });
@@ -240,8 +246,10 @@
       await chat.showLatest(item.channelId);
       await onSend?.(item.content, item.files, item.replyTo);
       pending = pending.filter((p) => p.id !== item.id);
-    } catch {
-      pending = pending.map((p) => (p.id === item.id ? { ...p, failed: true } : p));
+    } catch (error) {
+      // why it couldn't be encrypted is up to the person sending it to fix
+      const reason = error instanceof IdentityChangedError ? error.message : undefined;
+      pending = pending.map((p) => (p.id === item.id ? { ...p, failed: true, reason } : p));
     }
   }
 
@@ -342,7 +350,9 @@
             onclick={() => send(item)}
           >
             <RotateCw class="size-3.5" />
-            {t('chat.chatArea.failedClick')}
+            {item.reason
+              ? t('encryption.failedClick', { reason: item.reason })
+              : t('chat.chatArea.failedClick')}
           </button>
           <Button
             variant="ghost"
@@ -382,6 +392,14 @@
       <Hash class="size-5 text-muted-foreground" />
     {/if}
     <span class="text-sm font-semibold text-foreground">{channel.name}</span>
+    {#if encrypted}
+      <Tooltip.Root>
+        <Tooltip.Trigger aria-label={t('encryption.title')} class="text-muted-foreground/50">
+          <Lock class="size-3.5" />
+        </Tooltip.Trigger>
+        <Tooltip.Content>{t('encryption.tooltip')}</Tooltip.Content>
+      </Tooltip.Root>
+    {/if}
     {#if channel.topic}
       <span class="mx-1.5 text-muted-foreground/30">|</span>
       <span class="truncate text-xs text-muted-foreground/70">{channel.topic}</span>
@@ -569,7 +587,8 @@
                     !prev.system &&
                     prev.author.username === msg.author.username &&
                     prev.author.server === msg.author.server &&
-                    msg.timestamp.getTime() - prev.timestamp.getTime() < 5 * 60 * 1000}
+                    sameBadge(prev.encryption, msg.encryption) &&
+                    Math.abs(msg.timestamp.getTime() - prev.timestamp.getTime()) < 5 * 60 * 1000}
                   {@const dayDivider =
                     (i > 0 &&
                       msg.timestamp.toDateString() !== messages[i - 1].timestamp.toDateString()) ||
@@ -652,6 +671,7 @@
         </div>
       {/if}
 
+      {#if encrypted}<EncryptionNotice channelId={channel.id} />{/if}
       {#if chat.canSendInCurrentChannel}
         <MessageInput
           placeholder={channel.group

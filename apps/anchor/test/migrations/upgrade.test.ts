@@ -482,6 +482,57 @@ const specs: Record<string, Spec> = {
       expect(await rows(url, search)).toEqual([{ id: 'm1' }, { id: 'm2' }] as never);
     },
   },
+  '20261230202849_e2ee': {
+    check: async (url) => {
+      // plain messages, their reactions and canvases stay readable until a client replaces them
+      expect(
+        await rows(url, `SELECT 1 FROM message WHERE id = 'm1' AND content = 'hello @bob'`)
+      ).toHaveLength(1);
+      expect(await rows(url, `SELECT 1 FROM message_reaction`)).toHaveLength(1);
+      expect(
+        await rows(
+          url,
+          `SELECT 1 FROM channel_canvas WHERE "channelId" = 'c1' AND state = '\\x0001'`
+        )
+      ).toHaveLength(1);
+      const tables = ['identity_key', 'channel_key', 'channel_key_share', 'identity_port'];
+      for (const table of [...tables, 'channel_canvas_update']) {
+        expect(await rows(url, `SELECT 1 FROM ${table}`)).toHaveLength(0);
+      }
+
+      const port = `INSERT INTO identity_port ("userId", "from", signature, "createdAt")
+        VALUES ('u1', '@old:gone.test', 's', now())`;
+      await query(url, port);
+      await expect(query(url, port)).rejects.toThrow();
+
+      // keys, their shares and encrypted edits go away with the channel
+      await query(
+        url,
+        `INSERT INTO identity_key ("userId", bundle, fingerprint) VALUES ('u1', 'b', 'f');
+         INSERT INTO channel_key (id, "channelId", bundle, header, signature) VALUES ('k1', 'c1', 'b', 'h', 's');
+         INSERT INTO channel_key_share ("keyId", "userId", share) VALUES ('k1', 'u1', 'x'), ('k1', 'u2', 'y');
+         INSERT INTO channel_canvas_update ("channelId", "update") VALUES ('c1', 'e2ee1:x')`
+      );
+      await query(url, `DELETE FROM channel WHERE id = 'c1'`);
+      for (const table of ['channel_key', 'channel_key_share', 'channel_canvas_update']) {
+        expect(await rows(url, `SELECT 1 FROM ${table}`)).toHaveLength(0);
+      }
+      expect(await rows(url, `SELECT 1 FROM identity_key`)).toHaveLength(1);
+
+      // the search index still finds plain messages, and nothing in ciphertext
+      const [index] = await rows<{ indexdef: string }>(
+        url,
+        `SELECT indexdef FROM pg_indexes WHERE indexname = 'message_content_search_idx'`
+      );
+      const indexed = index!.indexdef.match(/USING gin \((.*)\)$/s)![1];
+      const found = (word: string) =>
+        rows(url, `SELECT id FROM message WHERE ${indexed} @@ to_tsquery('simple', '${word}:*')`);
+      await query(url, `UPDATE message SET content = 'e2ee1:abc:hello-secret' WHERE id = 'm6'`);
+      expect(await found('side')).toEqual([{ id: 'm5' }] as never);
+      expect(await found('secret')).toEqual([]);
+      expect(await found('e2ee1')).toEqual([]);
+    },
+  },
 };
 
 describe('step-wise upgrade with data', () => {
