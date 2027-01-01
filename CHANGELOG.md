@@ -1,5 +1,66 @@
 # Changelog
 
+## [0.4.0](https://github.com/novarumsocial/novarum/compare/v0.3.0...v0.4.0) (2027-01-01)
+
+
+### Features
+
+* **anchor:** grafana dashboard and alert rules ([5502d2c](https://github.com/novarumsocial/novarum/commit/5502d2ca91c599f657d8d181e6e9fe6c91ca78f8))
+* **anchor:** ignore accents in message search ([fafa5d3](https://github.com/novarumsocial/novarum/commit/fafa5d31bbeeed31311eb1745daf88696bf4571e))
+* **anchor:** link previews in messages ([2bacd0e](https://github.com/novarumsocial/novarum/commit/2bacd0e07c63c24d5e312741732510ca1eb71372))
+* **anchor:** prometheus metrics, grafana dashboard and alerts ([#70](https://github.com/novarumsocial/novarum/issues/70)) ([03dccd7](https://github.com/novarumsocial/novarum/commit/03dccd7c76a6288e3eafebaab0e18e7b1b0bb041))
+* **anchor:** search scripts without spaces with ILIKE ([debe181](https://github.com/novarumsocial/novarum/commit/debe181b5e08aa2974e3a1a3ca4504979906c4cd))
+* **anchor:** serve prometheus metrics ([81e45c4](https://github.com/novarumsocial/novarum/commit/81e45c46d8d30573724953d7697d1b84d95082d6))
+* **anchor:** store iPhones and ring them on their call address ([7a4f500](https://github.com/novarumsocial/novarum/commit/7a4f500a04938d22ef3a8ead9031e80cc764f880))
+* **dm:** add the ability to self-dm ([c91a13d](https://github.com/novarumsocial/novarum/commit/c91a13d2ca4e13a6ee9ed5e4511243950da511ac))
+* **frontend:** show link previews as they come in ([55a9a8f](https://github.com/novarumsocial/novarum/commit/55a9a8fa15054008bc546821570cdcfb93c490fc))
+* **i18n:** shared translation catalog for the web and native apps ([530e79b](https://github.com/novarumsocial/novarum/commit/530e79be5da7413179df7c7702d03ead7d8a9236))
+* **i18n:** translate reactions, pins and message search ([33b1ece](https://github.com/novarumsocial/novarum/commit/33b1ecea0e97741dc445740db14e3b61df23bf04))
+* **i18n:** translate the web and native UI ([4bc0add](https://github.com/novarumsocial/novarum/commit/4bc0add5996afea482446fdb122044d3f3709847))
+* jump to messages any distance back ([57dcacb](https://github.com/novarumsocial/novarum/commit/57dcacb241cdc98d9ce8cc5b870a89fa688f32ad))
+* link embed previews ([#59](https://github.com/novarumsocial/novarum/issues/59)) ([1efa8bd](https://github.com/novarumsocial/novarum/commit/1efa8bd5907e7aad5f29c2907a7f6f0d9bdb78c0))
+* localization ([#63](https://github.com/novarumsocial/novarum/issues/63)) ([f2af34c](https://github.com/novarumsocial/novarum/commit/f2af34c228838c55c35b987a4d2583b08124f5ca))
+* make search matches and jumped-to messages easier to see ([840bf65](https://github.com/novarumsocial/novarum/commit/840bf65f13f0da22b284a21da053a6d017176fa3))
+* message reactions ([#46](https://github.com/novarumsocial/novarum/issues/46)) ([4cbaeae](https://github.com/novarumsocial/novarum/commit/4cbaeaeeb8e256f554b7b3cdf08419152d2b7f2c))
+* message search ([#48](https://github.com/novarumsocial/novarum/issues/48)) ([44a828a](https://github.com/novarumsocial/novarum/commit/44a828a262097387ac89d70d952918d1826eab7c))
+* **native:** push and incoming calls on iPhones ([4cbdace](https://github.com/novarumsocial/novarum/commit/4cbdacedb7e04b754cbe77e7d41c838b03ca2585))
+* **native:** send Android push through Google, without a UnifiedPush app ([07deef8](https://github.com/novarumsocial/novarum/commit/07deef824d75ecee0f278561e16882d921b011e0))
+* **native:** show link previews as they come in ([2d1888a](https://github.com/novarumsocial/novarum/commit/2d1888a17693793c405276eea8dd8a350835ef44))
+* pinned messages ([#47](https://github.com/novarumsocial/novarum/issues/47)) ([80b8649](https://github.com/novarumsocial/novarum/commit/80b864910d1662207707b282436b63f43db0218c))
+* push on android through google, and on iphones through a relay ([#71](https://github.com/novarumsocial/novarum/issues/71)) ([d4000c6](https://github.com/novarumsocial/novarum/commit/d4000c6f16fc11335c133a465fa2ab962f90f216))
+* show how many messages a search found and how long it took ([127d3a1](https://github.com/novarumsocial/novarum/commit/127d3a178c1e14629efcd6520ea3f0ad1023456e))
+* show links to an image as just the image ([2c72ece](https://github.com/novarumsocial/novarum/commit/2c72eceb37f83044e7bc5ecee87f242c56c73357))
+* show phones by name in the device list ([fa55a86](https://github.com/novarumsocial/novarum/commit/fa55a86465f68fde9a0128c9afc79914bb66f13c))
+* **worker:** link preview worker that hides who is asking ([5a3c64a](https://github.com/novarumsocial/novarum/commit/5a3c64aa18533d9ec12661b6d6af10befcba0837))
+* **worker:** relay pushes from homeservers to iPhones ([3310cfe](https://github.com/novarumsocial/novarum/commit/3310cfe06a3805cd5489c4ae9e5fa30b443dc211))
+
+
+### Bug Fixes
+
+* **anchor:** answer 400 instead of 500 for damaged images ([c916b34](https://github.com/novarumsocial/novarum/commit/c916b349a42988d3acd29a278300660717da3880))
+* **anchor:** do not run javascript urls when opening pdfs ([362114c](https://github.com/novarumsocial/novarum/commit/362114cdb4ec36f7759fd479e0f295914b6c33d9))
+* **anchor:** joining a remote guild at the same time as others no longer fails ([66db031](https://github.com/novarumsocial/novarum/commit/66db03116323a3ebf27aa06acf4d814aa4ce1465))
+* **anchor:** pin the bun-types range so frozen installs work ([a6aea3b](https://github.com/novarumsocial/novarum/commit/a6aea3b267b1d239a369f72861ec465c591fc166))
+* **anchor:** reject deeply nested realtime messages before validation ([67a5c29](https://github.com/novarumsocial/novarum/commit/67a5c29ac411ac95bf725fd3774c4bd2f13aa1a5))
+* **frontend:** keep the search suggestions inside the member list ([e10110c](https://github.com/novarumsocial/novarum/commit/e10110cb642cf921469b40a5a8b21101950eafc6))
+* **frontend:** last message at errors ([7eb0479](https://github.com/novarumsocial/novarum/commit/7eb047952045cf1794876773254907de8062bbca))
+* **i18n:** include the catalog in docker images and release triggers ([0968a02](https://github.com/novarumsocial/novarum/commit/0968a02afaedf984077d15fd3e68c1c7cbd48abd))
+* leave the angle brackets out of &lt;https://...&gt; links ([8a3696e](https://github.com/novarumsocial/novarum/commit/8a3696e313094d42e0f3c95c23b8acc0447d4377))
+* **native:** stop releases and icon changes from requiring a reinstall ([728e7ac](https://github.com/novarumsocial/novarum/commit/728e7acab9ba3235a859dfe7201ad44888e3188a))
+* soften the search match highlight ([38f647f](https://github.com/novarumsocial/novarum/commit/38f647f3d25a4b74219697d726bda96a254f18df))
+* **tests:** compare snapshot versions as well ([734e411](https://github.com/novarumsocial/novarum/commit/734e411128309c0cf48bc18f22971610e86893d1))
+* **uploads:** media playback errors ([5bc3ef9](https://github.com/novarumsocial/novarum/commit/5bc3ef971d04411ae492fe0c8e7803690bb72891))
+* **voice:** stop people who left a call from reappearing as a raw id ([b01ac4f](https://github.com/novarumsocial/novarum/commit/b01ac4f786ea3d76a47feadb9fe28321be0d3ee9))
+* **worker:** give a phone the same push address every time ([1c0c0e0](https://github.com/novarumsocial/novarum/commit/1c0c0e060b4e58f142611541c6c018a1dd8146e3))
+
+
+### Performance
+
+* **anchor:** anchor performance + rss improvements ([#66](https://github.com/novarumsocial/novarum/issues/66)) ([23cfbb6](https://github.com/novarumsocial/novarum/commit/23cfbb699e96cfbd0e798c8b21372806fb74d912))
+* **anchor:** cache config, prepare hot queries, and defer heavy modules ([6862a9d](https://github.com/novarumsocial/novarum/commit/6862a9da1edcd793ccf698eb7172ceb98daf8642))
+* **anchor:** find a search page before loading its authors and files ([622c8d3](https://github.com/novarumsocial/novarum/commit/622c8d3ad64f27c97e92c92595b46609779a2afe))
+* **anchor:** speed up paging, the guild list and other hot routes ([ddb4970](https://github.com/novarumsocial/novarum/commit/ddb4970c24798869561aa5e58bee93af13e8cca5))
+
 ## [0.3.0](https://github.com/novarumsocial/novarum/compare/v0.2.1...v0.3.0) (2026-12-11)
 
 ### Features
