@@ -210,4 +210,13 @@ describe('getConfig', () => {
     expect(() => withPreviews('http://preview.test', 'x'.repeat(16))).toThrow();
     expect(() => withPreviews('https://preview.test', 'short')).toThrow();
   });
+
+  test('metrics are off by default, and only reachable from this machine unless told otherwise', () => {
+    expect(load().metrics).toBeUndefined();
+    expect(load((c) => (c.metrics = {})).metrics).toEqual({
+      listen_port: 9464,
+      hostname: '127.0.0.1',
+    });
+    expect(() => load((c) => (c.metrics = { token: 'short' }))).toThrow();
+  });
 });

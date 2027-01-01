@@ -8,6 +8,7 @@ import {
   subscribeMessageSchema,
   type SharedKind,
 } from '../../../utils/federationSharedSocket';
+import { liveGauge } from '../../../utils/metrics';
 import { voicePresenceForChannels, voicePresenceForGuilds } from '../../../utils/services/livekit';
 import { requestFromSignedQuery, verifyFederationRequest, type FederationOrigin } from '../verify';
 
@@ -93,6 +94,11 @@ const policyViolation = 1008;
 // the open sockets of each following homeserver, so one can be cut off from a DM it has no
 // members in anymore (following is only checked when it starts)
 const socketsByHomeserver = new Map<string, Set<Socket>>();
+liveGauge(
+  'anchor_federation_followers',
+  'Homeservers following our guilds and DMs over a WebSocket',
+  () => socketsByHomeserver.size
+);
 
 function track(ws: Socket, homeserver: string) {
   const sockets = socketsByHomeserver.get(homeserver.toLowerCase()) ?? new Set();

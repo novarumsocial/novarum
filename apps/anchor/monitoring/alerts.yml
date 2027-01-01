@@ -1,0 +1,39 @@
+groups:
+  - name: anchor
+    rules:
+      - alert: AnchorDown
+        expr: up{job="anchor"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Anchor is down
+          description: Prometheus has not reached {{ $labels.instance }} for 2 minutes.
+
+      # 502 is left out: Anchor answers it when another homeserver or a sign-on provider is down.
+      # Ten errors at least, so one bad request on a quiet server is not a high rate
+      - alert: AnchorServerErrors
+        expr: |
+          sum by (job, instance) (rate(anchor_http_request_duration_seconds_count{status=~"5..", status!="502"}[10m]))
+            / sum by (job, instance) (rate(anchor_http_request_duration_seconds_count[10m])) > 0.05
+          and
+          sum by (job, instance) (increase(anchor_http_request_duration_seconds_count{status=~"5..", status!="502"}[10m])) >= 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Anchor is failing requests
+          description: '{{ $value | humanizePercentage }} of the requests to {{ $labels.instance }} got a server error in the last 10 minutes. The dashboard shows which routes, and the logs say why.'
+
+      # one failed run is retried soon enough by itself, so this is about jobs that keep failing.
+      # The slowest one runs every 5 minutes
+      - alert: AnchorJobFailing
+        expr: |
+          sum by (job, instance, task) (increase(anchor_job_duration_seconds_count{result="error"}[15m]))
+            / sum by (job, instance, task) (increase(anchor_job_duration_seconds_count[15m])) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Background job {{ $labels.task }} keeps failing'
+          description: '{{ $value | humanizePercentage }} of its runs on {{ $labels.instance }} failed in the last 15 minutes. Every job needs the database, so check that first.'

@@ -14,6 +14,8 @@ import { createApp } from './app';
 import { setListeningServer } from '../utils/clientIp';
 import { trackCalls } from '../modules/dm/calls';
 import { trackRings } from '../modules/dm/ringing';
+import { serveMetrics } from '../modules/metrics/server';
+import { startStats } from '../modules/metrics/stats';
 
 if (argv[2] === 'cli') {
   await import('./cli/index.ts');
@@ -41,6 +43,13 @@ const app = createApp().listen(getConfig().server.listen_port);
 setListeningServer(app.server);
 trackCalls(app.server!);
 trackRings(app.server!);
+
+const { metrics } = getConfig();
+if (metrics) {
+  startStats();
+  const { url } = serveMetrics(metrics);
+  console.log(`[Metrics] Serving ${url}metrics`);
+}
 
 const federatedDms = await db
   .select({ id: channels.id })

@@ -24,6 +24,7 @@ import { sniffAudioVideo } from '../../utils/sniffAudioVideo';
 import { getConfig } from '../../utils/config';
 import { loadSharp, maxInputPixels } from '../../utils/optimizeWebp';
 import { uploadQuotaExceeded } from '../../utils/uploadQuota';
+import { liveGauge, previewRenders, timed, uploads } from '../../utils/metrics';
 
 const attachmentQuery = t.Object({ exp: t.Numeric(), sig: t.String() });
 
@@ -32,6 +33,16 @@ const maxConcurrentPreviews = 2;
 const maxQueuedPreviews = 200;
 let previewsInFlight = 0;
 const previewQueue: (() => void)[] = [];
+liveGauge(
+  'anchor_attachment_previews_in_flight',
+  'Attachment previews being rendered',
+  () => previewsInFlight
+);
+liveGauge(
+  'anchor_attachment_previews_queued',
+  'Attachment previews waiting for a free slot',
+  () => previewQueue.length
+);
 
 async function acquirePreviewSlot() {
   if (previewsInFlight < maxConcurrentPreviews) {
@@ -121,9 +132,15 @@ export const upload = new Elysia({ tags: ['Upload'] })
         return status(404, { error: 'Attachment not found' });
       }
 
+      // a media element reuses the redirect target for later range requests (seeking, buffering),
+      // so the presigned url has to outlive the attachment link itself or playback breaks on expiry
+      const expiresIn = Math.max(
+        5 * 60,
+        Math.min(7 * 24 * 60 * 60, query.exp - Math.floor(Date.now() / 1000))
+      );
       const url = publicPresign(attachment.objectKey, {
         method: 'GET',
-        expiresIn: 5 * 60,
+        expiresIn,
         contentDisposition: `inline; filename="${safeAttachmentFilename(attachment.filename)}"`,
       });
 
@@ -171,7 +188,12 @@ export const upload = new Elysia({ tags: ['Upload'] })
       const preview = await (async () => {
         try {
           const url = publicPresign(attachment.objectKey, { method: 'GET', expiresIn: 5 * 60 });
-          return await renderPreview(await (await fetch(url)).arrayBuffer());
+          return await timed(
+            previewRenders,
+            {},
+            async () => renderPreview(await (await fetch(url)).arrayBuffer()),
+            (preview) => (preview ? 'ok' : 'unsupported')
+          );
         } catch {
           return null;
         } finally {
@@ -280,6 +302,7 @@ export async function createPendingAttachment(input: {
     channelId: input.channelId,
     messageId: null,
   });
+  uploads.observe({ type: input.contentType.split('/')[0]! }, input.size);
 
   return {
     attachmentId,

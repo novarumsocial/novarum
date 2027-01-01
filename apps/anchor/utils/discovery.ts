@@ -5,6 +5,7 @@ import { randomString } from './randomString';
 import { readJson } from './parseJson';
 import { getKeys, signMessage } from './keys';
 import { getConfig } from './config';
+import { federationDiscoveries, federationRequests, statusClass, timed } from './metrics';
 import { db, guilds } from '../src/db';
 import { like } from 'drizzle-orm';
 import { z } from 'zod';
@@ -92,7 +93,9 @@ export async function discoverRemoteAnchor(homeserver: string, options?: { refre
 }
 
 async function refreshDiscovery(clean: string, homeserver: string, stale?: DiscoveredAnchor) {
-  const promise = discoverRemoteAnchorUncached(clean, homeserver);
+  const promise = timed(federationDiscoveries, {}, () =>
+    discoverRemoteAnchorUncached(clean, homeserver)
+  );
   discoveryCache.set(clean, {
     expiresAt: Date.now() + discoveryCacheTtlMs,
     value: stale,
@@ -221,11 +224,18 @@ export async function postSignedFederationJson(homeserver: string, path: string,
     body: requestBody,
   });
 
-  const response = await federationFetch(url, {
-    method: 'POST',
-    headers: { ...headers, 'content-type': 'application/json', accept: 'application/json' },
-    body: requestBody,
-  }).catch(async (error) => {
+  const response = await timed(
+    federationRequests,
+    // the ids and names in our paths only come after this part
+    { area: path.split('/')[2] },
+    () =>
+      federationFetch(url, {
+        method: 'POST',
+        headers: { ...headers, 'content-type': 'application/json', accept: 'application/json' },
+        body: requestBody,
+      }),
+    ({ status }) => statusClass(status)
+  ).catch(async (error) => {
     // drop the cached discovery so the next call re-discovers and flips extAnchorDown back
     discoveryCache.delete(remote.homeserver);
     await markHomeserverGuildStatus(remote.homeserver, false);

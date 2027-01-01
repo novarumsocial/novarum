@@ -5,6 +5,7 @@ import { getConfig } from './config';
 import { postSignedFederationJson } from './discovery';
 import { safePost } from './safePost';
 import { effectiveLevel, levelAllows } from './notificationLevel';
+import { pushDeliveries, statusClass, timed } from './metrics';
 import { getVapidKeys, vapidSubject } from './vapid';
 import { isUserActive } from '../modules/realtime/services';
 
@@ -247,11 +248,17 @@ async function sendPush(
         vapidDetails: { subject: vapidSubject(), ...vapid },
       }
     );
-    const response = await safePost(
-      request.endpoint,
-      request.headers as Record<string, string>,
-      new Uint8Array(request.body),
-      pushTimeoutMs
+    const response = await timed(
+      pushDeliveries,
+      { kind: subscription.kind },
+      () =>
+        safePost(
+          request.endpoint,
+          request.headers as Record<string, string>,
+          new Uint8Array(request.body),
+          pushTimeoutMs
+        ),
+      ({ status }) => (status === 404 || status === 410 ? 'gone' : statusClass(status))
     );
     // the push service says this device is gone for good
     if (response.status === 404 || response.status === 410) {

@@ -83,6 +83,12 @@ describe('snapshot integrity', () => {
 });
 
 describe('immutability', () => {
+  const snapshotHeader = z.object({
+    version: z.string(),
+    id: z.string(),
+    prevIds: z.array(z.string()),
+  });
+
   test.skipIf(!ref)('migrations already on main are unchanged', async () => {
     const listed = await run(['git', 'ls-tree', '-r', '--name-only', ref!, 'drizzle/']);
     const files = listed.stdout
@@ -93,7 +99,18 @@ describe('immutability', () => {
     for (const file of files) {
       const current = path.join(drizzleDir, file);
       expect(existsSync(current), `${file} was deleted or renamed`).toBe(true);
-      expect(readFileSync(current, 'utf8'), `${file} was edited`).toBe((await onBase(file))!);
+      const now = readFileSync(current, 'utf8');
+      const base = (await onBase(file))!;
+      if (file.endsWith('snapshot.json')) {
+        const { version, ...identity } = snapshotHeader.parse(JSON.parse(now));
+        const { version: baseVersion, ...baseIdentity } = snapshotHeader.parse(JSON.parse(base));
+        // `drizzle-kit up` rewrites snapshots into a newer format, keeping their identity
+        if (Number(version) > Number(baseVersion)) {
+          expect(identity, `${file} was edited`).toEqual(baseIdentity);
+          continue;
+        }
+      }
+      expect(now, `${file} was edited`).toBe(base);
     }
   });
 });

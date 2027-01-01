@@ -2,6 +2,7 @@ import type { Server } from 'elysia/universal';
 import { eq } from 'drizzle-orm';
 import { db, messages } from '../../src/db';
 import { messagePayload } from '../../utils/messagePayload';
+import { dmCalls } from '../../utils/metrics';
 import { publishToChannel } from '../../utils/publishRealtime';
 import { voicePresenceForChannels, watchVoicePresence } from '../../utils/services/livekit';
 import { isDmChannel } from '../federation/access';
@@ -63,6 +64,7 @@ async function update(server: Server, channelId: string) {
 
   calls.delete(channelId);
   const durationSeconds = Math.round((Date.now() - call.startedAt) / 1000);
+  dmCalls.observe({ result: call.answered ? 'answered' : 'missed' }, durationSeconds);
   const existing = await db.query.messages.findFirst({
     where: { id: call.messageId },
     with: { author: true, attachments: true, channel: true },

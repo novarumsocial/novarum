@@ -4,6 +4,7 @@ import type {
   WebhookReceiver as WebhookReceiverType,
 } from 'livekit-server-sdk';
 import { getConfig } from '../config';
+import { liveGaugeBy } from '../metrics';
 import type { VoicePresence } from '../types';
 
 // livekit-server-sdk pulls in ~19 MB of protocol/crypto code and is only used for voice, so it (and
@@ -27,6 +28,21 @@ export const loadAccessToken = (): Promise<typeof AccessTokenType> =>
   import('livekit-server-sdk').then((m) => m.AccessToken);
 
 const voicePresenceByUser = new Map<string, VoicePresence>();
+
+function countVoice(key: 'userId' | 'channelId') {
+  const states = [...voicePresenceByUser.values()];
+  const count = (where: VoicePresence[]) => new Set(where.map((state) => state[key])).size;
+  return {
+    guild: count(states.filter((state) => state.guildId)),
+    dm: count(states.filter((state) => !state.guildId)),
+  };
+}
+liveGaugeBy('channel', 'anchor_voice_users', 'Users in a call hosted here', () =>
+  countVoice('userId')
+);
+liveGaugeBy('channel', 'anchor_voice_calls', 'Channels hosted here with someone in a call', () =>
+  countVoice('channelId')
+);
 
 // told about every channel whose callers changed: DM calls are logged (modules/dm/calls.ts) and
 // rings stop once answered (modules/dm/ringing.ts)
