@@ -10,6 +10,7 @@ import {
   fetchFederatedUser,
   upsertFederatedUser,
 } from '../../utils/federationPayload';
+import { jobs, timed } from '../../utils/metrics';
 import { publicUser, publicUserSchema } from '../../utils/publicUser';
 import { publishRealtime } from '../../utils/publishRealtime';
 import { randomString } from '../../utils/randomString';
@@ -289,7 +290,10 @@ function notify(server: Server, userId: string) {
 
 export function startFriendSyncRetry() {
   const timer = setInterval(
-    () => retryPendingFriendSyncs().catch((e) => console.error('Friend sync retry failed:', e)),
+    () =>
+      timed(jobs, { task: 'friend_sync_retry' }, () => retryPendingFriendSyncs()).catch((e) =>
+        console.error('Friend sync retry failed:', e)
+      ),
     30_000
   );
   timer.unref();

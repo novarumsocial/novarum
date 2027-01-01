@@ -13,6 +13,7 @@ import {
   parseFederatedGuildId,
 } from './federationIds';
 import { remoteSupports } from './federationFeatures';
+import { federationEvents, federationReconnects, liveGaugeBy } from './metrics';
 import { subscribeMessages, type SharedKind } from './federationSharedSocket';
 import type { RealtimeEvent, VoicePresence } from './types';
 import { publishRealtime, publishToChannel } from './publishRealtime';
@@ -235,6 +236,18 @@ type Bridge = {
 
 // every bridge that is running or waiting to reconnect, by our id for it
 const bridges = new Map<string, Bridge>();
+liveGaugeBy(
+  'kind',
+  'anchor_federation_bridges',
+  'Guilds and DMs on other homeservers that we follow, or are waiting to reconnect to',
+  () => {
+    const kinds = [...bridges.values()].map((bridge) => bridge.kind);
+    return {
+      guild: kinds.filter((kind) => kind === 'guild').length,
+      dm: kinds.filter((kind) => kind === 'dm').length,
+    };
+  }
+);
 
 export async function ensureFederatedGuildRealtimeBridge(server: Server, guildId: string) {
   const federatedGuild = parseFederatedGuildId(guildId);
@@ -376,6 +389,7 @@ const maxReconnectDelayMs = 5 * 60 * 1000;
 
 // retries with a growing delay, up to a few minutes
 function reconnectLater(reconnect: () => Promise<unknown>, attempt: number) {
+  federationReconnects.inc();
   return setTimeout(
     () => void reconnect().catch(() => null),
     Math.min(1000 * 2 ** attempt, maxReconnectDelayMs)
@@ -416,6 +430,7 @@ export async function openSignedSocket(remote: { baseUrl: string }, path: string
 // An event from the host: map its ids to ours, check who it claims to be from, remember who is in
 // a call and publish it.
 function receive(bridge: Bridge, event: RealtimeEvent) {
+  federationEvents.inc({ type: event.type });
   bridge.queue = (bridge.queue ?? Promise.resolve())
     .then(async () => {
       const vetted = await vetBridgedEvent(
@@ -546,6 +561,16 @@ type SharedSocket = {
 };
 
 const sharedSockets = new Map<string, SharedSocket>();
+liveGaugeBy(
+  'state',
+  'anchor_federation_sockets',
+  'WebSockets to other homeservers. A shared one carries everything we follow there',
+  () => {
+    const shared = [...sharedSockets.values()];
+    const open = shared.filter((socket) => socket.isOpen).length;
+    return { shared_open: open, shared_down: shared.length - open, single: ownSockets.size };
+  }
+);
 const sharedKey = (kind: SharedKind, remoteId: string) => `${kind}:${remoteId}`;
 
 function joinSharedSocket(bridge: Bridge) {

@@ -1,0 +1,39 @@
+# Prometheus and Grafana with the Anchor dashboard, for an Anchor running on this machine.
+# See README.md.
+name: anchor-monitoring
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=90d
+    ports:
+      - '127.0.0.1:${PROMETHEUS_PORT:-9090}:9090'
+    # Docker Desktop has this name already, Linux needs it spelled out
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.4
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/anchor.json
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+    ports:
+      - '127.0.0.1:${GRAFANA_PORT:-3000}:3000'
+    volumes:
+      - ./grafana/datasource.yml:/etc/grafana/provisioning/datasources/anchor.yml:ro
+      - ./grafana/provider.yml:/etc/grafana/provisioning/dashboards/anchor.yml:ro
+      - ./grafana/anchor.json:/etc/grafana/dashboards/anchor.json:ro
+      - grafana:/var/lib/grafana
+
+volumes:
+  prometheus:
+  grafana:

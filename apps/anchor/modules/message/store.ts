@@ -1,5 +1,6 @@
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { attachments, channelMembers, db, messagePings, messages } from '../../src/db';
+import { messagesCreated } from '../../utils/metrics';
 import { randomString } from '../../utils/randomString';
 import { storage } from '../../utils/services/storage';
 import type { ActionRow, Embed, MessageInteraction } from '../../utils/botSchemas';
@@ -85,6 +86,10 @@ export async function createMessage(input: {
     }
 
     return created;
+  });
+  messagesCreated.inc({
+    channel: input.channel.guildId ? 'guild' : 'dm',
+    kind: input.system ? 'system' : input.interaction ? 'interaction' : 'message',
   });
 
   await Promise.all(

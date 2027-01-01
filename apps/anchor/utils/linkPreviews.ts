@@ -5,6 +5,7 @@ import { db, messages } from '../src/db';
 import { embedSchema, type Embed } from './botSchemas';
 import { getConfig } from './config';
 import { messageExtras } from './messagePayload';
+import { linkPreviews as linkPreviewRequests, timed } from './metrics';
 import { publishToChannel } from './publishRealtime';
 import { rateLimiter } from './rateLimit';
 
@@ -59,7 +60,16 @@ export function previewLinksInBackground(
   if (!links.length) return;
 
   void (async () => {
-    const found = await Promise.allSettled(links.map((link) => fetchPreview(link, config)));
+    const found = await Promise.allSettled(
+      links.map((link) =>
+        timed(
+          linkPreviewRequests,
+          {},
+          () => fetchPreview(link, config),
+          (embed) => (embed ? 'ok' : 'empty')
+        )
+      )
+    );
     const failed = found.find((result) => result.status === 'rejected');
     if (failed) console.warn('Link preview failed:', String(failed.reason));
     const linkPreviews = found.flatMap((result) =>

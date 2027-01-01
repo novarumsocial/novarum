@@ -36,6 +36,7 @@ import { z } from 'zod';
 import { getConfig } from '../../utils/config';
 import type { VoicePresence } from '../../utils/types';
 import { publicUser } from '../../utils/publicUser';
+import { jobs, liveGauge, realtimeConnections, realtimeMessages, timed } from '../../utils/metrics';
 import { activeRings, declinedBy, ring, stopRingingFor } from '../dm/ringing';
 
 const activeRealtimeConnections = new Map<string, number>();
@@ -52,6 +53,17 @@ const openSockets = new Map<
   string,
   { session: SessionWithUser; close: () => void; unsubscribe: (topic: string) => void }
 >();
+liveGauge('anchor_realtime_connections', 'Open client WebSockets', () => openSockets.size);
+liveGauge(
+  'anchor_realtime_users',
+  'Users with an open WebSocket',
+  () => activeRealtimeConnections.size
+);
+liveGauge(
+  'anchor_realtime_active_users',
+  'Users looking at the app right now (at least one of their windows has focus)',
+  () => new Set([...connectionActive.values()].filter((s) => s.active).map((s) => s.userId)).size
+);
 const voiceStateResponseSchema = z.object({
   state: z.object({
     guildId: z.string().nullable(),
@@ -163,10 +175,12 @@ export async function unsubscribeUserFromGuild(
 export function startPresenceCleanup() {
   return setInterval(async () => {
     try {
-      const dbOnlineUsers = (await getOnlineUsers()).map((u) => u.id);
-      await clearOnlineUsers(
-        dbOnlineUsers.filter((userId) => !activeRealtimeConnections.has(userId))
-      );
+      await timed(jobs, { task: 'presence_cleanup' }, async () => {
+        const dbOnlineUsers = (await getOnlineUsers()).map((u) => u.id);
+        await clearOnlineUsers(
+          dbOnlineUsers.filter((userId) => !activeRealtimeConnections.has(userId))
+        );
+      });
     } catch (e) {
       console.error('Presence cleanup failed, retrying next tick:', e);
     }
@@ -252,6 +266,7 @@ export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).
     ws.data.sessionReady = requestSession(ws.data.cookie, ws.data.request);
     // @ts-ignore same
     const session = (await ws.data.sessionReady) as SessionWithUser | null;
+    realtimeConnections.inc({ result: session ? 'accepted' : 'unauthorized' });
     if (!session) {
       ws.close(1008, 'Unauthorized');
       return;
@@ -312,6 +327,7 @@ export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).
     // @ts-ignore stored during open
     const session = (await ws.data.sessionReady) as SessionWithUser | null;
     if (!session) return;
+    realtimeMessages.inc({ type: message.type });
 
     if (message.type === 'client.state') {
       const state = connectionActive.get(ws.id);
