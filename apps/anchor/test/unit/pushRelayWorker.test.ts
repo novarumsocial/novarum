@@ -56,8 +56,13 @@ const send = (url: string, init: RequestInit) =>
   worker.fetch(new Request(url, { method: 'POST', ...init }), env) as Promise<Response>;
 const subscribe = (body: unknown) =>
   send(`${self}/subscriptions`, { body: typeof body === 'string' ? body : JSON.stringify(body) });
-async function endpointFor(voip?: boolean) {
-  const res = await subscribe({ token: deviceToken, serverKey: homeserver.publicKey, voip });
+async function endpointFor(voip?: boolean, other: object = {}) {
+  const res = await subscribe({
+    token: deviceToken,
+    serverKey: homeserver.publicKey,
+    voip,
+    ...other,
+  });
   return ((await res.json()) as { endpoint: string }).endpoint;
 }
 
@@ -130,6 +135,17 @@ test('passes a message from anchor on to Apple, still encrypted', async () => {
       Buffer.from(`${header}.${claims}`)
     )
   ).toBe(true);
+});
+
+test('the same phone gets the same address again, and everyone else another', async () => {
+  const others = [
+    await endpointFor(true),
+    await endpointFor(false, { token: 'cd'.repeat(32) }),
+    await endpointFor(false, { serverKey: webpush.generateVAPIDKeys().publicKey }),
+  ];
+  const endpoint = await endpointFor();
+  expect(await endpointFor()).toBe(endpoint);
+  expect(new Set([endpoint, ...others]).size).toBe(4);
 });
 
 test('an address for calls sends the push that rings', async () => {

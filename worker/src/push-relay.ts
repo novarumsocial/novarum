@@ -32,8 +32,13 @@ const addressKey = (env: Env) =>
   ]);
 
 async function seal(address: Address, env: Env) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = utf8(JSON.stringify(address));
+  // not random: a phone that subscribes again must get the same address, or anchor would take it
+  // for another phone and notify it twice
+  const secret = Uint8Array.fromBase64(env.ADDRESS_KEY);
+  const hmac = { name: 'HMAC', hash: 'SHA-256' };
+  const ivKey = await crypto.subtle.importKey('raw', secret, hmac, false, ['sign']);
+  const iv = new Uint8Array(await crypto.subtle.sign('HMAC', ivKey, data)).slice(0, 12);
   const sealed = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await addressKey(env), data);
   return encode(new Uint8Array([...iv, ...new Uint8Array(sealed)]));
 }
