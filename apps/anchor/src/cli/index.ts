@@ -3,8 +3,7 @@ import { db, guilds, signupInvites, users } from '../db';
 import { and, eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { getConfig } from '../../utils/config';
-import { getAverageColor } from 'fast-average-color-node';
-import { avatarSize, bannerSize, processImage } from '../../utils/optimizeWebp';
+import { averageColor, avatarSize, bannerSize, processImage } from '../../utils/optimizeWebp';
 import { storage } from '../../utils/services/storage';
 import { generateKeys } from '../../utils/keys';
 import { randomString } from '../../utils/randomString';
@@ -72,14 +71,11 @@ if (command === 'compute-avatar-color') {
         continue;
       }
       const buffer = Buffer.from(await response.arrayBuffer());
-      const color = await getAverageColor(buffer);
+      const color = await averageColor(buffer);
 
-      await db
-        .update(users)
-        .set({ avatarColor: color.hex.toUpperCase() })
-        .where(eq(users.id, user.id));
+      await db.update(users).set({ avatarColor: color }).where(eq(users.id, user.id));
 
-      console.log(`${user.username} complete (${color.hex.toUpperCase()})`);
+      console.log(`${user.username} complete (${color})`);
     } catch (error) {
       console.error(`error computing for ${user.username}:`, error);
     }

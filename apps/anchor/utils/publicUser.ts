@@ -29,8 +29,21 @@ export const publicUserSchema = userProfileSchema.extend({
 export type UserProfile = z.infer<typeof userProfileSchema>;
 export type PublicUser = z.infer<typeof publicUserSchema>;
 
+// Copied field by field, so a private column never gets out. Not parsed: rows were checked when they
+// were written, routes check their responses, and a member list calls this thousands of times.
 export function publicUser(user: Omit<PublicUser, 'userId'> & { id: string }): PublicUser {
-  return publicUserSchema.parse({ ...user, userId: user.id });
+  return {
+    userId: user.id,
+    username: user.username,
+    homeserver: user.homeserver,
+    displayName: user.displayName,
+    avatarUrl: user.avatarUrl,
+    avatarColor: user.avatarColor,
+    speakingRingColor: user.speakingRingColor,
+    bannerUrl: user.bannerUrl,
+    about: user.about,
+    isBot: user.isBot,
+  };
 }
 
 export function userProfile(user: UserProfile): UserProfile {

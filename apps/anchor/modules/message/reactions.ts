@@ -30,6 +30,7 @@ export async function reactionsFor(messageIds: string[], viewerId: string) {
     .where(inArray(messageReactions.messageId, messageIds))
     .groupBy(messageReactions.messageId, messageReactions.emoji)
     .orderBy(sql`min(${messageReactions.createdAt})`, messageReactions.emoji);
+  if (!groups.length) return new Map<string, Reaction[]>();
 
   const users = await db.query.users.findMany({
     where: { id: { in: [...new Set(groups.flatMap((group) => group.userIds))] } },

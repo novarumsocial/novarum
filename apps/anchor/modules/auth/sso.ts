@@ -1,5 +1,5 @@
 import Elysia, { t } from 'elysia';
-import * as oidc from 'openid-client';
+import type * as oidc from 'openid-client';
 import { z } from 'zod';
 import { and, eq, gt, isNull, lt } from 'drizzle-orm';
 import { db, localCredentials, ssoFlows, ssoIdentities, users } from '../../src/db';
@@ -14,6 +14,9 @@ import {
 } from './provider';
 import { authRateLimit, userPayloadResponseSchema, userResponse } from './services';
 
+// openid-client (~8 MB) is only needed when a sign-on flow runs, so it loads on demand.
+const loadOidc = () => import('openid-client');
+
 type Provider = ReturnType<typeof getConfig>['auth']['providers'][string];
 
 const callbackUrl = () => `${getConfig().server.base_url}/auth/sso/callback`;
@@ -22,7 +25,8 @@ const isOidc = (provider: Provider) => 'issuer' in provider;
 const configurations = new Map<string, Promise<oidc.Configuration>>();
 
 // discovery is cached per provider; a failed one is retried on the next sign-in
-function configuration(id: string, provider: Provider) {
+async function configuration(id: string, provider: Provider) {
+  const oidc = await loadOidc();
   const key = JSON.stringify([id, provider]);
   let configuration = configurations.get(key);
   if (!configuration) {
@@ -74,6 +78,7 @@ const emailListSchema = z.array(
 
 /** who the provider says signed in; the email is only kept when the provider vouches for it */
 async function identify(provider: Provider, config: oidc.Configuration, url: URL, flow: Flow) {
+  const oidc = await loadOidc();
   const tokens = await oidc.authorizationCodeGrant(config, url, {
     pkceCodeVerifier: flow.pkceVerifier,
     expectedState: flow.id,
@@ -202,6 +207,7 @@ export const sso = new Elysia({ prefix: '/auth/sso', tags: ['Auth'] })
       const config = await configuration(body.provider, provider).catch(() => null);
       if (!config) return status(502, { error: 'Could not reach the sign-on provider' });
 
+      const oidc = await loadOidc();
       await db.delete(ssoFlows).where(lt(ssoFlows.expiresAt, new Date()));
       const [flow] = await db
         .insert(ssoFlows)

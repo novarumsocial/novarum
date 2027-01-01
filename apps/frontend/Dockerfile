@@ -1,5 +1,5 @@
 # build
-FROM oven/bun:1 AS build
+FROM oven/bun:1.5.0 AS build
 WORKDIR /app
 COPY package.json bun.lock* tsconfig.json ./
 # manifests first so the install layer is cached

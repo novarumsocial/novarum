@@ -35,11 +35,12 @@ describe('getConfig', () => {
     expect(load().server.homeserver).toBe('localhost');
   });
 
-  test('ANCHOR_CONFIG selects the file, and it is re-read on every call', () => {
+  test('ANCHOR_CONFIG selects the file, and each file is only read once', () => {
     load((c) => (c.server!.homeserver = 'one.test'));
     expect(getConfig().server.homeserver).toBe('one.test');
     load((c) => (c.server!.homeserver = 'two.test'));
     expect(getConfig().server.homeserver).toBe('two.test');
+    expect(getConfig()).toBe(getConfig());
   });
 
   test('a missing file throws', () => {

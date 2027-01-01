@@ -32,6 +32,8 @@
   "module": "src/index.js",
   "scripts": {
     "bench": "bun run benchmarks/run.ts",
+    "bench:memory": "bun run benchmarks/memory.ts",
+    "bench:http": "bun run benchmarks/http-actions.ts",
     "bench:compare": "bun run benchmarks/compare.ts",
     "build": "bun build --compile --target bun --outfile ../../testing/server src/index.ts",
     "db:generate": "bunx --bun drizzle-kit generate",
@@ -40,9 +42,9 @@
     "dev": "bun run --watch src/index.ts",
     "email": "email dev --dir src/emails",
     "check": "tsc --noEmit -p .",
-    "test": "ANCHOR_CONFIG=test/config.toml bun test test/unit test/integration",
+    "test": "bun run test:unit && bun run test:integration",
     "db:pushfix": "bun run ./src/db/fix-push.ts",
-    "test:unit": "ANCHOR_CONFIG=test/config.toml bun test test/unit",
+    "test:unit": "ANCHOR_CONFIG=test/config.toml bun test --isolate=modules test/unit",
     "test:integration": "ANCHOR_CONFIG=test/config.toml bun test test/integration",
     "test:fed": "bun test/federation/run.ts",
     "test:migrations": "ANCHOR_CONFIG=test/config.toml bun test test/migrations",
@@ -59,7 +61,7 @@
     "drizzle-orm": "^1.0.0-rc.6",
     "elysia": "^1.4.29",
     "elysia-rate-limit": "^4.6.2",
-    "fast-average-color-node": "^3.2.0",
+    "fast-average-color": "^9.5.0",
     "livekit-server-sdk": "^2.15.5",
     "node-av": "^6.1.1",
     "nodemailer": "^10.6.6",
@@ -85,5 +87,5 @@
     "drizzle-kit": "^1.0.0-rc.6",
     "jose": "^6.2.18"
   },
-  "packageManager": "bun@1.5"
+  "packageManager": "bun@1.5.0"
 }

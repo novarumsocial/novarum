@@ -20,11 +20,9 @@ import { canAccessChannel } from '../../utils/channelAccess';
 import { attachments, db } from '../../src/db';
 import { z } from 'zod';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
-import sharp from 'sharp';
 import { sniffAudioVideo } from '../../utils/sniffAudioVideo';
-import { Demuxer, Decoder, Scaler } from 'node-av/api';
 import { getConfig } from '../../utils/config';
-import { maxInputPixels } from '../../utils/optimizeWebp';
+import { loadSharp, maxInputPixels } from '../../utils/optimizeWebp';
 import { uploadQuotaExceeded } from '../../utils/uploadQuota';
 import { liveGauge, previewRenders, timed, uploads } from '../../utils/metrics';
 
@@ -68,6 +66,7 @@ const failedPreviews = new Set<string>();
 async function renderPreview(file: ArrayBuffer) {
   const type = sniffAudioVideo(file);
   if (type === 'image') {
+    const sharp = await loadSharp();
     const data = await sharp(file, { limitInputPixels: maxInputPixels })
       .rotate()
       .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
@@ -77,6 +76,7 @@ async function renderPreview(file: ArrayBuffer) {
   }
   if (type !== 'video') return null;
 
+  const { Demuxer, Decoder, Scaler } = await import('node-av/api');
   await using input = await Demuxer.open(Buffer.from(file));
   const video = input.video();
   if (!video || video.codecpar.width * video.codecpar.height > maxInputPixels) return null;

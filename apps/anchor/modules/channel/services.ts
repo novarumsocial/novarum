@@ -8,11 +8,11 @@ import { parseFederatedChannelId, parseFederatedGuildId } from '../../utils/fede
 import { canAccessChannel } from '../../utils/channelAccess';
 import { callRemote, federationChannelPath, passThrough } from '../../utils/federationClient';
 import { getConfig } from '../../utils/config';
-import { AccessToken } from 'livekit-server-sdk';
 import {
   getVoicePresence,
   livekitServiceClient,
   livekitWebhookReceiver,
+  loadAccessToken,
   removeVoicePresence,
   setVoicePresence,
 } from '../../utils/services/livekit';
@@ -21,6 +21,13 @@ import { parseJson } from '../../utils/parseJson';
 import { isMessageAfter } from '../../utils/messageCursor';
 import { publicUser } from '../../utils/publicUser';
 import { channelReadStates, channels, db } from '../../src/db';
+import {
+  channelById,
+  guildMemberByIds,
+  guildRoster,
+  messageInChannel,
+  readStateByIds,
+} from '../../src/db/prepared';
 import { and, eq, sql } from 'drizzle-orm';
 import { genericResponseErrorSchema } from '../../utils/genericResponseError';
 import {
@@ -60,11 +67,7 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
     async ({ params, body, session, status }) => {
       if (!session) return status(401, { error: 'Unauthorized' });
 
-      const channel = await db.query.channels.findFirst({
-        where: {
-          id: params.id,
-        },
-      });
+      const channel = await channelById(params.id);
       if (!channel) return status(404, { error: 'Channel not found' });
 
       if (!(await canAccessChannel(channel, session.userId))) {
@@ -73,23 +76,13 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
 
       const createdAt = new Date(body.createdAt);
       if (!parseFederatedChannelId(params.id)) {
-        const message = await db.query.messages.findFirst({
-          where: {
-            id: body.messageId,
-            channelId: params.id,
-          },
-        });
+        const message = await messageInChannel(body.messageId, params.id);
         if (!message || new Date(message.createdAt).getTime() !== createdAt.getTime()) {
           return status(400, { error: 'Invalid read cursor' });
         }
       }
 
-      const existing = await db.query.channelReadStates.findFirst({
-        where: {
-          userId: session.userId,
-          channelId: params.id,
-        },
-      });
+      const existing = await readStateByIds(session.userId, params.id);
       if (
         isMessageAfter(
           { createdAt, id: body.messageId },
@@ -337,23 +330,14 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
     async ({ params, session, status }) => {
       if (!session) return status(401, { error: 'Unauthorized' });
 
-      const channel = await db.query.channels.findFirst({
-        where: {
-          id: params.id,
-        },
-      });
+      const channel = await channelById(params.id);
       // this route lists a guild roster; DMs use their own participants list instead.
       if (!channel || !channel.guildId) {
         return status(404, { error: 'Channel not found' });
       }
       const guildId = channel.guildId;
 
-      const membership = await db.query.guildMembers.findFirst({
-        where: {
-          guildId,
-          userId: session.userId,
-        },
-      });
+      const membership = await guildMemberByIds(guildId, session.userId);
       if (!membership) {
         return status(401, { error: 'Unauthorized' });
       }
@@ -380,14 +364,7 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
         return remoteUsers.data;
       }
 
-      const members = await db.query.guildMembers.findMany({
-        where: {
-          guildId,
-        },
-        with: {
-          user: true,
-        },
-      });
+      const members = await guildRoster(guildId);
 
       const users = members.map((member) => ({
         ...publicUser(member.user),
@@ -434,11 +411,7 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
         return callToken.data;
       }
 
-      const channel = await db.query.channels.findFirst({
-        where: {
-          id: params.id,
-        },
-      });
+      const channel = await channelById(params.id);
       if (!channel || !isCallChannel(channel)) {
         return status(404, { error: 'Channel not right' });
       }
@@ -447,6 +420,7 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
         return status(401, { error: 'Unauthorized' });
       }
 
+      const AccessToken = await loadAccessToken();
       const token = new AccessToken(voiceConfig.livekit_key, voiceConfig.livekit_secret, {
         identity: session.userId,
         name: session.user.displayName || session.user.username,
@@ -487,11 +461,7 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
     '/:id/typing',
     async ({ params, session, status, server }) => {
       if (!session) return status(401, { error: 'Unauthorized' });
-      const channel = await db.query.channels.findFirst({
-        where: {
-          id: params.id,
-        },
-      });
+      const channel = await channelById(params.id);
       if (!channel) {
         return status(404, { error: 'Channel not found' });
       }
@@ -547,11 +517,7 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
     '/:id/call/participants',
     async ({ params, session, status }) => {
       if (!session) return status(401, { error: 'Unauthorized' });
-      const channel = await db.query.channels.findFirst({
-        where: {
-          id: params.id,
-        },
-      });
+      const channel = await channelById(params.id);
       if (!channel || channel.type !== 'VOICE') {
         return status(404, { error: 'Channel not right' });
       }
@@ -560,7 +526,9 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
         return status(401, { error: 'Unauthorized' });
       }
 
-      const participants = await livekitServiceClient.listParticipants(`voice:${channel.id}`);
+      const participants = await (
+        await livekitServiceClient()
+      ).listParticipants(`voice:${channel.id}`);
 
       return {
         participants: participants.map((p) => ({
@@ -581,10 +549,9 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
   .post(
     '/livekit/webhook',
     async ({ request, headers, server }) => {
-      const event = await livekitWebhookReceiver.receive(
-        await request.text(),
-        headers.authorization ?? ''
-      );
+      const event = await (
+        await livekitWebhookReceiver()
+      ).receive(await request.text(), headers.authorization ?? '');
 
       const userId = event.participant?.identity;
       if (!userId) return { ok: true };
@@ -592,7 +559,7 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
       if (event.event === 'participant_left') {
         // a reconnect joins the new participant before the old one's leave arrives.
         const participants = event.room?.name
-          ? await livekitServiceClient.listParticipants(event.room.name).catch(() => [])
+          ? await (await livekitServiceClient()).listParticipants(event.room.name).catch(() => [])
           : [];
         if (participants.some((participant) => participant.identity === userId)) {
           return { ok: true };
@@ -622,16 +589,15 @@ export const channel = new Elysia({ prefix: '/channel', tags: ['Channel'] })
       const channelId =
         (metadata.success ? metadata.data.channelId : undefined) ??
         event.room?.name?.replace(/^voice:/, '');
+      if (!channelId) return { ok: true };
 
-      const channel = await db.query.channels.findFirst({
-        where: {
-          id: channelId,
-        },
-      });
+      const channel = await channelById(channelId);
       if (!channel) return { ok: true };
       // a token stays valid for minutes after its holder was kicked, banned or left
       if (!(await canAccessChannel(channel, userId, true))) {
-        await livekitServiceClient
+        await (
+          await livekitServiceClient()
+        )
           .removeParticipant(event.room?.name ?? `voice:${channel.id}`, userId)
           .catch(() => null);
         return { ok: true };

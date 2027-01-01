@@ -68,13 +68,12 @@ export function isValidAttachmentSignature(id: string, exp: number, sig: string)
 
 // federated viewers have no session here, so the link itself is the credential. it expires
 // so a leaked link stops working; the expiry is rounded to the day to keep URLs cacheable.
-function signedAttachmentUrl(path: string, id: string) {
+function signedAttachmentUrls(id: string) {
   const day = 24 * 60 * 60;
   const exp = Math.floor(Date.now() / 1000 / day) * day + attachmentUrlTtlSeconds;
-  const url = new URL(path, getConfig().server.base_url);
-  url.searchParams.set('exp', String(exp));
-  url.searchParams.set('sig', attachmentSignature(id, exp));
-  return url.toString();
+  const { href } = new URL(`/attachment/${encodeURIComponent(id)}`, getConfig().server.base_url);
+  const signature = `?exp=${exp}&sig=${attachmentSignature(id, exp)}`;
+  return { url: href + signature, previewUrl: `${href}/preview${signature}` };
 }
 
 export function attachmentPayload(attachment: {
@@ -85,7 +84,6 @@ export function attachmentPayload(attachment: {
   width?: number | null;
   height?: number | null;
 }) {
-  const path = `/attachment/${encodeURIComponent(attachment.id)}`;
   return {
     id: attachment.id,
     filename: attachment.filename,
@@ -93,7 +91,6 @@ export function attachmentPayload(attachment: {
     size: attachment.size,
     width: attachment.width ?? null,
     height: attachment.height ?? null,
-    url: signedAttachmentUrl(path, attachment.id),
-    previewUrl: signedAttachmentUrl(`${path}/preview`, attachment.id),
+    ...signedAttachmentUrls(attachment.id),
   };
 }

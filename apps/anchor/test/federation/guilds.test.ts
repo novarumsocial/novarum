@@ -294,7 +294,10 @@ describe('talking in a remote guild through the user API', () => {
     const { owner, channel, code } = await hostedGuild();
     const joiner = await signup('b');
     await acceptRemote(joiner, code);
-    for (let i = 0; i < 130; i++) await send(owner, channel.id, `m${i}`);
+    for (let i = 0; i < 130; i++) {
+      await send(owner, channel.id, `m${i}`);
+      await Bun.sleep(2); // messages sent in the same millisecond have no fixed order
+    }
     const page = async (cursor: number) =>
       (
         await call(
@@ -319,6 +322,7 @@ describe('talking in a remote guild through the user API', () => {
     const ids: string[] = [];
     for (let i = 0; i < 130; i++) {
       ids.push((await send(owner, channel.id, `m${i}`)).body.message.id);
+      await Bun.sleep(2);
     }
     const list = (params: string) =>
       call(

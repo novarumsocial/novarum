@@ -31,6 +31,7 @@ import {
   loadCanvasState,
 } from '../../utils/canvas';
 import { db, users } from '../../src/db';
+import { channelById, guildMemberByIds } from '../../src/db/prepared';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getConfig } from '../../utils/config';
@@ -116,7 +117,7 @@ export async function ringAs(user: SessionWithUser['user'], channelId: string, r
     return;
   }
 
-  const channel = await db.query.channels.findFirst({ where: { id: channelId } });
+  const channel = await channelById(channelId);
   if (!channel || !isDmChannel(channel)) return;
   if (!(await canAccessChannel(channel, user.id, true))) return;
 
@@ -151,8 +152,8 @@ export async function unsubscribeUserFromGuild(
   if (voice?.guildId === guildId) {
     voiceSocketByUser.delete(user.id);
     removeVoicePresence(user.id);
-    void livekitServiceClient
-      .removeParticipant(`voice:${voice.channelId}`, user.id)
+    void livekitServiceClient()
+      .then((client) => client.removeParticipant(`voice:${voice.channelId}`, user.id))
       .catch(() => null);
     if (server) {
       await publishToChannel(
@@ -205,10 +206,32 @@ function removeUserConnection(userId: string) {
   return false;
 }
 
+// no real message nests this far (the deepest is an array of strings); a hostile client can send
+// 20k-deep brackets, and outside production Elysia pretty-prints the rejected value while building
+// the validation error, which blows up memory. we walk only to the limit, so a deep payload is
+// rejected in a few steps before it ever reaches validation.
+const maxMessageDepth = 32;
+function tooDeep(value: unknown, max = maxMessageDepth) {
+  const stack: [unknown, number][] = [[value, 1]];
+  while (stack.length) {
+    const [node, depth] = stack.pop()!;
+    if (node === null || typeof node !== 'object') continue;
+    if (depth > max) return true;
+    for (const child of Object.values(node)) stack.push([child, depth + 1]);
+  }
+  return false;
+}
+
 export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).ws('/', {
   cookie: t.Cookie({
     [sessionCookieName]: t.Optional(t.String()),
   }),
+  // runs after JSON.parse, before body validation: swap an over-deep payload for a tiny value so
+  // validation rejects it cheaply and the socket stays open, as it already does in production. the
+  // cast is because the sentinel is intentionally not a valid message.
+  parse(_ws, message) {
+    if (tooDeep(message)) return { type: 'message.too.deep' } as never;
+  },
   body: t.Union([
     t.Object({
       type: t.Literal('subscribe.guild'),
@@ -378,9 +401,7 @@ export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).
 
       leaveFederatedVoice(session);
 
-      const channel = await db.query.channels.findFirst({
-        where: { id: message.channelId },
-      });
+      const channel = await channelById(message.channelId);
       if (!channel || !isCallChannel(channel)) return;
 
       if (!(await canAccessChannel(channel, session.userId, true))) return;
@@ -472,9 +493,7 @@ export const realtime = new Elysia({ prefix: '/realtime', tags: ['Realtime'] }).
       return;
     }
 
-    const membership = await db.query.guildMembers.findFirst({
-      where: { guildId: message.guildId, userId: session.userId },
-    });
+    const membership = await guildMemberByIds(message.guildId, session.userId);
     if (!membership) return;
 
     ws.subscribe(`guildEvents:${message.guildId}`);

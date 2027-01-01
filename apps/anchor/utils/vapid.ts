@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
-import webpush from 'web-push';
 import { z } from 'zod';
 import { getConfig } from './config';
 
@@ -23,6 +22,7 @@ async function loadVapidKeys() {
   if (existing.success) return existing.data;
 
   console.log('No VAPID keys found, generating new keys...');
+  const webpush = (await import('web-push')).default;
   const keys = webpush.generateVAPIDKeys();
   mkdirSync(keyDir, { recursive: true });
   await Bun.write(file, JSON.stringify(keys));

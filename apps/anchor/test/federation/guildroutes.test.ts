@@ -109,7 +109,10 @@ describe('messages', () => {
   test('list: an offset pages the newest messages first, each page oldest first', async () => {
     const { owner, channel, ch } = await room();
     const ids: string[] = [];
-    for (let i = 0; i < 5; i++) ids.push((await send(owner, channel.id, `m${i}`)).body.message.id);
+    for (let i = 0; i < 5; i++) {
+      ids.push((await send(owner, channel.id, `m${i}`)).body.message.id);
+      await Bun.sleep(2);
+    }
     const page = async (offset: number) => {
       const res = await ch('messages', { limit: 2, offset });
       // leads back to the newer messages the offset skipped
@@ -130,7 +133,10 @@ describe('messages', () => {
   test('list: pagination by base64url cursor walks the channel in order', async () => {
     const { owner, channel, ch } = await room();
     const ids: string[] = [];
-    for (let i = 0; i < 5; i++) ids.push((await send(owner, channel.id, `m${i}`)).body.message.id);
+    for (let i = 0; i < 5; i++) {
+      ids.push((await send(owner, channel.id, `m${i}`)).body.message.id);
+      await Bun.sleep(2);
+    }
 
     const seen: string[] = [];
     let cursor: string | undefined;
