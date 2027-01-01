@@ -57,7 +57,13 @@ async function saveSubscription(
   kind: 'WEBPUSH' | 'UNIFIEDPUSH',
   subscription: z.infer<typeof webSubscriptionSchema>
 ) {
-  const result = await anchor.client.notifications.subscriptions.post({ kind, ...subscription });
+  // the phone's model, from the webview's `Linux; Android 14; Pixel 8 Build/...`
+  const name = isAndroid() ? /; ([^;)]+) Build\//.exec(navigator.userAgent)?.[1] : undefined;
+  const result = await anchor.client.notifications.subscriptions.post({
+    kind,
+    name,
+    ...subscription,
+  });
   if (result.status === 409) return false;
   if (result.error || !result.data) {
     const reason = z.object({ error: z.string() }).safeParse(result.error?.value);

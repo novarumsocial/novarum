@@ -15,7 +15,7 @@
   type Device = {
     id: string;
     kind: 'WEBPUSH' | 'UNIFIEDPUSH' | 'APNS';
-    host: string;
+    name?: string | null;
     createdAt: string;
     current: boolean;
   };
@@ -31,6 +31,11 @@
   const reduceMotion =
     typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const phones = $derived(devices.filter((device) => device.kind !== 'WEBPUSH'));
+
+  // phones that subscribed before the app sent names, or to an older homeserver, have none
+  const deviceName = (device: Device) =>
+    device.name ??
+    t(device.kind === 'APNS' ? 'settings.devices.iphone' : 'settings.devices.androidPhone');
 
   async function load() {
     loading = true;
@@ -71,7 +76,7 @@
         .catch(() => null);
       if (result?.data || result?.status === 404)
         devices = devices.filter((item) => item.id !== device.id);
-      else removeError = t('settings.devices.removeError', { host: device.host });
+      else removeError = t('settings.devices.removeError', { name: deviceName(device) });
     }
     removingId = null;
   }
@@ -135,7 +140,7 @@
         </div>
         <div class="min-w-0 flex-1">
           <p class="flex items-center gap-2 text-sm font-medium">
-            <span class="truncate" title={device.host}>{device.host}</span>
+            <span class="truncate" title={deviceName(device)}>{deviceName(device)}</span>
             {#if device.current}
               <span
                 class="shrink-0 bg-primary/30 px-1.5 py-0.5 text-[11px] font-medium text-foreground"
@@ -160,8 +165,8 @@
           class="shrink-0"
           disabled={removing}
           aria-label={confirming
-            ? t('settings.devices.confirmRemoveLabel', { host: device.host })
-            : t('settings.devices.removeLabel', { host: device.host })}
+            ? t('settings.devices.confirmRemoveLabel', { name: deviceName(device) })
+            : t('settings.devices.removeLabel', { name: deviceName(device) })}
           onclick={() => remove(device)}
         >
           {#if removing}

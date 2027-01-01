@@ -501,6 +501,16 @@ const specs: Record<string, Spec> = {
       );
     },
   },
+  '20270101195115_peaceful_storm': {
+    check: async (url) => {
+      // existing devices stay, without a name until the app subscribes again
+      const devices = `SELECT id, kind, "callEndpoint", name FROM push_subscription ORDER BY id`;
+      expect(await rows(url, devices)).toEqual([
+        { id: 'p1', kind: 'UNIFIEDPUSH', callEndpoint: null, name: null },
+        { id: 'p2', kind: 'APNS', callEndpoint: 'https://push.example/2c', name: null },
+      ] as never);
+    },
+  },
 };
 
 describe('step-wise upgrade with data', () => {

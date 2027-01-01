@@ -717,6 +717,8 @@ export const pushSubscriptions = pgTable(
     endpoint: text('endpoint').notNull(),
     // Apple has a separate kind of push for calls, so an iPhone gives us a second address for them
     callEndpoint: text('callEndpoint'),
+    // what the phone calls itself, like 'Google Pixel 8', for the device list
+    name: text('name'),
     p256dh: text('p256dh').notNull(),
     auth: text('auth').notNull(),
 

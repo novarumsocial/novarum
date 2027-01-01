@@ -203,6 +203,7 @@ describe('subscriptions', () => {
       {
         id,
         kind: 'UNIFIEDPUSH',
+        name: null,
         host: expect.stringMatching(/^127\.0\.0\.1:\d+$/),
         createdAt: expect.any(String),
         current: true,
@@ -283,6 +284,29 @@ describe('subscriptions', () => {
     const again = await call(u, 'POST', '/notifications/subscriptions', { kind, endpoint, keys });
     expect(again.body.id).toBe(id);
     expect((await stored()).callEndpoint).toBeNull();
+  });
+
+  test('a phone is listed by the name it gave, and can change it', async () => {
+    const u = await user();
+    const subscribe = (name?: unknown) =>
+      call(u, 'POST', '/notifications/subscriptions', {
+        kind: 'UNIFIEDPUSH',
+        endpoint: `https://8.8.8.8/${u.user.id}`,
+        keys: { p256dh: 'k', auth: 'a' },
+        name,
+      });
+    const names = async () =>
+      (await call(u, 'GET', '/notifications/subscriptions')).body.subscriptions.map(
+        (device: { name: string | null }) => device.name
+      );
+
+    expect((await subscribe(' Google Pixel 8 ')).status).toBe(200);
+    expect(await names()).toEqual(['Google Pixel 8']);
+    for (const bad of ['', '   ', 'x'.repeat(101), 5, null])
+      expect((await subscribe(bad)).status).toBe(422);
+    expect(await names()).toEqual(['Google Pixel 8']);
+    expect((await subscribe('Google Pixel 9')).status).toBe(200);
+    expect(await names()).toEqual(['Google Pixel 9']);
   });
 
   test('a device the push service reports gone (410) is forgotten', async () => {

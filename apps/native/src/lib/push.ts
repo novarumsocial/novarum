@@ -38,10 +38,19 @@ async function vapidKey() {
   return result.data.publicKey;
 }
 
+// like 'Google Pixel 8' or 'samsung SM-S921B', to tell phones apart in the device list
+function deviceName() {
+  if (Platform.OS !== 'android') return undefined;
+  const { Manufacturer, Model } = Platform.constants;
+  const named = Model.toLowerCase().startsWith(Manufacturer.toLowerCase());
+  return named ? Model : `${Manufacturer} ${Model}`;
+}
+
 // false when another account on this device still owns the endpoint
 async function saveSubscription(subscription: z.infer<typeof subscriptionSchema>) {
   const result = await anchor().client.notifications.subscriptions.post({
     kind: 'UNIFIEDPUSH',
+    name: deviceName(),
     ...subscription,
   });
   if (result.status === 409) return false;

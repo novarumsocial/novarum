@@ -23,6 +23,7 @@ const subscriptionBodySchema = z.object({
   kind: kindSchema,
   endpoint: z.url().max(2048),
   callEndpoint: z.url().max(2048).optional(),
+  name: z.string().trim().min(1).max(100).optional(),
   keys: z.object({ p256dh: z.string().min(1).max(256), auth: z.string().min(1).max(256) }),
 });
 
@@ -141,6 +142,7 @@ export const notifications = new Elysia({ prefix: '/notifications', tags: ['Noti
         subscriptions: rows.map((row) => ({
           id: row.id,
           kind: row.kind,
+          name: row.name,
           host: new URL(row.endpoint).host,
           createdAt: row.createdAt.toISOString(),
           current: row.sessionId === session.id,
@@ -154,6 +156,7 @@ export const notifications = new Elysia({ prefix: '/notifications', tags: ['Noti
             z.object({
               id: z.string(),
               kind: kindSchema,
+              name: z.string().nullable(),
               host: z.string(),
               createdAt: z.string(),
               current: z.boolean(),
@@ -212,6 +215,7 @@ export const notifications = new Elysia({ prefix: '/notifications', tags: ['Noti
         kind: body.kind,
         endpoint: body.endpoint,
         callEndpoint: body.callEndpoint ?? null,
+        name: body.name ?? null,
         p256dh: body.keys.p256dh,
         auth: body.keys.auth,
       };
