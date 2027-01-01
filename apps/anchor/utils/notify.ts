@@ -193,8 +193,9 @@ export async function notifyCall(userIds: string[], { channelId, caller, ringing
 
   const tag = `call:${channelId}`;
   if (!ringing) {
-    // a browser has to show something for every push, so only phones are told to stop ringing;
-    // the browser's notification stays until it's dismissed
+    // a browser has to show something for every push and an iPhone has to ring for every call push,
+    // so only Android is told to stop ringing. The browser's notification stays until it's
+    // dismissed, and the iOS app hears it over its realtime connection
     const devices = await db.query.pushSubscriptions.findMany({
       where: { userId: { in: userIds }, kind: 'UNIFIEDPUSH' },
     });
@@ -222,7 +223,13 @@ export async function notifyCall(userIds: string[], { channelId, caller, ringing
   await Promise.all(
     targets.flatMap(({ userId, devices }) => {
       const push = { ...message, decline: declineUrl(channelId, userId) };
-      return devices.map((device) => sendPush(device, forDevice(device, push), ringTtl));
+      return devices.map((device) =>
+        sendPush(
+          { ...device, endpoint: device.callEndpoint ?? device.endpoint },
+          forDevice(device, push),
+          ringTtl
+        )
+      );
     })
   );
 }

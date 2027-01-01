@@ -14,6 +14,7 @@ COPY apps/i18n/package.json apps/i18n/package.json
 COPY apps/landing/package.json apps/landing/package.json
 COPY apps/mobile/package.json apps/mobile/package.json
 COPY apps/native/package.json apps/native/package.json
+COPY apps/native/patches apps/native/patches
 
 RUN bun install --frozen-lockfile --production --filter anchor
 

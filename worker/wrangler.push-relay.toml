@@ -1,0 +1,46 @@
+# Passes pushes from homeservers on to Apple, for iPhones. Only whoever publishes the iOS app can run it.
+# Deploy: `wrangler deploy -c wrangler.push-relay.toml`, then
+# `wrangler secret put <name> -c wrangler.push-relay.toml` for each of:
+# - APNS_KEY: the .p8 file from the Apple developer account
+# - APNS_KEY_ID and APNS_TEAM_ID: 10 characters each, from the same account
+# - ADDRESS_KEY: `openssl rand -base64 32`. Keep a copy: without it every iPhone has to subscribe again
+name = "novarum-push-relay"
+main = "src/push-relay.ts"
+compatibility_date = "2026-12-22"
+# only reachable through our zone, where its flood protection and rate limiting rules apply
+routes = [{ pattern = "push.novarum.me", custom_domain = true }]
+workers_dev = false
+preview_urls = false
+
+[vars]
+# builds run from Xcode need https://api.sandbox.push.apple.com
+APNS_URL = "https://api.push.apple.com"
+APNS_TOPIC = "me.novarum.mobile"
+
+[[durable_objects.bindings]]
+name = "APNS_TOKEN"
+class_name = "ApnsTokenSigner"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ApnsTokenSigner"]
+
+# per phone and homeserver
+[[ratelimits]]
+name = "MESSAGE_LIMIT"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+# every one of these rings the phone
+[[ratelimits]]
+name = "CALL_LIMIT"
+namespace_id = "1002"
+simple = { limit = 10, period = 60 }
+
+[observability]
+enabled = true
+
+# the request log has the addresses of homeservers
+[observability.logs]
+enabled = true
+invocation_logs = false

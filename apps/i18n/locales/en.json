@@ -182,9 +182,11 @@
       "pushDescription": "Remove a phone to stop its notifications. Signing out of it does the same.",
       "loading": "Loading devices…",
       "loadError": "Couldn't load your devices. Check your connection and try again.",
+      "iphone": "iPhone",
+      "androidPhone": "Android phone",
       "noPhones": "No phones yet",
       "noPhonesHint": "Turn on push notifications in the Android app, with a UnifiedPush distributor like ntfy.",
-      "noPhonesHintNative": "Turn on push notifications, with a UnifiedPush distributor like ntfy.",
+      "noPhonesHintNative": "Turn on push notifications. They come through Google. On phones without Google, install a UnifiedPush app such as ntfy first.",
       "notificationSettings": "Notification settings",
       "thisDevice": "This device",
       "added": "Added {{date}}",
@@ -192,11 +194,11 @@
       "confirmRemoveCurrentNative": "Tap again to remove. This also turns off push notifications here.",
       "confirmRemoveOther": "Click again to remove. It stops getting notifications.",
       "confirmRemoveOtherNative": "Tap again to remove. It stops getting notifications.",
-      "confirmRemoveLabel": "Confirm removing {{host}}",
-      "removeLabel": "Remove {{host}}",
+      "confirmRemoveLabel": "Confirm removing {{name}}",
+      "removeLabel": "Remove {{name}}",
       "removing": "Removing",
       "confirmRemove": "Confirm remove",
-      "removeError": "Couldn't remove {{host}}. Check your connection and try again."
+      "removeError": "Couldn't remove {{name}}. Check your connection and try again."
     },
     "appearance": {
       "description": "Make Novarum look the way you like.",

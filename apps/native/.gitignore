@@ -1,6 +1,6 @@
 .expo/
 dist/
-ios/
+/ios/
 /android/
 expo-env.d.ts
 *.apk

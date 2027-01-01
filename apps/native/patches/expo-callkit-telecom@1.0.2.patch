@@ -1,0 +1,45 @@
+diff --git a/ios/AppDelegateSubscriber.swift b/ios/AppDelegateSubscriber.swift
+index 231086298c45f2b5ede73db57d836e8dea879e75..508a2bc8f0c04fc750c7fbedbe2f7c73d4b42fa4 100644
+--- a/ios/AppDelegateSubscriber.swift
++++ b/ios/AppDelegateSubscriber.swift
+@@ -22,6 +22,8 @@ public class ExpoCallKitTelecomAppDelegateSubscriber: ExpoAppDelegateSubscriber
+       CallEventEmitter.shared.setQueueLimit(for: AudioSessionDeactivatedEvent.self, limit: 1)
+       CallEventEmitter.shared.setQueueLimit(for: IncomingCallReportedEvent.self, limit: 1)
+       CallEventEmitter.shared.setQueueLimit(for: CallAnsweredEvent.self, limit: 1)
++      // declined before JS was ready
++      CallEventEmitter.shared.setQueueLimit(for: CallEndedEvent.self, limit: 1)
+       CallEventEmitter.shared.setQueueLimit(for: VoIPPushTokenUpdatedEvent.self, limit: 1)
+     }
+ 
+diff --git a/ios/ExpoCallKitTelecom.podspec b/ios/ExpoCallKitTelecom.podspec
+index 82cdf17e2df397a0b304dac40d42c8fa97eb0b2c..5812ec830e5a6a9bbd78e20f0d518af8fa653a34 100644
+--- a/ios/ExpoCallKitTelecom.podspec
++++ b/ios/ExpoCallKitTelecom.podspec
+@@ -19,6 +19,7 @@ Pod::Spec.new do |s|
+ 
+   s.dependency 'ExpoModulesCore'
+   s.dependency 'swift-collections'
++  s.dependency 'NovarumWebPush'
+   # No WebRTC pod dependency: Swift compiles against the declarations in WebRTCHeaders/, and the
+   # classes resolve when the app links whichever WebRTC build it ships. See WebRTCHeaders/README.md.
+ 
+diff --git a/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift b/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift
+index d977df0842d86c69eb1f980c3f233ccf5d0f7ff5..dc58eeddef8afc0559d9e68be76be45d7d7ba71e 100644
+--- a/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift
++++ b/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import NovarumWebPush
+ import PushKit
+ 
+ extension VoIPPushManager: PKPushRegistryDelegate {
+@@ -58,7 +59,8 @@ extension VoIPPushManager: PKPushRegistryDelegate {
+       return
+     }
+ 
+-    let dictionaryPayload = payload.dictionaryPayload
++    // homeservers encrypt the call for this phone
++    let dictionaryPayload = WebPush.openCall(payload.dictionaryPayload)
+ 
+     Log.voipPush.debug("Received VoIP push - payload keys: \(dictionaryPayload.keys)")
+ 

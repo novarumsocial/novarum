@@ -19,8 +19,8 @@ import { cn } from '@/lib/utils';
 
 type Device = {
   id: string;
-  kind: 'WEBPUSH' | 'UNIFIEDPUSH';
-  host: string;
+  kind: 'WEBPUSH' | 'UNIFIEDPUSH' | 'APNS';
+  name?: string | null;
   createdAt: string;
   current: boolean;
 };
@@ -31,6 +31,11 @@ function addedLabel(createdAt: string, t: ReturnType<typeof useT>) {
     date: date === 'Today' || date === 'Yesterday' ? date.toLowerCase() : date,
   });
 }
+
+// phones that subscribed before the app sent names, or to an older homeserver, have none
+const deviceName = (device: Device, t: ReturnType<typeof useT>) =>
+  device.name ??
+  t(device.kind === 'APNS' ? 'settings.devices.iphone' : 'settings.devices.androidPhone');
 
 export default function Devices() {
   const t = useT();
@@ -83,13 +88,13 @@ export default function Devices() {
         .delete()
         .catch(() => null);
       if (result?.data || result?.status === 404) drop();
-      else setRemoveError(t('settings.devices.removeError', { host: device.host }));
+      else setRemoveError(t('settings.devices.removeError', { name: deviceName(device, t) }));
     }
     setRemovingId(null);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
-  const unifiedPushDevices = devices.filter((device) => device.kind === 'UNIFIEDPUSH');
+  const phones = devices.filter((device) => device.kind !== 'WEBPUSH');
 
   return (
     <SettingsPage description={t('settings.devices.description')}>
@@ -115,7 +120,7 @@ export default function Devices() {
               <Text>{t('common.retry')}</Text>
             </Button>
           </View>
-        ) : unifiedPushDevices.length === 0 ? (
+        ) : phones.length === 0 ? (
           <View className="flex-row items-start gap-3 px-4 py-3.5">
             <View
               className={cn(
@@ -141,7 +146,7 @@ export default function Devices() {
             </View>
           </View>
         ) : (
-          unifiedPushDevices.map((device) => {
+          phones.map((device) => {
             const confirming = confirmingId === device.id;
             const removing = removingId === device.id;
             return (
@@ -162,7 +167,7 @@ export default function Devices() {
                 <View className="min-w-0 flex-1">
                   <View className="flex-row items-center gap-2">
                     <Text className="shrink text-sm font-medium" numberOfLines={1}>
-                      {device.host}
+                      {deviceName(device, t)}
                     </Text>
                     {device.current && (
                       <View className="bg-primary/30 px-1.5 py-0.5">
@@ -191,8 +196,8 @@ export default function Devices() {
                   disabled={removing}
                   accessibilityLabel={
                     confirming
-                      ? t('settings.devices.confirmRemoveLabel', { host: device.host })
-                      : t('settings.devices.removeLabel', { host: device.host })
+                      ? t('settings.devices.confirmRemoveLabel', { name: deviceName(device, t) })
+                      : t('settings.devices.removeLabel', { name: deviceName(device, t) })
                   }
                   onPress={() => void remove(device)}
                 >

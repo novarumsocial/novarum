@@ -14,7 +14,7 @@ import {
   requestNotificationPermission,
   sendNotification,
 } from '@/lib/notifications';
-import { disablePush, enablePush, pushAvailable } from '@/lib/push';
+import { disablePush, enablePush } from '@/lib/push';
 import { useSettings } from '@/lib/settings';
 
 // native-only: a slider like the web's ui/slider (drag or tap; reports the value when you let go)
@@ -76,11 +76,6 @@ export default function Notifications() {
     }
 
     const canShow = notificationsSupported();
-    if (!canShow && !pushAvailable()) {
-      update({ pushNotifications: false });
-      return;
-    }
-
     const permission = await getNotificationPermission();
     const granted =
       !canShow || permission === 'granted' || (await requestNotificationPermission()) === 'granted';

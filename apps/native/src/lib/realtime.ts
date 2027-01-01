@@ -370,6 +370,8 @@ type RealtimeStore = {
   emojiResults: z.infer<typeof emojiSearchResultsSchema>['data']['emojis'];
   emojiUrls: Record<string, string>;
   connect: () => () => void;
+  // swaps the socket for a new one, which recovers whatever was missed
+  reopen: () => void;
   subscribeGuild: (guildId: string) => void;
   searchEmojis: (query: string) => void;
   queryEmojis: (unicodes: string[]) => void;
@@ -713,6 +715,18 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
     emojiResults: [],
     emojiUrls: {},
 
+    reopen() {
+      if (!active || !socket) return;
+      const stale = socket;
+      socket = null;
+      set({ connected: false });
+      resetConnectionState();
+      shouldRecover = true;
+      stale.close();
+      clearReconnectTimer();
+      openSocket();
+    },
+
     connect() {
       active = true;
 
@@ -734,16 +748,7 @@ export const useRealtime = create<RealtimeStore>((set, get) => {
         else {
           const away = backgroundedAt ? Date.now() - backgroundedAt : 0;
           backgroundedAt = 0;
-          if (active && socket && away > 10_000) {
-            const stale = socket;
-            socket = null;
-            set({ connected: false });
-            resetConnectionState();
-            shouldRecover = true;
-            stale.close();
-            clearReconnectTimer();
-            openSocket();
-          }
+          if (away > 10_000) get().reopen();
         }
         sendClientState();
       });
