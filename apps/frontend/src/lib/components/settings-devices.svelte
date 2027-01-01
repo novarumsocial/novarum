@@ -14,7 +14,7 @@
 
   type Device = {
     id: string;
-    kind: 'WEBPUSH' | 'UNIFIEDPUSH';
+    kind: 'WEBPUSH' | 'UNIFIEDPUSH' | 'APNS';
     host: string;
     createdAt: string;
     current: boolean;
@@ -30,7 +30,7 @@
 
   const reduceMotion =
     typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const unifiedPushDevices = $derived(devices.filter((device) => device.kind === 'UNIFIEDPUSH'));
+  const phones = $derived(devices.filter((device) => device.kind !== 'WEBPUSH'));
 
   async function load() {
     loading = true;
@@ -101,7 +101,7 @@
         {t('common.retry')}
       </Button>
     </div>
-  {:else if unifiedPushDevices.length === 0}
+  {:else if phones.length === 0}
     <div class="flex items-start gap-3 px-4 py-3.5">
       <div
         class="flex size-9 shrink-0 items-center justify-center border border-dashed border-muted-foreground/30 text-muted-foreground"
@@ -120,7 +120,7 @@
       </div>
     </div>
   {:else}
-    {#each unifiedPushDevices as device (device.id)}
+    {#each phones as device (device.id)}
       {@const confirming = confirmingId === device.id}
       {@const removing = removingId === device.id}
       <div

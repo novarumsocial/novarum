@@ -223,12 +223,13 @@ describe('subscription endpoints', () => {
       'https://localhost/x',
       'http://p.test/x',
     ]) {
-      const res = await call(user, 'POST', '/notifications/subscriptions', {
-        kind: 'WEBPUSH',
-        endpoint,
-        keys,
-      });
-      expect(res.status, endpoint).toBe(400);
+      for (const body of [
+        { kind: 'WEBPUSH', endpoint, keys },
+        { kind: 'APNS', endpoint: 'https://8.8.8.8/x', callEndpoint: endpoint, keys },
+      ]) {
+        const res = await call(user, 'POST', '/notifications/subscriptions', body);
+        expect(res.status, `${body.kind} ${endpoint}`).toBe(400);
+      }
     }
     const stored = await withDb(
       'p',

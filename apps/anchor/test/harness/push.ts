@@ -27,15 +27,19 @@ export function startPushSink({ endpointHost = '127.0.0.1' } = {}) {
     for: (label: string) => received.filter((push) => push.label === label).map((p) => p.message),
     /** drops the device on the push service's side: the next push to it gets a 410 */
     forget: (label: string) => subscribers.delete(label),
-    /** registers a device for `user` and returns the subscription id */
+    /** registers a device for `user` and returns the subscription id; an iPhone also gets `<label>-calls` */
     async subscribe(user: Pick<TestUser, 'fetch'>, label = `device${counter++}`, kind = 'WEBPUSH') {
       const ecdh = crypto.createECDH('prime256v1');
       ecdh.generateKeys();
       const auth = crypto.randomBytes(16);
-      subscribers.set(label, { ecdh, auth });
+      const callLabel = `${label}-calls`;
+      subscribers.set(label, { ecdh, auth }).set(callLabel, { ecdh, auth });
       const res = await call(user, 'POST', '/notifications/subscriptions', {
         kind,
         endpoint: `http://${endpointHost}:${server.port}/${label}`,
+        ...(kind === 'APNS' && {
+          callEndpoint: `http://${endpointHost}:${server.port}/${callLabel}`,
+        }),
         keys: {
           p256dh: ecdh.getPublicKey().toString('base64url'),
           auth: auth.toString('base64url'),
@@ -43,7 +47,7 @@ export function startPushSink({ endpointHost = '127.0.0.1' } = {}) {
       });
       if (res.status !== 200)
         throw new Error(`subscribe failed: ${res.status} ${JSON.stringify(res.body)}`);
-      return { label, id: res.body.id as string };
+      return { label, callLabel, id: res.body.id as string };
     },
     /** gives a push that should not arrive time to show up */
     settle: () => Bun.sleep(600),

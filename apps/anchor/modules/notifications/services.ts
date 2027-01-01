@@ -11,6 +11,7 @@ import { getVapidKeys } from '../../utils/vapid';
 
 const maxSubscriptionsPerUser = 10;
 
+const kindSchema = z.enum(['WEBPUSH', 'UNIFIEDPUSH', 'APNS']);
 const levelSchema = z.enum(['ALL', 'MENTIONS', 'NONE']);
 const settingSchema = z.object({
   targetId: z.string(),
@@ -19,8 +20,9 @@ const settingSchema = z.object({
 });
 const preferencesSchema = z.object({ push: z.boolean(), messagePreview: z.boolean() });
 const subscriptionBodySchema = z.object({
-  kind: z.enum(['WEBPUSH', 'UNIFIEDPUSH']),
+  kind: kindSchema,
   endpoint: z.url().max(2048),
+  callEndpoint: z.url().max(2048).optional(),
   keys: z.object({ p256dh: z.string().min(1).max(256), auth: z.string().min(1).max(256) }),
 });
 
@@ -151,7 +153,7 @@ export const notifications = new Elysia({ prefix: '/notifications', tags: ['Noti
           subscriptions: z.array(
             z.object({
               id: z.string(),
-              kind: z.enum(['WEBPUSH', 'UNIFIEDPUSH']),
+              kind: kindSchema,
               host: z.string(),
               createdAt: z.string(),
               current: z.boolean(),
@@ -165,8 +167,9 @@ export const notifications = new Elysia({ prefix: '/notifications', tags: ['Noti
   .post(
     '/subscriptions',
     async ({ body, session, status }) => {
-      // we will POST to this url, so it gets the same checks as a federation target
-      const safe = await assertSafeFederationUrl(new URL(body.endpoint)).then(
+      // we will POST to these urls, so they get the same checks as a federation target
+      const urls = [body.endpoint, body.callEndpoint ?? body.endpoint];
+      const safe = await Promise.all(urls.map((url) => assertSafeFederationUrl(new URL(url)))).then(
         () => true,
         () => false
       );
@@ -208,6 +211,7 @@ export const notifications = new Elysia({ prefix: '/notifications', tags: ['Noti
         sessionId: session.id,
         kind: body.kind,
         endpoint: body.endpoint,
+        callEndpoint: body.callEndpoint ?? null,
         p256dh: body.keys.p256dh,
         auth: body.keys.auth,
       };

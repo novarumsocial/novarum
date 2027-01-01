@@ -482,6 +482,25 @@ const specs: Record<string, Spec> = {
       expect(await rows(url, search)).toEqual([{ id: 'm1' }, { id: 'm2' }] as never);
     },
   },
+  '20270101192303_complex_proteus': {
+    check: async (url) => {
+      // existing devices keep their kind and address, and have no address for calls
+      const devices = `SELECT id, kind, endpoint, "callEndpoint" FROM push_subscription ORDER BY id`;
+      expect(await rows(url, devices)).toEqual([
+        { id: 'p1', kind: 'WEBPUSH', endpoint: 'https://push.example/1', callEndpoint: null },
+        {
+          id: 'p2',
+          kind: 'UNIFIEDPUSH',
+          endpoint: 'https://fcm.googleapis.com/2',
+          callEndpoint: null,
+        },
+      ] as never);
+      await query(
+        url,
+        `INSERT INTO push_subscription (id, "userId", "sessionId", kind, endpoint, "callEndpoint", p256dh, auth) VALUES ('p3', 'u1', 's1', 'APNS', 'https://push.example/3', 'https://push.example/3c', 'k', 'a')`
+      );
+    },
+  },
 };
 
 describe('step-wise upgrade with data', () => {

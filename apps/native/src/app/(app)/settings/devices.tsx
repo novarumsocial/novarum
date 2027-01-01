@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils';
 
 type Device = {
   id: string;
-  kind: 'WEBPUSH' | 'UNIFIEDPUSH';
+  kind: 'WEBPUSH' | 'UNIFIEDPUSH' | 'APNS';
   host: string;
   createdAt: string;
   current: boolean;
@@ -89,7 +89,7 @@ export default function Devices() {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
-  const unifiedPushDevices = devices.filter((device) => device.kind === 'UNIFIEDPUSH');
+  const phones = devices.filter((device) => device.kind !== 'WEBPUSH');
 
   return (
     <SettingsPage description={t('settings.devices.description')}>
@@ -115,7 +115,7 @@ export default function Devices() {
               <Text>{t('common.retry')}</Text>
             </Button>
           </View>
-        ) : unifiedPushDevices.length === 0 ? (
+        ) : phones.length === 0 ? (
           <View className="flex-row items-start gap-3 px-4 py-3.5">
             <View
               className={cn(
@@ -141,7 +141,7 @@ export default function Devices() {
             </View>
           </View>
         ) : (
-          unifiedPushDevices.map((device) => {
+          phones.map((device) => {
             const confirming = confirmingId === device.id;
             const removing = removingId === device.id;
             return (

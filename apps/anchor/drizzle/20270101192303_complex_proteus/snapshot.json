@@ -1,0 +1,72 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2f9eaa28-8cbc-44da-9721-05f1c1dccef1",
+  "prevIds": [
+    "2a104ec5-e28a-4201-acef-982a6c0164e4"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "push_kind"
+      ],
+      "writes": [
+        "s|enum|public.push_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "push_subscription",
+        "callEndpoint"
+      ],
+      "writes": [
+        "s|col|public.push_subscription.callEndpoint",
+        "n|col|public.push_subscription.callEndpoint",
+        "e|col|public.push_subscription.callEndpoint"
+      ],
+      "reads": [
+        "n|tbl|public.push_subscription",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "push_subscription",
+        "name": "callEndpoint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"push_kind\"]",
+      "set": {
+        "values": [
+          "WEBPUSH",
+          "UNIFIEDPUSH",
+          "APNS"
+        ]
+      }
+    }
+  ]
+}

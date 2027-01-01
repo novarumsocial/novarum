@@ -168,6 +168,21 @@ describe('subscriptions', () => {
       ).status
     ).toBe(422);
 
+    for (const callEndpoint of [
+      'ftp://push.example/x',
+      'not a url',
+      `https://a.b/${'x'.repeat(2048)}`,
+    ]) {
+      const res = await call(u, 'POST', '/notifications/subscriptions', {
+        kind: 'APNS',
+        endpoint: 'https://push.example/x',
+        callEndpoint,
+        keys,
+      });
+      expect([400, 422]).toContain(res.status);
+    }
+    expect((await call(u, 'GET', '/notifications/subscriptions')).body.subscriptions).toEqual([]);
+
     const { id } = await sink.subscribe(u);
     expect((await call(other, 'DELETE', `/notifications/subscriptions/${id}`)).status).toBe(404);
     expect((await call(u, 'DELETE', `/notifications/subscriptions/${id}`)).status).toBe(200);
@@ -245,6 +260,29 @@ describe('subscriptions', () => {
     expect((await sql`SELECT kind FROM push_subscription WHERE id = ${id}`)[0]!.kind).toBe(
       'UNIFIEDPUSH'
     );
+  });
+
+  test('an iPhone keeps its two addresses, and re-subscribing replaces both', async () => {
+    const u = await user();
+    const { id, label, callLabel } = await sink.subscribe(u, undefined, 'APNS');
+    const stored = async () =>
+      (
+        await sql`SELECT kind, endpoint, "callEndpoint" FROM push_subscription WHERE id = ${id}`
+      )[0]!;
+    const { kind, endpoint, callEndpoint } = await stored();
+    expect(kind).toBe('APNS');
+    expect(endpoint).toEndWith(`/${label}`);
+    expect(callEndpoint).toEndWith(`/${callLabel}`);
+
+    // like the other addresses, the one that rings the phone never leaves the server
+    const list = await call(u, 'GET', '/notifications/subscriptions');
+    expect(list.body.subscriptions).toMatchObject([{ id, kind: 'APNS', current: true }]);
+    expect(JSON.stringify(list.body)).not.toContain(label);
+
+    const keys = { p256dh: 'k', auth: 'a' };
+    const again = await call(u, 'POST', '/notifications/subscriptions', { kind, endpoint, keys });
+    expect(again.body.id).toBe(id);
+    expect((await stored()).callEndpoint).toBeNull();
   });
 
   test('a device the push service reports gone (410) is forgotten', async () => {
@@ -616,6 +654,27 @@ describe('calls', () => {
     expect(stop).toMatchObject({ ringing: false });
     ra.close();
     rb.close();
+  });
+
+  test('an iPhone rings on its call address, gets messages on the other, and no stop push', async () => {
+    const [a, b] = await Promise.all([user(), user()]);
+    await befriend(a, b);
+    const dm = (await call(a, 'POST', '/dm', { userId: b.user.id })).body.id as string;
+    const phone = await sink.subscribe(b, undefined, 'APNS');
+    await send(a, dm, 'pick up');
+    const [message] = await pushesFor(phone.label, 1, 'message push');
+    expect(message).toMatchObject({ body: 'pick up', url: `/guilds/dms/${dm}` });
+
+    const ra = await openRealtime(anchor.url, a.cookie);
+    ra.send({ type: 'call.ring', channelId: dm, ringing: true });
+    const [ring] = await pushesFor(phone.callLabel, 1, 'ring push');
+    expect(ring).toMatchObject({ type: 'call', ringing: true, channelId: dm });
+    ra.send({ type: 'call.ring', channelId: dm, ringing: false });
+    await sink.settle();
+    // every call push has to ring, so a second one here would ring for a call that is over
+    expect(sink.for(phone.callLabel)).toHaveLength(1);
+    expect(sink.for(phone.label)).toHaveLength(1);
+    ra.close();
   });
 
   test('a browser gets the ring but no stop push, which it would have to show', async () => {

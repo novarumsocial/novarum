@@ -30,7 +30,7 @@ const date = (name: string) =>
 
 export const mfaMethod = pgEnum('mfa_method', ['TOTP', 'EMAIL']);
 export const notificationLevel = pgEnum('notification_level', ['ALL', 'MENTIONS', 'NONE']);
-export const pushKind = pgEnum('push_kind', ['WEBPUSH', 'UNIFIEDPUSH']);
+export const pushKind = pgEnum('push_kind', ['WEBPUSH', 'UNIFIEDPUSH', 'APNS']);
 
 export const users = pgTable(
   'user',
@@ -712,8 +712,11 @@ export const pushSubscriptions = pgTable(
       .references(() => sessions.id, { onDelete: 'cascade' }),
 
     // WEBPUSH: browsers. UNIFIEDPUSH: Android distributors, which speak the same Web Push protocol.
+    // APNS: iPhones, through our relay (worker/src/push-relay.ts), which speaks it too.
     kind: pushKind('kind').notNull(),
     endpoint: text('endpoint').notNull(),
+    // Apple has a separate kind of push for calls, so an iPhone gives us a second address for them
+    callEndpoint: text('callEndpoint'),
     p256dh: text('p256dh').notNull(),
     auth: text('auth').notNull(),
 
