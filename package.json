@@ -29,5 +29,8 @@
   },
   "trustedDependencies": [
     "electron"
-  ]
+  ],
+  "patchedDependencies": {
+    "expo-callkit-telecom@1.0.2": "apps/native/patches/expo-callkit-telecom@1.0.2.patch"
+  }
 }

@@ -2,10 +2,12 @@
 // Mounted once above the chat stack: <CallRinging onAccept={(channelId) => router.push(dmPath(channelId))} />
 // The web shows a small card; a phone takes the whole screen, like its own calls. It also comes up over the
 // lock screen when the ring notification opens the app (modules/incoming-call, lib/call-link.ts).
+// iPhones that get pushes ring with iOS's own call screen instead (lib/system-calls.ts); this one then stays hidden
+// and only ends that ring when the call is over.
 import * as Haptics from 'expo-haptics';
 import { Phone, PhoneOff, type LucideIcon } from 'lucide-react-native';
-import { useEffect, useRef } from 'react';
-import { Pressable, Vibration, View } from 'react-native';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Platform, Pressable, Vibration, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -26,8 +28,10 @@ import { useChat } from '@/lib/chat-state';
 import { dmDisplay, RING_TIMEOUT, useDms } from '@/lib/dms';
 import { useT } from '@/lib/i18n';
 import { notificationSound } from '@/lib/notifications';
+import { hasPushSubscription } from '@/lib/push';
 import { realtime, useRealtime } from '@/lib/realtime';
 import { useSettings } from '@/lib/settings';
+import { selectRingingChannel, stopSystemRing, useSystemCalls } from '@/lib/system-calls';
 import { cn } from '@/lib/utils';
 import { voice, useVoice } from '@/lib/voice';
 
@@ -122,7 +126,8 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
   const callerSeen = useRef(false);
 
   // from the notification, the ring itself arrives once the socket is up: until then the DM says who it is
-  const lockScreen = link && !link.answer ? link.channelId : null;
+  const systemRing = useSystemCalls(selectRingingChannel);
+  const lockScreen = link && !link.answer ? link.channelId : systemRing;
   const channelId = call?.channelId ?? lockScreen;
   const dm = useDms((s) => (channelId ? s.get(channelId) : null));
   const display = dm ? dmDisplay(dm) : null;
@@ -135,6 +140,7 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
   // done ringing on this phone: the notification goes, and so does the lock screen if it brought us here
   function finish(answered: boolean) {
     if (channelId) IncomingCall?.cancel(channelId);
+    stopSystemRing();
     if (useCallLink.getState().link) {
       if (answered) IncomingCall?.unlock();
       else IncomingCall?.release();
@@ -189,10 +195,23 @@ export function CallRinging({ onAccept }: { onAccept: (channelId: string) => voi
     if (outgoing && (voiceChannelId !== outgoing || outgoingCount > 1)) setOutgoingCall(null);
   }, [outgoing, voiceChannelId, outgoingCount, setOutgoingCall]);
 
-  useRinging(channelId, () => finish(false), true);
+  // iOS's call screen comes a moment after the socket's ring; ours only shows if it doesn't
+  const [waiting, setWaiting] = useState(false);
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'ios' || !call || !hasPushSubscription()) return;
+    setWaiting(true);
+    const timeout = setTimeout(() => setWaiting(false), 3000);
+    return () => {
+      clearTimeout(timeout);
+      setWaiting(false);
+    };
+  }, [call]);
+  const hidden = waiting || !!systemRing;
+
+  useRinging(hidden ? null : channelId, () => finish(false), true);
   useRinging(outgoing, () => setOutgoingCall(null));
 
-  if (!channelId) return null;
+  if (!channelId || hidden) return null;
 
   const decline = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);

@@ -13,6 +13,7 @@
     "build-canvas": "bun run scripts/build-canvas-editor.ts"
   },
   "dependencies": {
+    "@bacons/apple-targets": "5.0.0",
     "@elysia/eden": "^1.4.10",
     "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
     "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
@@ -23,12 +24,13 @@
     "@livekit/react-native": "^3.0.0",
     "@livekit/react-native-expo-plugin": "^1.0.3",
     "@livekit/react-native-webrtc": "^144.2.0",
+    "@noble/curves": "^1.9.7",
+    "@novarum/i18n": "workspace:*",
     "@react-native-community/netinfo": "12.0.1",
     "@rn-primitives/portal": "^1.5.3",
     "@rn-primitives/slot": "^1.5.2",
     "@rn-primitives/types": "^1.5.2",
     "@shopify/flash-list": "2.0.2",
-    "@novarum/i18n": "workspace:*",
     "anchor": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -37,9 +39,12 @@
     "expo-application": "~57.0.3",
     "expo-audio": "~57.0.5",
     "expo-build-properties": "~57.0.22",
+    "expo-callkit-telecom": "1.0.2",
     "expo-clipboard": "~57.0.2",
     "expo-constants": "~57.0.21",
+    "expo-crypto": "~57.0.4",
     "expo-dev-client": "~57.0.20",
+    "expo-device": "~57.0.0",
     "expo-document-picker": "~57.0.3",
     "expo-file-system": "~57.0.7",
     "expo-font": "~57.0.4",
@@ -52,6 +57,7 @@
     "expo-navigation-bar": "~57.0.3",
     "expo-notifications": "~57.0.22",
     "expo-router": "^57.0.26",
+    "expo-secure-store": "~57.0.4",
     "expo-sharing": "~57.0.23",
     "expo-splash-screen": "~57.0.10",
     "expo-status-bar": "~57.0.1",
@@ -81,6 +87,18 @@
     "tailwindcss": "^3.4.17",
     "zod": "^4.4.3",
     "zustand": "^5.0.15"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": [
+          "expo-callkit-telecom",
+          "expo-crypto",
+          "expo-device",
+          "expo-secure-store"
+        ]
+      }
+    }
   },
   "devDependencies": {
     "@babel/core": "^7.29",

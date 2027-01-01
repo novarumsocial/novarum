@@ -29,7 +29,11 @@ export default defineConfig({
     // the fingerprint only sees npm native deps; also track our local modules. Leave out app.config.ts and icons, or
     // every release would need a reinstall: bump `nativeVersion` when JS relies on a new permission or config plugin
     extraSources: {
-      ios: ['modules/*/expo-module.config.json', 'modules/*/ios/**/*.{swift,m,mm,h,podspec}'],
+      ios: [
+        'modules/*/expo-module.config.json',
+        'modules/*/ios/**/*.{swift,m,mm,h,podspec}',
+        'targets/**/*',
+      ],
       android: [
         'modules/*/expo-module.config.json',
         'modules/*/android/build.gradle',

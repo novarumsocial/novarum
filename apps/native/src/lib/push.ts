@@ -7,10 +7,8 @@ import { anchor } from './anchor';
 import { storage } from './storage';
 import { t } from './i18n';
 
-// push when the app is closed: UnifiedPush on Android (expo-unified-push), through Google's FCM or an app like ntfy.
-// Web push does not exist here.
-// iOS: the backend has no APNs sender yet, so everything is a no-op there until that decision is made
-// (see "Backend changes" in NATIVE_APP_PLAN.md).
+// push when the app is closed: UnifiedPush on Android (expo-unified-push), through Google's FCM or an app like ntfy,
+// and Apple's on iPhones (apple-push.ts). Web push does not exist here.
 // the session cookie is per homeserver, so a homeserver is an account: each gets its own subscription
 const subscriptionIdKey = () => `novarum:push-subscription-id:${anchor().homeServer}`;
 
@@ -26,8 +24,10 @@ const {
   requestPermissions,
   subscribeDistributorMessages,
 }: typeof import('expo-unified-push') = isAndroid ? require('expo-unified-push') : {};
-
-export const pushAvailable = () => isAndroid;
+// and these only on iOS
+const { appleSubscription }: typeof import('./apple-push') = isAndroid
+  ? {}
+  : require('./apple-push');
 
 // the server pushes to this device for the account on the current homeserver
 export const hasPushSubscription = () => Boolean(storage.getString(subscriptionIdKey()));
@@ -46,20 +46,21 @@ function deviceName() {
   return named ? Model : `${Manufacturer} ${Model}`;
 }
 
-// false when another account on this device still owns the endpoint
-async function saveSubscription(subscription: z.infer<typeof subscriptionSchema>) {
-  const result = await anchor().client.notifications.subscriptions.post({
-    kind: 'UNIFIEDPUSH',
-    name: deviceName(),
-    ...subscription,
-  });
-  if (result.status === 409) return false;
+// fails when another account on this device still owns the endpoint
+async function saveSubscription(
+  subscription: z.infer<typeof subscriptionSchema> & {
+    kind: 'UNIFIEDPUSH' | 'APNS';
+    name?: string;
+    callEndpoint?: string;
+  }
+) {
+  const result = await anchor().client.notifications.subscriptions.post(subscription);
+  if (result.status === 409) throw new Error(t('auth.push.deviceTaken'));
   if (result.error || !result.data) {
     const reason = z.object({ error: z.string() }).safeParse(result.error?.value);
     throw new Error(reason.success ? reason.data.error : t('auth.push.rejected'));
   }
   storage.set(subscriptionIdKey(), result.data.id);
-  return true;
 }
 
 async function saveEndpoint(data: { url: string; pubKey: string; auth: string }) {
@@ -67,9 +68,8 @@ async function saveEndpoint(data: { url: string; pubKey: string; auth: string })
     endpoint: data.url,
     keys: { p256dh: data.pubKey, auth: data.auth },
   });
-  if (subscription.success && !(await saveSubscription(subscription.data))) {
-    throw new Error(t('auth.push.deviceTaken'));
-  }
+  if (subscription.success)
+    await saveSubscription({ kind: 'UNIFIEDPUSH', name: deviceName(), ...subscription.data });
 }
 
 // resolves once the distributor has handed us an endpoint, which comes back as an event
@@ -129,10 +129,15 @@ async function subscribeUnifiedPush() {
   throw error;
 }
 
-// throws a message fit to show the user when this device can't be set up
-export async function enablePush() {
-  if (isAndroid) await subscribeUnifiedPush();
+async function subscribeApple() {
+  const { granted } = await Notifications.requestPermissionsAsync();
+  if (!granted) throw new Error(t('auth.push.blocked'));
+  const subscription = await appleSubscription(await vapidKey());
+  if (subscription) await saveSubscription(subscription);
 }
+
+// throws a message fit to show the user when this device can't be set up
+export const enablePush = () => (isAndroid ? subscribeUnifiedPush() : subscribeApple());
 
 export async function disablePush() {
   const id = storage.getString(subscriptionIdKey());

@@ -4,7 +4,7 @@
 // An incoming call sits above every screen (the bar of the call you are in is part of ScreenHeader).
 import { Stack, type StackCardStyleInterpolator } from 'expo-router/js-stack';
 import { useIsFocused } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { ModerationSheet } from '@/components/moderation-sheet';
 import { CallRinging } from '@/components/call-ringing';
@@ -12,6 +12,7 @@ import { SwipeBack } from '@/components/swipe-back';
 import { pathSegments } from '@/lib/chat-state';
 import { dmPath } from '@/lib/dms';
 import { goto } from '@/lib/navigation';
+import { watchSystemCalls } from '@/lib/system-calls';
 import { startCall } from '@/lib/voice';
 
 // a pushed screen slides in over the one below, which stays put (so a swipe back shows it where it was)
@@ -57,6 +58,8 @@ function OnlyWhenFocused({ children }: { children: ReactNode }) {
 }
 
 export default function GuildsLayout() {
+  useEffect(() => watchSystemCalls((channelId) => goto(dmPath(channelId))), []);
+
   return (
     <View className="flex-1 bg-background">
       <Stack

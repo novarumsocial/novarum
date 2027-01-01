@@ -1,5 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 import { execFileSync } from 'node:child_process';
+// its full plugin would also add a second way to ring to Android, which has modules/incoming-call
+import { withExpoCallKitTelecomIos } from './node_modules/expo-callkit-telecom/plugin/build/withExpoCallKitTelecomIos';
 
 const gitCommitHash =
   process.env.GITHUB_SHA ??
@@ -34,6 +36,10 @@ const config: ExpoConfig = {
       NSMicrophoneUsageDescription: 'Talk in voice channels and calls',
     },
     associatedDomains: ['applinks:app.novarum.me'],
+    entitlements: {
+      // shared with the notification extension (targets/), which opens pushes with the keys in it
+      'keychain-access-groups': ['$(AppIdentifierPrefix)me.novarum.mobile'],
+    },
   },
   android: {
     package: 'me.novarum.mobile',
@@ -80,6 +86,11 @@ const config: ExpoConfig = {
     'expo-audio',
     'expo-notifications',
     'expo-unified-push',
+    '@bacons/apple-targets',
+    [
+      withExpoCallKitTelecomIos,
+      { supportsVideo: false, includesCallsInRecents: false, incomingCallTimeout: 30 },
+    ] as never,
     // OTA updates (see hot-updater.config.ts); the channel is what CI deploys `main` to
     ['@hot-updater/expo', { channel: 'production' }],
     // the foreground service Android needs for screen share (MediaProjection)
@@ -88,7 +99,11 @@ const config: ExpoConfig = {
       'expo-build-properties',
       {
         android: { minSdkVersion: 24, usesCleartextTraffic: true },
-        ios: { deploymentTarget: '16.4' },
+        ios: {
+          deploymentTarget: '16.4',
+          // the same path as in targets/NotificationService/pods.rb, or CocoaPods sees two different pods
+          extraPods: [{ name: 'NovarumWebPush', path: '../modules/web-push/ios' }],
+        },
       },
     ],
   ],
